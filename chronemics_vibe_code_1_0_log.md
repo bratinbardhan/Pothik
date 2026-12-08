@@ -45,3 +45,5 @@
 | 23 | 02:26 | Implement Phase 8B hero homepage, AuthModal, sticky nav, and remove UI telemetry | Added auth APIs, AuthModal, HeroLanding; updated App nav; scrubbed developer UI strings | Keeps health polling, offline cache, and fallbacks silent while syncing auth state |
 | 24 | 02:29 | Implement Phase 8C sticky map, multi-corridor polylines, and live en-route stoppages | Replaced PothikMap.jsx; added Darjeeling starter option, route/stop effect, sticky map in App.jsx | Draws active, alternate, and blocked corridors with click switching and fitBounds framing |
 | 25 | 02:32 | Implement Phase 8D consumer visual polish across styles and tabs | Updated index.css, HotPicksStrip photos, RouteLiveTab day/stay cards, BudgetSplitTab summary, Explore/Crew headings | Adds proportional budget bar, photo headers, segmented day pills without breaking state |
+
+| 26 | 02:52 | Audit and harden backend startup, CORS, frontend VITE_API_BASE_URL, and git state | Guarded lifespan table checks, scoped Vercel CORS regex, trimmed API_BASE in api.js | Prevents startup crashes on optional helpers and handles Vercel env whitespace cleanly |

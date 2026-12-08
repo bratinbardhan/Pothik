@@ -64,10 +64,16 @@ SEED_PATH = BASE_DIR / "data" / "north_bengal_seed.json"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    ensure_auth_tables()
-    ensure_plan_selections_table()
-    ensure_crew_tables()
-    ensure_sos_table()
+    for ensure_fn in (
+        ensure_auth_tables,
+        ensure_plan_selections_table,
+        ensure_crew_tables,
+        ensure_sos_table,
+    ):
+        try:
+            ensure_fn()
+        except Exception:
+            pass
     yield
 
 app = FastAPI(title="Pothik API", version="0.1.0", lifespan=lifespan)
@@ -80,7 +86,7 @@ app.add_middleware(
         "http://localhost:4173",
         "http://127.0.0.1:4173",
     ],
-    allow_origin_regex=r"https?://.*",
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
