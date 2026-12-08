@@ -244,7 +244,7 @@ export default function ExploreTab({
   }
 
   return (
-    <div className="space-y-5 text-[#2A4356]">
+    <div className="space-y-6 text-[#2A4356]">
       <HotPicksStrip
         origin={origin}
         roomCode={roomCode}
@@ -253,15 +253,15 @@ export default function ExploreTab({
       />
 
       {/* Vibe Intake Panel */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
-        <div className="mb-3">
+      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
+        <div className="mb-3.5">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-[#D48822]" />
-            <h2 className="text-lg font-bold tracking-tight text-[#2A4356]">
+            <h2 className="text-xl font-bold tracking-tight text-[#2A4356]">
               Natural-Language Vibe Planner
             </h2>
           </div>
-          <p className="mt-0.5 text-xs text-[#2A4356]/70">
+          <p className="mt-1 text-xs sm:text-sm text-[#2A4356]/70">
             Describe your ideal mountain escape, group size, and budget in plain English.
           </p>
         </div>
@@ -272,7 +272,7 @@ export default function ExploreTab({
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Example: I want to go somewhere nearby with my 2 friends for 3 days under 12000..."
-            className="w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356] placeholder-[#2A4356]/45 focus:border-[#D48822] focus:outline-none"
+            className="w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3.5 py-2.5 text-sm text-[#2A4356] placeholder-[#2A4356]/45 focus:border-[#D48822] focus:outline-none"
           />
 
           <div className="flex flex-wrap gap-1.5">
@@ -281,21 +281,21 @@ export default function ExploreTab({
                 key={chip}
                 type="button"
                 onClick={() => setPrompt(chip)}
-                className="rounded-full border border-[#2A4356]/15 bg-[#FDFBF7] px-2.5 py-1 text-xs text-[#2A4356] transition hover:border-[#D48822] hover:bg-[#D48822]/10"
+                className="rounded-full border border-[#2A4356]/15 bg-[#FDFBF7] px-3 py-1 text-xs text-[#2A4356] transition hover:border-[#D48822] hover:bg-[#D48822]/10 cursor-pointer"
               >
                 {chip}
               </button>
             ))}
           </div>
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 pt-1">
             <span className="text-xs text-[#2A4356]/70">
               Grounded in North Bengal, Dooars, and Sikkim corridors.
             </span>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#2A4356] px-4 py-2 text-xs font-semibold text-[#FDFBF7] transition hover:bg-[#1f3342] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2 text-xs font-semibold text-[#FDFBF7] shadow-sm transition hover:bg-[#1f3342] disabled:opacity-60 cursor-pointer"
             >
               {loading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Compass className="h-3.5 w-3.5 text-[#D48822]" />}
               {loading ? "Planning..." : "Plan Trip"}
@@ -304,7 +304,7 @@ export default function ExploreTab({
         </form>
 
         {parsedSummary && (
-          <div className="mt-3 rounded-lg border border-[#2E6F40]/25 bg-[#2E6F40]/5 px-3 py-2 text-xs text-[#2A4356]">
+          <div className="mt-4 rounded-xl border border-[#2E6F40]/25 bg-[#2E6F40]/5 px-3.5 py-2.5 text-xs text-[#2A4356]">
             <span className="font-semibold text-[#2E6F40]">Trip Summary: </span>
             {parsedSummary.travelers} travelers, {parsedSummary.days} days from {parsedSummary.origin}, budget INR{" "}
             {Number(parsedSummary.budget_inr || 0).toLocaleString("en-IN")}, vibe: {parsedSummary.vibe}.
@@ -316,16 +316,16 @@ export default function ExploreTab({
       {/* Budget-First Control Bar */}
       <form
         onSubmit={handleBudgetSubmit}
-        className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm"
+        className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm"
       >
-        <div className="mb-3.5">
+        <div className="mb-4">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="h-5 w-5 text-[#D48822]" />
-            <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+            <h3 className="text-xl font-bold tracking-tight text-[#2A4356]">
               Budget-First Trip Controls
             </h3>
           </div>
-          <p className="mt-0.5 text-xs text-[#2A4356]/70">
+          <p className="mt-1 text-xs sm:text-sm text-[#2A4356]/70">
             Tune headcount, days, origin, and dining preferences to compare tailored hill spots.
           </p>
         </div>
@@ -339,7 +339,7 @@ export default function ExploreTab({
               step={500}
               value={budgetInr}
               onChange={(e) => setBudgetInr(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-sm text-[#2A4356]"
+              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
             />
           </label>
 
@@ -351,7 +351,7 @@ export default function ExploreTab({
               max={14}
               value={days}
               onChange={(e) => setDays(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-sm text-[#2A4356]"
+              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
             />
           </label>
 
@@ -363,7 +363,7 @@ export default function ExploreTab({
               max={20}
               value={travelers}
               onChange={(e) => setTravelers(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-sm text-[#2A4356]"
+              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
             />
           </label>
 
@@ -372,7 +372,7 @@ export default function ExploreTab({
             <select
               value={origin}
               onChange={(e) => setOrigin(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-sm text-[#2A4356]"
+              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
             >
               {ORIGINS.map((o) => (
                 <option key={o} value={o}>{o}</option>
@@ -385,7 +385,7 @@ export default function ExploreTab({
             <select
               value={ageGroup}
               onChange={(e) => setAgeGroup(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-sm text-[#2A4356]"
+              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
             >
               {AGE_GROUPS.map((g) => (
                 <option key={g} value={g}>{g}</option>
@@ -398,7 +398,7 @@ export default function ExploreTab({
             <select
               value={foodPref}
               onChange={(e) => setFoodPref(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-sm text-[#2A4356]"
+              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
             >
               {FOOD_PREFS.map((f) => (
                 <option key={f} value={f}>{f}</option>
@@ -411,7 +411,7 @@ export default function ExploreTab({
             <select
               value={vibe}
               onChange={(e) => setVibe(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-sm text-[#2A4356]"
+              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
             >
               {VIBES.map((v) => (
                 <option key={v} value={v}>{v}</option>
@@ -423,7 +423,7 @@ export default function ExploreTab({
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-[#D48822] px-3 py-2 text-xs font-semibold text-[#FDFBF7] transition hover:bg-[#b97319] disabled:opacity-60"
+              className="w-full rounded-xl bg-[#D48822] px-3.5 py-2.5 text-xs font-semibold text-[#FDFBF7] shadow-sm transition hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
             >
               {loading ? "Loading..." : "Generate Options"}
             </button>
@@ -432,36 +432,36 @@ export default function ExploreTab({
       </form>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-[#C0392B]/30 bg-[#C0392B]/10 p-3 text-xs text-[#C0392B]">
+        <div className="flex items-start gap-2 rounded-xl border border-[#C0392B]/30 bg-[#C0392B]/10 p-3.5 text-xs text-[#C0392B]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* 3+ Destination Options */}
-      <div className="space-y-3">
+      <div className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+            <h3 className="text-xl font-bold tracking-tight text-[#2A4356]">
               Recommended Destinations ({normalizedOptions.length})
             </h3>
-            <p className="mt-0.5 text-xs text-[#2A4356]/70">
-              Select a destination below to update routes, stays, and group cost splits.
+            <p className="mt-0.5 text-xs sm:text-sm text-[#2A4356]/70">
+              Select a destination below to open routes, verified stays, and group cost splits.
             </p>
           </div>
           {selectedOption && (
-            <span className="rounded-full bg-[#2E6F40]/10 px-3 py-1 text-xs font-semibold text-[#2E6F40]">
+            <span className="rounded-full bg-[#2E6F40]/12 px-3 py-1 text-xs font-semibold text-[#2E6F40]">
               Active: {selectedOption.destination_name || selectedOption.name}
             </span>
           )}
         </div>
 
         {normalizedOptions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#2A4356]/20 bg-[#FDFBF7] p-6 text-center text-xs text-[#2A4356]/70">
+          <div className="rounded-2xl border border-dashed border-[#2A4356]/20 bg-white p-8 text-center text-xs sm:text-sm text-[#2A4356]/70 shadow-sm">
             Enter a natural-language prompt or click Generate Options to compare at least 3 North Bengal, Dooars, or Sikkim destinations.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3">
+          <div className="grid grid-cols-1 gap-4">
             {normalizedOptions.map((opt) => {
               const isSelected =
                 selectedOption &&
@@ -469,69 +469,71 @@ export default function ExploreTab({
               const isHighRush = String(opt.rush_level).toLowerCase().includes("high");
 
               return (
-                <div
+                <article
                   key={opt._key}
-                  className={`rounded-xl border p-4 transition ${
+                  className={`rounded-2xl border bg-white p-5 sm:p-6 shadow-sm transition ${
                     isSelected
-                      ? "border-[#D48822] bg-[#D48822]/5 ring-1 ring-[#D48822]"
-                      : "border-[#2A4356]/15 bg-white hover:border-[#2A4356]/35"
+                      ? "border-[#D48822] ring-1 ring-[#D48822]"
+                      : "border-[#2A4356]/12 hover:border-[#2A4356]/30"
                   }`}
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-[#D48822]" />
-                        <h4 className="text-base font-bold text-[#2A4356]">{opt.destination_name}</h4>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <MapPin className="h-4 w-4 shrink-0 text-[#D48822]" />
+                        <h4 className="text-lg font-bold tracking-tight text-[#2A4356]">
+                          {opt.destination_name}
+                        </h4>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                             opt.within_budget
-                              ? "bg-[#2E6F40]/15 text-[#2E6F40]"
-                              : "bg-[#C0392B]/15 text-[#C0392B]"
+                              ? "bg-[#2E6F40]/12 text-[#2E6F40]"
+                              : "bg-[#C0392B]/12 text-[#C0392B]"
                           }`}
                         >
                           {opt.fit_badge}
                         </span>
                         {isSelected && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#D48822]/20 px-2 py-0.5 text-[11px] font-semibold text-[#2A4356]">
-                            <CheckCircle2 className="h-3 w-3 text-[#2E6F40]" />
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#D48822]/15 px-2.5 py-0.5 text-xs font-semibold text-[#2A4356]">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[#2E6F40]" />
                             Selected
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs text-[#2A4356]/70">
+                      <p className="mt-1 text-xs sm:text-sm text-[#2A4356]/70">
                         {opt.region}
-                        {opt.elevation_m ? ` | ${opt.elevation_m} m` : ""} | Rush:{" "}
-                        <span className={isHighRush ? "font-semibold text-[#C0392B]" : "font-medium text-[#2E6F40]"}>
+                        {opt.elevation_m ? ` · ${opt.elevation_m} m` : ""} · Rush:{" "}
+                        <span className={isHighRush ? "font-semibold text-[#C0392B]" : "font-semibold text-[#2E6F40]"}>
                           {opt.rush_level}
                         </span>
                       </p>
                     </div>
 
                     <div className="text-right">
-                      <div className="text-sm font-bold text-[#2A4356]">
+                      <div className="text-base font-extrabold tracking-tight text-[#2A4356]">
                         INR {opt.estimated_total_inr.toLocaleString("en-IN")} total
                       </div>
                       {opt.per_person_inr > 0 && (
-                        <div className="text-xs font-medium text-[#2E6F40]">
+                        <div className="text-xs font-semibold text-[#2E6F40]">
                           INR {opt.per_person_inr.toLocaleString("en-IN")} / person
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <p className="mt-2.5 text-xs leading-relaxed text-[#2A4356]/85">
-                    <span className="font-semibold text-[#2A4356]">Why chosen: </span>
+                  <p className="mt-3.5 rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3.5 text-xs sm:text-sm leading-relaxed text-[#2A4356]/85">
+                    <span className="font-semibold text-[#2A4356]">Why this spot fits: </span>
                     {opt.why_chosen}
                   </p>
 
                   {opt.permit_note && (
-                    <div className="mt-2 flex items-center gap-1.5 rounded-md bg-[#C0392B]/10 px-2.5 py-1.5 text-xs text-[#C0392B]">
+                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#C0392B]/20 bg-[#C0392B]/8 px-3 py-2 text-xs text-[#C0392B]">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                       <span>{opt.permit_note}</span>
                     </div>
                   )}
 
-                  <div className="mt-3 flex items-center justify-end gap-2">
+                  <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#2A4356]/10 pt-3.5">
                     <button
                       type="button"
                       onClick={() => {
@@ -546,13 +548,13 @@ export default function ExploreTab({
                           onSelectOption?.(opt, meta);
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E6F40] px-3.5 py-2 text-xs font-bold text-[#FDFBF7] shadow-sm transition hover:bg-[#235631] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-xs font-bold text-[#FDFBF7] shadow-sm transition hover:bg-[#235631] cursor-pointer"
                     >
                       <Navigation className="h-3.5 w-3.5 text-[#FDFBF7]" />
                       Plan This Spot
                     </button>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>

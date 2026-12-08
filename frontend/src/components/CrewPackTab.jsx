@@ -34,6 +34,7 @@ import {
   planCorridorRoutes,
   getItineraryDetails,
 } from "../api";
+import WellnessCareSection from "./WellnessCareSection";
 
 const SEASONS = ["Winter / Cool", "Spring / Clear", "Monsoon / Rain", "Autumn / Peak"];
 const AGE_GROUPS = ["Youth", "Family", "Seniors", "Mixed"];
@@ -80,6 +81,7 @@ export default function CrewPackTab({
   const [statusMessage, setStatusMessage] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [summaryCopied, setSummaryCopied] = useState(false);
 
   const isPersistedRoom = Boolean(roomInfo?.room_code && roomInfo.room_code !== "LOCAL-DRAFT");
 
@@ -276,6 +278,58 @@ export default function CrewPackTab({
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     });
+  }
+
+  async function handleCopyTripSummary() {
+    const { activeCode, activeRoute, settlement } = await buildBriefData();
+    const packedDone = checklist.filter((c) => c.checked).length;
+    const lines = [
+      `Pothik Trip Summary: ${destination} (${days} ${Number(days) === 1 ? "day" : "days"})`,
+      `Origin: ${defaultOrigin} | Room: ${activeCode} | Season: ${season}`,
+      `Crew (${members.length}): ${members.map((m) => `${m.name} (${m.origin || "Siliguri"})`).join(", ")}`,
+      activeRoute
+        ? `Active Corridor: ${activeRoute.name} (${activeRoute.distance_km} km, ~${activeRoute.duration_min} min)`
+        : "Active Corridor: Open Routes & Map to select a corridor.",
+      weatherData
+        ? `Weather: ${weatherData.condition} (${weatherData.min_temp_c} C to ${weatherData.max_temp_c} C, ${weatherData.rain_probability_pct}% rain) | Cash Buffer: INR ${weatherData.recommended_cash_buffer_inr}/pax`
+        : "",
+      `Before You Leave Checklist: ${packedDone}/${checklist.length} ready`,
+      settlement
+        ? `Expenses Logged: INR ${settlement.total_spent_inr} (Equal Share: INR ${settlement.equal_share_inr}/pax)`
+        : "Expenses Logged: None recorded yet.",
+    ].filter(Boolean);
+
+    const summaryText = lines.join("\n");
+    let didCopy = false;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(summaryText);
+        didCopy = true;
+      } catch {
+        didCopy = false;
+      }
+    }
+    if (!didCopy && typeof document !== "undefined") {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = summaryText;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        didCopy = document.execCommand("copy");
+        ta.remove();
+      } catch {
+        didCopy = false;
+      }
+    }
+    if (didCopy) {
+      setSummaryCopied(true);
+      setTimeout(() => setSummaryCopied(false), 2400);
+    } else {
+      setError("Clipboard access was blocked by the browser. Use Download Offline (.txt) instead.");
+    }
   }
 
   async function buildBriefData() {
@@ -510,9 +564,9 @@ export default function CrewPackTab({
   const progressPct = checklist.length > 0 ? Math.round((completedCount / checklist.length) * 100) : 0;
 
   return (
-    <div className="space-y-5 text-[#2A4356]">
+    <div className="space-y-6 text-[#2A4356]">
       {/* Shared Trip Room Card */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -602,8 +656,8 @@ export default function CrewPackTab({
         )}
       </div>
 
-      {/* Live Weather, Elevation & Kanchenjunga Golden Window (F16, F17) */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
+      {/* Live Weather, Elevation & Kanchenjunga Golden Window */}
+      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
         <div>
           <div className="flex items-center gap-2">
             <CloudSun className="h-5 w-5 text-[#D48822]" />
@@ -695,7 +749,7 @@ export default function CrewPackTab({
       </div>
 
       {/* Permits & Checkpost Advisories */}
-      <div className="rounded-2xl border border-[#C0392B]/25 bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-[#C0392B]/20 bg-white p-6 shadow-sm">
         <div className="mb-3">
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 text-[#C0392B]" />
@@ -719,13 +773,13 @@ export default function CrewPackTab({
       </div>
 
       {/* Smart Hill Packing Checklist */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
               <Backpack className="h-5 w-5 text-[#D48822]" />
               <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
-                Smart Hill Packing List ({completedCount}/{checklist.length})
+                Before You Leave: Packing Checklist ({completedCount}/{checklist.length})
               </h3>
             </div>
             <p className="mt-0.5 text-xs text-[#2A4356]/70">
@@ -769,13 +823,13 @@ export default function CrewPackTab({
           </div>
         </div>
 
-        <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {checklist.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => handleToggleItem(item.id)}
-              className={`flex w-full items-start justify-between gap-2.5 rounded-xl border p-3 text-left text-xs transition cursor-pointer ${
+              className={`flex w-full items-start justify-between gap-2.5 rounded-xl border p-3.5 text-left text-xs transition cursor-pointer ${
                 item.checked
                   ? "border-[#2E6F40]/35 bg-[#2E6F40]/5"
                   : "border-[#2A4356]/12 bg-[#FDFBF7] hover:border-[#D48822]"
@@ -825,8 +879,15 @@ export default function CrewPackTab({
         </form>
       </div>
 
+      {/* Wellness, First Aid & Local Care */}
+      <WellnessCareSection
+        destination={destination}
+        lat={selectedOption?.lat ?? undefined}
+        lng={selectedOption?.lng ?? undefined}
+      />
+
       {/* Offline & Printable Trip Brief */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -840,7 +901,19 @@ export default function CrewPackTab({
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyTripSummary}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3.5 py-2.5 text-xs font-semibold text-[#2A4356] transition hover:border-[#2E6F40] hover:text-[#2E6F40] cursor-pointer"
+            >
+              {summaryCopied ? (
+                <Check className="h-3.5 w-3.5 text-[#2E6F40]" />
+              ) : (
+                <Copy className="h-3.5 w-3.5 text-[#D48822]" />
+              )}
+              {summaryCopied ? "Copied summary" : "Copy trip summary"}
+            </button>
             <button
               type="button"
               disabled={exportingPdf}
@@ -868,6 +941,16 @@ export default function CrewPackTab({
             </button>
           </div>
         </div>
+
+        {summaryCopied && (
+          <div
+            role="status"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-[#2E6F40]/25 bg-[#2E6F40]/10 px-3 py-1.5 text-xs font-medium text-[#2E6F40]"
+          >
+            <Check className="h-3.5 w-3.5" />
+            <span>Trip summary copied to clipboard.</span>
+          </div>
+        )}
       </div>
     </div>
   );
