@@ -9,10 +9,37 @@ import {
   Navigation,
   RefreshCw,
   ChevronRight,
+  ArrowRight,
 } from "lucide-react";
 import { planByVibe, planByBudget } from "../api";
 import HotPicksStrip from "./HotPicksStrip";
 import { usePreferences } from "../context/PreferencesContext";
+import { getPlacePhotoMeta } from "../data/placePhotos";
+
+function OptionThumbBackdrop({ theme = "tea", gradientId }) {
+  const isForest = theme === "forest";
+  return (
+    <svg
+      viewBox="0 0 220 180"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="absolute inset-0 h-full w-full"
+    >
+      <defs>
+        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={isForest ? "#0F3423" : "#1C3242"} />
+          <stop offset="55%" stopColor={isForest ? "#1E5538" : "#28573B"} />
+          <stop offset="100%" stopColor={isForest ? "#2E6F40" : "#375B4B"} />
+        </linearGradient>
+      </defs>
+      <rect width="220" height="180" fill={`url(#${gradientId})`} />
+      <circle cx="176" cy="40" r="18" fill="#D48822" fillOpacity="0.24" />
+      <path d="M0,125 L52,66 L104,108 L158,54 L220,98 L220,180 L0,180 Z" fill="#172A38" fillOpacity="0.68" />
+      <path d="M0,136 Q60,112 120,132 T220,122 L220,180 L0,180 Z" fill="#2E6F40" fillOpacity="0.78" />
+      <path d="M0,152 Q85,134 165,154 T220,144 L220,180 L0,180 Z" fill="#1B462A" />
+    </svg>
+  );
+}
 
 function TeaCompassMotif({ className = "h-5 w-5" }) {
   return (
@@ -123,6 +150,7 @@ export default function ExploreTab({
   const [parsedSummary, setParsedSummary] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [failedThumbs, setFailedThumbs] = useState({});
 
   useEffect(() => {
     if (prevCurrencyRef.current !== currency) {
@@ -319,7 +347,7 @@ export default function ExploreTab({
                 key={chip}
                 type="button"
                 onClick={() => setPrompt(chip)}
-                className="rounded-full border border-[#2A4356]/15 bg-[#F6F1E7] px-3 py-1 text-xs text-[#2A4356] transition hover:border-[#D48822] hover:bg-[#D48822]/12 cursor-pointer"
+                className="pothik-btn-soft rounded-full px-3 py-1.5 text-xs font-medium text-[#2A4356] cursor-pointer"
               >
                 {chip}
               </button>
@@ -333,7 +361,7 @@ export default function ExploreTab({
             <button
               type="submit"
               disabled={loading}
-              className="pothik-btn-crafted inline-flex items-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-primary inline-flex items-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342] disabled:opacity-60 cursor-pointer"
             >
               {loading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Compass className="h-3.5 w-3.5 text-[#D48822]" />}
               {loading ? "Planning..." : "Plan Trip"}
@@ -468,7 +496,7 @@ export default function ExploreTab({
             <button
               type="submit"
               disabled={loading}
-              className="pothik-btn-crafted w-full rounded-xl bg-[#D48822] px-3.5 py-2.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-primary w-full rounded-xl bg-[#D48822] px-3.5 py-2.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
             >
               {loading ? "Loading..." : "Generate Options"}
             </button>
@@ -503,7 +531,7 @@ export default function ExploreTab({
             <button
               type="button"
               onClick={onOpenExplain}
-              className="pothik-btn-crafted inline-flex items-center gap-1.5 rounded-xl border border-[#D48822]/40 bg-[#F6F1E7] px-3.5 py-2 text-xs font-bold text-[#2A4356] hover:border-[#D48822] hover:bg-[#EFE7D7] cursor-pointer"
+              className="pothik-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-[#2A4356] cursor-pointer"
             >
               <TeaCompassMotif className="h-4 w-4 shrink-0" />
               Why This Plan?
@@ -513,13 +541,13 @@ export default function ExploreTab({
         </div>
 
         {selectedOption && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D48822]/35 bg-[#F6F1E7] px-4 py-3 text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D48822]/35 bg-[#FAF6EE] px-4 py-3 text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#D48822]/30 bg-white/85 shadow-2xs">
                 <TeaCompassMotif className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-[#9A5E14]">
+                <span className="block text-[11px] font-semibold text-[#9A5E14]">
                   Field Note · Why This Plan
                 </span>
                 <p className="truncate text-[#2A4356]/90">
@@ -534,7 +562,7 @@ export default function ExploreTab({
             <button
               type="button"
               onClick={onOpenExplain}
-              className="pothik-btn-crafted inline-flex shrink-0 items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#2A4356] hover:border-[#D48822] cursor-pointer"
+              className="pothik-btn-soft inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold text-[#2A4356] cursor-pointer"
             >
               See full breakdown
               <ChevronRight className="h-3.5 w-3.5 text-[#D48822]" />
@@ -548,95 +576,129 @@ export default function ExploreTab({
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">
-            {normalizedOptions.map((opt) => {
+            {normalizedOptions.map((opt, idx) => {
               const isSelected =
                 selectedOption &&
                 (selectedOption.destination_name === opt.destination_name || selectedOption._key === opt._key);
               const isHighRush = String(opt.rush_level).toLowerCase().includes("high");
+              const photoMeta = getPlacePhotoMeta(opt.destination_name);
+              const thumbFailed = Boolean(failedThumbs[opt._key]);
 
               return (
                 <article
                   key={opt._key}
-                  className={`pothik-editorial-card rounded-2xl p-5 sm:p-6 ${
+                  className={`pothik-editorial-card group/card overflow-hidden rounded-2xl ${
                     isSelected ? "border-[#D48822] ring-2 ring-[#D48822]/45" : ""
                   }`}
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <MapPin className="h-4 w-4 shrink-0 text-[#D48822]" />
-                        <h4 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
-                          {opt.destination_name}
-                        </h4>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            opt.within_budget
-                              ? "bg-[#2E6F40]/12 text-[#2E6F40]"
-                              : "bg-[#C0392B]/12 text-[#C0392B]"
-                          }`}
-                        >
-                          {opt.fit_badge}
-                        </span>
-                        {isSelected && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#D48822]/15 px-2.5 py-0.5 text-xs font-semibold text-[#2A4356]">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-[#2E6F40]" />
-                            Selected
-                          </span>
+                  <div className="flex flex-col sm:flex-row">
+                    {/* Compact Regional Photo Thumbnail Strip */}
+                    <div className="relative h-32 w-full shrink-0 overflow-hidden bg-[#1D3242] sm:h-auto sm:w-48">
+                      <OptionThumbBackdrop
+                        theme={photoMeta.theme}
+                        gradientId={`opt-thumb-${idx}`}
+                      />
+                      {!thumbFailed && (
+                        <img
+                          src={photoMeta.url}
+                          alt={opt.destination_name}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedThumbs((prev) => ({ ...prev, [opt._key]: true }))
+                          }
+                          className="relative z-10 h-full w-full object-cover transition-transform duration-700 ease-out group-hover/card:scale-105"
+                        />
+                      )}
+                      <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#162736]/65 via-transparent to-transparent" />
+                      <span className="absolute bottom-2.5 left-2.5 z-20 rounded-full border border-white/25 bg-[#182A38]/75 px-2.5 py-0.5 text-[10px] font-semibold text-[#FDFBF7] backdrop-blur-sm">
+                        {photoMeta.motif}
+                      </span>
+                    </div>
+
+                    {/* Card Editorial Details */}
+                    <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                      <div>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <MapPin className="h-4 w-4 shrink-0 text-[#D48822]" />
+                              <h4 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
+                                {opt.destination_name}
+                              </h4>
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                  opt.within_budget
+                                    ? "bg-[#2E6F40]/12 text-[#2E6F40]"
+                                    : "bg-[#C0392B]/12 text-[#C0392B]"
+                                }`}
+                              >
+                                {opt.fit_badge}
+                              </span>
+                              {isSelected && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#D48822]/15 px-2.5 py-0.5 text-xs font-semibold text-[#2A4356]">
+                                  <CheckCircle2 className="h-3.5 w-3.5 text-[#2E6F40]" />
+                                  Selected
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1 text-xs sm:text-sm text-[#2A4356]/70">
+                              {opt.region}
+                              {opt.elevation_m ? ` · ${opt.elevation_m} m` : ""} · Rush:{" "}
+                              <span className={isHighRush ? "font-semibold text-[#C0392B]" : "font-semibold text-[#2E6F40]"}>
+                                {opt.rush_level}
+                              </span>
+                            </p>
+                          </div>
+
+                          <div className="text-right">
+                            <div className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
+                              {formatMoney(opt.estimated_total_inr)} total
+                            </div>
+                            {opt.per_person_inr > 0 && (
+                              <div className="font-display text-xs font-bold text-[#2E6F40]">
+                                {formatMoney(opt.per_person_inr)} / person
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <p className="mt-3.5 rounded-xl border border-[#2A4356]/10 bg-[#FAF6EE] p-3.5 text-xs sm:text-sm leading-relaxed text-[#2A4356]/85">
+                          <span className="font-semibold text-[#2A4356]">Why this spot fits: </span>
+                          {opt.why_chosen}
+                        </p>
+
+                        {opt.permit_note && (
+                          <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#C0392B]/20 bg-[#C0392B]/8 px-3 py-2 text-xs text-[#C0392B]">
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                            <span>{opt.permit_note}</span>
+                          </div>
                         )}
                       </div>
-                      <p className="mt-1 text-xs sm:text-sm text-[#2A4356]/70">
-                        {opt.region}
-                        {opt.elevation_m ? ` · ${opt.elevation_m} m` : ""} · Rush:{" "}
-                        <span className={isHighRush ? "font-semibold text-[#C0392B]" : "font-semibold text-[#2E6F40]"}>
-                          {opt.rush_level}
-                        </span>
-                      </p>
-                    </div>
 
-                    <div className="text-right">
-                      <div className="font-display text-base font-bold tracking-tight text-[#2A4356]">
-                        {formatMoney(opt.estimated_total_inr)} total
+                      <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#2A4356]/10 pt-3.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const meta = {
+                              days: Math.max(1, Number(days) || 1),
+                              travelers: Math.max(1, Number(travelers) || 1),
+                              origin,
+                            };
+                            if (onPlanSpot) {
+                              onPlanSpot(opt, meta);
+                            } else {
+                              onSelectOption?.(opt, meta);
+                            }
+                          }}
+                          className="pothik-btn-primary group inline-flex items-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#235631] cursor-pointer"
+                        >
+                          <Navigation className="h-3.5 w-3.5 text-white" />
+                          <span>Plan This Spot</span>
+                          <ArrowRight className="h-3.5 w-3.5 text-white transition-transform duration-200 group-hover:translate-x-0.5" />
+                        </button>
                       </div>
-                      {opt.per_person_inr > 0 && (
-                        <div className="text-xs font-semibold text-[#2E6F40]">
-                          {formatMoney(opt.per_person_inr)} / person
-                        </div>
-                      )}
                     </div>
-                  </div>
-
-                  <p className="mt-3.5 rounded-xl border border-[#2A4356]/10 bg-[#F6F1E7]/75 p-3.5 text-xs sm:text-sm leading-relaxed text-[#2A4356]/85">
-                    <span className="font-semibold text-[#2A4356]">Why this spot fits: </span>
-                    {opt.why_chosen}
-                  </p>
-
-                  {opt.permit_note && (
-                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#C0392B]/20 bg-[#C0392B]/8 px-3 py-2 text-xs text-[#C0392B]">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                      <span>{opt.permit_note}</span>
-                    </div>
-                  )}
-
-                  <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#2A4356]/10 pt-3.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const meta = {
-                          days: Math.max(1, Number(days) || 1),
-                          travelers: Math.max(1, Number(travelers) || 1),
-                          origin,
-                        };
-                        if (onPlanSpot) {
-                          onPlanSpot(opt, meta);
-                        } else {
-                          onSelectOption?.(opt, meta);
-                        }
-                      }}
-                      className="pothik-btn-crafted inline-flex items-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#235631] cursor-pointer"
-                    >
-                      <Navigation className="h-3.5 w-3.5 text-white" />
-                      Plan This Spot
-                    </button>
                   </div>
                 </article>
               );

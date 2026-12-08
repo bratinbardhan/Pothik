@@ -304,7 +304,7 @@ export default function BudgetSplitTab({
           <span className="inline-block rounded-full bg-[#D48822]/15 px-3 py-1 text-xs font-semibold text-[#2A4356]">
             {pax} {pax === 1 ? "Traveler" : "Travelers"} · {safeDays} {safeDays === 1 ? "Day" : "Days"} · {destination}
           </span>
-          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#2A4356] sm:text-3xl">
+          <h2 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#2A4356] sm:text-3xl">
             Interactive Group Trip Budget Calculator
           </h2>
           <p className="mt-1.5 max-w-3xl text-sm text-[#2A4356]/75">
@@ -312,14 +312,14 @@ export default function BudgetSplitTab({
           </p>
         </div>
 
-        <div className="inline-flex self-start rounded-xl bg-[#2A4356]/10 p-1">
+        <div className="inline-flex self-start gap-1 rounded-2xl border border-[#2A4356]/12 bg-[#FAF6EE] p-1">
           <button
             type="button"
             onClick={() => setTierKey("budget")}
-            className={`rounded-lg px-4 py-2 text-xs font-bold transition sm:text-sm ${
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 sm:text-sm cursor-pointer ${
               tierKey === "budget"
-                ? "bg-[#2E6F40] text-white shadow-sm"
-                : "text-[#2A4356]/75 hover:text-[#2A4356]"
+                ? "pothik-btn-primary bg-[#2E6F40] text-white"
+                : "pothik-btn-soft text-[#2A4356]/80"
             }`}
           >
             Budget Tier
@@ -327,10 +327,10 @@ export default function BudgetSplitTab({
           <button
             type="button"
             onClick={() => setTierKey("midrange")}
-            className={`rounded-lg px-4 py-2 text-xs font-bold transition sm:text-sm ${
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 sm:text-sm cursor-pointer ${
               tierKey === "midrange"
-                ? "bg-[#2E6F40] text-white shadow-sm"
-                : "text-[#2A4356]/75 hover:text-[#2A4356]"
+                ? "pothik-btn-primary bg-[#2E6F40] text-white"
+                : "pothik-btn-soft text-[#2A4356]/80"
             }`}
           >
             Mid-Range Tier
@@ -341,10 +341,10 @@ export default function BudgetSplitTab({
       {/* Main 12-Col Calculator Grid (Matching 5-Day Group Guide) */}
       <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
         {/* Left: 5 Interactive Expense Sliders (7 cols) */}
-        <div className="space-y-5 rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm lg:col-span-7">
+        <div className="space-y-5 rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)] lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2A4356]/10 pb-4">
             <div>
-              <h3 className="text-base font-bold text-[#2A4356]">
+              <h3 className="font-display text-lg font-bold text-[#2A4356]">
                 Customize Category Expenses (Total for {pax} Pax)
               </h3>
               <p className="mt-0.5 text-xs text-[#2A4356]/65">{activeTier.description}</p>
@@ -352,7 +352,7 @@ export default function BudgetSplitTab({
             <button
               type="button"
               onClick={() => setAmounts(activeTier.defaults)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#2E6F40] underline underline-offset-4 hover:text-[#235631]"
+              className="pothik-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#2E6F40] cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset Tier
@@ -367,7 +367,7 @@ export default function BudgetSplitTab({
               return (
                 <div
                   key={cat.key}
-                  className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-4"
+                  className="rounded-xl border border-[#2A4356]/10 bg-[#FAF6EE] p-4 transition-all duration-200 hover:border-[#D48822]/40 hover:bg-white"
                 >
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <label
@@ -376,7 +376,7 @@ export default function BudgetSplitTab({
                     >
                       {cat.label}
                     </label>
-                    <span className="rounded-md bg-[#2E6F40]/12 px-2.5 py-0.5 text-sm font-bold text-[#2E6F40]">
+                    <span className="font-display rounded-md bg-[#2E6F40]/12 px-2.5 py-0.5 text-sm font-bold text-[#2E6F40]">
                       {formatMoney(val)}
                     </span>
                   </div>
@@ -408,7 +408,7 @@ export default function BudgetSplitTab({
         <div className="space-y-6 lg:col-span-5">
           <div className="rounded-2xl bg-gradient-to-br from-[#2E6F40] via-[#2A4356] to-[#172836] p-6 text-white shadow-md">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-white/75">
+              <span className="text-xs font-semibold text-white/80">
                 Custom Total ({pax} {pax === 1 ? "Person" : "People"})
               </span>
               <span className="rounded-full bg-[#D48822] px-2.5 py-0.5 text-xs font-bold text-[#FDFBF7]">
@@ -417,7 +417,7 @@ export default function BudgetSplitTab({
             </div>
 
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+              <span className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
                 {formatMoney(totalCost)}
               </span>
               <span className="text-xs text-white/75">
@@ -427,7 +427,7 @@ export default function BudgetSplitTab({
 
             <div className="mt-4 flex items-center justify-between border-t border-white/15 pt-4">
               <span className="text-sm text-white/85">Estimated Per Person (/ {pax})</span>
-              <span className="text-xl font-extrabold text-amber-300">
+              <span className="font-display text-xl font-bold text-amber-300">
                 {formatMoney(perPersonCost)}
               </span>
             </div>
@@ -476,9 +476,9 @@ export default function BudgetSplitTab({
           </div>
 
           {/* Clickable Reference Tier Ranges Table */}
-          <div className="overflow-hidden rounded-2xl border border-[#2A4356]/12 bg-white shadow-sm">
-            <div className="border-b border-[#2A4356]/10 bg-[#FDFBF7] px-5 py-4">
-              <h3 className="text-sm font-bold text-[#2A4356]">
+          <div className="overflow-hidden rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
+            <div className="border-b border-[#2A4356]/10 bg-[#FAF6EE] px-5 py-4">
+              <h3 className="font-display text-base font-bold text-[#2A4356]">
                 Reference Tier Ranges ({pax} Pax, {safeDays} Days)
               </h3>
               <p className="text-xs text-[#2A4356]/65">
@@ -488,7 +488,7 @@ export default function BudgetSplitTab({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#2A4356]/12 bg-[#FDFBF7]/70 text-[#2A4356]/70">
+                  <tr className="border-b border-[#2A4356]/12 bg-[#FAF6EE]/70 text-[#2A4356]/70">
                     <th className="px-3.5 py-2.5 font-semibold">Category</th>
                     <th className="px-3.5 py-2.5 font-semibold">Budget</th>
                     <th className="px-3.5 py-2.5 font-semibold">Mid-Range</th>
@@ -502,7 +502,7 @@ export default function BudgetSplitTab({
                       <tr
                         key={cat.key}
                         onClick={() => applyRowMidpoint(cat.key)}
-                        className="cursor-pointer transition hover:bg-[#2E6F40]/8"
+                        className="cursor-pointer transition-all duration-200 hover:bg-[#2E6F40]/8"
                       >
                         <td className="px-3.5 py-2.5 font-medium text-[#2A4356]">
                           {cat.shortLabel}
@@ -541,10 +541,10 @@ export default function BudgetSplitTab({
       {/* Group Roster + Expense Split & Settle Ledger */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Crew Roster (5 cols) */}
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-5 shadow-sm lg:col-span-5">
+        <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)] lg:col-span-5">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-[#D48822]" />
-            <h3 className="text-base font-bold text-[#2A4356]">
+            <h3 className="font-display text-lg font-bold text-[#2A4356]">
               Group Roster ({pax} {pax === 1 ? "Traveler" : "Travelers"})
             </h3>
           </div>
@@ -556,7 +556,7 @@ export default function BudgetSplitTab({
             {safeMembers.map((m) => (
               <div
                 key={m.name}
-                className="flex items-center justify-between rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-xl border border-[#2A4356]/10 bg-[#FAF6EE] px-3 py-2 text-xs transition-all duration-200 hover:border-[#D48822]/40 hover:bg-white"
               >
                 <div>
                   <span className="font-semibold text-[#2A4356]">{m.name}</span>
@@ -567,7 +567,7 @@ export default function BudgetSplitTab({
                   disabled={safeMembers.length <= 1}
                   onClick={() => handleRemoveMember(m.name)}
                   aria-label={`Remove ${m.name}`}
-                  className="rounded-md p-1 text-[#C0392B] hover:bg-[#C0392B]/10 disabled:opacity-30"
+                  className="rounded-md p-1 text-[#C0392B] transition-all duration-200 hover:bg-[#C0392B]/10 disabled:opacity-30 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -581,18 +581,18 @@ export default function BudgetSplitTab({
               value={newMemberName}
               onChange={(e) => setNewMemberName(e.target.value)}
               placeholder="Friend name (e.g. Kabir)"
-              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-3 py-2 text-xs sm:col-span-5"
+              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-3 py-2 text-xs transition focus:border-[#D48822] focus:outline-none sm:col-span-5"
             />
             <input
               type="text"
               value={newMemberOrigin}
               onChange={(e) => setNewMemberOrigin(e.target.value)}
               placeholder="Starting city"
-              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-3 py-2 text-xs sm:col-span-4"
+              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-3 py-2 text-xs transition focus:border-[#D48822] focus:outline-none sm:col-span-4"
             />
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#2A4356] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1f3342] sm:col-span-3"
+              className="pothik-btn-primary inline-flex items-center justify-center gap-1 rounded-xl bg-[#2A4356] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1f3342] sm:col-span-3 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5 text-[#D48822]" />
               Add
@@ -601,11 +601,11 @@ export default function BudgetSplitTab({
         </div>
 
         {/* Expense Split & Settle Ledger (7 cols) */}
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-5 shadow-sm lg:col-span-7">
+        <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)] lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Receipt className="h-4 w-4 text-[#D48822]" />
-              <h3 className="text-base font-bold text-[#2A4356]">
+              <h3 className="font-display text-lg font-bold text-[#2A4356]">
                 In-Trip Expense Split &amp; Settle
               </h3>
             </div>
@@ -618,7 +618,7 @@ export default function BudgetSplitTab({
             <select
               value={paidBy}
               onChange={(e) => setPaidBy(e.target.value)}
-              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs sm:col-span-3"
+              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs transition focus:border-[#D48822] focus:outline-none sm:col-span-3"
             >
               {safeMembers.map((m) => (
                 <option key={m.name} value={m.name}>
@@ -629,7 +629,7 @@ export default function BudgetSplitTab({
             <select
               value={expCategory}
               onChange={(e) => setExpCategory(e.target.value)}
-              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs sm:col-span-3"
+              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs transition focus:border-[#D48822] focus:outline-none sm:col-span-3"
             >
               {EXPENSE_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -644,18 +644,18 @@ export default function BudgetSplitTab({
               value={expAmount}
               onChange={(e) => setExpAmount(e.target.value)}
               placeholder={`Amount (${currency})`}
-              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs sm:col-span-2"
+              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs transition focus:border-[#D48822] focus:outline-none sm:col-span-2"
             />
             <input
               type="text"
               value={expNote}
               onChange={(e) => setExpNote(e.target.value)}
               placeholder="Note (e.g. Rohini tea)"
-              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs sm:col-span-2"
+              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs transition focus:border-[#D48822] focus:outline-none sm:col-span-2"
             />
             <button
               type="submit"
-              className="rounded-xl bg-[#D48822] px-3 py-2 text-xs font-bold text-white hover:bg-[#b97319] sm:col-span-2"
+              className="pothik-btn-primary rounded-xl bg-[#D48822] px-3 py-2 text-xs font-bold text-white hover:bg-[#b97319] sm:col-span-2 cursor-pointer"
             >
               Log
             </button>
@@ -698,7 +698,7 @@ export default function BudgetSplitTab({
               {expenses.map((ex) => (
                 <div
                   key={ex.id}
-                  className="flex items-center justify-between rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded-xl border border-[#2A4356]/10 bg-[#FAF6EE] px-3 py-2 text-xs transition-all duration-200 hover:border-[#D48822]/40 hover:bg-white"
                 >
                   <div>
                     <span className="font-semibold text-[#2A4356]">{ex.paid_by}</span> ·{" "}
@@ -706,12 +706,12 @@ export default function BudgetSplitTab({
                     {ex.note ? <span className="text-[#2A4356]/60"> — {ex.note}</span> : null}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#2A4356]">{formatMoney(ex.amount)}</span>
+                    <span className="font-display font-bold text-[#2A4356]">{formatMoney(ex.amount)}</span>
                     <button
                       type="button"
                       onClick={() => handleDeleteExpense(ex.id)}
                       aria-label="Delete expense"
-                      className="text-[#C0392B] hover:opacity-75"
+                      className="rounded-md p-1 text-[#C0392B] transition-all duration-200 hover:bg-[#C0392B]/10 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

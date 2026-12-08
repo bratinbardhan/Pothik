@@ -574,12 +574,12 @@ export default function CrewPackTab({
   return (
     <div className="space-y-6 text-[#2A4356]">
       {/* Shared Trip Room Card */}
-      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
               <KeyRound className="h-5 w-5 text-[#D48822]" />
-              <h2 className="text-lg font-bold tracking-tight text-[#2A4356]">
+              <h2 className="font-display text-xl font-bold tracking-tight text-[#2A4356]">
                 Shared Trip Room &amp; Crew Sync
               </h2>
             </div>
@@ -599,7 +599,7 @@ export default function CrewPackTab({
             <button
               type="button"
               onClick={handleCopyCode}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1 text-[11px] font-semibold hover:border-[#D48822]"
+              className="pothik-btn-soft inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-semibold text-[#2A4356] cursor-pointer"
             >
               {copied ? <Check className="h-3 w-3 text-[#2E6F40]" /> : <Copy className="h-3 w-3" />}
               {copied ? "Copied" : "Copy"}
@@ -612,7 +612,7 @@ export default function CrewPackTab({
             type="button"
             disabled={loading}
             onClick={handleCreateRoom}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A4356] px-3.5 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342] disabled:opacity-60"
+            className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-xl bg-[#2A4356] px-3.5 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342] disabled:opacity-60 cursor-pointer"
           >
             {loading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Users className="h-3.5 w-3.5 text-[#D48822]" />}
             {isPersistedRoom ? "Create New Room Code" : "Create Shared Room"}
@@ -629,26 +629,26 @@ export default function CrewPackTab({
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value)}
             placeholder="Room code (e.g. DAR-4821)"
-            className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs uppercase"
+            className="rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs uppercase transition focus:border-[#D48822] focus:outline-none"
           />
           <input
             type="text"
             value={joinName}
             onChange={(e) => setJoinName(e.target.value)}
             placeholder="Your name (optional to view)"
-            className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs"
+            className="rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs transition focus:border-[#D48822] focus:outline-none"
           />
           <input
             type="text"
             value={joinOrigin}
             onChange={(e) => setJoinOrigin(e.target.value)}
             placeholder="Origin city"
-            className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs"
+            className="rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs transition focus:border-[#D48822] focus:outline-none"
           />
           <button
             type="submit"
             disabled={loading}
-            className="rounded-lg bg-[#D48822] px-3 py-1.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-60"
+            className="pothik-btn-primary rounded-xl bg-[#D48822] px-3 py-1.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
           >
             Join / Load Room
           </button>
@@ -669,12 +669,12 @@ export default function CrewPackTab({
       </div>
 
       {/* Fair Meet-Up & Group Rally Hub */}
-      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <MapPin className="h-5 w-5 shrink-0 text-[#D48822]" />
-              <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+              <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
                 Fair Meet-Up &amp; Rally Point
               </h3>
             </div>
@@ -686,7 +686,7 @@ export default function CrewPackTab({
           <button
             type="button"
             onClick={onOpenMeetup}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#D48822] px-4 py-2.5 text-xs font-bold text-[#FDFBF7] shadow-sm transition hover:bg-[#b97319]"
+            className="pothik-btn-primary inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#D48822] px-4 py-2.5 text-xs font-bold text-[#FDFBF7] hover:bg-[#b97319]"
           >
             <Navigation className="h-3.5 w-3.5" />
             {meetupResult?.recommended ? "Recalculate Fair Meet-Up" : "Open Fair Meet-Up Solver"}
@@ -697,10 +697,10 @@ export default function CrewPackTab({
           <div className="mt-4 rounded-xl border border-[#2E6F40]/20 bg-[#2E6F40]/8 p-4 text-xs">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-[#2E6F40]">
+                <div className="text-[11px] font-semibold text-[#2E6F40]">
                   Recommended Rally Hub
                 </div>
-                <div className="mt-0.5 text-sm font-bold text-[#2A4356]">
+                <div className="font-display mt-0.5 text-base font-bold text-[#2A4356]">
                   {meetupResult.recommended.name}
                 </div>
                 {meetupResult.recommended.area && (
@@ -726,7 +726,7 @@ export default function CrewPackTab({
                   {meetupResult.recommended.per_friend.map((pf, idx) => (
                     <span
                       key={`${pf.name || "friend"}-${idx}`}
-                      className="inline-flex items-center gap-1 rounded-xl border border-[#2A4356]/15 bg-white px-2.5 py-1 text-[11px] text-[#2A4356]"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#2A4356]/15 bg-white px-2.5 py-1 text-[11px] text-[#2A4356] transition-all duration-200 hover:border-[#D48822]/45"
                     >
                       <Clock className="h-3 w-3 shrink-0 text-[#D48822]" />
                       <span className="font-semibold">{pf.name}</span>
@@ -741,11 +741,11 @@ export default function CrewPackTab({
       </div>
 
       {/* Live Weather, Elevation & Kanchenjunga Golden Window */}
-      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
         <div>
           <div className="flex items-center gap-2">
             <CloudSun className="h-5 w-5 text-[#D48822]" />
-            <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+            <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
               Live Weather, Elevation &amp; Golden Window
             </h3>
           </div>
@@ -758,21 +758,21 @@ export default function CrewPackTab({
           <p className="mt-2 text-xs text-[#2A4356]/70">Checking mountain weather...</p>
         ) : weatherData ? (
           <div className="mt-3 space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] p-2.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="rounded-xl border border-[#2A4356]/10 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40 hover:bg-white">
                 <div className="text-[11px] text-[#2A4356]/65">Condition</div>
-                <div className="font-bold text-[#2A4356]">{weatherData.condition}</div>
+                <div className="font-display text-sm font-bold text-[#2A4356]">{weatherData.condition}</div>
                 <div className="text-[11px] text-[#2A4356]/80">
                   {weatherData.min_temp_c}°C - {weatherData.max_temp_c}°C
                 </div>
               </div>
 
-              <div className="rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] p-2.5">
+              <div className="rounded-xl border border-[#2A4356]/10 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40 hover:bg-white">
                 <div className="flex items-center gap-1 text-[11px] text-[#2A4356]/65">
                   <Droplets className="h-3 w-3 text-[#2A4356]" />
                   Rain &amp; Wind
                 </div>
-                <div className="font-bold text-[#2A4356]">
+                <div className="font-display text-sm font-bold text-[#2A4356]">
                   {weatherData.rain_probability_pct}% rain
                 </div>
                 <div className="flex items-center gap-1 text-[11px] text-[#2A4356]/80">
@@ -781,18 +781,18 @@ export default function CrewPackTab({
                 </div>
               </div>
 
-              <div className="rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] p-2.5">
+              <div className="rounded-xl border border-[#2A4356]/10 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40 hover:bg-white">
                 <div className="text-[11px] text-[#2A4356]/65">Elevation</div>
-                <div className="font-bold text-[#2A4356]">{weatherData.elevation_m} m</div>
+                <div className="font-display text-sm font-bold text-[#2A4356]">{weatherData.elevation_m} m</div>
                 <div className="text-[11px] text-[#2E6F40] font-medium">{weatherData.destination}</div>
               </div>
 
-              <div className="rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] p-2.5">
+              <div className="rounded-xl border border-[#2A4356]/10 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40 hover:bg-white">
                 <div className="flex items-center gap-1 text-[11px] text-[#2A4356]/65">
                   <Banknote className="h-3 w-3 text-[#2E6F40]" />
                   Cash Buffer
                 </div>
-                <div className="font-bold text-[#2E6F40]">
+                <div className="font-display text-sm font-bold text-[#2E6F40]">
                   {formatMoney(weatherData.recommended_cash_buffer_inr)}
                 </div>
                 <div className="text-[11px] text-[#2A4356]/75">per traveler</div>
@@ -833,11 +833,11 @@ export default function CrewPackTab({
       </div>
 
       {/* Permits & Checkpost Advisories */}
-      <div className="rounded-2xl border border-[#C0392B]/20 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-[#C0392B]/20 bg-gradient-to-b from-white to-[#FCF9F2] p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
         <div className="mb-3">
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 text-[#C0392B]" />
-            <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+            <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
               Regional Permits &amp; Checkpost Advisories
             </h3>
           </div>
@@ -847,7 +847,7 @@ export default function CrewPackTab({
         </div>
         <div className="space-y-2">
           {permits.map((p, idx) => (
-            <div key={idx} className="rounded-lg border border-[#C0392B]/20 bg-[#C0392B]/5 p-3 text-xs">
+            <div key={idx} className="rounded-xl border border-[#C0392B]/20 bg-[#C0392B]/5 p-3.5 text-xs transition-all duration-200 hover:border-[#C0392B]/40">
               <div className="font-bold text-[#C0392B]">{p.title}</div>
               <p className="mt-1 text-[#2A4356]">{p.requirement}</p>
               <p className="mt-0.5 text-[11px] text-[#2A4356]/75">Where: {p.where}</p>
@@ -857,12 +857,12 @@ export default function CrewPackTab({
       </div>
 
       {/* Smart Hill Packing Checklist */}
-      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
               <Backpack className="h-5 w-5 text-[#D48822]" />
-              <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+              <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
                 Before You Leave: Packing Checklist ({completedCount}/{checklist.length})
               </h3>
             </div>
@@ -875,7 +875,7 @@ export default function CrewPackTab({
             <select
               value={season}
               onChange={(e) => regenerateForProfile(e.target.value, ageGroup)}
-              className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs font-medium"
+              className="rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs font-medium transition focus:border-[#D48822] focus:outline-none"
             >
               {SEASONS.map((s) => (
                 <option key={s} value={s}>{s}</option>
@@ -884,7 +884,7 @@ export default function CrewPackTab({
             <select
               value={ageGroup}
               onChange={(e) => regenerateForProfile(season, e.target.value)}
-              className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs font-medium"
+              className="rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs font-medium transition focus:border-[#D48822] focus:outline-none"
             >
               {AGE_GROUPS.map((g) => (
                 <option key={g} value={g}>{g}</option>
@@ -897,11 +897,11 @@ export default function CrewPackTab({
         <div className="mt-3.5">
           <div className="mb-1.5 flex justify-between text-xs text-[#2A4356]/75">
             <span className="font-medium">Crew Readiness</span>
-            <span className="font-bold text-[#2E6F40]">{progressPct}%</span>
+            <span className="font-display font-bold text-[#2E6F40]">{progressPct}%</span>
           </div>
           <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#2A4356]/10">
             <div
-              className="h-full rounded-full bg-[#2E6F40] transition-all"
+              className="h-full rounded-full bg-[#2E6F40] transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -913,10 +913,10 @@ export default function CrewPackTab({
               key={item.id}
               type="button"
               onClick={() => handleToggleItem(item.id)}
-              className={`flex w-full items-start justify-between gap-2.5 rounded-xl border p-3.5 text-left text-xs transition cursor-pointer ${
+              className={`flex w-full items-start justify-between gap-2.5 rounded-xl border p-3.5 text-left text-xs transition-all duration-200 cursor-pointer ${
                 item.checked
-                  ? "border-[#2E6F40]/35 bg-[#2E6F40]/5"
-                  : "border-[#2A4356]/12 bg-[#FDFBF7] hover:border-[#D48822]"
+                  ? "border-[#2E6F40]/35 bg-[#2E6F40]/6"
+                  : "border-[#2A4356]/12 bg-[#FAF6EE] hover:border-[#D48822] hover:bg-white"
               }`}
             >
               <div className="flex items-start gap-2.5 min-w-0">
@@ -951,11 +951,11 @@ export default function CrewPackTab({
             value={customItem}
             onChange={(e) => setCustomItem(e.target.value)}
             placeholder="Add custom gear item (e.g. Tripod, Trekking pole)"
-            className="flex-1 rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-1.5 text-xs"
+            className="flex-1 rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-xs transition focus:border-[#D48822] focus:outline-none"
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1 rounded-lg bg-[#2A4356] px-3 py-1.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342]"
+            className="pothik-btn-primary inline-flex items-center gap-1 rounded-xl bg-[#2A4356] px-3.5 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342] cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5 text-[#D48822]" />
             Add Item
@@ -971,12 +971,12 @@ export default function CrewPackTab({
       />
 
       {/* Offline & Printable Trip Brief */}
-      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <FileText className="h-5 w-5 text-[#D48822]" />
-              <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+              <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
                 Trip Pass &amp; Offline Brief
               </h3>
             </div>
@@ -989,7 +989,7 @@ export default function CrewPackTab({
             <button
               type="button"
               onClick={handleCopyTripSummary}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3.5 py-2.5 text-xs font-semibold text-[#2A4356] transition hover:border-[#2E6F40] hover:text-[#2E6F40] cursor-pointer"
+              className="pothik-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#2A4356] cursor-pointer"
             >
               {summaryCopied ? (
                 <Check className="h-3.5 w-3.5 text-[#2E6F40]" />
@@ -1002,7 +1002,7 @@ export default function CrewPackTab({
               type="button"
               disabled={exportingPdf}
               onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-xs font-bold text-[#FDFBF7] shadow-sm transition hover:bg-[#235631] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-xs font-bold text-[#FDFBF7] hover:bg-[#235631] disabled:opacity-60 cursor-pointer"
             >
               <FileDown className="h-4 w-4" />
               {exportingPdf ? "Building PDF..." : "Download Trip Pass (PDF)"}
@@ -1010,7 +1010,7 @@ export default function CrewPackTab({
             <button
               type="button"
               onClick={handlePrintBrief}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2A4356] px-4 py-2.5 text-xs font-semibold text-[#FDFBF7] transition hover:bg-[#1f3342] cursor-pointer"
+              className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-xl bg-[#2A4356] px-4 py-2.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342] cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5 text-[#D48822]" />
               Print / Save PDF
@@ -1018,7 +1018,7 @@ export default function CrewPackTab({
             <button
               type="button"
               onClick={handleDownloadOfflineText}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/25 bg-[#FDFBF7] px-3.5 py-2.5 text-xs font-semibold text-[#2A4356] transition hover:border-[#D48822] cursor-pointer"
+              className="pothik-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#2A4356] cursor-pointer"
             >
               <Download className="h-3.5 w-3.5 text-[#2E6F40]" />
               Download Offline (.txt)

@@ -7,9 +7,11 @@ import {
   RefreshCw,
   AlertTriangle,
   CheckCircle2,
+  ArrowRight,
 } from "lucide-react";
 import { getTrendingPicks, recordTrendingPick } from "../api";
 import { usePreferences } from "../context/PreferencesContext";
+import { getPlacePhotoMeta } from "../data/placePhotos";
 
 const FILTER_PILLS = [
   { id: "ALL", label: "All" },
@@ -18,105 +20,67 @@ const FILTER_PILLS = [
   { id: "Calm Pick", label: "Calm Picks" },
 ];
 
-const IMAGE_PEAKS =
-  "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=900&q=80";
-const IMAGE_TEA_ESTATES =
-  "https://images.unsplash.com/photo-1594631252845-29fc4cc8cde9?auto=format&fit=crop&w=900&q=80";
-const IMAGE_MOUNTAIN_ROADS =
-  "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80";
-const IMAGE_DOOARS_FOREST =
-  "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80";
-
 function getSpotTheme(pick) {
+  const meta = getPlacePhotoMeta(pick?.destination_name || "");
   const key = `${pick?.destination_name || ""} ${pick?.region || ""}`.toLowerCase();
-
-  if (
+  const isDooars =
+    meta.theme === "forest" ||
     key.includes("lataguri") ||
     key.includes("dooars") ||
     key.includes("gorumara") ||
-    key.includes("forest") ||
     key.includes("chapramari") ||
-    key.includes("murti")
-  ) {
+    key.includes("murti");
+
+  if (isDooars) {
     return {
       themeId: "dooars",
-      coverUrl: IMAGE_DOOARS_FOREST,
+      coverUrl: meta.url,
       imagePos: "object-center",
       backdropClass: "from-[#0D2E1E] via-[#1B4B32] to-[#2E6F40]",
-      washClass: "from-[#0B2619]/88 via-[#18482F]/45 to-[#2E6F40]/20",
-      motifLabel: "Dooars Sanctuary",
+      washClass: "from-[#0B2619]/65 via-[#18482F]/18 to-transparent",
+      motifLabel: meta.motif,
       motifType: "tiger",
       motifBadgeClass: "border-[#2E6F40]/25 bg-[#E9F3EC] text-[#1D5130]",
     };
   }
 
-  if (key.includes("kurseong") || key.includes("mirik") || key.includes("tea")) {
+  if (meta.theme === "tea") {
     const isMirik = key.includes("mirik");
     return {
-      themeId: isMirik ? "mirik-tea" : "kurseong-tea",
-      coverUrl: IMAGE_TEA_ESTATES,
-      imagePos: isMirik ? "object-center" : "object-[center_35%]",
+      themeId: isMirik ? "mirik-tea" : "tea-country",
+      coverUrl: meta.url,
+      imagePos: isMirik ? "object-center" : "object-[center_40%]",
       backdropClass: "from-[#1A3828] via-[#254E39] to-[#2E6F40]",
-      washClass: isMirik
-        ? "from-[#152B36]/85 via-[#214D3D]/35 to-[#2E6F40]/15"
-        : "from-[#172F23]/85 via-[#2E6F40]/32 to-[#D48822]/15",
-      motifLabel: "Tea Country",
+      washClass: "from-[#152B24]/60 via-[#214D3D]/15 to-transparent",
+      motifLabel: meta.motif,
       motifType: "tea",
       motifBadgeClass: "border-[#2E6F40]/20 bg-[#F2F6F0] text-[#2E6F40]",
     };
   }
 
-  if (key.includes("darjeeling")) {
+  if (meta.theme === "gateway") {
     return {
-      themeId: "darjeeling",
-      coverUrl: IMAGE_PEAKS,
+      themeId: "foothill",
+      coverUrl: meta.url,
       imagePos: "object-center",
-      backdropClass: "from-[#1A2D3D] via-[#2A4356] to-[#2E6F40]",
-      washClass: "from-[#162736]/85 via-[#2A4356]/32 to-[#2E6F40]/18",
-      motifLabel: "Tea Country",
-      motifType: "tea",
-      motifBadgeClass: "border-[#2E6F40]/20 bg-[#F2F6F0] text-[#2E6F40]",
+      backdropClass: "from-[#203342] via-[#2A4356] to-[#3B4E40]",
+      washClass: "from-[#1C2D3B]/60 via-[#2A4356]/15 to-transparent",
+      motifLabel: meta.motif,
+      motifType: "road",
+      motifBadgeClass: "border-[#D48822]/25 bg-[#FAF3E6] text-[#8A5410]",
     };
   }
 
-  if (
-    key.includes("gangtok") ||
-    key.includes("pelling") ||
-    key.includes("sikkim") ||
-    key.includes("namchi") ||
-    key.includes("lachung") ||
-    key.includes("lachen") ||
-    key.includes("ravangla")
-  ) {
-    const isPelling = key.includes("pelling");
-    return {
-      themeId: isPelling ? "pelling" : "gangtok",
-      coverUrl: IMAGE_PEAKS,
-      imagePos: isPelling ? "object-[center_30%]" : "object-[center_55%]",
-      backdropClass: "from-[#18293A] via-[#2A4356] to-[#395064]",
-      washClass: isPelling
-        ? "from-[#18293A]/86 via-[#2A4356]/35 to-[#D48822]/18"
-        : "from-[#152637]/86 via-[#213E56]/35 to-[#2E6F40]/16",
-      motifLabel: "Sikkim Alpine",
-      motifType: "alpine",
-      motifBadgeClass: "border-[#2A4356]/20 bg-[#EEF2F5] text-[#2A4356]",
-    };
-  }
-
-  const isFoothill = key.includes("siliguri") || key.includes("bagdogra") || key.includes("njp");
-  const isPineForest = key.includes("lava") || key.includes("rishyap") || key.includes("rishop");
-
+  const isPelling = key.includes("pelling");
   return {
-    themeId: isFoothill ? "foothill" : isPineForest ? "pine" : "kalimpong",
-    coverUrl: IMAGE_MOUNTAIN_ROADS,
-    imagePos: isPineForest ? "object-[center_35%]" : "object-center",
-    backdropClass: "from-[#203342] via-[#2A4356] to-[#3B4E40]",
-    washClass: isPineForest
-      ? "from-[#14272E]/86 via-[#1F4039]/35 to-[#2E6F40]/18"
-      : "from-[#1C2D3B]/85 via-[#2A4356]/32 to-[#D48822]/18",
-    motifLabel: isFoothill ? "Foothill Gateway" : "Pine Ridge",
-    motifType: "road",
-    motifBadgeClass: "border-[#D48822]/25 bg-[#FAF3E6] text-[#8A5410]",
+    themeId: isPelling ? "pelling" : "hill",
+    coverUrl: meta.url,
+    imagePos: isPelling ? "object-[center_35%]" : "object-center",
+    backdropClass: "from-[#18293A] via-[#2A4356] to-[#395064]",
+    washClass: "from-[#152637]/60 via-[#2A4356]/15 to-transparent",
+    motifLabel: meta.motif,
+    motifType: "alpine",
+    motifBadgeClass: "border-[#2A4356]/20 bg-[#EEF2F5] text-[#2A4356]",
   };
 }
 
@@ -316,7 +280,7 @@ export default function HotPicksStrip({
       </div>
 
       {/* Filter Pills */}
-      <div className="mt-4 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#2A4356]/14 bg-[#F6F1E7] p-1">
+      <div className="mt-4 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#2A4356]/14 bg-[#FAF6EE] p-1">
         {FILTER_PILLS.map((pill) => {
           const isActive = activeFilter === pill.id;
           return (
@@ -324,10 +288,10 @@ export default function HotPicksStrip({
               key={pill.id}
               type="button"
               onClick={() => setActiveFilter(pill.id)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 cursor-pointer ${
                 isActive
                   ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
-                  : "text-[#2A4356]/80 hover:bg-white/80 hover:text-[#2A4356]"
+                  : "text-[#2A4356]/80 hover:bg-white hover:text-[#2A4356]"
               }`}
             >
               {pill.label}
@@ -370,13 +334,13 @@ export default function HotPicksStrip({
             return (
               <article
                 key={keyId}
-                className={`pothik-editorial-card group flex flex-col justify-between overflow-hidden rounded-2xl ${
+                className={`pothik-editorial-card group/card flex flex-col justify-between overflow-hidden rounded-2xl ${
                   isSelected ? "border-[#D48822] ring-2 ring-[#D48822]/45" : ""
                 }`}
               >
                 <div>
                   <div
-                    className={`relative h-40 w-full overflow-hidden bg-gradient-to-br ${theme.backdropClass}`}
+                    className={`relative h-44 w-full overflow-hidden bg-gradient-to-br ${theme.backdropClass}`}
                   >
                     <SpotSvgFallbackHeader theme={theme} gradientId={`hdr-${theme.themeId}-${idx}`} />
 
@@ -385,10 +349,11 @@ export default function HotPicksStrip({
                         src={theme.coverUrl}
                         alt={pick.destination_name}
                         loading="lazy"
+                        referrerPolicy="no-referrer"
                         onError={() =>
                           setFailedImages((prev) => ({ ...prev, [keyId]: true }))
                         }
-                        className={`relative z-10 h-full w-full object-cover ${theme.imagePos} transition-transform duration-300 group-hover:scale-105`}
+                        className={`relative z-10 h-full w-full object-cover ${theme.imagePos} transition-transform duration-700 ease-out group-hover/card:scale-105`}
                       />
                     )}
 
@@ -419,7 +384,7 @@ export default function HotPicksStrip({
                     )}
 
                     {/* Single understated status tag on cover image */}
-                    <span className="absolute right-3 top-3 z-20 rounded-full border border-white/20 bg-[#182A38]/75 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-[#FDFBF7] backdrop-blur-sm">
+                    <span className="absolute right-3 top-3 z-20 rounded-full border border-white/25 bg-[#182A38]/72 px-2.5 py-0.5 text-[11px] font-semibold text-[#FDFBF7] backdrop-blur-sm">
                       {pick.pulse_tag}
                     </span>
                   </div>
@@ -428,14 +393,14 @@ export default function HotPicksStrip({
                     {/* NER Motif Tag Header */}
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wide ${theme.motifBadgeClass}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${theme.motifBadgeClass}`}
                       >
                         <NerMotifIcon type={theme.motifType} />
                         <span>{theme.motifLabel}</span>
                       </span>
 
                       {isSelected && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2E6F40]">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2E6F40]">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>Selected</span>
                         </span>
@@ -478,13 +443,13 @@ export default function HotPicksStrip({
                 </div>
 
                 {/* Warm Parchment Lower Action Band */}
-                <div className="border-t border-[#2A4356]/12 bg-[#F6F1E7] px-4 py-3.5">
+                <div className="border-t border-[#2A4356]/12 bg-[#FAF6EE] px-4 py-3.5">
                   <div className="mb-2.5 flex items-baseline justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2A4356]/60">
-                      Est. Daily Pace
+                    <span className="text-xs font-medium text-[#2A4356]/65">
+                      Est. daily pace
                     </span>
                     <div className="text-right">
-                      <span className="font-display text-base font-bold text-[#2A4356]">
+                      <span className="font-display text-lg font-bold text-[#2A4356]">
                         ~{formatMoney(pick.approx_per_person_day_inr || 0)}
                       </span>
                       <span className="ml-1 text-[11px] font-medium text-[#2A4356]/65">
@@ -495,10 +460,11 @@ export default function HotPicksStrip({
                   <button
                     type="button"
                     onClick={() => handleClickPlan(pick)}
-                    className="pothik-btn-crafted inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#235631] cursor-pointer"
+                    className="pothik-btn-primary group inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#235631] cursor-pointer"
                   >
                     <Navigation className="h-3.5 w-3.5 text-white" />
                     <span>Plan This Spot</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-white transition-transform duration-200 group-hover:translate-x-0.5" />
                   </button>
                 </div>
               </article>

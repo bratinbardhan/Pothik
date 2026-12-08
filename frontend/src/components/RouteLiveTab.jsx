@@ -401,7 +401,7 @@ export default function RouteLiveTab({
       <section className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 sm:p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#D48822]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D48822]">
               <Compass className="h-4 w-4" />
               <span>Hill Corridor &amp; Itinerary</span>
             </div>
@@ -416,11 +416,11 @@ export default function RouteLiveTab({
           <button
             type="button"
             onClick={() => onGoToTab?.("budget")}
-            className="pothik-btn-crafted inline-flex items-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#FDFBF7] hover:bg-[#1f3342] cursor-pointer"
+            className="pothik-btn-primary group inline-flex items-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#FDFBF7] hover:bg-[#1f3342] cursor-pointer"
           >
             <Wallet className="h-4 w-4 text-[#D48822]" />
             <span>Jump to Budget &amp; Split</span>
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
           </button>
         </div>
 
@@ -467,7 +467,7 @@ export default function RouteLiveTab({
                 fetchCorridors(localOrigin, destination.trim() || debouncedDest, blockedId)
               }
               disabled={loadingRoutes}
-              className="pothik-btn-crafted inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#F6F1E7] px-3.5 py-2.5 text-xs font-semibold text-[#2A4356] hover:border-[#D48822] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-soft inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#2A4356] disabled:opacity-60 cursor-pointer"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 text-[#D48822] ${loadingRoutes ? "animate-spin" : ""}`}
@@ -483,7 +483,7 @@ export default function RouteLiveTab({
             <button
               type="button"
               onClick={handleClearBlock}
-              className="pothik-btn-crafted shrink-0 rounded-lg bg-[#C0392B] px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
+              className="pothik-btn-primary shrink-0 rounded-lg bg-[#C0392B] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#a33024] cursor-pointer"
             >
               Clear Block
             </button>
@@ -575,38 +575,38 @@ export default function RouteLiveTab({
 
           {/* Route Facts Row */}
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-[#2A4356]/12 bg-[#F6F1E7] p-3">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A4356]/60">
+            <div className="rounded-xl border border-[#2A4356]/12 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40">
+              <div className="text-[11px] font-semibold text-[#2A4356]/60">
                 Suggested road corridor
               </div>
-              <div className="mt-1 text-xs font-bold leading-snug text-[#2A4356]">
+              <div className="font-display mt-1 text-xs sm:text-sm font-bold leading-snug text-[#2A4356]">
                 {activeRoute?.name || `${localOrigin} - ${debouncedDest} Corridor`}
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#2A4356]/12 bg-[#F6F1E7] p-3">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A4356]/60">
+            <div className="rounded-xl border border-[#2A4356]/12 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40">
+              <div className="text-[11px] font-semibold text-[#2A4356]/60">
                 Travel mode
               </div>
-              <div className="mt-1 text-xs font-bold leading-snug text-[#2A4356]">
+              <div className="font-display mt-1 text-xs sm:text-sm font-bold leading-snug text-[#2A4356]">
                 {travelModeLabel}
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#2A4356]/12 bg-[#F6F1E7] p-3">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A4356]/60">
+            <div className="rounded-xl border border-[#2A4356]/12 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40">
+              <div className="text-[11px] font-semibold text-[#2A4356]/60">
                 Stoppages mapped
               </div>
-              <div className="mt-1 text-xs font-bold text-[#2A4356]">
+              <div className="font-display mt-1 text-xs sm:text-sm font-bold text-[#2A4356]">
                 {resolvedPins.length} {resolvedPins.length === 1 ? "halt" : "halts"}
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#2A4356]/12 bg-[#F6F1E7] p-3">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A4356]/60">
+            <div className="rounded-xl border border-[#2A4356]/12 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40">
+              <div className="text-[11px] font-semibold text-[#2A4356]/60">
                 Landslide risk
               </div>
-              <div className={`mt-1 text-xs font-bold ${riskToneClass}`}>{riskLabel}</div>
+              <div className={`font-display mt-1 text-xs sm:text-sm font-bold ${riskToneClass}`}>{riskLabel}</div>
             </div>
           </div>
         </div>
@@ -632,14 +632,14 @@ export default function RouteLiveTab({
                 {resolvedPins.map((pin, idx) => (
                   <div
                     key={`${pin.name}-${idx}`}
-                    className="rounded-xl border border-[#2A4356]/12 bg-[#F6F1E7]/75 p-3"
+                    className="rounded-xl border border-[#2A4356]/12 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40 hover:bg-white"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D48822] text-[10px] font-bold text-[#FDFBF7]">
                           {idx + 1}
                         </span>
-                        <span className="text-xs font-bold text-[#2A4356]">{pin.name}</span>
+                        <span className="font-display text-xs font-bold text-[#2A4356]">{pin.name}</span>
                       </div>
                       <span className="shrink-0 rounded-full bg-[#2E6F40]/12 px-2 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
                         {pin.type || "Stoppage"}
@@ -683,11 +683,11 @@ export default function RouteLiveTab({
           </div>
 
           {/* Card 2: Compact Mid-Trip Live Re-Planner */}
-          <div className="rounded-2xl border border-[#2A4356]/14 bg-[#F6F1E7] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
+          <div className="rounded-2xl border border-[#2A4356]/14 bg-[#FAF6EE] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 text-[#D48822]" />
-                <h4 className="font-display text-sm font-bold text-[#2A4356]">Mid-Trip Live Re-Planner</h4>
+                <h4 className="font-display text-base font-bold text-[#2A4356]">Mid-Trip Live Re-Planner</h4>
               </div>
               <span className="rounded-full bg-[#2E6F40]/12 px-2.5 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
                 {lockedDayNumbers.length > 0
@@ -733,7 +733,7 @@ export default function RouteLiveTab({
               <button
                 type="submit"
                 disabled={replanning}
-                className="pothik-btn-crafted w-full rounded-xl bg-[#D48822] px-3.5 py-2.5 text-xs font-bold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
+                className="pothik-btn-primary w-full rounded-xl bg-[#D48822] px-3.5 py-2.5 text-xs font-bold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
               >
                 {replanning ? "Recalculating Plan..." : "Recalculate Remaining Plan"}
               </button>
@@ -809,7 +809,7 @@ export default function RouteLiveTab({
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="font-display text-xs sm:text-sm font-bold text-[#2A4356]">{r.name}</h4>
+                    <h4 className="font-display text-sm sm:text-base font-bold leading-snug text-[#2A4356]">{r.name}</h4>
                     {r.blocked ? (
                       <span className="rounded-full bg-[#C0392B] px-2 py-0.5 text-[10px] font-semibold text-white">
                         Blocked / Landslide
@@ -854,7 +854,7 @@ export default function RouteLiveTab({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 border-t border-[#2A4356]/10 pt-2.5">
+                <div className="flex flex-wrap items-center gap-2 border-t border-[#2A4356]/10 pt-3">
                   {!r.blocked && (
                     <button
                       type="button"
@@ -862,9 +862,9 @@ export default function RouteLiveTab({
                         e.stopPropagation();
                         selectRouteId?.(r.id);
                       }}
-                      className={`pothik-btn-crafted inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer ${
+                      className={`pothik-btn-primary inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-semibold cursor-pointer ${
                         isSelected
-                          ? "bg-[#2E6F40] text-[#FDFBF7]"
+                          ? "bg-[#2E6F40] text-[#FDFBF7] hover:bg-[#235631]"
                           : "bg-[#2A4356] text-[#FDFBF7] hover:bg-[#1f3342]"
                       }`}
                     >
@@ -879,7 +879,7 @@ export default function RouteLiveTab({
                       e.stopPropagation();
                       handleToggleBlock(r.id);
                     }}
-                    className="pothik-btn-crafted inline-flex items-center gap-1 rounded-lg border border-[#C0392B]/35 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#C0392B] hover:bg-[#C0392B]/10 cursor-pointer"
+                    className="pothik-btn-soft inline-flex items-center gap-1 rounded-xl border-[#C0392B]/30 px-3 py-1.5 text-[11px] font-semibold text-[#C0392B] hover:border-[#C0392B]/60 cursor-pointer"
                   >
                     <Ban className="h-3.5 w-3.5" />
                     <span>{r.blocked ? "Reopen" : "Simulate Block / Landslide"}</span>
@@ -908,14 +908,14 @@ export default function RouteLiveTab({
 
           {/* Segmented Day Filter Pills */}
           {Array.isArray(details?.day_plans) && details.day_plans.length > 0 && (
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#2A4356]/14 bg-[#F6F1E7] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#2A4356]/14 bg-[#FAF6EE] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
               <button
                 type="button"
                 onClick={() => setSelectedDayFilter("ALL")}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 cursor-pointer ${
                   selectedDayFilter === "ALL"
                     ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
-                    : "text-[#2A4356]/80 hover:bg-white/80 hover:text-[#2A4356]"
+                    : "text-[#2A4356]/80 hover:bg-white hover:text-[#2A4356]"
                 }`}
               >
                 All Days
@@ -927,10 +927,10 @@ export default function RouteLiveTab({
                     key={`filter-${dp.day}`}
                     type="button"
                     onClick={() => setSelectedDayFilter(dp.day)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 cursor-pointer ${
                       isActiveDay
                         ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
-                        : "text-[#2A4356]/80 hover:bg-white/80 hover:text-[#2A4356]"
+                        : "text-[#2A4356]/80 hover:bg-white hover:text-[#2A4356]"
                     }`}
                   >
                     Day {dp.day}
@@ -956,7 +956,7 @@ export default function RouteLiveTab({
                     : rush.toLowerCase() === "peak"
                     ? "bg-[#C0392B]/12 text-[#C0392B]"
                     : "bg-[#D48822]/20 text-[#2A4356]";
-                const dayLabel = `DAY ${String(dp.day).padStart(2, "0")}`;
+                const dayLabel = `Day ${String(dp.day).padStart(2, "0")}`;
                 const badgeColor = isLocked
                   ? "bg-[#D48822]"
                   : DAY_BADGE_COLORS[(Number(dp.day) - 1) % DAY_BADGE_COLORS.length];
@@ -974,7 +974,7 @@ export default function RouteLiveTab({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className={`rounded-xl px-2.5 py-1 text-[11px] font-extrabold tracking-wider text-[#FDFBF7] ${badgeColor}`}
+                            className={`rounded-xl px-2.5 py-1 text-[11px] font-bold tracking-wide text-[#FDFBF7] ${badgeColor}`}
                           >
                             {dayLabel}
                           </span>
@@ -988,7 +988,7 @@ export default function RouteLiveTab({
                         </span>
                       </div>
 
-                      <h4 className="font-display mt-3 text-base font-bold tracking-tight text-[#2A4356]">
+                      <h4 className="font-display mt-3 text-base sm:text-lg font-bold tracking-tight text-[#2A4356]">
                         {dp.title}
                       </h4>
 
@@ -1011,7 +1011,7 @@ export default function RouteLiveTab({
                       </ul>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2A4356]/12 bg-[#F6F1E7] px-5 py-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2A4356]/12 bg-[#FAF6EE] px-5 py-3 text-xs">
                       <span className="font-medium text-[#2A4356]/70">
                         {isLocked
                           ? "Completed & preserved in re-planning"
@@ -1019,10 +1019,10 @@ export default function RouteLiveTab({
                       </span>
 
                       <label
-                        className={`pothik-btn-crafted inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                        className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                           isLocked
-                            ? "border-[#2E6F40] bg-[#2E6F40] text-[#FDFBF7]"
-                            : "border-[#2A4356]/20 bg-white text-[#2A4356] hover:border-[#D48822]"
+                            ? "pothik-btn-primary bg-[#2E6F40] text-[#FDFBF7]"
+                            : "pothik-btn-soft text-[#2A4356]"
                         }`}
                       >
                         <input
@@ -1063,16 +1063,16 @@ export default function RouteLiveTab({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#2A4356]/14 bg-[#F6F1E7] p-1">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#2A4356]/14 bg-[#FAF6EE] p-1">
                 {DIET_FILTERS.map((diet) => (
                   <button
                     key={diet}
                     type="button"
                     onClick={() => setDietFilter(diet)}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer ${
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition-all duration-200 cursor-pointer ${
                       dietFilter === diet
                         ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
-                        : "text-[#2A4356]/80 hover:bg-white/80 hover:text-[#2A4356]"
+                        : "text-[#2A4356]/80 hover:bg-white hover:text-[#2A4356]"
                     }`}
                   >
                     {diet}
@@ -1083,10 +1083,10 @@ export default function RouteLiveTab({
               <button
                 type="button"
                 onClick={() => setStayDineOnly((v) => !v)}
-                className={`pothik-btn-crafted inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
                   stayDineOnly
-                    ? "border-[#2E6F40] bg-[#2E6F40] text-[#FDFBF7]"
-                    : "border-[#2A4356]/15 bg-[#F6F1E7] text-[#2A4356] hover:border-[#2E6F40]"
+                    ? "pothik-btn-primary bg-[#2E6F40] text-[#FDFBF7]"
+                    : "pothik-btn-soft text-[#2A4356]"
                 }`}
               >
                 <Utensils className="h-3.5 w-3.5" />
@@ -1139,7 +1139,7 @@ export default function RouteLiveTab({
                       </div>
 
                       <div className="relative z-10">
-                        <h4 className="font-display text-base font-bold leading-snug text-white">
+                        <h4 className="font-display text-lg font-bold leading-snug text-white">
                           {item.name}
                         </h4>
                         <p className="mt-0.5 text-[11px] text-white/80">
@@ -1152,7 +1152,7 @@ export default function RouteLiveTab({
                       <div className="p-5 pb-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-semibold text-[#2A4356]">
-                            Avg Meal: ~{formatMoney(mealAmt)}
+                            Avg Meal: ~<span className="font-display font-bold">{formatMoney(mealAmt)}</span>
                           </span>
                           {item.within_budget && (
                             <span className="rounded-full bg-[#2E6F40]/12 px-2.5 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
@@ -1167,7 +1167,7 @@ export default function RouteLiveTab({
                           {(item.diet_tags || []).map((tag) => (
                             <span
                               key={tag}
-                              className="rounded-lg border border-[#2A4356]/12 bg-[#F6F1E7] px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
+                              className="rounded-lg border border-[#2A4356]/12 bg-[#FAF6EE] px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
                             >
                               {tag}
                             </span>
@@ -1175,7 +1175,7 @@ export default function RouteLiveTab({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 border-t border-[#2A4356]/12 bg-[#F6F1E7] px-5 py-3">
+                      <div className="flex items-center justify-between gap-2 border-t border-[#2A4356]/12 bg-[#FAF6EE] px-5 py-3">
                         {item.has_stay_and_dine ? (
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2E6F40] px-3 py-1 text-[10px] font-bold text-[#FDFBF7]">
                             <Utensils className="h-3 w-3" />
@@ -1222,7 +1222,7 @@ export default function RouteLiveTab({
             {cabStands.map((c) => (
               <div
                 key={c.stand}
-                className="pothik-editorial-card rounded-xl bg-[#F6F1E7] p-3.5 text-xs"
+                className="pothik-editorial-card rounded-xl bg-[#FAF6EE] p-3.5 text-xs"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-display font-bold text-[#2A4356]">{c.stand}</div>
