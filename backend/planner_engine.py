@@ -86,7 +86,7 @@ def _deterministic_parse_vibe(prompt_text: str, defaults: Dict[str, Any]) -> Dic
     # Origin detection
     for city in ORIGIN_KEYWORDS:
         if f"from {city}" in lower or f"near {city}" in lower:
-            parsed["origin"] = city.title()
+            parsed["origin"] = "NJP" if city == "njp" else city.title()
             break
 
     # Vibe detection
@@ -130,7 +130,7 @@ def parse_vibe_prompt(prompt_text: str, defaults: Dict[str, Any] | None = None) 
     }
 
     try:
-        with httpx.Client(timeout=10.0) as client:
+        with httpx.Client(timeout=4.5) as client:
             resp = client.post(url, json=payload)
             resp.raise_for_status()
             body = resp.json()
@@ -257,8 +257,8 @@ def generate_trip_options(
         daily_transport_group = 900 if travelers == 1 else (2400 if travelers <= 4 else (3200 if travelers <= 7 else 5200))
 
         rooms = (travelers + 1) // 2
-        nights = max(0, days - 1) if days == 1 else days
-        stay_total = daily_stay * rooms * max(1, nights if days > 1 else 0)
+        nights = max(0, days - 1)
+        stay_total = daily_stay * rooms * nights
         transport_total = daily_transport_group * days
         variable_total = (daily_food_pp + daily_activities_pp) * travelers * days
         est_total = int(stay_total + transport_total + variable_total)
@@ -280,7 +280,15 @@ def generate_trip_options(
             score += 18.0
         if days >= 3 and d_name.lower() in {"darjeeling", "gangtok", "pelling", "kalimpong", "lava / rishyap", "lava/rishyap"}:
             score += 14.0
-        if vibe and vibe.lower() in summary_lower:
+        vibe_lower = (vibe or "").lower()
+        vibe_tokens = {
+            "nature & wildlife": ("wildlife", "safari", "forest", "sanctuar"),
+            "offbeat": ("quiet", "misty", "pine", "relaxed", "hamlet"),
+            "relaxed local": ("calm", "lake", "relaxed", "tea", "gentle"),
+            "scenic": ("panoramic", "view", "ridge", "kanchenjunga", "waterfall"),
+            "adventure": ("trek", "excursion", "trail", "ridge", "kanchenjunga"),
+        }.get(vibe_lower, (vibe_lower,))
+        if vibe_lower and any(tok and tok in summary_lower for tok in vibe_tokens):
             score += 8.0
 
         budget_status = (

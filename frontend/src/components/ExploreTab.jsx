@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Compass,
   Sparkles,
@@ -21,8 +21,8 @@ const STARTER_PROMPTS = [
 
 const ORIGINS = ["Siliguri", "Bagdogra", "NJP", "Darjeeling", "Kalimpong", "Gangtok"];
 const AGE_GROUPS = ["Youth", "Family", "Seniors", "Mixed"];
-const FOOD_PREFS = ["All", "Veg", "Local"];
-const VIBES = ["Balanced", "Relaxed Local", "Scenic", "Adventure"];
+const FOOD_PREFS = ["All", "Veg", "Non-Veg", "Local"];
+const VIBES = ["Balanced", "Relaxed Local", "Scenic", "Offbeat", "Nature & Wildlife", "Adventure"];
 
 function normalizeOption(raw, idx) {
   const lat = Number(raw?.lat ?? raw?.latitude ?? raw?.coordinates?.lat ?? raw?.coords?.[0]);
@@ -98,6 +98,14 @@ export default function ExploreTab({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    setDays(Math.max(1, Number(initialDays) || 1));
+  }, [initialDays]);
+
+  useEffect(() => {
+    setTravelers(Math.max(1, Number(initialTravelers) || 1));
+  }, [initialTravelers]);
+
   async function handleVibeSubmit(e) {
     if (e) e.preventDefault();
     const cleaned = prompt.trim();
@@ -113,7 +121,10 @@ export default function ExploreTab({
       if (intent.budget_inr) setBudgetInr(Number(intent.budget_inr));
       if (intent.days) setDays(Number(intent.days));
       if (intent.travelers) setTravelers(Number(intent.travelers));
-      if (intent.origin && ORIGINS.includes(intent.origin)) setOrigin(intent.origin);
+      if (intent.origin) {
+        const matchedOrigin = ORIGINS.find((o) => o.toLowerCase() === String(intent.origin).toLowerCase());
+        if (matchedOrigin) setOrigin(matchedOrigin);
+      }
       if (intent.age_group && AGE_GROUPS.includes(intent.age_group)) setAgeGroup(intent.age_group);
       if (intent.food_pref && FOOD_PREFS.includes(intent.food_pref)) setFoodPref(intent.food_pref);
       if (intent.vibe && VIBES.includes(intent.vibe)) setVibe(intent.vibe);

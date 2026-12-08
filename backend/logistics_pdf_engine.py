@@ -24,7 +24,9 @@ HUB_META: Dict[str, Dict[str, Any]] = {
     "kurseong": {"lat": 26.8821, "lng": 88.2789, "elevation_m": 1458, "state": "WB", "golden_view": True},
     "mirik": {"lat": 26.8866, "lng": 88.1872, "elevation_m": 1495, "state": "WB", "golden_view": False},
     "lava": {"lat": 27.0860, "lng": 88.6620, "elevation_m": 2138, "state": "WB", "golden_view": True},
+    "lava / rishyap": {"lat": 27.0872, "lng": 88.6619, "elevation_m": 2350, "state": "WB", "golden_view": True},
     "lataguri": {"lat": 26.7069, "lng": 88.7689, "elevation_m": 120, "state": "WB", "golden_view": False},
+    "lataguri (dooars)": {"lat": 26.7061, "lng": 88.7654, "elevation_m": 105, "state": "WB", "golden_view": False},
     "dooars": {"lat": 26.7500, "lng": 88.8500, "elevation_m": 150, "state": "WB", "golden_view": False},
     "siliguri": {"lat": 26.7271, "lng": 88.3953, "elevation_m": 122, "state": "WB", "golden_view": False},
     "bagdogra": {"lat": 26.6812, "lng": 88.3286, "elevation_m": 126, "state": "WB", "golden_view": False},
@@ -36,6 +38,12 @@ HUB_META: Dict[str, Dict[str, Any]] = {
     "lachen": {"lat": 27.7167, "lng": 88.5577, "elevation_m": 2750, "state": "SK", "golden_view": True},
     "tsomgo": {"lat": 27.3747, "lng": 88.7628, "elevation_m": 3753, "state": "SK", "golden_view": True},
     "zuluk": {"lat": 27.2519, "lng": 88.8153, "elevation_m": 2865, "state": "SK", "golden_view": True},
+    "ravangla": {"lat": 27.3067, "lng": 88.3640, "elevation_m": 2100, "state": "SK", "golden_view": True},
+    "yuksom": {"lat": 27.3712, "lng": 88.2217, "elevation_m": 1780, "state": "SK", "golden_view": True},
+    "singtam": {"lat": 27.2345, "lng": 88.4987, "elevation_m": 450, "state": "SK", "golden_view": False},
+    "rangpo": {"lat": 27.1756, "lng": 88.5318, "elevation_m": 350, "state": "SK", "golden_view": False},
+    "melli": {"lat": 27.0920, "lng": 88.4580, "elevation_m": 260, "state": "SK", "golden_view": False},
+    "sikkim": {"lat": 27.3314, "lng": 88.6138, "elevation_m": 1650, "state": "SK", "golden_view": True},
 }
 
 ENROUTE_PINS_BY_DEST: Dict[str, List[Dict[str, Any]]] = {
@@ -173,9 +181,13 @@ def _load_seed_stays_and_dining(destination: str) -> List[Dict[str, Any]]:
     if SEED_PATH.exists():
         try:
             raw = json.loads(SEED_PATH.read_text(encoding="utf-8"))
+            matched_ids = set()
             for d in raw.get("destinations", []):
                 dname = str(d.get("destination_name") or d.get("name") or "").lower()
-                if dest_lower in dname or dname in dest_lower:
+                did = str(d.get("id") or "").lower()
+                if dname and (dest_lower in dname or dname in dest_lower):
+                    if did:
+                        matched_ids.add(did)
                     for key in ("stays", "hotels", "stays_and_dining", "accommodations"):
                         for item in d.get(key, []) or []:
                             if isinstance(item, dict):
@@ -187,10 +199,33 @@ def _load_seed_stays_and_dining(destination: str) -> List[Dict[str, Any]]:
                                     "has_stay_and_dine": bool(item.get("has_stay_and_dine", True)),
                                     "note": str(item.get("note") or item.get("specialty") or "Verified regional partner listing."),
                                 })
+
+            for item in raw.get("stays_and_dining", []) or []:
+                if not isinstance(item, dict):
+                    continue
+                ref_id = str(item.get("destination_id") or "").lower()
+                if (ref_id and ref_id in matched_ids) or (ref_id and (ref_id in dest_lower or dest_lower in ref_id)):
+                    stay_price = int(item.get("avg_stay_inr") or 0)
+                    meal_price = int(item.get("avg_meal_inr") or 240)
+                    cat = str(item.get("category") or "both").lower()
+                    has_combo = bool(item.get("has_stay_and_dine"))
+                    note = (
+                        "Combined stay & kitchen facility from regional seed."
+                        if has_combo
+                        else ("Local specialty dining stop from regional seed." if cat == "restaurant" else "Verified regional stay listing.")
+                    )
+                    found.append({
+                        "name": str(item.get("name") or f"{destination} Stay"),
+                        "stay_inr": stay_price,
+                        "meal_inr": meal_price,
+                        "diet_tags": item.get("diet_tags") or ["Veg", "Non-Veg", "Local"],
+                        "has_stay_and_dine": has_combo,
+                        "note": note,
+                    })
         except Exception:
             pass
 
-    if len(found) < 3:
+    if len(found) < 2:
         found.extend([
             {
                 "name": f"{destination} Pinewood Heritage Homestay",
@@ -218,6 +253,33 @@ def _load_seed_stays_and_dining(destination: str) -> List[Dict[str, Any]]:
             },
         ])
     return found
+
+
+def _load_seed_enroute_pins(destination: str) -> Optional[List[Dict[str, Any]]]:
+    if not SEED_PATH.exists():
+        return None
+    dest_lower = destination.lower()
+    try:
+        raw = json.loads(SEED_PATH.read_text(encoding="utf-8"))
+        for corridor in raw.get("corridors", []):
+            c_dest = str(corridor.get("destination") or "").lower()
+            if c_dest and (c_dest in dest_lower or dest_lower in c_dest):
+                stops = corridor.get("en_route_stops", [])
+                pins = []
+                for st in stops:
+                    if st.get("lat") is not None and st.get("lng") is not None:
+                        pins.append({
+                            "name": str(st.get("name") or "En-Route Stop"),
+                            "type": str(st.get("stop_type") or "Viewpoint"),
+                            "lat": float(st["lat"]),
+                            "lng": float(st["lng"]),
+                            "note": str(st.get("note") or ""),
+                        })
+                if pins:
+                    return pins
+    except Exception:
+        pass
+    return None
 
 
 def get_itinerary_logistics(
@@ -332,15 +394,18 @@ def get_itinerary_logistics(
                 "within_budget": p["stay_inr"] <= max_nightly,
             })
     if not matched_places:
-        matched_places = [{**p, "within_budget": p["stay_inr"] <= max_nightly} for p in raw_places]
+        combo_fallback = [p for p in raw_places if (not stay_and_dine_only) or bool(p.get("has_stay_and_dine"))]
+        base_fallback = combo_fallback if combo_fallback else raw_places
+        matched_places = [{**p, "within_budget": p["stay_inr"] <= max_nightly} for p in base_fallback]
 
     # F10: Corridor en-route pins
-    dest_key = clean_dest.lower()
-    enroute_pins = None
-    for k, pins in ENROUTE_PINS_BY_DEST.items():
-        if k in dest_key:
-            enroute_pins = pins
-            break
+    enroute_pins = _load_seed_enroute_pins(clean_dest)
+    if not enroute_pins:
+        dest_key = clean_dest.lower()
+        for k, pins in ENROUTE_PINS_BY_DEST.items():
+            if k in dest_key:
+                enroute_pins = pins
+                break
     if not enroute_pins:
         mid_lat = round((origin_meta["lat"] + dest_meta["lat"]) / 2.0, 5)
         mid_lng = round((origin_meta["lng"] + dest_meta["lng"]) / 2.0, 5)
@@ -392,6 +457,7 @@ def build_trip_pass_pdf(payload: Dict[str, Any]) -> bytes:
     members = payload.get("members") or []
     routes = payload.get("routes") or []
     day_plans = payload.get("day_plans") or []
+    stays_and_dining = payload.get("stays_and_dining") or []
     permits = payload.get("permits") or []
     checklist = payload.get("checklist") or []
     weather = payload.get("weather") or {}
@@ -465,6 +531,29 @@ def build_trip_pass_pdf(payload: Dict[str, Any]) -> bytes:
             ))
             for st in dp.get("stops", []):
                 story.append(Paragraph(f"- {xml_escape(str(st))}", body_style))
+
+    if stays_and_dining:
+        story.append(Paragraph(xml_escape("Recommended Stays & Dining"), h2_style))
+        s_rows = [["Place", "Stay / Night", "Avg Meal", "Combo"]]
+        for s in stays_and_dining[:6]:
+            stay_val = f"INR {s.get('stay_inr', 0)}" if int(s.get("stay_inr") or 0) > 0 else "Dining Only"
+            s_rows.append([
+                str(s.get("name") or "Local Listing")[:44],
+                stay_val,
+                f"INR {s.get('meal_inr', 250)}",
+                "Stay+Dine" if s.get("has_stay_and_dine") else "Standard",
+            ])
+        st_table = Table(s_rows, colWidths=[85 * mm, 32 * mm, 28 * mm, 30 * mm])
+        st_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), slate),
+            ("TEXTCOLOR", (0, 0), (-1, 0), cream),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
+            ("PADDING", (0, 0), (-1, -1), 4),
+        ]))
+        story.append(st_table)
+        story.append(Spacer(1, 3 * mm))
 
     if weather:
         story.append(Paragraph(xml_escape("Weather, Elevation & Golden Window"), h2_style))

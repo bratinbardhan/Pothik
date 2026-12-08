@@ -30,6 +30,9 @@ import {
   getSettlement,
   getWeatherPack,
   downloadPdfTripPass,
+  recalculateBudget,
+  planCorridorRoutes,
+  getItineraryDetails,
 } from "../api";
 
 const SEASONS = ["Winter / Cool", "Spring / Clear", "Monsoon / Rain", "Autumn / Peak"];
@@ -51,6 +54,9 @@ export default function CrewPackTab({
   members = [],
   roomCode = "LOCAL-DRAFT",
   itineraryDetails = null,
+  budgetResult = null,
+  roomSyncTick = 0,
+  onChecklistSynced,
   onRoomSynced,
 }) {
   const destination = selectedOption?.destination_name || routePlan?.destination || "Darjeeling";
@@ -83,19 +89,24 @@ export default function CrewPackTab({
       setLoading(true);
       setError("");
       try {
-        if (roomCode && roomCode !== "LOCAL-DRAFT") {
+        const cleanRoom = (roomCode || "").trim().toUpperCase();
+        if (cleanRoom && cleanRoom !== "LOCAL-DRAFT") {
           try {
-            const existing = await getTripRoom(roomCode);
+            const existing = await getTripRoom(cleanRoom);
             if (active && existing) {
               setRoomInfo(existing);
               setChecklist(existing.checklist || []);
               setPermits(existing.permits || []);
+              if (SEASONS.includes(existing.season)) setSeason(existing.season);
+              if (AGE_GROUPS.includes(existing.age_group)) setAgeGroup(existing.age_group);
               setLoading(false);
               return;
             }
           } catch {
-            // Fall back to stateless smart checklist if room does not exist yet.
+            if (active) setRoomInfo(null);
           }
+        } else if (active) {
+          setRoomInfo(null);
         }
         const generated = await generateSmartChecklist({
           destination,
@@ -117,7 +128,33 @@ export default function CrewPackTab({
     return () => {
       active = false;
     };
-  }, [destination, days, ageGroup, season, roomCode]);
+  }, [destination, days, roomCode, roomSyncTick]);
+
+  async function regenerateForProfile(nextSeason, nextAgeGroup) {
+    setSeason(nextSeason);
+    setAgeGroup(nextAgeGroup);
+    try {
+      const generated = await generateSmartChecklist({
+        destination,
+        days: Math.max(1, Number(days) || 1),
+        age_group: nextAgeGroup,
+        season: nextSeason,
+      });
+      const checkedMap = new Map(checklist.map((it) => [it.id, Boolean(it.checked)]));
+      const customItems = checklist.filter((it) => String(it.id || "").startsWith("custom-"));
+      const merged = [
+        ...(generated?.items || []).map((it) => ({
+          ...it,
+          checked: checkedMap.get(it.id) || false,
+        })),
+        ...customItems,
+      ];
+      setPermits(generated?.permits || []);
+      await persistChecklist(merged);
+    } catch (err) {
+      setError(err.message || "Could not refresh smart checklist.");
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -201,6 +238,7 @@ export default function CrewPackTab({
     if (!isPersistedRoom) return;
     try {
       await updateRoomChecklist(roomInfo.room_code, nextList);
+      onChecklistSynced?.();
     } catch (err) {
       setError(err.message || "Checklist updated locally, but server sync failed.");
     }
@@ -303,17 +341,74 @@ export default function CrewPackTab({
     setExportingPdf(true);
     setError("");
     try {
+      const safeDays = Math.max(1, Number(days) || 1);
+      const safeMembers = members.length > 0 ? members : [{ name: "You", origin: defaultOrigin }];
+
+      let resolvedRoutes = routePlan?.routes || [];
+      let resolvedDayPlans = itineraryDetails?.day_plans || [];
+      let resolvedStays = itineraryDetails?.stays_and_dining || [];
+      let resolvedBudget = budgetResult;
+
+      const fetchPromises = [];
+      if (resolvedRoutes.length === 0) {
+        fetchPromises.push(
+          planCorridorRoutes({ origin: defaultOrigin, destination })
+            .then((res) => {
+              resolvedRoutes = res?.routes || [];
+            })
+            .catch(() => {})
+        );
+      }
+      if (resolvedDayPlans.length === 0 || resolvedStays.length === 0) {
+        fetchPromises.push(
+          getItineraryDetails({
+            origin: defaultOrigin,
+            destination,
+            days: safeDays,
+            budget_inr: Number(selectedOption?.estimated_total_inr || 12000),
+            food_pref: "All",
+            stay_and_dine_only: false,
+          })
+            .then((res) => {
+              if (resolvedDayPlans.length === 0) resolvedDayPlans = res?.day_plans || [];
+              if (resolvedStays.length === 0) resolvedStays = res?.stays_and_dining || [];
+            })
+            .catch(() => {})
+        );
+      }
+      if (!resolvedBudget) {
+        fetchPromises.push(
+          recalculateBudget({
+            members: safeMembers,
+            days: safeDays,
+            base_daily_stay_inr: Number(selectedOption?.base_daily_stay_inr || 1800),
+            base_daily_food_per_person_inr: Number(selectedOption?.base_daily_food_per_person_inr || 600),
+            base_daily_transport_inr: Number(selectedOption?.base_daily_transport_inr || 2400),
+            base_activities_per_person_inr: Number(selectedOption?.base_activities_per_person_inr || 350),
+          })
+            .then((res) => {
+              resolvedBudget = res;
+            })
+            .catch(() => {})
+        );
+      }
+      if (fetchPromises.length > 0) {
+        await Promise.all(fetchPromises);
+      }
+
       await downloadPdfTripPass({
         destination,
         origin: defaultOrigin,
-        days: Math.max(1, Number(days) || 1),
+        days: safeDays,
         room_code: roomInfo?.room_code || roomCode || "LOCAL-DRAFT",
-        members,
-        routes: routePlan?.routes || [],
-        day_plans: itineraryDetails?.day_plans || [],
+        members: safeMembers,
+        routes: resolvedRoutes,
+        day_plans: resolvedDayPlans,
+        stays_and_dining: resolvedStays,
         permits,
         checklist,
         weather: weatherData || {},
+        budget: resolvedBudget || {},
       });
     } catch (err) {
       setError(err.message || "Could not export PDF trip pass. Use Print / Save PDF instead.");
@@ -632,7 +727,7 @@ export default function CrewPackTab({
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={season}
-              onChange={(e) => setSeason(e.target.value)}
+              onChange={(e) => regenerateForProfile(e.target.value, ageGroup)}
               className="rounded-md border border-[#2A4356]/20 bg-[#FDFBF7] px-2 py-1 text-xs"
             >
               {SEASONS.map((s) => (
@@ -641,7 +736,7 @@ export default function CrewPackTab({
             </select>
             <select
               value={ageGroup}
-              onChange={(e) => setAgeGroup(e.target.value)}
+              onChange={(e) => regenerateForProfile(season, e.target.value)}
               className="rounded-md border border-[#2A4356]/20 bg-[#FDFBF7] px-2 py-1 text-xs"
             >
               {AGE_GROUPS.map((g) => (

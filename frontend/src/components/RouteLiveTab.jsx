@@ -19,6 +19,18 @@ import {
 import { planCorridorRoutes, getEnrouteHub, replanMidTrip, getItineraryDetails } from "../api";
 
 const ORIGINS = ["Siliguri", "Bagdogra", "NJP", "Darjeeling", "Kalimpong", "Gangtok"];
+const HUB_SUGGESTIONS = [
+  "Darjeeling",
+  "Gangtok",
+  "Kalimpong",
+  "Mirik",
+  "Kurseong",
+  "Lava / Rishyap",
+  "Lataguri (Dooars)",
+  "Pelling",
+  "Siliguri",
+  "Bagdogra",
+];
 const DIET_FILTERS = ["All", "Veg", "Non-Veg", "Local"];
 const DISRUPTIONS = [
   "Landslide / Roadblock",
@@ -32,6 +44,7 @@ export default function RouteLiveTab({
   selectedDestination = "Darjeeling",
   days = 3,
   travelers = 2,
+  budgetInr = 12000,
   routePlan = null,
   activeRouteId = "",
   onRoutePlanChange,
@@ -41,6 +54,7 @@ export default function RouteLiveTab({
 }) {
   const [origin, setOrigin] = useState(defaultOrigin);
   const [destination, setDestination] = useState(selectedDestination || "Darjeeling");
+  const [debouncedDest, setDebouncedDest] = useState(selectedDestination || "Darjeeling");
   const [blockedId, setBlockedId] = useState(null);
   const [loadingRoutes, setLoadingRoutes] = useState(false);
   const [routeError, setRouteError] = useState("");
@@ -58,10 +72,21 @@ export default function RouteLiveTab({
   useEffect(() => {
     if (selectedDestination) {
       setDestination(selectedDestination);
+      setDebouncedDest(selectedDestination);
       setBlockedId(null);
       setLockedDays({});
     }
   }, [selectedDestination]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const cleaned = destination.trim();
+      if (cleaned) {
+        setDebouncedDest(cleaned);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [destination]);
 
   useEffect(() => {
     setRemainingDays(Math.max(1, Number(days) || 1));
@@ -74,9 +99,9 @@ export default function RouteLiveTab({
       try {
         const res = await getItineraryDetails({
           origin,
-          destination,
+          destination: debouncedDest,
           days: Math.max(1, Number(days) || 1),
-          budget_inr: 12000,
+          budget_inr: Math.max(1000, Number(budgetInr) || 12000),
           food_pref: dietFilter,
           stay_and_dine_only: stayDineOnly,
         });
@@ -92,7 +117,7 @@ export default function RouteLiveTab({
     return () => {
       active = false;
     };
-  }, [origin, destination, days, dietFilter, stayDineOnly]);
+  }, [origin, debouncedDest, days, budgetInr, dietFilter, stayDineOnly]);
 
   function toggleLockDay(dayNum) {
     setLockedDays((prev) => {
@@ -129,8 +154,8 @@ export default function RouteLiveTab({
   }
 
   useEffect(() => {
-    fetchCorridors(origin, destination, blockedId);
-  }, [origin, destination, blockedId]);
+    fetchCorridors(origin, debouncedDest, blockedId);
+  }, [origin, debouncedDest, blockedId]);
 
   async function handleReplan(e) {
     e.preventDefault();
@@ -138,7 +163,7 @@ export default function RouteLiveTab({
     try {
       const activeRoute = (routePlan?.routes || []).find((r) => r.id === activeRouteId);
       const res = await replanMidTrip({
-        destination,
+        destination: debouncedDest,
         disruption_type: disruption,
         remaining_days: Math.max(1, Number(remainingDays) || 1),
         current_route_name: activeRoute?.name || "",
@@ -153,6 +178,10 @@ export default function RouteLiveTab({
   }
 
   const routes = routePlan?.routes || [];
+  const lockedDayNumbers = Object.keys(lockedDays)
+    .filter((k) => lockedDays[k])
+    .map(Number)
+    .sort((a, b) => a - b);
 
   return (
     <div className="space-y-5 text-[#2A4356]">
@@ -193,16 +222,22 @@ export default function RouteLiveTab({
             Destination
             <input
               type="text"
+              list="pothik-hubs"
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-sm"
             />
+            <datalist id="pothik-hubs">
+              {HUB_SUGGESTIONS.map((hubName) => (
+                <option key={hubName} value={hubName} />
+              ))}
+            </datalist>
           </label>
 
           <div className="flex items-end gap-2">
             <button
               type="button"
-              onClick={() => fetchCorridors(origin, destination, blockedId)}
+              onClick={() => fetchCorridors(origin, destination.trim() || debouncedDest, blockedId)}
               disabled={loadingRoutes}
               className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2A4356] px-3 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342] disabled:opacity-60"
             >
@@ -435,11 +470,18 @@ export default function RouteLiveTab({
 
       {/* Mid-Trip Live Re-Planner */}
       <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[#D48822]" />
-          <h3 className="text-sm font-semibold uppercase tracking-wide">
-            Mid-Trip Live Re-Planner
-          </h3>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[#D48822]" />
+            <h3 className="text-sm font-semibold uppercase tracking-wide">
+              Mid-Trip Live Re-Planner
+            </h3>
+          </div>
+          <span className="text-[11px] font-medium text-[#2E6F40]">
+            {lockedDayNumbers.length > 0
+              ? `Preserved: Day ${lockedDayNumbers.join(", ")} | Adapting ${remainingDays} day(s)`
+              : `Adapting ${remainingDays} active day(s)`}
+          </span>
         </div>
 
         <form onSubmit={handleReplan} className="grid grid-cols-1 gap-3 sm:grid-cols-3">

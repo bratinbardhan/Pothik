@@ -2,36 +2,38 @@
 
 Built by **Team CHRONEMICS'** for **Vibe Code 1.0** (Project Theme 03: Smart Local Travel Planner).
 
-Pothik is a budget-first, terrain-resilient trip planner grounded in **North Bengal, Dooars, and Sikkim** (Siliguri, Bagdogra, NJP, Darjeeling, Kurseong, Mirik, Kalimpong, Lava, Lataguri/Dooars, Gangtok, Pelling, and regional alpine hubs). Unlike generic single-path travel apps, Pothik handles landslide corridor detours, state taxi union handoffs (`WB` vs. `SK` plates), shared-vs-variable group cost splits, Sikkim permit compliance, and offline recovery on a 100% free technology stack.
+Pothik is a budget-first, terrain-resilient trip planner grounded in **North Bengal, Dooars, and Sikkim** (Siliguri, Bagdogra, NJP, Darjeeling, Kurseong, Mirik, Kalimpong, Lava/Rishyap, Lataguri/Dooars, Gangtok, and Pelling). Unlike generic single-path travel apps, Pothik handles landslide corridor detours, state taxi union handoffs (`WB` vs. `SK` plates), shared-vs-variable group cost splits, Fair Meet-Up road-time solving, multi-phone WebSocket room sync + Auto-SOS, Sikkim permit compliance, and offline ReportLab PDF exports on a 100% free technology stack.
 
 ---
 
-## Core Capabilities (4-Tab Workspace)
+## Core Capabilities (F00–F21 across 4 Tabs + Docked Utilities)
 
 ### 01 Explore (`ExploreTab.jsx` + `HotPicksStrip.jsx`)
-- **Layman Vibe Prompt Intake (F01):** Parses natural-language requests (e.g., `"3 friends from Siliguri for 3 days under 12000"`) via Gemini API free tier with a deterministic regional Python fallback (`planner_engine.py`).
-- **Budget-First 3+ Option Generator (F02, F03):** Produces within-budget regional trips tailored by headcount, days, origin, age profile (`Youth`, `Family`, `Seniors`, `Mixed`), and food preference.
-- **Hot Picks & Nearby Travel Pulse (F21):** Ranks regional hubs in SQLite (`plan_selections`) combined with origin-proximity and rush-window scoring, with one-click map and budget sync (`trending_engine.py`).
+- **Layman Vibe Prompt Intake (F01):** Parses natural-language requests (e.g., `"3 friends from Siliguri for 3 days under 12000"`) via Gemini API free tier (`<= 4.5s` timeout) with deterministic regional Python fallback (`planner_engine.py`).
+- **Budget-First 3+ Option Generator (F02, F03):** Outputs within-budget regional trips tailored by headcount, days, origin, age profile (`Youth`, `Family`, `Seniors`, `Mixed`), and food preference (`All`, `Veg`, `Non-Veg`, `Local`).
+- **Hot Picks & Nearby Travel Pulse (F21):** Ranks regional hubs in SQLite (`plan_selections`) combined with origin-proximity and rush-window scoring (`All`, `Nearby Quick`, `Weekend Hot`, `Calm Picks`) with one-click map and budget sync (`trending_engine.py`).
 
 ### 02 Routes & Plan (`RouteLiveTab.jsx` + `PothikMap.jsx`)
-- **Primary + 2 Vetted Hill-Bypass Routes (F08):** Generates 3 corridor options per destination (e.g., **NH10** arterial via Sevoke/Rangpo, **Rohini Road** via Kurseong, **NH110** via Tindharia, **Pankhabari** steep hairpins, **Peshok Tea Ridge**, **Kalimpong-Pedong-Reshi**, and **Gorubathan-Lava** forest bypass) rendered as color-coded Leaflet `L.layerGroup` polylines.
-- **One-Click Landslide / Roadblock Detour (F09):** Flags a blocked corridor and switches active map routes, ETAs, slope/clearance notes, and risk tags.
-- **En-Route Stops, Stays & WB/SK Alerts (F10, F12, F14):** Surfaces viewpoints, tea estates, monasteries, stays/dining, and West Bengal / Sikkim taxi union handoff warnings.
-- **Mid-Trip Live Re-Planner (F05):** Recalculates remaining-day logistics when disrupted by landslides, heavy fog/rain, fatigue/senior pace, or budget tightening (`route_engine.py`).
+- **Primary + 2 Vetted Hill-Bypass Routes (F00, F08):** Generates 3 road-snapped corridor options per destination (e.g., **NH10** arterial via Sevoke/Rangpo, **Rohini Road** via Kurseong, **NH110** via Tindharia, **Pankhabari** steep hairpins, **Peshok Tea Ridge**, **Kalimpong-Pedong-Reshi**, and **Gorubathan-Lava** forest bypass) rendered as separate Leaflet `L.layerGroup` polylines.
+- **One-Click Landslide / Roadblock Detour (F09):** Flags a blocked corridor in crimson, activates the open bypass in green, and updates ETAs, slope notes, and risk tags.
+- **En-Route Stops, Unified Timeline & Stay+Dine Combos (F10, F11, F12, F13):** Plots corridor stops on Leaflet, displays day-by-day plans with best travel hours and Low/Moderate/Peak rush badges, filters stays/dining with `Stay + Dine Combo Only`, and lists Shared Sumo and reserved cab stands.
+- **WB/SK Border Handoff & Return Buffer Advisories (F14, F15):** Flags mandatory West Bengal–Sikkim vehicle transfers and adds hill-descent safety buffers for NJP/Bagdogra returns.
+- **Mid-Trip Live Re-Planner (F05):** Locks completed days and adapts remaining days for landslides, heavy fog/rain, fatigue/senior pace, or budget tightening (`route_engine.py`).
 
 ### 03 Budget & Split (`BudgetSplitTab.jsx`)
-- **Shared Fixed vs. Per-Person Variable Engine (F04, F13):** Separates shared stay and vehicle-tier transport costs (`Shared Sumo`, `Reserved Hatchback/Sedan`, `High-Clearance Hill SUV`, `Tempo Traveller`) from per-head meal and activity costs (`budget_engine.py`).
-- **Expense Ledger & Settlement Tracker (F07):** Persists group expenses per room code in SQLite (`expenses`) and computes minimum peer-to-peer settlement balances.
+- **Shared Fixed vs. Per-Person Variable Engine (F04, F13):** Separates shared room and vehicle-tier transport costs (`Shared Sumo`, `Reserved Hatchback/Sedan`, `High-Clearance Hill SUV`, `Tempo Traveller`) from per-head meal and activity costs (`budget_engine.py`).
+- **Expense Ledger & Settlement Tracker (F07):** Persists group expenses per room code in SQLite (`expenses`), syncs changes across room peers, and computes minimum peer-to-peer settlement transfers.
 
 ### 04 Crew & Pack (`CrewPackTab.jsx`)
-- **Persistent Shared Trip Rooms (F04):** Creates and joins SQLite-backed trip rooms (`trip_rooms` with generated codes such as `GAN-1234`), syncing destination, crew roster, trip days, and checklist progress across tabs (`crew_engine.py`).
-- **Smart Packing & Sikkim Permit Compliance (F16, F17):** Generates altitude-, season-, and age-aware packing lists and flags Sikkim PAP/RAP permit lead times plus non-Aadhaar ID requirements (Voter ID, Passport, or Driving License).
-- **Offline Brief Export (F19):** Downloads a plain-text offline trip brief and opens a print-ready summary view for low-signal hill stretches.
+- **Persistent Shared Trip Rooms & WebSocket Sync (F04):** Creates and joins SQLite-backed trip rooms (`trip_rooms` with codes like `GAN-4821`) and broadcasts roster, plan, expense, and checklist changes over `/ws/rooms/{room_code}`.
+- **Live Weather, Golden Window & Sikkim Permits (F16, F17):** Fetches Open-Meteo mountain forecasts with elevation-aware packing tips, weak-UPI cash buffer guidance, Kanchenjunga visibility hours, and Sikkim PAP/RAP non-Aadhaar ID alerts (`logistics_pdf_engine.py`, `crew_engine.py`).
+- **ReportLab PDF Trip Pass & Offline Cache (F19):** Streams a formatted PDF Trip Pass (`POST /api/export-pdf`) containing routes, itinerary, budget table, stays/food, weather, permits, checklist, and SOS numbers, paired with `.txt`/print export and `localStorage` offline caching.
 
-### Demo Resilience & Map Workspace (`App.jsx` + `ErrorBoundary.jsx`)
-- **Live Backend Health Pill:** Polls `GET /api/health` on mount and displays `API Ready` (with seed hub count) or `API Offline` in the sticky header.
-- **Workspace ErrorBoundary:** Isolates runtime UI errors inside a styled recovery card with a one-click `Reset View` button.
-- **Quick Demo Presets Strip:** One-click scenario buttons directly below the header to jump straight into key workflows during live demos.
+### Persistent Docked Utilities & Explainable AI (`App.jsx`, `DockedUtilities.jsx`, `ExplainableDrawer.jsx`, `ErrorBoundary.jsx`)
+- **Multi-Origin Fair Meet-Up Solver (F06):** Computes road-time midpoints for Hangout Cafes or Trip Rally Hubs via OSRM Table / Photon geocoding (`collab_safety_engine.py`) and plots friends + midpoint on Leaflet.
+- **Auto-Broadcast Group SOS & Safety Essentials (F18):** Activates browser `watchPosition` GPS (with corridor fallback), broadcasts live alerts + pulsing crimson map pins to room peers, offers tap-to-dial `tel:` numbers, WhatsApp/SMS GPS sharing, and Overpass-powered nearby hospitals, police, and clean washrooms.
+- **Why This Plan? Drawer (F20):** Collapsible explainable AI panel in the sticky navbar showing budget, headcount, corridor, and safety rationale.
+- **Resilience:** Live `/api/health` readiness pill, one-click Quick Demo Presets, and React `ErrorBoundary` recovery card.
 
 ---
 
@@ -39,18 +41,18 @@ Pothik is a budget-first, terrain-resilient trip planner grounded in **North Ben
 
 | Layer | Technology | Role in Pothik |
 |---|---|---|
-| Backend API | Python, FastAPI (`0.115.6`), Uvicorn (`0.34.0`), Pydantic (`2.10.4`) | REST endpoints, schema validation, CORS, lifespan DB bootstrap |
+| Backend API | Python, FastAPI (`0.115.6`), Uvicorn (`0.34.0`), Pydantic (`2.10.4`), WebSockets (`17.4`) | REST endpoints, WebSocket room/SOS hub, schema validation, CORS, lifespan DB bootstrap |
 | Persistence | SQLite (`backend/pothik.db`) | Stores `trip_rooms`, `room_members`, `expenses`, `sos_events`, `plan_selections` |
-| Seed Grounding | `backend/data/north_bengal_seed.json` | Offline-safe regional hubs, corridors, stays/dining, transport, and emergency POIs |
-| LLM & HTTP | Gemini API Free Tier (`httpx 0.28.1`, `python-dotenv 1.0.1`) | Optional natural-language vibe parsing with deterministic Python fallback |
-| Routing | OSRM Public API + Regional Hill Polyline Fallback | 4s timeout road snapping falling back to curated corridor waypoints |
+| Seed Grounding | `backend/data/north_bengal_seed.json` | Verified regional hubs, corridors, stays/dining, transport, and emergency POIs |
+| LLM & Weather | Gemini API Free Tier (`httpx 0.28.1`, `python-dotenv 1.0.1`), Open-Meteo | Optional natural-language vibe parsing and mountain forecasts with deterministic fallback |
+| Routing & POIs | OSRM Directions & Table, Photon, Overpass API | <= 4s timeout road snapping, matrix ETAs, and safety POIs with regional fallbacks |
 | Frontend UI | React (`19.3.1`), Vite (`8.4.0`), Tailwind CSS (`4.3.5`), Lucide React (`1.89.0`) | Responsive split-screen workspace with zero-emoji SVG iconography |
-| Interactive Map | Leaflet (`1.9.4`), `react-leaflet` (`5.0.0`), OpenStreetMap Tiles | Custom `L.divIcon` hub markers and active/open/blocked corridor polylines |
-| PDF Support | ReportLab (`4.2.5`) | Installed backend dependency for PDF Trip Pass generation |
+| Interactive Map | Leaflet (`1.9.4`), `react-leaflet` (`5.0.0`), OpenStreetMap Tiles | Custom `L.divIcon` hub pins, separate `L.layerGroup` corridors, en-route, meetup, and SOS layers |
+| PDF Export | ReportLab (`4.2.5`) | Server-side PDF Trip Pass streaming (`POST /api/export-pdf`) |
 
 ---
 
-## Backend API Reference (`backend/main.py`)
+## Backend API Reference (`backend/main.py` — 28 REST + 1 WebSocket)
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -59,7 +61,7 @@ Pothik is a budget-first, terrain-resilient trip planner grounded in **North Ben
 | `GET` | `/api/corridors` | Returns hill corridor definitions from the seed dataset |
 | `GET` | `/api/stays-dining` | Returns stays and dining recommendations from the seed dataset |
 | `GET` | `/api/transport` | Returns regional transport options from the seed dataset |
-| `GET` | `/api/emergency-directory` | Returns regional emergency numbers and essential POIs |
+| `GET` | `/api/emergency-directory` | Returns regional emergency helpline numbers |
 | `POST` | `/api/plan/vibe` | Parses a natural-language prompt and generates 3+ trip options |
 | `POST` | `/api/plan/budget-options` | Generates 3+ trip options from explicit budget/group constraints |
 | `POST` | `/api/budget/recalculate` | Recalculates shared fixed vs. per-person costs and vehicle tier |
@@ -70,13 +72,19 @@ Pothik is a budget-first, terrain-resilient trip planner grounded in **North Ben
 | `GET` | `/api/trending-picks` | Returns F21 Hot Picks ranked by SQLite selection counts and proximity |
 | `POST` | `/api/trending-picks/record` | Records a destination selection into `plan_selections` |
 | `POST` | `/api/routes/plan` | Computes primary + 2 alternate hill routes with optional blocked corridor |
-| `GET` | `/api/routes/enroute` | Returns curated en-route viewpoints, stops, and stays for a destination |
-| `POST` | `/api/routes/replan` | Re-plans remaining trip days after a landslide, fog, pace, or budget shift |
+| `GET` | `/api/routes/enroute` | Returns curated en-route food stops, stays, and local cab stands |
+| `POST` | `/api/routes/replan` | Re-plans remaining trip days after landslide, fog, pace, or budget shift |
 | `POST` | `/api/checklist/generate` | Generates season-, altitude-, and age-aware packing and permit items |
 | `POST` | `/api/rooms/create` | Creates a persistent SQLite trip room and returns its room code |
 | `GET` | `/api/rooms/{room_code}` | Fetches a saved trip room, members, and checklist state |
 | `POST` | `/api/rooms/{room_code}/join` | Adds a crew member with origin town to an existing trip room |
 | `PUT` | `/api/rooms/{room_code}/checklist` | Persists updated packing/permit checklist items for a room |
+| `GET` | `/api/nearby-safety` | Queries Overpass API (with seed fallback) for nearby hospitals, police, washrooms |
+| `POST` | `/api/meetup` | Computes fairest hangout cafe or trip rally hub across friend origins |
+| `GET` | `/api/weather-pack` | Fetches Open-Meteo forecast, Golden Window, cash buffer, and packing tips |
+| `POST` | `/api/itinerary/details` | Generates day plans, WB/SK border alert, NJP return buffer, and Stay+Dine combos |
+| `POST` | `/api/export-pdf` | Streams a formatted multi-section ReportLab PDF Trip Pass |
+| `WS` | `/ws/rooms/{room_code}` | Real-time room presence, state sync, `SOS_TRIGGERED`, and `SOS_RESOLVED` |
 
 ---
 
@@ -125,7 +133,7 @@ npm run dev
 
 ## 60-Second Judge Demo Walkthrough
 
-1. **Verify Readiness (`0-10s`):** Check the `API Ready` pill in the top header and glance at the `01 Explore` F21 **Hot Picks** strip or enter a prompt like `"Darjeeling for 3 friends, 3 days, 12000"`.
-2. **Preset 1 — `Darjeeling 3-Friend Split` (`10-25s`):** Click the first preset button below the header. Pothik jumps to `03 Budget & Split` with Bratin (Siliguri), Rohan (Bagdogra), and Ananya (NJP) over 3 days, showing fixed stay/cab splits vs. variable meals and live SQLite expense settlement.
-3. **Preset 2 — `Gangtok NH10 Detour` (`25-45s`):** Click the second preset button. Pothik switches to `02 Routes & Plan` focused on Gangtok. Click **Mark Blocked / Detour** on NH10 to watch the map switch to the **Kalimpong - Pedong - Reshi** bypass polyline and inspect the mid-trip re-planner.
-4. **Preset 3 — `Sikkim Permit & Crew Pack` (`45-60s`):** Click the third preset button. Pothik opens `04 Crew & Pack` with Sikkim non-Aadhaar permit reminders, altitude-aware packing checkboxes, persistent room code sync, and offline brief export.
+1. **Verify Readiness (`0-10s`):** Check the `API Ready` and `Offline Cached` pills in the top header, inspect `01 Explore` F21 **Hot Picks** (`Calm Picks` / `Nearby Quick`), or test a natural-language prompt.
+2. **Preset 1 — `Darjeeling 3-Friend Split` (`10-25s`):** Click the first preset below the header to open `03 Budget & Split` with Bratin (Siliguri), Rohan (Bagdogra), and Ananya (NJP), log an expense, then open **Fair Meet-Up** to plot the midpoint on Leaflet.
+3. **Preset 2 — `Gangtok NH10 Detour` (`25-45s`):** Click the second preset to jump to `02 Routes & Plan`. Click **Simulate Block** on NH10 to switch map polylines to **Kalimpong - Pedong - Reshi**, toggle **Stay + Dine Combo Only**, lock Day 1, and run **Mid-Trip Live Re-Planner**.
+4. **Preset 3 — `Sikkim Permit & Crew Pack` (`45-60s`):** Click the third preset for `04 Crew & Pack` showing live weather, Kanchenjunga Golden Window, Sikkim non-Aadhaar permit alerts, shared room sync, and **Download PDF Trip Pass (ReportLab)**. Finish by opening **Why This Plan?** and triggering **SOS** to show live GPS alert + safety POIs.

@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { getEmergencyDirectory, getNearbySafety, solveFairMeetup } from "../api";
 
-export function FairMeetupModal({ open, onClose, members = [], onMeetupComputed }) {
+export function FairMeetupModal({ open, onClose, members = [], onMeetupComputed, onClearMeetup }) {
   const [mode, setMode] = useState("hangout");
   const [origins, setOrigins] = useState(() =>
     members.length >= 2
@@ -30,6 +30,12 @@ export function FairMeetupModal({ open, onClose, members = [], onMeetupComputed 
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (Array.isArray(members) && members.length >= 2) {
+      setOrigins(members.map((m) => ({ name: m.name, location: m.origin || "Siliguri" })));
+    }
+  }, [members]);
 
   if (!open) return null;
 
@@ -169,11 +175,23 @@ export function FairMeetupModal({ open, onClose, members = [], onMeetupComputed 
 
         {result && (
           <div className="mt-4 space-y-3">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-[#2E6F40]">
                 Plotted on Map ({result.matrix_source})
               </span>
-              <span className="text-[#2A4356]/70">Sorted by lowest travel-time disparity</span>
+              <div className="flex items-center gap-3">
+                <span className="text-[#2A4356]/70">Sorted by lowest travel-time disparity</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResult(null);
+                    onClearMeetup?.();
+                  }}
+                  className="rounded border border-[#2A4356]/20 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#2A4356] hover:border-[#C0392B] hover:text-[#C0392B]"
+                >
+                  Clear Map Pins
+                </button>
+              </div>
             </div>
 
             {(result.candidates || []).map((cand, idx) => (
@@ -240,14 +258,36 @@ export function SosEmergencyModal({
   const [statusMsg, setStatusMsg] = useState("");
   const [loadingPois, setLoadingPois] = useState(false);
   const watchIdRef = useRef(null);
+  const lastPoiCoordsRef = useRef(null);
+
+  useEffect(() => {
+    if (!watching && !activeSos && Number.isFinite(Number(defaultCoords?.lat)) && Number.isFinite(Number(defaultCoords?.lng))) {
+      setCoords({
+        lat: Number(defaultCoords.lat),
+        lng: Number(defaultCoords.lng),
+      });
+    }
+  }, [defaultCoords?.lat, defaultCoords?.lng, watching, activeSos]);
+
+  useEffect(() => {
+    if (!activeSos && watching) {
+      if (watchIdRef.current !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+      setWatching(false);
+    }
+  }, [activeSos, watching]);
 
   useEffect(() => {
     if (!open) return;
     getEmergencyDirectory()
       .then((res) => setContacts(res?.contacts || []))
       .catch(() => {});
-    loadSafetyPois(activeSos?.lat || coords.lat, activeSos?.lng || coords.lng);
-  }, [open]);
+    const targetLat = activeSos?.lat ?? defaultCoords?.lat ?? coords.lat;
+    const targetLng = activeSos?.lng ?? defaultCoords?.lng ?? coords.lng;
+    loadSafetyPois(targetLat, targetLng);
+  }, [open, activeSos?.lat, activeSos?.lng, defaultCoords?.lat, defaultCoords?.lng]);
 
   useEffect(() => {
     return () => {
@@ -260,6 +300,7 @@ export function SosEmergencyModal({
   if (!open) return null;
 
   async function loadSafetyPois(lat, lng) {
+    lastPoiCoordsRef.current = { lat, lng };
     setLoadingPois(true);
     try {
       const res = await getNearbySafety(lat, lng);
@@ -275,6 +316,10 @@ export function SosEmergencyModal({
     if (!navigator.geolocation) {
       triggerDemoSos();
       return;
+    }
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
     }
     setWatching(true);
     setStatusMsg("Acquiring live GPS and broadcasting to room peers...");
@@ -293,7 +338,14 @@ export function SosEmergencyModal({
           lng: next.lng,
           accuracy_m: next.accuracy_m,
         });
-        loadSafetyPois(next.lat, next.lng);
+        const prev = lastPoiCoordsRef.current;
+        const movedSignificantly =
+          !prev ||
+          Math.abs(prev.lat - next.lat) > 0.004 ||
+          Math.abs(prev.lng - next.lng) > 0.004;
+        if (movedSignificantly) {
+          loadSafetyPois(next.lat, next.lng);
+        }
       },
       () => {
         setStatusMsg("Browser GPS denied or HTTP-restricted. Broadcasted active corridor coordinates instead.");
@@ -325,9 +377,9 @@ export function SosEmergencyModal({
 
   const displayLat = activeSos?.lat ?? coords.lat;
   const displayLng = activeSos?.lng ?? coords.lng;
-  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(
-    `SOS from ${memberName} (Pothik Room ${roomCode}): Need assistance at https://maps.google.com/?q=${displayLat},${displayLng}`
-  )}`;
+  const sosText = `SOS from ${memberName} (Pothik Room ${roomCode}): Need assistance at https://maps.google.com/?q=${displayLat},${displayLng}`;
+  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(sosText)}`;
+  const smsHref = `sms:?body=${encodeURIComponent(sosText)}`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A4356]/60 p-4">
@@ -392,6 +444,13 @@ export function SosEmergencyModal({
             >
               <ExternalLink className="h-3.5 w-3.5 text-[#2E6F40]" />
               Share GPS on WhatsApp
+            </a>
+            <a
+              href={smsHref}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A4356]/25 bg-white px-3 py-2 text-xs font-semibold text-[#2A4356] hover:border-[#D48822]"
+            >
+              <PhoneCall className="h-3.5 w-3.5 text-[#D48822]" />
+              SMS GPS
             </a>
           </div>
 

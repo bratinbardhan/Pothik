@@ -8,13 +8,19 @@ export default function ExplainableDrawer({
   members = [],
   days = 3,
   routePlan = null,
+  activeRouteId = "",
   itineraryDetails = null,
+  budgetResult = null,
 }) {
   if (!open) return null;
 
   const destination = selectedOption?.destination_name || routePlan?.destination || "North Bengal / Sikkim";
+  const routes = routePlan?.routes || [];
   const activeRoute =
-    (routePlan?.routes || []).find((r) => r.is_recommended) || (routePlan?.routes || [])[0] || null;
+    routes.find((r) => r.id === activeRouteId && !r.blocked) ||
+    routes.find((r) => r.is_recommended) ||
+    routes[0] ||
+    null;
   const pax = Math.max(1, members.length || 1);
 
   return (
@@ -60,6 +66,9 @@ export default function ExplainableDrawer({
             </div>
             <p className="mt-1.5 leading-relaxed text-[#2A4356]/80">
               Shared fixed expenses (double-occupancy rooms and hill vehicle tier) are split across {pax} travelers, while food and entry tickets scale linearly per head.
+              {budgetResult
+                ? ` Live estimate: INR ${Number(budgetResult.per_person_inr || 0).toLocaleString("en-IN")}/person (INR ${Number(budgetResult.total_trip_inr || 0).toLocaleString("en-IN")} total) using ${budgetResult.vehicle_recommendation}.`
+                : ""}
             </p>
           </div>
 

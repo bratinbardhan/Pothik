@@ -29,6 +29,9 @@ export default function BudgetSplitTab({
   onDaysChange,
   roomCode = "LOCAL-DRAFT",
   onRoomCodeChange,
+  roomSyncTick = 0,
+  onBudgetResultChange,
+  onExpenseSynced,
 }) {
   const [newName, setNewName] = useState("");
   const [newOrigin, setNewOrigin] = useState("Siliguri");
@@ -80,7 +83,10 @@ export default function BudgetSplitTab({
           base_daily_transport_inr: Math.max(0, Number(transportBase) || 0),
           base_activities_per_person_inr: Math.max(0, Number(activityBase) || 0),
         });
-        if (active) setBudgetResult(res);
+        if (active) {
+          setBudgetResult(res);
+          onBudgetResultChange?.(res);
+        }
       } catch (err) {
         if (active) setBudgetError(err.message || "Budget calculation failed.");
       } finally {
@@ -94,7 +100,7 @@ export default function BudgetSplitTab({
   }, [members, days, stayBase, foodBase, transportBase, activityBase]);
 
   async function refreshExpensesAndSettlement(targetRoom = roomCode) {
-    const cleanRoom = (targetRoom || "LOCAL-DRAFT").trim() || "LOCAL-DRAFT";
+    const cleanRoom = (targetRoom || "LOCAL-DRAFT").trim().toUpperCase() || "LOCAL-DRAFT";
     setExpenseLoading(true);
     setExpenseError("");
     try {
@@ -113,7 +119,7 @@ export default function BudgetSplitTab({
 
   useEffect(() => {
     refreshExpensesAndSettlement(roomCode);
-  }, [roomCode, members]);
+  }, [roomCode, members, roomSyncTick]);
 
   function handleAddMember(e) {
     e.preventDefault();
@@ -139,7 +145,7 @@ export default function BudgetSplitTab({
     setExpenseError("");
     try {
       await addExpense({
-        room_code: (roomCode || "LOCAL-DRAFT").trim() || "LOCAL-DRAFT",
+        room_code: (roomCode || "LOCAL-DRAFT").trim().toUpperCase() || "LOCAL-DRAFT",
         paid_by: paidBy.trim() || members[0]?.name || "Traveler",
         category,
         amount: numAmt,
@@ -148,6 +154,7 @@ export default function BudgetSplitTab({
       setAmount("");
       setNote("");
       await refreshExpensesAndSettlement(roomCode);
+      onExpenseSynced?.();
     } catch (err) {
       setExpenseError(err.message || "Could not save expense.");
     }
@@ -158,6 +165,7 @@ export default function BudgetSplitTab({
     try {
       await deleteExpense(expenseId);
       await refreshExpensesAndSettlement(roomCode);
+      onExpenseSynced?.();
     } catch (err) {
       setExpenseError(err.message || "Could not delete expense.");
     }
@@ -423,7 +431,7 @@ export default function BudgetSplitTab({
             <input
               type="text"
               value={roomCode}
-              onChange={(e) => onRoomCodeChange?.(e.target.value)}
+              onChange={(e) => onRoomCodeChange?.(e.target.value.toUpperCase())}
               className="w-32 rounded-md border border-[#2A4356]/20 bg-[#FDFBF7] px-2 py-1 text-xs font-semibold uppercase"
             />
           </div>

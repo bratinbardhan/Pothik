@@ -25,6 +25,13 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+function toValidLatLng(pair) {
+  if (!Array.isArray(pair) || pair.length < 2) return null;
+  const lat = Number(pair[0]);
+  const lng = Number(pair[1]);
+  return Number.isFinite(lat) && Number.isFinite(lng) ? [lat, lng] : null;
+}
+
 function MapOverlayController({
   routes = [],
   activeRouteId = "",
@@ -38,7 +45,33 @@ function MapOverlayController({
 }) {
   const map = useMap();
   const polylineGroupRef = useRef(null);
-  const overlayLayerRef = useRef(null);
+  const enrouteGroupRef = useRef(null);
+  const meetupGroupRef = useRef(null);
+  const sosGroupRef = useRef(null);
+
+  useEffect(() => {
+    if (!polylineGroupRef.current) {
+      polylineGroupRef.current = L.layerGroup().addTo(map);
+    }
+    if (!enrouteGroupRef.current) {
+      enrouteGroupRef.current = L.layerGroup().addTo(map);
+    }
+    if (!meetupGroupRef.current) {
+      meetupGroupRef.current = L.layerGroup().addTo(map);
+    }
+    if (!sosGroupRef.current) {
+      sosGroupRef.current = L.layerGroup().addTo(map);
+    }
+    return () => {
+      [polylineGroupRef, enrouteGroupRef, meetupGroupRef, sosGroupRef].forEach((ref) => {
+        if (ref.current) {
+          ref.current.clearLayers();
+          ref.current.remove();
+          ref.current = null;
+        }
+      });
+    };
+  }, [map]);
 
   useEffect(() => {
     if (!polylineGroupRef.current) {
@@ -48,7 +81,14 @@ function MapOverlayController({
     group.clearLayers();
 
     const validRoutes = Array.isArray(routes)
-      ? routes.filter((r) => Array.isArray(r?.coordinates) && r.coordinates.length >= 2)
+      ? routes
+          .map((r) => ({
+            ...r,
+            coordinates: Array.isArray(r?.coordinates)
+              ? r.coordinates.map(toValidLatLng).filter(Boolean)
+              : [],
+          }))
+          .filter((r) => r.coordinates.length >= 2)
       : [];
 
     if (validRoutes.length > 0) {
@@ -93,7 +133,7 @@ function MapOverlayController({
         const polyline = L.polyline(route.coordinates, style);
         const statusTag = route.blocked ? "Blocked" : isActive ? "Active" : "Alternate";
         polyline.bindTooltip(
-          `${route.name} (${route.distance_km} km, ~${route.duration_min} min) [${statusTag}]`,
+          `${escapeHtml(route.name)} (${escapeHtml(route.distance_km)} km, ~${escapeHtml(route.duration_min)} min) [${statusTag}]`,
           { sticky: true }
         );
         polyline.addTo(group);
@@ -108,13 +148,17 @@ function MapOverlayController({
       return;
     }
 
-    if (mapFocus?.lat != null && mapFocus?.lng != null) {
-      map.flyTo([mapFocus.lat, mapFocus.lng], 11, { duration: 0.7 });
+    const focusLat = Number(mapFocus?.lat);
+    const focusLng = Number(mapFocus?.lng);
+    if (Number.isFinite(focusLat) && Number.isFinite(focusLng)) {
+      map.flyTo([focusLat, focusLng], 11, { duration: 0.7 });
       return;
     }
 
-    if (selectedOption?.lat != null && selectedOption?.lng != null) {
-      map.flyTo([Number(selectedOption.lat), Number(selectedOption.lng)], 11, { duration: 0.7 });
+    const optLat = Number(selectedOption?.lat);
+    const optLng = Number(selectedOption?.lng);
+    if (Number.isFinite(optLat) && Number.isFinite(optLng)) {
+      map.flyTo([optLat, optLng], 11, { duration: 0.7 });
       return;
     }
 
@@ -130,34 +174,18 @@ function MapOverlayController({
       return;
     }
 
-    if (selectedDest?.lat != null && selectedDest?.lng != null) {
-      map.flyTo([selectedDest.lat, selectedDest.lng], 11, { duration: 0.7 });
+    const destLat = Number(selectedDest?.lat);
+    const destLng = Number(selectedDest?.lng);
+    if (Number.isFinite(destLat) && Number.isFinite(destLng)) {
+      map.flyTo([destLat, destLng], 11, { duration: 0.7 });
     }
   }, [routes, activeRouteId, options, selectedOption, selectedDest, mapFocus, map]);
 
   useEffect(() => {
-    if (!overlayLayerRef.current) {
-      overlayLayerRef.current = L.layerGroup().addTo(map);
+    if (!enrouteGroupRef.current) {
+      enrouteGroupRef.current = L.layerGroup().addTo(map);
     }
-    return () => {
-      if (polylineGroupRef.current) {
-        polylineGroupRef.current.clearLayers();
-        polylineGroupRef.current.remove();
-        polylineGroupRef.current = null;
-      }
-      if (overlayLayerRef.current) {
-        overlayLayerRef.current.clearLayers();
-        overlayLayerRef.current.remove();
-        overlayLayerRef.current = null;
-      }
-    };
-  }, [map]);
-
-  useEffect(() => {
-    if (!overlayLayerRef.current) {
-      overlayLayerRef.current = L.layerGroup().addTo(map);
-    }
-    const layer = overlayLayerRef.current;
+    const layer = enrouteGroupRef.current;
     layer.clearLayers();
 
     (Array.isArray(enroutePins) ? enroutePins : []).forEach((pin) => {
@@ -178,53 +206,69 @@ function MapOverlayController({
         )
         .addTo(layer);
     });
+  }, [enroutePins, map]);
 
-    if (meetupResult) {
-      const boundsPts = [];
-      (meetupResult.origins || []).forEach((orig) => {
-        const lat = Number(orig?.lat);
-        const lng = Number(orig?.lng);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-        boundsPts.push([lat, lng]);
-        L.circleMarker([lat, lng], {
-          radius: 7,
-          color: "#FDFBF7",
-          weight: 2,
-          fillColor: "#2A4356",
-          fillOpacity: 0.95,
-        })
-          .bindPopup(
-            `<strong>${escapeHtml(orig.name || "Friend")}</strong><br/>Origin: ${escapeHtml(orig.location || "")}`
-          )
-          .addTo(layer);
-      });
+  useEffect(() => {
+    if (!meetupGroupRef.current) {
+      meetupGroupRef.current = L.layerGroup().addTo(map);
+    }
+    const layer = meetupGroupRef.current;
+    layer.clearLayers();
 
-      const rec = meetupResult.recommended;
-      if (rec && Number.isFinite(Number(rec.lat)) && Number.isFinite(Number(rec.lng))) {
-        const rLat = Number(rec.lat);
-        const rLng = Number(rec.lng);
-        boundsPts.push([rLat, rLng]);
-        const recMarker = L.circleMarker([rLat, rLng], {
-          radius: 11,
-          color: "#FDFBF7",
-          weight: 3,
-          fillColor: "#D48822",
-          fillOpacity: 0.98,
-        })
-          .bindPopup(
-            `<strong>Fairest Meet-Up: ${escapeHtml(rec.name)}</strong><br/>Avg ETA: ${escapeHtml(rec.avg_eta_min)} min (Spread: ${escapeHtml(rec.eta_spread_min)} min)`
-          )
-          .addTo(layer);
-        recMarker.openPopup();
-      }
+    if (!meetupResult) return;
 
-      if (boundsPts.length >= 2 && !activeSos) {
-        const bounds = L.latLngBounds(boundsPts);
-        if (bounds.isValid()) {
-          map.fitBounds(bounds, { padding: [45, 45], maxZoom: 12 });
-        }
+    const boundsPts = [];
+    (meetupResult.origins || []).forEach((orig) => {
+      const lat = Number(orig?.lat);
+      const lng = Number(orig?.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      boundsPts.push([lat, lng]);
+      L.circleMarker([lat, lng], {
+        radius: 7,
+        color: "#FDFBF7",
+        weight: 2,
+        fillColor: "#2A4356",
+        fillOpacity: 0.95,
+      })
+        .bindPopup(
+          `<strong>${escapeHtml(orig.name || "Friend")}</strong><br/>Origin: ${escapeHtml(orig.location || "")}`
+        )
+        .addTo(layer);
+    });
+
+    const rec = meetupResult.recommended;
+    if (rec && Number.isFinite(Number(rec.lat)) && Number.isFinite(Number(rec.lng))) {
+      const rLat = Number(rec.lat);
+      const rLng = Number(rec.lng);
+      boundsPts.push([rLat, rLng]);
+      const recMarker = L.circleMarker([rLat, rLng], {
+        radius: 11,
+        color: "#FDFBF7",
+        weight: 3,
+        fillColor: "#D48822",
+        fillOpacity: 0.98,
+      })
+        .bindPopup(
+          `<strong>Fairest Meet-Up: ${escapeHtml(rec.name)}</strong><br/>Avg ETA: ${escapeHtml(rec.avg_eta_min)} min (Spread: ${escapeHtml(rec.eta_spread_min)} min)`
+        )
+        .addTo(layer);
+      recMarker.openPopup();
+    }
+
+    if (boundsPts.length >= 2 && !activeSos) {
+      const bounds = L.latLngBounds(boundsPts);
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [45, 45], maxZoom: 12 });
       }
     }
+  }, [meetupResult, activeSos, map]);
+
+  useEffect(() => {
+    if (!sosGroupRef.current) {
+      sosGroupRef.current = L.layerGroup().addTo(map);
+    }
+    const layer = sosGroupRef.current;
+    layer.clearLayers();
 
     if (activeSos && Number.isFinite(Number(activeSos.lat)) && Number.isFinite(Number(activeSos.lng))) {
       const sLat = Number(activeSos.lat);
@@ -244,12 +288,12 @@ function MapOverlayController({
         fillColor: "#C0392B",
         fillOpacity: 1,
       })
-        .bindPopup(`SOS: ${escapeHtml(activeSos.member_name)} (${activeSos.lat}, ${activeSos.lng})`)
+        .bindPopup(`SOS: ${escapeHtml(activeSos.member_name)} (${escapeHtml(sLat)}, ${escapeHtml(sLng)})`)
         .addTo(layer);
       sosPin.openPopup();
       map.flyTo([sLat, sLng], 13, { duration: 0.7 });
     }
-  }, [meetupResult, activeSos, enroutePins, map]);
+  }, [activeSos, map]);
 
   return null;
 }
@@ -298,10 +342,12 @@ export default function PothikMap({
         activeSos={activeSos}
         enroutePins={enroutePins}
       />
-      {destinations.map((dest) => (
+      {(Array.isArray(destinations) ? destinations : [])
+        .filter((dest) => Number.isFinite(Number(dest?.lat)) && Number.isFinite(Number(dest?.lng)))
+        .map((dest) => (
         <Marker
           key={dest.id}
-          position={[dest.lat, dest.lng]}
+          position={[Number(dest.lat), Number(dest.lng)]}
           icon={createPinIcon(selectedDest?.id === dest.id)}
           eventHandlers={{
             click: () => onSelectDest?.(dest),

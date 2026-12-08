@@ -1,5 +1,6 @@
 from __future__ import annotations
 import json
+import math
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,11 +36,32 @@ def _to_float(val: Any) -> float | None:
         return None
 
 
+def _approx_drive_hours(lat: float | None, lng: float | None) -> float | None:
+    if lat is None or lng is None:
+        return None
+    r = 6371.0
+    lat1, lon1 = math.radians(26.7271), math.radians(88.3953)
+    lat2, lon2 = math.radians(lat), math.radians(lng)
+    dlat, dlon = lat2 - lat1, lon2 - lon1
+    a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    km = r * 2 * math.asin(math.sqrt(a)) * 1.4
+    return round(max(0.5, km / 26.0), 1)
+
+
 def _load_seed_destinations() -> List[Dict[str, Any]]:
     if not SEED_PATH.exists():
         return []
     raw = json.loads(SEED_PATH.read_text(encoding="utf-8"))
     dests = raw.get("destinations", []) if isinstance(raw, dict) else []
+    stays_list = raw.get("stays_and_dining", []) if isinstance(raw, dict) else []
+    corridors_list = raw.get("corridors", []) if isinstance(raw, dict) else []
+    is_weekend = datetime.now(timezone.utc).weekday() in (4, 5, 6)
+
+    corridor_hours: Dict[str, float] = {}
+    for c in corridors_list:
+        if isinstance(c, dict) and c.get("destination") and c.get("duration_min_approx"):
+            corridor_hours[str(c["destination"]).strip().lower()] = round(float(c["duration_min_approx"]) / 60.0, 1)
+
     normalized: List[Dict[str, Any]] = []
     for idx, item in enumerate(dests):
         if not isinstance(item, dict):
@@ -68,26 +90,64 @@ def _load_seed_destinations() -> List[Dict[str, Any]]:
         )
         name = str(item.get("destination_name") or item.get("name") or f"Spot {idx + 1}").strip()
         dest_id = str(item.get("id") or item.get("destination_id") or name.lower().replace(" ", "_")).strip()
-        stay_base = _to_int(item.get("base_daily_stay_inr") or item.get("avg_stay_inr") or item.get("stay_per_night_inr"), 1800)
-        food_base = _to_int(item.get("base_daily_food_per_person_inr") or item.get("avg_food_inr") or item.get("food_per_day_inr"), 600)
+        min_day = _to_int(item.get("min_budget_per_day_inr"), 1500)
+
+        matching_stays = [
+            s for s in stays_list
+            if isinstance(s, dict) and str(s.get("destination_id", "")).lower() == dest_id.lower()
+        ]
+        stay_pick = next((s for s in matching_stays if _to_int(s.get("avg_stay_inr"), 0) > 0), None)
+        meal_pick = next((s for s in matching_stays if _to_int(s.get("avg_meal_inr"), 0) > 0), None)
+
+        stay_base = _to_int(
+            item.get("base_daily_stay_inr") or item.get("avg_stay_inr") or item.get("stay_per_night_inr")
+            or (stay_pick.get("avg_stay_inr") if stay_pick else None),
+            max(1200, int(min_day * 0.9)),
+        )
+        food_base = _to_int(
+            item.get("base_daily_food_per_person_inr") or item.get("avg_food_inr") or item.get("food_per_day_inr")
+            or ((_to_int(meal_pick.get("avg_meal_inr"), 280) * 2) if meal_pick else None),
+            600,
+        )
         transport_base = _to_int(item.get("base_daily_transport_inr") or item.get("avg_transport_inr") or item.get("transport_per_day_inr"), 2400)
-        activities_base = _to_int(item.get("base_activities_per_person_inr") or item.get("avg_activities_inr"), 350)
+        activities_base = _to_int(item.get("base_activities_per_person_inr") or item.get("avg_activities_inr"), max(200, int(min_day * 0.2)))
         approx_pp_day = max(750, int(round((stay_base / 2.0) + food_base + (transport_base / 3.0) + activities_base)))
 
+        weekday_rush = str(item.get("weekday_rush") or "").strip()
+        weekend_rush = str(item.get("weekend_rush") or "").strip()
+        raw_rush = str(
+            item.get("rush_level")
+            or item.get("crowd_level")
+            or (weekend_rush if (is_weekend and weekend_rush) else (weekday_rush or weekend_rush))
+            or "Moderate"
+        ).strip()
+        rush_lower = raw_rush.lower()
+        if "peak" in rush_lower or "high" in rush_lower:
+            rush_level = "High"
+        elif "low" in rush_lower or "calm" in rush_lower or "quiet" in rush_lower:
+            rush_level = "Low"
+        else:
+            rush_level = "Moderate"
+
         permit_note = str(
-            item.get("permit_note")
+            item.get("permit_notes")
+            or item.get("permit_note")
             or item.get("border_note")
             or ("Regional or Inner Line permit required." if item.get("permit_required") else "")
         ).strip()
+
+        drive_hours = _to_float(item.get("drive_hours_from_siliguri") or item.get("travel_hours"))
+        if drive_hours is None:
+            drive_hours = corridor_hours.get(name.lower()) or _approx_drive_hours(lat, lng)
 
         normalized.append({
             "destination_id": dest_id,
             "destination_name": name,
             "region": str(item.get("region") or item.get("corridor") or "North Bengal / Sikkim").strip(),
             "elevation_m": _to_int(item.get("elevation_m") or item.get("elevation"), 0) or None,
-            "rush_level": str(item.get("rush_level") or item.get("crowd_level") or "Moderate").strip(),
-            "best_window": str(item.get("best_time") or item.get("best_season") or "Oct to May (Clear Hill Views)").strip(),
-            "drive_hours": _to_float(item.get("drive_hours_from_siliguri") or item.get("travel_hours")),
+            "rush_level": rush_level,
+            "best_window": str(item.get("best_months") or item.get("best_time") or item.get("best_season") or "Oct to May (Clear Hill Views)").strip(),
+            "drive_hours": drive_hours,
             "lat": lat,
             "lng": lng,
             "permit_note": permit_note,
@@ -201,6 +261,8 @@ def get_trending_picks(origin: str = "Siliguri") -> Dict[str, Any]:
     enriched: List[Dict[str, Any]] = []
     for d in dests:
         name_lower = d["destination_name"].lower()
+        if len(dests) > 4 and (name_lower == origin_key or (origin_key == "njp" and name_lower == "siliguri")):
+            continue
         rush_lower = d["rush_level"].lower()
         active_count = counts.get(name_lower, 0)
 

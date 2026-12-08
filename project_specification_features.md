@@ -38,7 +38,7 @@ Aligned strictly with the competition brief (`Python`, `Maps API`, `LLM API`, `W
 
 ---
 
-## 4. Complete Feature Catalog (F00–F20)
+## 4. Complete Feature Catalog (F00–F21)
 
 ### Foundational Layer
 * **F00. Grounded Geospatial & Road-Snapped Mapping Engine:** All coordinates, road polylines, distances, elevation gain, and driving ETAs come from real mapping APIs and verified geospatial records—never LLM guesses.

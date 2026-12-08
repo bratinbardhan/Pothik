@@ -69,7 +69,13 @@ app = FastAPI(title="Pothik API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+    ],
+    allow_origin_regex=r"https?://.*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -198,13 +204,16 @@ def add_expense(req: ExpenseCreateRequest):
     payer = req.paid_by.strip()
     if not payer:
         raise HTTPException(status_code=400, detail="Payer name is required.")
+    clean_room = (req.room_code or "").strip().upper() or "LOCAL-DRAFT"
+    clean_cat = req.category.strip() or "General"
+    clean_note = req.note.strip()
     now = datetime.now(timezone.utc).isoformat()
     conn = get_connection()
     try:
         conn.row_factory = sqlite3.Row
         cur = conn.execute(
             "INSERT INTO expenses (room_code, paid_by, category, amount, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (req.room_code.strip() or "LOCAL-DRAFT", payer, req.category.strip() or "General", float(req.amount), req.note.strip(), now),
+            (clean_room, payer, clean_cat, float(req.amount), clean_note, now),
         )
         conn.commit()
         new_id = cur.lastrowid
@@ -212,23 +221,24 @@ def add_expense(req: ExpenseCreateRequest):
         conn.close()
     return {
         "id": new_id,
-        "room_code": req.room_code.strip() or "LOCAL-DRAFT",
+        "room_code": clean_room,
         "paid_by": payer,
-        "category": req.category.strip() or "General",
+        "category": clean_cat,
         "amount": float(req.amount),
-        "note": req.note.strip(),
+        "note": clean_note,
         "created_at": now,
     }
 
 
 @app.get("/api/expenses/{room_code}")
 def list_expenses(room_code: str):
+    clean_room = (room_code or "").strip().upper() or "LOCAL-DRAFT"
     conn = get_connection()
     try:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
-            "SELECT id, room_code, paid_by, category, amount, note, created_at FROM expenses WHERE room_code = ? ORDER BY id DESC",
-            (room_code,),
+            "SELECT id, room_code, paid_by, category, amount, note, created_at FROM expenses WHERE UPPER(room_code) = ? ORDER BY id DESC",
+            (clean_room,),
         ).fetchall()
     finally:
         conn.close()
@@ -248,12 +258,13 @@ def delete_expense(expense_id: int):
 
 @app.get("/api/expenses/{room_code}/settlement")
 def get_expense_settlement(room_code: str, members: str = ""):
+    clean_room = (room_code or "").strip().upper() or "LOCAL-DRAFT"
     conn = get_connection()
     try:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
-            "SELECT id, room_code, paid_by, category, amount, note, created_at FROM expenses WHERE room_code = ?",
-            (room_code,),
+            "SELECT id, room_code, paid_by, category, amount, note, created_at FROM expenses WHERE UPPER(room_code) = ?",
+            (clean_room,),
         ).fetchall()
     finally:
         conn.close()
@@ -274,7 +285,7 @@ def record_trending_pick_endpoint(req: TrendingPickRecordRequest):
         destination_id=req.destination_id,
         destination_name=req.destination_name,
         origin=req.origin,
-        room_code=req.room_code,
+        room_code=(req.room_code or "").strip().upper() or "LOCAL-DRAFT",
     )
 
 
@@ -401,12 +412,17 @@ async def room_websocket(websocket: WebSocket, room_code: str):
     try:
         while True:
             payload = await websocket.receive_json()
+            if not isinstance(payload, dict):
+                continue
             msg_type = str(payload.get("type") or "").upper()
             if msg_type == "SOS_TRIGGERED":
-                lat = float(payload.get("lat", 26.7271))
-                lng = float(payload.get("lng", 88.3953))
-                member_name = str(payload.get("member_name") or "Crew Member").strip()
-                accuracy = float(payload.get("accuracy_m") or 0.0)
+                try:
+                    lat = float(payload.get("lat", 26.7271))
+                    lng = float(payload.get("lng", 88.3953))
+                    accuracy = float(payload.get("accuracy_m") or 0.0)
+                except (TypeError, ValueError):
+                    continue
+                member_name = str(payload.get("member_name") or "Crew Member").strip() or "Crew Member"
                 event_id = log_sos_event(code, member_name, lat, lng, accuracy)
                 await ws_manager.broadcast(code, {
                     "type": "SOS_TRIGGERED",
@@ -422,7 +438,7 @@ async def room_websocket(websocket: WebSocket, room_code: str):
                 await ws_manager.broadcast(code, {"type": "SOS_RESOLVED", "room_code": code})
             elif msg_type == "ROOM_STATE_SYNC":
                 await ws_manager.broadcast(code, {**payload, "room_code": code}, exclude=websocket)
-    except WebSocketDisconnect:
+    except (WebSocketDisconnect, Exception):
         remaining = ws_manager.disconnect(code, websocket)
         await ws_manager.broadcast(code, {"type": "ROOM_PRESENCE", "room_code": code, "connected_peers": remaining})
 

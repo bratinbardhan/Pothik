@@ -7,7 +7,7 @@ import PothikMap from './components/PothikMap';
 import ErrorBoundary from './components/ErrorBoundary';
 import ExplainableDrawer from './components/ExplainableDrawer';
 import { FairMeetupModal, SosEmergencyModal } from './components/DockedUtilities';
-import { checkBackendHealth, getRoomWebSocketUrl } from './api';
+import { checkBackendHealth, getDestinations, getRoomWebSocketUrl } from './api';
 import {
   Activity,
   AlertTriangle,
@@ -29,7 +29,6 @@ import {
   WifiOff,
 } from 'lucide-react';
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000';
 const STORAGE_KEY = 'pothik_offline_pass_v1';
 
 function readOfflineCache() {
@@ -201,8 +200,11 @@ export default function App() {
   });
   const [members, setMembers] = useState(() => {
     const m = readOfflineCache().members;
-    return Array.isArray(m) && m.length > 0
-      ? m
+    const valid = Array.isArray(m)
+      ? m.filter((item) => item && typeof item.name === 'string' && item.name.trim())
+      : [];
+    return valid.length > 0
+      ? valid
       : [
           { name: 'You', origin: 'Siliguri' },
           { name: 'Friend 1', origin: 'Siliguri' },
@@ -210,41 +212,46 @@ export default function App() {
   });
   const [activeRoomCode, setActiveRoomCode] = useState(() => {
     const c = readOfflineCache().activeRoomCode;
-    return typeof c === 'string' && c.trim() ? c : 'LOCAL-DRAFT';
+    return typeof c === 'string' && c.trim() ? c.trim().toUpperCase() : 'LOCAL-DRAFT';
   });
   const [offlineCached, setOfflineCached] = useState(false);
   const [mapFocus, setMapFocus] = useState(null);
-  const [routePlan, setRoutePlan] = useState(null);
-  const [activeRouteId, setActiveRouteId] = useState('');
+  const [routePlan, setRoutePlan] = useState(() => readOfflineCache().routePlan ?? null);
+  const [activeRouteId, setActiveRouteId] = useState(() => {
+    const r = readOfflineCache().activeRouteId;
+    return typeof r === 'string' ? r : '';
+  });
   const [enroutePins, setEnroutePins] = useState([]);
-  const [itineraryDetails, setItineraryDetails] = useState(null);
+  const [itineraryDetails, setItineraryDetails] = useState(() => readOfflineCache().itineraryDetails ?? null);
+  const [budgetResult, setBudgetResult] = useState(null);
+  const [roomSyncTick, setRoomSyncTick] = useState(0);
   const [explainOpen, setExplainOpen] = useState(false);
 
   const wsRef = useRef(null);
-  const isRemoteSyncRef = useRef(false);
+  const lastRemoteSnapshotRef = useRef('');
+  const latestSyncStateRef = useRef({ members, tripDays, selectedOption });
+  latestSyncStateRef.current = { members, tripDays, selectedOption };
+  const routePlanDestRef = useRef('');
+  routePlanDestRef.current = String(routePlan?.destination || '').trim().toLowerCase();
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadDestinations() {
       try {
-        const res = await fetch(`${API_BASE}/api/destinations`);
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const data = await res.json();
-        const list = Array.isArray(data.destinations) && data.destinations.length > 0
+        const data = await getDestinations();
+        const list = Array.isArray(data?.destinations) && data.destinations.length > 0
           ? data.destinations
           : FALLBACK_DESTINATIONS;
         if (!cancelled) {
           setDestinations(list);
-          setSelectedDest(list[0] || null);
+          setSelectedDest((prev) => prev || list[0] || null);
           setApiStatus('connected');
         }
       } catch {
         if (!cancelled) {
           setDestinations(FALLBACK_DESTINATIONS);
-          setSelectedDest(FALLBACK_DESTINATIONS[0]);
+          setSelectedDest((prev) => prev || FALLBACK_DESTINATIONS[0]);
           setApiStatus('fallback');
         }
       }
@@ -300,19 +307,46 @@ export default function App() {
           return;
         }
         if (msg?.type === 'ROOM_STATE_SYNC') {
-          isRemoteSyncRef.current = true;
+          const current = latestSyncStateRef.current;
+          const nextMembers =
+            Array.isArray(msg.members) && msg.members.length > 0 ? msg.members : current.members;
+          const nextDays = msg.tripDays
+            ? Math.max(1, Number(msg.tripDays) || 1)
+            : current.tripDays;
+          const nextOption =
+            msg.selectedOption !== undefined ? msg.selectedOption : current.selectedOption;
+
+          lastRemoteSnapshotRef.current = JSON.stringify({
+            members: nextMembers,
+            tripDays: nextDays,
+            selectedOption: nextOption,
+          });
+
           if (Array.isArray(msg.members) && msg.members.length > 0) {
             setMembers(msg.members);
           }
           if (msg.tripDays) {
-            setTripDays(Math.max(1, Number(msg.tripDays) || 1));
+            setTripDays(nextDays);
           }
-          if (msg.selectedOption) {
+          if (msg.selectedOption !== undefined) {
+            const nextDestLower = String(msg.selectedOption?.destination_name || '').trim().toLowerCase();
+            if (nextDestLower && routePlanDestRef.current && nextDestLower !== routePlanDestRef.current) {
+              setRoutePlan(null);
+              setActiveRouteId('');
+              setEnroutePins([]);
+              setItineraryDetails(null);
+              setBudgetResult(null);
+            }
             setSelectedOption(msg.selectedOption);
+            const lat = Number(msg.selectedOption?.lat);
+            const lng = Number(msg.selectedOption?.lng);
+            if (Number.isFinite(lat) && Number.isFinite(lng)) {
+              setMapFocus({ lat, lng });
+            }
           }
-          setTimeout(() => {
-            isRemoteSyncRef.current = false;
-          }, 0);
+          if (msg.syncEvent === 'expenses' || msg.syncEvent === 'checklist') {
+            setRoomSyncTick((t) => t + 1);
+          }
           return;
         }
         if (msg?.type === 'SOS_TRIGGERED') {
@@ -363,7 +397,11 @@ export default function App() {
   }, [activeRoomCode]);
 
   useEffect(() => {
-    if (wsRef.current?.readyState === WebSocket.OPEN && !isRemoteSyncRef.current) {
+    const snapshot = JSON.stringify({ members, tripDays, selectedOption });
+    if (snapshot === lastRemoteSnapshotRef.current) {
+      return;
+    }
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
       try {
         wsRef.current.send(
           JSON.stringify({
@@ -388,13 +426,34 @@ export default function App() {
           tripDays,
           members,
           activeRoomCode,
+          routePlan,
+          activeRouteId,
+          itineraryDetails,
         })
       );
       setOfflineCached(true);
     } catch {
       setOfflineCached(false);
     }
-  }, [selectedOption, tripDays, members, activeRoomCode]);
+  }, [selectedOption, tripDays, members, activeRoomCode, routePlan, activeRouteId, itineraryDetails]);
+
+  function notifyPeerSync(syncEvent) {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(
+          JSON.stringify({
+            type: 'ROOM_STATE_SYNC',
+            syncEvent,
+            members,
+            tripDays,
+            selectedOption,
+          })
+        );
+      } catch {
+        // ignore send errors
+      }
+    }
+  }
 
   const currentTabMeta = useMemo(
     () => CORE_TABS.find((tab) => tab.id === activeTab) || CORE_TABS[0],
@@ -411,7 +470,20 @@ export default function App() {
     }
   }
 
+  function clearStaleRouteStateIfDestChanged(nextDestName) {
+    const cleanNext = String(nextDestName || '').trim().toLowerCase();
+    const cleanRouteDest = String(routePlan?.destination || '').trim().toLowerCase();
+    if (cleanNext && cleanRouteDest && cleanNext !== cleanRouteDest) {
+      setRoutePlan(null);
+      setActiveRouteId('');
+      setEnroutePins([]);
+      setItineraryDetails(null);
+      setBudgetResult(null);
+    }
+  }
+
   function handleSelectOption(opt, meta) {
+    clearStaleRouteStateIfDestChanged(opt?.destination_name);
     setSelectedOption(opt);
     if (meta?.days) {
       setTripDays(Math.max(1, Number(meta.days) || 1));
@@ -448,7 +520,25 @@ export default function App() {
     }
   }
 
+  function handleFocusRegionalHub(dest) {
+    if (!dest) return;
+    clearStaleRouteStateIfDestChanged(dest.name);
+    if (
+      selectedOption &&
+      String(selectedOption.destination_name || '').trim().toLowerCase() !==
+        String(dest.name || '').trim().toLowerCase()
+    ) {
+      setSelectedOption(null);
+    }
+    setSelectedDest(dest);
+    if (Number.isFinite(Number(dest.lat)) && Number.isFinite(Number(dest.lng))) {
+      setMapFocus({ lat: Number(dest.lat), lng: Number(dest.lng) });
+    }
+  }
+
   function applyDemoPreset(presetKey) {
+    setMeetupResult(null);
+    setActiveRoomCode('LOCAL-DRAFT');
     if (presetKey === 'darjeeling-split') {
       setTripDays(3);
       setMembers(DARJEELING_DEMO_MEMBERS);
@@ -525,7 +615,7 @@ export default function App() {
           </div>
 
           {/* 3-Step Core Tabs */}
-          <nav className="flex items-center gap-1.5 bg-[#1F3342] p-1 rounded-lg">
+          <nav className="w-full lg:w-auto max-w-full overflow-x-auto flex items-center gap-1.5 bg-[#1F3342] p-1 rounded-lg">
             {CORE_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -534,7 +624,7 @@ export default function App() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                  className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-[#D48822] text-[#FDFBF7]'
                       : 'text-[#FDFBF7]/80 hover:text-[#FDFBF7] hover:bg-[#2A4356]'
@@ -548,7 +638,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setExplainOpen((v) => !v)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                 explainOpen
                   ? 'bg-[#2E6F40] text-[#FDFBF7]'
                   : 'text-[#FDFBF7]/85 hover:text-[#FDFBF7] hover:bg-[#2A4356]'
@@ -697,6 +787,7 @@ export default function App() {
               selectedDestination={selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'}
               days={tripDays}
               travelers={members.length}
+              budgetInr={budgetResult?.total_trip_inr || selectedOption?.estimated_total_inr || 12000}
               routePlan={routePlan}
               activeRouteId={activeRouteId}
               onRoutePlanChange={setRoutePlan}
@@ -714,7 +805,10 @@ export default function App() {
               days={tripDays}
               onDaysChange={setTripDays}
               roomCode={activeRoomCode}
-              onRoomCodeChange={setActiveRoomCode}
+              onRoomCodeChange={(code) => setActiveRoomCode(String(code || '').toUpperCase())}
+              roomSyncTick={roomSyncTick}
+              onBudgetResultChange={setBudgetResult}
+              onExpenseSynced={() => notifyPeerSync('expenses')}
             />
           )}
 
@@ -727,10 +821,40 @@ export default function App() {
               members={members}
               roomCode={activeRoomCode}
               itineraryDetails={itineraryDetails}
+              budgetResult={budgetResult}
+              roomSyncTick={roomSyncTick}
+              onChecklistSynced={() => notifyPeerSync('checklist')}
               onRoomSynced={(room) => {
                 if (room?.room_code) setActiveRoomCode(room.room_code);
                 if (Array.isArray(room?.members) && room.members.length > 0) setMembers(room.members);
                 if (room?.days) setTripDays(Number(room.days));
+                if (room?.destination) {
+                  const matchedDest = destinations.find(
+                    (d) =>
+                      String(d.name || '').toLowerCase() === String(room.destination || '').toLowerCase()
+                  );
+                  if (matchedDest) {
+                    handleSelectOption(
+                      {
+                        destination_id: matchedDest.id,
+                        destination_name: matchedDest.name,
+                        region: matchedDest.region,
+                        elevation_m: matchedDest.elevation_m,
+                        lat: matchedDest.lat,
+                        lng: matchedDest.lng,
+                        permit_required: matchedDest.permit_required,
+                        permit_notes: matchedDest.permit_notes,
+                      },
+                      { days: room.days }
+                    );
+                  } else {
+                    clearStaleRouteStateIfDestChanged(room.destination);
+                    setSelectedOption((prev) => ({
+                      ...(prev || {}),
+                      destination_name: room.destination,
+                    }));
+                  }
+                }
               }}
             />
           )}
@@ -791,10 +915,7 @@ export default function App() {
                     <button
                       key={dest.id}
                       type="button"
-                      onClick={() => {
-                        setSelectedDest(dest);
-                        setMapFocus({ lat: dest.lat, lng: dest.lng });
-                      }}
+                      onClick={() => handleFocusRegionalHub(dest)}
                       className={`w-full text-left p-3 rounded-lg border transition-colors cursor-pointer ${
                         isSelected
                           ? 'bg-[#FDFBF7] border-[#D48822] ring-1 ring-[#D48822]'
@@ -854,7 +975,7 @@ export default function App() {
           <PothikMap
             destinations={destinations}
             selectedDest={selectedDest}
-            onSelectDest={setSelectedDest}
+            onSelectDest={handleFocusRegionalHub}
             mapFocus={mapFocus}
             options={tripOptions}
             selectedOption={selectedOption}
@@ -867,13 +988,13 @@ export default function App() {
           />
         </section>
       </main>
-      </ErrorBoundary>
 
       <FairMeetupModal
         open={meetupOpen}
         onClose={() => setMeetupOpen(false)}
         members={members}
         onMeetupComputed={(res) => setMeetupResult(res)}
+        onClearMeetup={() => setMeetupResult(null)}
       />
 
       <SosEmergencyModal
@@ -908,8 +1029,11 @@ export default function App() {
         members={members}
         days={tripDays}
         routePlan={routePlan}
+        activeRouteId={activeRouteId}
         itineraryDetails={itineraryDetails}
+        budgetResult={budgetResult}
       />
+      </ErrorBoundary>
     </div>
   );
 }

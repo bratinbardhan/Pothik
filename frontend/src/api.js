@@ -141,6 +141,10 @@ export function checkBackendHealth() {
   return requestJson("/api/health");
 }
 
+export function getDestinations() {
+  return requestJson("/api/destinations");
+}
+
 export function getEmergencyDirectory() {
   return requestJson("/api/emergency-directory");
 }

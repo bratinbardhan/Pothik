@@ -165,6 +165,7 @@ class PdfExportRequest(BaseModel):
     members: List[Dict[str, Any]] = []
     routes: List[Dict[str, Any]] = []
     day_plans: List[Dict[str, Any]] = []
+    stays_and_dining: List[Dict[str, Any]] = []
     permits: List[Dict[str, Any]] = []
     checklist: List[Dict[str, Any]] = []
     weather: Dict[str, Any] = {}
