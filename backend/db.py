@@ -19,6 +19,12 @@ def init_db() -> None:
         }
         if existing_cols and "destination" not in existing_cols:
             conn.execute("DROP TABLE trip_rooms")
+        existing_sos_cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(sos_events)").fetchall()
+        }
+        if existing_sos_cols and "status" not in existing_sos_cols:
+            conn.execute("DROP TABLE sos_events")
         conn.executescript("""
         CREATE TABLE IF NOT EXISTS trip_rooms (
             room_code TEXT PRIMARY KEY,
@@ -57,7 +63,8 @@ def init_db() -> None:
             member_name TEXT NOT NULL,
             lat REAL NOT NULL,
             lng REAL NOT NULL,
-            note TEXT DEFAULT 'Emergency SOS triggered',
+            accuracy_m REAL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'ACTIVE',
             created_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS plan_selections (

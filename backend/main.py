@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import json
 import sqlite3
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from db import init_db, get_connection
 from schemas import (
@@ -20,6 +20,8 @@ from schemas import (
     RoomJoinRequest,
     ChecklistUpdateRequest,
     ChecklistGenerateRequest,
+    MeetupOriginInput,
+    MeetupRequest,
 )
 from planner_engine import parse_vibe_prompt, generate_trip_options
 from budget_engine import calculate_group_budget, settle_expenses
@@ -33,6 +35,15 @@ from crew_engine import (
     join_trip_room,
     update_room_checklist,
 )
+from collab_safety_engine import (
+    EMERGENCY_DIRECTORY,
+    ensure_sos_table,
+    fetch_nearby_safety,
+    log_sos_event,
+    resolve_sos_events,
+    solve_fair_meetup,
+    ws_manager,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 SEED_PATH = BASE_DIR / "data" / "north_bengal_seed.json"
@@ -42,6 +53,7 @@ async def lifespan(app: FastAPI):
     init_db()
     ensure_plan_selections_table()
     ensure_crew_tables()
+    ensure_sos_table()
     yield
 
 app = FastAPI(title="Pothik API", version="0.1.0", lifespan=lifespan)
@@ -113,12 +125,8 @@ def get_transport():
     return {"transport_options": load_seed().get("transport_options", [])}
 
 @app.get("/api/emergency-directory")
-def get_emergency_directory():
-    data = load_seed()
-    return {
-        "emergency_directory": data.get("emergency_directory", {}),
-        "essentials_pois": data.get("essentials_pois", []),
-    }
+def emergency_directory():
+    return {"contacts": EMERGENCY_DIRECTORY}
 
 
 @app.post("/api/plan/vibe")
@@ -333,6 +341,53 @@ def update_room_checklist_endpoint(room_code: str, req: ChecklistUpdateRequest):
     if not room:
         raise HTTPException(status_code=404, detail=f"Trip room '{room_code}' not found.")
     return room
+
+
+@app.get("/api/nearby-safety")
+def nearby_safety(lat: float = 26.7271, lng: float = 88.3953, radius_m: int = 6000):
+    return fetch_nearby_safety(lat=lat, lng=lng, radius_m=radius_m)
+
+
+@app.post("/api/meetup")
+def fair_meetup_endpoint(req: MeetupRequest):
+    return solve_fair_meetup(
+        origins=[o.model_dump() for o in req.origins],
+        mode=req.mode,
+    )
+
+
+@app.websocket("/ws/rooms/{room_code}")
+async def room_websocket(websocket: WebSocket, room_code: str):
+    code = (room_code or "LOCAL-DRAFT").strip().upper() or "LOCAL-DRAFT"
+    peers = await ws_manager.connect(code, websocket)
+    await ws_manager.broadcast(code, {"type": "ROOM_PRESENCE", "room_code": code, "connected_peers": peers})
+    try:
+        while True:
+            payload = await websocket.receive_json()
+            msg_type = str(payload.get("type") or "").upper()
+            if msg_type == "SOS_TRIGGERED":
+                lat = float(payload.get("lat", 26.7271))
+                lng = float(payload.get("lng", 88.3953))
+                member_name = str(payload.get("member_name") or "Crew Member").strip()
+                accuracy = float(payload.get("accuracy_m") or 0.0)
+                event_id = log_sos_event(code, member_name, lat, lng, accuracy)
+                await ws_manager.broadcast(code, {
+                    "type": "SOS_TRIGGERED",
+                    "event_id": event_id,
+                    "room_code": code,
+                    "member_name": member_name,
+                    "lat": lat,
+                    "lng": lng,
+                    "accuracy_m": accuracy,
+                })
+            elif msg_type == "SOS_RESOLVED":
+                resolve_sos_events(code)
+                await ws_manager.broadcast(code, {"type": "SOS_RESOLVED", "room_code": code})
+            elif msg_type == "ROOM_STATE_SYNC":
+                await ws_manager.broadcast(code, {**payload, "room_code": code}, exclude=websocket)
+    except WebSocketDisconnect:
+        remaining = ws_manager.disconnect(code, websocket)
+        await ws_manager.broadcast(code, {"type": "ROOM_PRESENCE", "room_code": code, "connected_peers": remaining})
 
 
 if __name__ == "__main__":

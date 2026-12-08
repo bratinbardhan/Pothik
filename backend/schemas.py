@@ -136,3 +136,13 @@ class ChecklistGenerateRequest(BaseModel):
     days: int = 3
     age_group: str = "Youth"
     season: str = "Winter / Cool"
+
+
+class MeetupOriginInput(BaseModel):
+    name: str
+    location: str = "Siliguri"
+
+
+class MeetupRequest(BaseModel):
+    origins: List[MeetupOriginInput]
+    mode: str = "hangout"
