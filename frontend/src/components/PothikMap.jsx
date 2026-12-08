@@ -34,6 +34,7 @@ function MapOverlayController({
   mapFocus = null,
   meetupResult = null,
   activeSos = null,
+  enroutePins = [],
 }) {
   const map = useMap();
   const polylineGroupRef = useRef(null);
@@ -159,6 +160,25 @@ function MapOverlayController({
     const layer = overlayLayerRef.current;
     layer.clearLayers();
 
+    (Array.isArray(enroutePins) ? enroutePins : []).forEach((pin) => {
+      const lat = Number(pin?.lat);
+      const lng = Number(pin?.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      L.circleMarker([lat, lng], {
+        radius: 6,
+        color: "#FDFBF7",
+        weight: 2,
+        fillColor: "#D48822",
+        fillOpacity: 0.95,
+      })
+        .bindPopup(
+          `<strong>${escapeHtml(pin.name || "En-Route Stop")}</strong>` +
+            (pin.type ? `<br/><em>${escapeHtml(pin.type)}</em>` : "") +
+            (pin.note ? `<br/>${escapeHtml(pin.note)}` : "")
+        )
+        .addTo(layer);
+    });
+
     if (meetupResult) {
       const boundsPts = [];
       (meetupResult.origins || []).forEach((orig) => {
@@ -229,7 +249,7 @@ function MapOverlayController({
       sosPin.openPopup();
       map.flyTo([sLat, sLng], 13, { duration: 0.7 });
     }
-  }, [meetupResult, activeSos, map]);
+  }, [meetupResult, activeSos, enroutePins, map]);
 
   return null;
 }
@@ -246,6 +266,7 @@ export default function PothikMap({
   activeRouteId = "",
   meetupResult = null,
   activeSos = null,
+  enroutePins = [],
 }) {
   const destIds = new Set((destinations || []).map((d) => String(d.id || "").toLowerCase()));
   const extraOptions = (Array.isArray(options) ? options : []).filter((opt) => {
@@ -275,6 +296,7 @@ export default function PothikMap({
         mapFocus={mapFocus}
         meetupResult={meetupResult}
         activeSos={activeSos}
+        enroutePins={enroutePins}
       />
       {destinations.map((dest) => (
         <Marker

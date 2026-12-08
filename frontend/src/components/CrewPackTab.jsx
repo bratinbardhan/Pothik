@@ -14,6 +14,12 @@ import {
   RefreshCw,
   AlertTriangle,
   FileText,
+  CloudSun,
+  Sun,
+  Wind,
+  Droplets,
+  Banknote,
+  FileDown,
 } from "lucide-react";
 import {
   generateSmartChecklist,
@@ -22,6 +28,8 @@ import {
   joinTripRoom,
   updateRoomChecklist,
   getSettlement,
+  getWeatherPack,
+  downloadPdfTripPass,
 } from "../api";
 
 const SEASONS = ["Winter / Cool", "Spring / Clear", "Monsoon / Rain", "Autumn / Peak"];
@@ -42,6 +50,7 @@ export default function CrewPackTab({
   days = 3,
   members = [],
   roomCode = "LOCAL-DRAFT",
+  itineraryDetails = null,
   onRoomSynced,
 }) {
   const destination = selectedOption?.destination_name || routePlan?.destination || "Darjeeling";
@@ -53,6 +62,9 @@ export default function CrewPackTab({
   const [checklist, setChecklist] = useState([]);
   const [permits, setPermits] = useState([]);
   const [customItem, setCustomItem] = useState("");
+  const [weatherData, setWeatherData] = useState(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const [joinCode, setJoinCode] = useState("");
   const [joinName, setJoinName] = useState("");
@@ -106,6 +118,25 @@ export default function CrewPackTab({
       active = false;
     };
   }, [destination, days, ageGroup, season, roomCode]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadWeatherPack() {
+      setWeatherLoading(true);
+      try {
+        const res = await getWeatherPack(destination, Math.max(1, Number(days) || 1), ageGroup);
+        if (active) setWeatherData(res);
+      } catch {
+        if (active) setWeatherData(null);
+      } finally {
+        if (active) setWeatherLoading(false);
+      }
+    }
+    loadWeatherPack();
+    return () => {
+      active = false;
+    };
+  }, [destination, days, ageGroup]);
 
   async function handleCreateRoom() {
     setLoading(true);
@@ -266,6 +297,29 @@ export default function CrewPackTab({
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  }
+
+  async function handleDownloadPdf() {
+    setExportingPdf(true);
+    setError("");
+    try {
+      await downloadPdfTripPass({
+        destination,
+        origin: defaultOrigin,
+        days: Math.max(1, Number(days) || 1),
+        room_code: roomInfo?.room_code || roomCode || "LOCAL-DRAFT",
+        members,
+        routes: routePlan?.routes || [],
+        day_plans: itineraryDetails?.day_plans || [],
+        permits,
+        checklist,
+        weather: weatherData || {},
+      });
+    } catch (err) {
+      setError(err.message || "Could not export PDF trip pass. Use Print / Save PDF instead.");
+    } finally {
+      setExportingPdf(false);
+    }
   }
 
   async function handlePrintBrief() {
@@ -452,6 +506,100 @@ export default function CrewPackTab({
         )}
       </div>
 
+      {/* Live Weather, Elevation & Kanchenjunga Golden Window (F16, F17) */}
+      <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CloudSun className="h-4 w-4 text-[#D48822]" />
+            <h3 className="text-sm font-semibold uppercase tracking-wide">
+              Live Weather, Elevation &amp; Golden Window
+            </h3>
+          </div>
+          {weatherData?.source && (
+            <span className="rounded-full border border-[#2A4356]/15 bg-[#FDFBF7] px-2.5 py-0.5 text-[11px] font-medium text-[#2A4356]/75">
+              {weatherData.source}
+            </span>
+          )}
+        </div>
+
+        {weatherLoading && !weatherData ? (
+          <p className="mt-2 text-xs text-[#2A4356]/70">Checking mountain weather...</p>
+        ) : weatherData ? (
+          <div className="mt-3 space-y-3 text-xs">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] p-2.5">
+                <div className="text-[11px] text-[#2A4356]/65">Condition</div>
+                <div className="font-bold text-[#2A4356]">{weatherData.condition}</div>
+                <div className="text-[11px] text-[#2A4356]/80">
+                  {weatherData.min_temp_c}°C - {weatherData.max_temp_c}°C
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] p-2.5">
+                <div className="flex items-center gap-1 text-[11px] text-[#2A4356]/65">
+                  <Droplets className="h-3 w-3 text-[#2A4356]" />
+                  Rain &amp; Wind
+                </div>
+                <div className="font-bold text-[#2A4356]">
+                  {weatherData.rain_probability_pct}% rain
+                </div>
+                <div className="flex items-center gap-1 text-[11px] text-[#2A4356]/80">
+                  <Wind className="h-3 w-3" />
+                  {weatherData.wind_kmh} km/h
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] p-2.5">
+                <div className="text-[11px] text-[#2A4356]/65">Elevation</div>
+                <div className="font-bold text-[#2A4356]">{weatherData.elevation_m} m</div>
+                <div className="text-[11px] text-[#2E6F40] font-medium">{weatherData.destination}</div>
+              </div>
+
+              <div className="rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] p-2.5">
+                <div className="flex items-center gap-1 text-[11px] text-[#2A4356]/65">
+                  <Banknote className="h-3 w-3 text-[#2E6F40]" />
+                  Cash Buffer
+                </div>
+                <div className="font-bold text-[#2E6F40]">
+                  INR {weatherData.recommended_cash_buffer_inr}
+                </div>
+                <div className="text-[11px] text-[#2A4356]/75">per traveler</div>
+              </div>
+            </div>
+
+            {weatherData.golden_window && (
+              <div className="rounded-lg border border-[#D48822]/40 bg-[#D48822]/10 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[#2A4356]">
+                    <Sun className="h-4 w-4 text-[#D48822]" />
+                    {weatherData.golden_window.has_kanchenjunga_view
+                      ? "Kanchenjunga Golden Window"
+                      : "Morning Scenic Window"}
+                    : {weatherData.golden_window.best_hours}
+                  </span>
+                  <span className="rounded-full bg-[#2E6F40] px-2 py-0.5 text-[10px] font-semibold text-[#FDFBF7]">
+                    {weatherData.golden_window.visibility_outlook}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] text-[#2A4356]/85">{weatherData.golden_window.tip}</p>
+              </div>
+            )}
+
+            {Array.isArray(weatherData.packing_tips) && weatherData.packing_tips.length > 0 && (
+              <ul className="list-disc space-y-1 pl-4 text-[11px] text-[#2A4356]/85">
+                {weatherData.packing_tips.map((tip, idx) => (
+                  <li key={idx}>{tip}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <p className="mt-2 text-xs text-[#2A4356]/70">
+            Weather summary unavailable right now; checklist remains ready offline.
+          </p>
+        )}
+      </div>
+
       {/* Permits & Checkpost Advisories */}
       <div className="rounded-xl border border-[#C0392B]/25 bg-white p-4 shadow-sm">
         <div className="mb-2 flex items-center gap-2">
@@ -585,6 +733,15 @@ export default function CrewPackTab({
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={exportingPdf}
+              onClick={handleDownloadPdf}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2E6F40] px-3.5 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#245832] disabled:opacity-60"
+            >
+              <FileDown className="h-3.5 w-3.5" />
+              {exportingPdf ? "Building PDF..." : "Download PDF Trip Pass (ReportLab)"}
+            </button>
             <button
               type="button"
               onClick={handlePrintBrief}

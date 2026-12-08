@@ -161,3 +161,43 @@ export function getRoomWebSocketUrl(roomCode = "LOCAL-DRAFT") {
   const cleanRoom = encodeURIComponent((roomCode || "LOCAL-DRAFT").trim().toUpperCase() || "LOCAL-DRAFT");
   return `${wsBase}/ws/rooms/${cleanRoom}`;
 }
+
+export function getWeatherPack(destination = "Darjeeling", days = 3, ageGroup = "Youth") {
+  const qs = new URLSearchParams({
+    destination: destination || "Darjeeling",
+    days: String(Math.max(1, Number(days) || 1)),
+    age_group: ageGroup || "Youth",
+  });
+  return requestJson(`/api/weather-pack?${qs.toString()}`);
+}
+
+export function getItineraryDetails(payload) {
+  return requestJson("/api/itinerary/details", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function downloadPdfTripPass(payload) {
+  const response = await fetch(`${API_BASE}/api/export-pdf`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(`PDF export failed (${response.status})`);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const slug = String(payload?.destination || "trip")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `pothik-trip-pass-${slug || "plan"}.pdf`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

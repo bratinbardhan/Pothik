@@ -5,6 +5,7 @@ import BudgetSplitTab from './components/BudgetSplitTab';
 import CrewPackTab from './components/CrewPackTab';
 import PothikMap from './components/PothikMap';
 import ErrorBoundary from './components/ErrorBoundary';
+import ExplainableDrawer from './components/ExplainableDrawer';
 import { FairMeetupModal, SosEmergencyModal } from './components/DockedUtilities';
 import { checkBackendHealth, getRoomWebSocketUrl } from './api';
 import {
@@ -12,6 +13,8 @@ import {
   AlertTriangle,
   Backpack,
   Compass,
+  HardDrive,
+  HelpCircle,
   Info,
   Map as MapIcon,
   MapPin,
@@ -27,6 +30,18 @@ import {
 } from 'lucide-react';
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000';
+const STORAGE_KEY = 'pothik_offline_pass_v1';
+
+function readOfflineCache() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
 
 const FALLBACK_DESTINATIONS = [
   {
@@ -179,16 +194,31 @@ export default function App() {
   const [connectedPeers, setConnectedPeers] = useState(1);
 
   const [tripOptions, setTripOptions] = useState([]);
-  const [selectedOption, setSelectedOption] = useState(null);
-  const [tripDays, setTripDays] = useState(3);
-  const [members, setMembers] = useState([
-    { name: 'You', origin: 'Siliguri' },
-    { name: 'Friend 1', origin: 'Siliguri' },
-  ]);
-  const [activeRoomCode, setActiveRoomCode] = useState('LOCAL-DRAFT');
+  const [selectedOption, setSelectedOption] = useState(() => readOfflineCache().selectedOption ?? null);
+  const [tripDays, setTripDays] = useState(() => {
+    const d = Number(readOfflineCache().tripDays);
+    return Number.isFinite(d) && d >= 1 ? d : 3;
+  });
+  const [members, setMembers] = useState(() => {
+    const m = readOfflineCache().members;
+    return Array.isArray(m) && m.length > 0
+      ? m
+      : [
+          { name: 'You', origin: 'Siliguri' },
+          { name: 'Friend 1', origin: 'Siliguri' },
+        ];
+  });
+  const [activeRoomCode, setActiveRoomCode] = useState(() => {
+    const c = readOfflineCache().activeRoomCode;
+    return typeof c === 'string' && c.trim() ? c : 'LOCAL-DRAFT';
+  });
+  const [offlineCached, setOfflineCached] = useState(false);
   const [mapFocus, setMapFocus] = useState(null);
   const [routePlan, setRoutePlan] = useState(null);
   const [activeRouteId, setActiveRouteId] = useState('');
+  const [enroutePins, setEnroutePins] = useState([]);
+  const [itineraryDetails, setItineraryDetails] = useState(null);
+  const [explainOpen, setExplainOpen] = useState(false);
 
   const wsRef = useRef(null);
   const isRemoteSyncRef = useRef(false);
@@ -349,6 +379,23 @@ export default function App() {
     }
   }, [members, tripDays, selectedOption]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          selectedOption,
+          tripDays,
+          members,
+          activeRoomCode,
+        })
+      );
+      setOfflineCached(true);
+    } catch {
+      setOfflineCached(false);
+    }
+  }, [selectedOption, tripDays, members, activeRoomCode]);
+
   const currentTabMeta = useMemo(
     () => CORE_TABS.find((tab) => tab.id === activeTab) || CORE_TABS[0],
     [activeTab]
@@ -461,6 +508,15 @@ export default function App() {
                         : 'Checking API'}
                   </span>
                 </span>
+                {offlineCached && (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#2E6F40]/30 text-[#FDFBF7] border border-[#2E6F40]/50"
+                    title="Trip pass cached locally in browser"
+                  >
+                    <HardDrive className="w-3 h-3 text-[#D48822]" />
+                    <span>Offline Cached</span>
+                  </span>
+                )}
               </div>
               <div className="text-xs text-[#FDFBF7]/80 mt-0.5">
                 Adaptive Hill &amp; Local Travel Companion
@@ -489,6 +545,18 @@ export default function App() {
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setExplainOpen((v) => !v)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                explainOpen
+                  ? 'bg-[#2E6F40] text-[#FDFBF7]'
+                  : 'text-[#FDFBF7]/85 hover:text-[#FDFBF7] hover:bg-[#2A4356]'
+              }`}
+            >
+              <HelpCircle className="w-4 h-4 text-[#D48822]" />
+              <span>Why This Plan?</span>
+            </button>
           </nav>
 
           {/* Docked Utility Triggers + SOS */}
@@ -633,6 +701,8 @@ export default function App() {
               activeRouteId={activeRouteId}
               onRoutePlanChange={setRoutePlan}
               onSelectRouteId={setActiveRouteId}
+              onEnroutePinsChange={setEnroutePins}
+              onItineraryDetailsChange={setItineraryDetails}
             />
           )}
 
@@ -656,6 +726,7 @@ export default function App() {
               days={tripDays}
               members={members}
               roomCode={activeRoomCode}
+              itineraryDetails={itineraryDetails}
               onRoomSynced={(room) => {
                 if (room?.room_code) setActiveRoomCode(room.room_code);
                 if (Array.isArray(room?.members) && room.members.length > 0) setMembers(room.members);
@@ -792,6 +863,7 @@ export default function App() {
             activeRouteId={activeRouteId}
             meetupResult={meetupResult}
             activeSos={activeSos}
+            enroutePins={enroutePins}
           />
         </section>
       </main>
@@ -827,6 +899,16 @@ export default function App() {
             wsRef.current.send(JSON.stringify({ type: 'SOS_RESOLVED' }));
           }
         }}
+      />
+
+      <ExplainableDrawer
+        open={explainOpen}
+        onClose={() => setExplainOpen(false)}
+        selectedOption={selectedOption}
+        members={members}
+        days={tripDays}
+        routePlan={routePlan}
+        itineraryDetails={itineraryDetails}
       />
     </div>
   );
