@@ -13,10 +13,13 @@ from schemas import (
     BudgetRecalculateRequest,
     ExpenseCreateRequest,
     TrendingPickRecordRequest,
+    RouteRequest,
+    ReplanRequest,
 )
 from planner_engine import parse_vibe_prompt, generate_trip_options
 from budget_engine import calculate_group_budget, settle_expenses
 from trending_engine import get_trending_picks, record_selection, ensure_plan_selections_table
+from route_engine import compute_corridor_routes, get_enroute_hub, replan_mid_trip
 
 BASE_DIR = Path(__file__).resolve().parent
 SEED_PATH = BASE_DIR / "data" / "north_bengal_seed.json"
@@ -216,6 +219,31 @@ def record_trending_pick_endpoint(req: TrendingPickRecordRequest):
         destination_name=req.destination_name,
         origin=req.origin,
         room_code=req.room_code,
+    )
+
+
+@app.post("/api/routes/plan")
+def plan_corridor_routes(req: RouteRequest):
+    return compute_corridor_routes(
+        origin=req.origin,
+        destination=req.destination,
+        blocked_corridor_id=req.blocked_corridor_id,
+    )
+
+
+@app.get("/api/routes/enroute")
+def enroute_hub(destination: str = "Darjeeling"):
+    return get_enroute_hub(destination=destination)
+
+
+@app.post("/api/routes/replan")
+def replan_route(req: ReplanRequest):
+    return replan_mid_trip(
+        destination=req.destination,
+        disruption_type=req.disruption_type,
+        remaining_days=req.remaining_days,
+        current_route_name=req.current_route_name,
+        travelers=req.travelers,
     )
 
 

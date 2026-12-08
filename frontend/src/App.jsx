@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import ExploreTab from './components/ExploreTab';
+import RouteLiveTab from './components/RouteLiveTab';
 import BudgetSplitTab from './components/BudgetSplitTab';
+import PothikMap from './components/PothikMap';
 import {
   AlertTriangle,
   Compass,
@@ -101,31 +100,6 @@ const CORE_TABS = [
   },
 ];
 
-function createPinIcon(isSelected) {
-  const fill = isSelected ? '#D48822' : '#2A4356';
-  const ring = isSelected ? '#FDFBF7' : '#D48822';
-  const size = isSelected ? 22 : 16;
-
-  return L.divIcon({
-    className: 'pothik-custom-pin',
-    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${fill};border:3px solid ${ring};box-shadow:0 2px 6px rgba(42,67,86,0.45);"></div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
-  });
-}
-
-function MapFlyController({ selected, mapFocus }) {
-  const map = useMap();
-  useEffect(() => {
-    const target = mapFocus?.lat != null && mapFocus?.lng != null ? mapFocus : selected;
-    if (target?.lat != null && target?.lng != null) {
-      map.flyTo([target.lat, target.lng], 11, { duration: 0.7 });
-    }
-  }, [selected, mapFocus, map]);
-  return null;
-}
-
 function resizeMemberList(prevMembers, targetCount, defaultOrigin = 'Siliguri') {
   const safeCount = Math.max(1, Math.min(20, Number(targetCount) || 1));
   if (prevMembers.length === safeCount) return prevMembers;
@@ -158,6 +132,8 @@ export default function App() {
   ]);
   const [activeRoomCode, setActiveRoomCode] = useState('LOCAL-DRAFT');
   const [mapFocus, setMapFocus] = useState(null);
+  const [routePlan, setRoutePlan] = useState(null);
+  const [activeRouteId, setActiveRouteId] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -353,10 +329,16 @@ export default function App() {
           )}
 
           {activeTab === 'routes' && (
-            <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-xs text-xs text-[#2A4356]/80">
-              Adaptive 3-route hill corridor comparison, en-route stops, stays, and live weather will load here in Phase 3.
-              {selectedOption ? ` Currently focused on ${selectedOption.destination_name}.` : ''}
-            </div>
+            <RouteLiveTab
+              defaultOrigin={members[0]?.origin || 'Siliguri'}
+              selectedDestination={selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'}
+              days={tripDays}
+              travelers={members.length}
+              routePlan={routePlan}
+              activeRouteId={activeRouteId}
+              onRoutePlanChange={setRoutePlan}
+              onSelectRouteId={setActiveRouteId}
+            />
           )}
 
           {activeTab === 'budget' && (
@@ -487,40 +469,17 @@ export default function App() {
             )}
           </div>
 
-          <MapContainer
-            center={[26.85, 88.35]}
-            zoom={9}
-            className="w-full h-full min-h-[420px]"
-          >
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
-            <MapFlyController selected={selectedDest} mapFocus={mapFocus} />
-            {destinations.map((dest) => (
-              <Marker
-                key={dest.id}
-                position={[dest.lat, dest.lng]}
-                icon={createPinIcon(selectedDest?.id === dest.id)}
-                eventHandlers={{
-                  click: () => setSelectedDest(dest),
-                }}
-              >
-                <Popup>
-                  <div className="text-[#2A4356] min-w-[180px]">
-                    <div className="font-bold text-sm">{dest.name}</div>
-                    <div className="text-xs text-[#2A4356]/75">
-                      {dest.region} | {dest.elevation_m} m
-                    </div>
-                    <div className="text-xs mt-1">{dest.summary}</div>
-                    <div className="text-xs font-semibold text-[#2E6F40] mt-1">
-                      Min Budget: INR {dest.min_budget_per_day_inr}/day
-                    </div>
-                  </div>
-                </Popup>
-              </Marker>
-            ))}
-          </MapContainer>
+          <PothikMap
+            destinations={destinations}
+            selectedDest={selectedDest}
+            onSelectDest={setSelectedDest}
+            mapFocus={mapFocus}
+            options={tripOptions}
+            selectedOption={selectedOption}
+            onSelectOption={handleSelectOption}
+            routes={routePlan?.routes || []}
+            activeRouteId={activeRouteId}
+          />
         </section>
       </main>
 

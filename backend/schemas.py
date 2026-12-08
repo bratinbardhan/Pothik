@@ -91,3 +91,17 @@ class TrendingPickRecordRequest(BaseModel):
     destination_name: str
     origin: str = "Siliguri"
     room_code: str = "LOCAL-DRAFT"
+
+
+class RouteRequest(BaseModel):
+    origin: str = "Siliguri"
+    destination: str = "Darjeeling"
+    blocked_corridor_id: Optional[str] = None
+
+
+class ReplanRequest(BaseModel):
+    destination: str = "Darjeeling"
+    disruption_type: str = "Heavy Fog / Rain"
+    remaining_days: int = 2
+    current_route_name: str = ""
+    travelers: int = 2

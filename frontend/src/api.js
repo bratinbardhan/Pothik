@@ -86,3 +86,21 @@ export function recordTrendingPick(payload) {
     body: JSON.stringify(payload),
   });
 }
+
+export function planCorridorRoutes(payload) {
+  return requestJson("/api/routes/plan", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getEnrouteHub(destination = "Darjeeling") {
+  return requestJson(`/api/routes/enroute?destination=${encodeURIComponent(destination || "Darjeeling")}`);
+}
+
+export function replanMidTrip(payload) {
+  return requestJson("/api/routes/replan", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
