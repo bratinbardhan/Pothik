@@ -11,6 +11,7 @@ import {
   Sparkles,
   Globe,
   Eye,
+  ShieldAlert,
 } from "lucide-react";
 import { usePreferences } from "../context/PreferencesContext";
 
@@ -35,6 +36,8 @@ export default function HeroLanding({
   onQuickVibe,
   onNavigateTab,
   onOpenAccessibility,
+  activeSos = null,
+  onOpenSos,
 }) {
   const {
     currency,
@@ -136,7 +139,7 @@ export default function HeroLanding({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-6">
-      <header className="flex flex-wrap items-center justify-between gap-3 pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-2.5 pb-4">
         <a href="#top" className="flex items-center gap-2.5 text-[#2A4356]">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2A4356] text-[#FDFBF7] shadow-sm">
             <Mountain className="h-5 w-5 text-[#D48822]" />
@@ -185,9 +188,19 @@ export default function HeroLanding({
             <Eye className="h-3.5 w-3.5 text-[#D48822]" />
             <span>Accessibility</span>
           </button>
+          <button
+            type="button"
+            onClick={onOpenSos}
+            className={`inline-flex items-center gap-1.5 rounded-xl bg-[#C0392B] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#a33024] cursor-pointer ${
+              activeSos ? "animate-pulse ring-2 ring-[#C0392B]/40" : ""
+            }`}
+          >
+            <ShieldAlert className="h-3.5 w-3.5" />
+            {activeSos ? "SOS Active" : "SOS"}
+          </button>
 
           {authUser ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2A4356]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#2A4356] shadow-sm">
                 <User className="h-3.5 w-3.5 text-[#D48822]" />
                 {authUser.name}
@@ -205,7 +218,7 @@ export default function HeroLanding({
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => onOpenAuth?.("login")}
