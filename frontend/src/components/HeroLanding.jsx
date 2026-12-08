@@ -139,12 +139,40 @@ export default function HeroLanding({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-6">
-      <header className="flex flex-wrap items-center justify-between gap-2.5 pb-4">
-        <a href="#top" className="flex items-center gap-2.5 text-[#2A4356]">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2A4356] text-[#FDFBF7] shadow-sm">
-            <Mountain className="h-5 w-5 text-[#D48822]" />
+      <header className="flex flex-wrap items-center justify-between gap-3 pb-4">
+        <a href="#top" className="group flex items-center gap-2.5 text-[#2A4356]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#2A4356]/15 bg-[#F4EFE4] shadow-xs transition group-hover:border-[#D48822]/50">
+            <svg width="26" height="24" viewBox="0 0 34 30" aria-hidden="true">
+              {/* Hand-drawn Himalayan mountain crest */}
+              <path
+                d="M3,22 L11.5,8.5 L17.5,17 L22,11.5 L30,22"
+                fill="none"
+                stroke="#2A4356"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M8,22 L12.5,14.5 L16.5,19.5"
+                fill="none"
+                stroke="#D48822"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {/* Subtle hand-drawn Darjeeling tea leaf accent */}
+              <path
+                d="M20,25 C23,20 28,18.5 31,20.5 C28.5,24.5 24,26.5 20,25 Z"
+                fill="#2E6F40"
+              />
+              <path
+                d="M21,25 C19,21 15.5,20 13.5,22 C15.5,24.5 18.5,26 21,25 Z"
+                fill="#2E6F40"
+                fillOpacity="0.72"
+              />
+            </svg>
           </span>
-          <span className="text-xl font-extrabold tracking-tight">
+          <span className="font-display text-2xl font-bold tracking-tight text-[#2A4356]">
             pothik<span className="text-[#D48822]">.</span>
           </span>
         </a>
@@ -153,55 +181,50 @@ export default function HeroLanding({
           <button
             type="button"
             onClick={() => handleNavClick("explore")}
-            className="hidden sm:inline-block px-2.5 py-1.5 text-xs font-semibold text-[#2A4356]/75 hover:text-[#2A4356] cursor-pointer"
+            className="hidden sm:inline-block px-2 py-1.5 text-xs font-semibold text-[#2A4356]/75 transition hover:text-[#2A4356] underline-offset-4 hover:underline cursor-pointer"
           >
             Discover
           </button>
           <button
             type="button"
             onClick={() => handleNavClick("route")}
-            className="hidden sm:inline-block px-2.5 py-1.5 text-xs font-semibold text-[#2A4356]/75 hover:text-[#2A4356] cursor-pointer"
+            className="hidden sm:inline-block px-2 py-1.5 text-xs font-semibold text-[#2A4356]/75 transition hover:text-[#2A4356] underline-offset-4 hover:underline cursor-pointer"
           >
             Plan
           </button>
-          <label className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/20 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#2A4356] shadow-sm">
-            <Globe className="h-3.5 w-3.5 text-[#2E6F40]" />
-            <span className="sr-only">Currency</span>
-            <select
-              aria-label="Select currency"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-[#2A4356] focus:outline-none cursor-pointer"
+
+          {/* Segmented Parchment Capsule: Currency + Accessibility */}
+          <div className="inline-flex items-center rounded-full border border-[#2A4356]/15 bg-[#F4EFE4] px-1.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
+            <label className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[#2A4356] transition hover:bg-white/75 cursor-pointer">
+              <Globe className="h-3.5 w-3.5 text-[#2E6F40]" />
+              <span className="sr-only">Currency</span>
+              <select
+                aria-label="Select currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="bg-transparent text-xs font-semibold text-[#2A4356] focus:outline-none cursor-pointer"
+              >
+                {currencyOptions.map((opt) => (
+                  <option key={opt.code} value={opt.code}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="mx-1 h-4 w-px bg-[#2A4356]/15" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => onOpenAccessibility?.()}
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[#2A4356] transition hover:bg-white/75 cursor-pointer"
             >
-              {currencyOptions.map((opt) => (
-                <option key={opt.code} value={opt.code}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            onClick={() => onOpenAccessibility?.()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#2A4356] shadow-sm transition hover:border-[#D48822] cursor-pointer"
-          >
-            <Eye className="h-3.5 w-3.5 text-[#D48822]" />
-            <span>Accessibility</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenSos}
-            className={`inline-flex items-center gap-1.5 rounded-xl bg-[#C0392B] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#a33024] cursor-pointer ${
-              activeSos ? "animate-pulse ring-2 ring-[#C0392B]/40" : ""
-            }`}
-          >
-            <ShieldAlert className="h-3.5 w-3.5" />
-            {activeSos ? "SOS Active" : "SOS"}
-          </button>
+              <Eye className="h-3.5 w-3.5 text-[#D48822]" />
+              <span>Accessibility</span>
+            </button>
+          </div>
 
           {authUser ? (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2A4356]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#2A4356] shadow-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2A4356]/15 bg-[#F4EFE4] px-3 py-1.5 text-xs font-semibold text-[#2A4356]">
                 <User className="h-3.5 w-3.5 text-[#D48822]" />
                 {authUser.name}
                 {authUser.home_city ? (
@@ -211,7 +234,7 @@ export default function HeroLanding({
               <button
                 type="button"
                 onClick={onLogout}
-                className="inline-flex items-center gap-1 rounded-xl border border-[#2A4356]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#2A4356] transition hover:border-[#C0392B] hover:text-[#C0392B] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-semibold text-[#2A4356]/80 transition hover:text-[#C0392B] underline-offset-4 hover:underline cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Sign Out
@@ -222,7 +245,7 @@ export default function HeroLanding({
               <button
                 type="button"
                 onClick={() => onOpenAuth?.("login")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/20 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2A4356] transition hover:border-[#2A4356] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#2A4356]/85 transition hover:text-[#2A4356] underline-offset-4 hover:underline cursor-pointer"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Log In
@@ -230,13 +253,24 @@ export default function HeroLanding({
               <button
                 type="button"
                 onClick={() => onOpenAuth?.("signup")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2A4356] px-3.5 py-1.5 text-xs font-semibold text-[#FDFBF7] transition hover:bg-[#1f3342] cursor-pointer"
+                className="pothik-btn-crafted inline-flex items-center gap-1.5 rounded-full bg-[#2A4356] px-4 py-1.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342] cursor-pointer"
               >
                 <UserPlus className="h-3.5 w-3.5 text-[#D48822]" />
                 Sign Up
               </button>
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={onOpenSos}
+            className={`inline-flex items-center gap-1.5 rounded-full bg-[#C0392B] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm ring-1 ring-[#922B21]/25 transition hover:bg-[#a33024] cursor-pointer ${
+              activeSos ? "animate-pulse ring-2 ring-[#C0392B]/40" : ""
+            }`}
+          >
+            <ShieldAlert className="h-3.5 w-3.5" />
+            {activeSos ? "SOS Active" : "SOS"}
+          </button>
         </div>
       </header>
 
@@ -279,10 +313,41 @@ export default function HeroLanding({
         </div>
       </section>
 
-      <div className="relative z-20 -mt-9 mx-2 sm:mx-6 bg-white rounded-2xl border border-[#2A4356]/12 shadow-lg p-5">
+      <div className="relative z-20 -mt-9 mx-2 sm:mx-6 overflow-hidden rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_14px_34px_rgba(42,67,86,0.10)]">
+        {/* Subtle Translucent Darjeeling Tea Steam / Himalayan Pine Motif Watermark */}
+        <svg
+          width="170"
+          height="130"
+          viewBox="0 0 170 130"
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-3 -top-2 opacity-[0.08]"
+        >
+          {/* Himalayan pine ridge silhouettes */}
+          <path d="M98,118 L114,56 L130,118 Z" fill="#2E6F40" />
+          <path d="M122,122 L140,42 L158,122 Z" fill="#2A4356" />
+          <path d="M74,122 L88,74 L102,122 Z" fill="#2E6F40" fillOpacity="0.7" />
+          {/* Rising Darjeeling tea steam curves */}
+          <path
+            d="M44,82 C36,68 54,54 44,38 C36,24 48,14 54,6"
+            fill="none"
+            stroke="#D48822"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+          <path
+            d="M64,86 C56,72 72,58 64,44 C58,32 66,20 72,14"
+            fill="none"
+            stroke="#2E6F40"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          {/* Tea leaf contour */}
+          <path d="M24,104 C34,88 52,82 68,88 C56,102 40,108 24,104 Z" fill="#2E6F40" />
+        </svg>
+
         <form
           onSubmit={handleSubmitTrip}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end"
+          className="relative z-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end"
         >
           <label className="lg:col-span-3">
             <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#2A4356]/65">
@@ -356,7 +421,7 @@ export default function HeroLanding({
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#235631] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-crafted inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#235631] disabled:opacity-60 cursor-pointer"
             >
               {busy ? "Building..." : "Build my trip"}
               <ArrowUpRight className="h-4 w-4" />
@@ -366,7 +431,7 @@ export default function HeroLanding({
 
         <form
           onSubmit={handleVibeSubmit}
-          className="mt-3.5 flex flex-col gap-2 border-t border-[#2A4356]/10 pt-3.5 sm:flex-row sm:items-center"
+          className="relative z-10 mt-3.5 flex flex-col gap-2 border-t border-[#2A4356]/10 pt-3.5 sm:flex-row sm:items-center"
         >
           <div className="relative flex-1">
             <Sparkles className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#D48822]" />
@@ -381,7 +446,7 @@ export default function HeroLanding({
           <button
             type="submit"
             disabled={busy || !vibeText.trim()}
-            className="rounded-xl bg-[#D48822] px-4 py-2 text-xs font-bold text-[#FDFBF7] shadow-sm transition hover:bg-[#b97319] disabled:opacity-50 cursor-pointer"
+            className="pothik-btn-crafted rounded-xl bg-[#D48822] px-4 py-2 text-xs font-bold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-50 cursor-pointer"
           >
             Match My Vibe
           </button>
@@ -389,11 +454,11 @@ export default function HeroLanding({
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-sm">
+        <div className="pothik-editorial-card rounded-2xl border border-[#2A4356]/12 border-l-4 border-l-[#2E6F40] bg-gradient-to-b from-white to-[#F8F4EC] p-4">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#2A4356]/55">
             Route Distance
           </p>
-          <p className="mt-1.5 text-lg font-extrabold text-[#2A4356]">
+          <p className="font-display mt-1.5 text-lg font-bold text-[#2A4356]">
             {activeRoute ? `${activeRoute.distance_km} km` : "Approx. 65-75 km"}
           </p>
           <p className="mt-0.5 text-xs font-medium text-[#2E6F40]">
@@ -403,11 +468,11 @@ export default function HeroLanding({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-sm">
+        <div className="pothik-editorial-card rounded-2xl border border-[#2A4356]/12 border-l-4 border-l-[#D48822] bg-gradient-to-b from-white to-[#F8F4EC] p-4">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#2A4356]/55">
             Road Journey
           </p>
-          <p className="mt-1.5 text-lg font-extrabold text-[#2A4356]">
+          <p className="font-display mt-1.5 text-lg font-bold text-[#2A4356]">
             {activeRoute
               ? `${(activeRoute.duration_min / 60).toFixed(1)} hrs`
               : "Approx. 2.5-4 hrs"}
@@ -417,11 +482,11 @@ export default function HeroLanding({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-sm">
+        <div className="pothik-editorial-card rounded-2xl border border-[#2A4356]/12 border-l-4 border-l-[#2A4356] bg-gradient-to-b from-white to-[#F8F4EC] p-4">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#2A4356]/55">
             Estimated Budget
           </p>
-          <p className="mt-1.5 text-lg font-extrabold text-[#2A4356]">
+          <p className="font-display mt-1.5 text-lg font-bold text-[#2A4356]">
             {formatMoney(estPerPerson)} / pax
           </p>
           <p className="mt-0.5 text-xs font-medium text-[#2E6F40]">
@@ -429,11 +494,11 @@ export default function HeroLanding({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-sm">
+        <div className="pothik-editorial-card rounded-2xl border border-[#2A4356]/12 border-l-4 border-l-[#2E6F40] bg-gradient-to-b from-white to-[#F8F4EC] p-4">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#2A4356]/55">
             Trip Style
           </p>
-          <p className="mt-1.5 text-lg font-extrabold text-[#2A4356]">
+          <p className="font-display mt-1.5 text-lg font-bold text-[#2A4356]">
             {selectedOption?.destination_name || formDest || "Darjeeling"}
           </p>
           <p className="mt-0.5 text-xs font-medium text-[#2E6F40]">

@@ -8,12 +8,26 @@ import {
   AlertTriangle,
   Navigation,
   RefreshCw,
-  Brain,
   ChevronRight,
 } from "lucide-react";
 import { planByVibe, planByBudget } from "../api";
 import HotPicksStrip from "./HotPicksStrip";
 import { usePreferences } from "../context/PreferencesContext";
+
+function TeaCompassMotif({ className = "h-5 w-5" }) {
+  return (
+    <svg viewBox="0 0 28 28" aria-hidden="true" className={className}>
+      {/* Compass ring */}
+      <circle cx="14" cy="14" r="11" fill="none" stroke="#2A4356" strokeWidth="1.6" strokeOpacity="0.35" />
+      {/* Compass needle */}
+      <path d="M14,5 L16.5,12.5 L14,15 L11.5,12.5 Z" fill="#D48822" />
+      <path d="M14,23 L16.5,15.5 L14,13 L11.5,15.5 Z" fill="#2A4356" fillOpacity="0.6" />
+      {/* Darjeeling tea leaf sprig */}
+      <path d="M6,22 C8,15 13,12 19,14 C15,19 10,22 6,22 Z" fill="#2E6F40" />
+      <path d="M8,21 C11,17 14,15 17.5,14.5" stroke="#FDFBF7" strokeWidth="1.1" fill="none" />
+    </svg>
+  );
+}
 
 const STARTER_PROMPTS = [
   "I want to go somewhere nearby with my 2 friends for 3 days under 12000",
@@ -277,11 +291,11 @@ export default function ExploreTab({
       />
 
       {/* Vibe Intake Panel */}
-      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
         <div className="mb-3.5">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-[#D48822]" />
-            <h2 className="text-xl font-bold tracking-tight text-[#2A4356]">
+            <h2 className="font-display text-xl font-bold tracking-tight text-[#2A4356]">
               Natural-Language Vibe Planner
             </h2>
           </div>
@@ -305,7 +319,7 @@ export default function ExploreTab({
                 key={chip}
                 type="button"
                 onClick={() => setPrompt(chip)}
-                className="rounded-full border border-[#2A4356]/15 bg-[#FDFBF7] px-3 py-1 text-xs text-[#2A4356] transition hover:border-[#D48822] hover:bg-[#D48822]/10 cursor-pointer"
+                className="rounded-full border border-[#2A4356]/15 bg-[#F6F1E7] px-3 py-1 text-xs text-[#2A4356] transition hover:border-[#D48822] hover:bg-[#D48822]/12 cursor-pointer"
               >
                 {chip}
               </button>
@@ -319,7 +333,7 @@ export default function ExploreTab({
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2 text-xs font-semibold text-[#FDFBF7] shadow-sm transition hover:bg-[#1f3342] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-crafted inline-flex items-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342] disabled:opacity-60 cursor-pointer"
             >
               {loading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Compass className="h-3.5 w-3.5 text-[#D48822]" />}
               {loading ? "Planning..." : "Plan Trip"}
@@ -328,7 +342,7 @@ export default function ExploreTab({
         </form>
 
         {parsedSummary && (
-          <div className="mt-4 rounded-xl border border-[#2E6F40]/25 bg-[#2E6F40]/5 px-3.5 py-2.5 text-xs text-[#2A4356]">
+          <div className="mt-4 rounded-xl border border-[#2E6F40]/25 bg-[#F6F1E7] px-3.5 py-2.5 text-xs text-[#2A4356]">
             <span className="font-semibold text-[#2E6F40]">Trip Summary: </span>
             {parsedSummary.travelers} travelers, {parsedSummary.days} days from {parsedSummary.origin}, budget{" "}
             {formatMoney(parsedSummary.budget_inr || 0)}, vibe: {parsedSummary.vibe}.
@@ -340,12 +354,12 @@ export default function ExploreTab({
       {/* Budget-First Control Bar */}
       <form
         onSubmit={handleBudgetSubmit}
-        className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm"
+        className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]"
       >
         <div className="mb-4">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="h-5 w-5 text-[#D48822]" />
-            <h3 className="text-xl font-bold tracking-tight text-[#2A4356]">
+            <h3 className="font-display text-xl font-bold tracking-tight text-[#2A4356]">
               Budget-First Trip Controls
             </h3>
           </div>
@@ -454,7 +468,7 @@ export default function ExploreTab({
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-[#D48822] px-3.5 py-2.5 text-xs font-semibold text-[#FDFBF7] shadow-sm transition hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-crafted w-full rounded-xl bg-[#D48822] px-3.5 py-2.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
             >
               {loading ? "Loading..." : "Generate Options"}
             </button>
@@ -473,7 +487,7 @@ export default function ExploreTab({
       <div className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-xl font-bold tracking-tight text-[#2A4356]">
+            <h3 className="font-display text-xl font-bold tracking-tight text-[#2A4356]">
               Recommended Destinations ({normalizedOptions.length})
             </h3>
             <p className="mt-0.5 text-xs sm:text-sm text-[#2A4356]/70">
@@ -482,16 +496,16 @@ export default function ExploreTab({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {selectedOption && (
-              <span className="rounded-full bg-[#2E6F40]/12 px-3 py-1 text-xs font-semibold text-[#2E6F40]">
+              <span className="rounded-full border border-[#2E6F40]/20 bg-[#E9F3EC] px-3 py-1 text-xs font-semibold text-[#2E6F40]">
                 Active: {selectedOption.destination_name || selectedOption.name}
               </span>
             )}
             <button
               type="button"
               onClick={onOpenExplain}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D48822]/40 bg-[#FDFBF7] px-3.5 py-2 text-xs font-bold text-[#2A4356] shadow-sm transition hover:border-[#D48822] hover:bg-white cursor-pointer"
+              className="pothik-btn-crafted inline-flex items-center gap-1.5 rounded-xl border border-[#D48822]/40 bg-[#F6F1E7] px-3.5 py-2 text-xs font-bold text-[#2A4356] hover:border-[#D48822] hover:bg-[#EFE7D7] cursor-pointer"
             >
-              <Brain className="h-4 w-4 text-[#D48822]" />
+              <TeaCompassMotif className="h-4 w-4 shrink-0" />
               Why This Plan?
               <ChevronRight className="h-3.5 w-3.5 text-[#2A4356]/55" />
             </button>
@@ -499,30 +513,37 @@ export default function ExploreTab({
         </div>
 
         {selectedOption && (
-          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#D48822]/25 bg-[#FDFBF7] px-3.5 py-2.5 text-xs shadow-sm">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <Brain className="h-4 w-4 shrink-0 text-[#D48822]" />
-              <p className="truncate text-[#2A4356]/85">
-                <span className="font-bold text-[#2A4356]">
-                  {selectedOption.destination_name || selectedOption.name || "Active Plan"}:
-                </span>{" "}
-                {selectedOption.why_chosen ||
-                  "Matched to your budget, pacing, and North Bengal / Sikkim hill corridor."}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D48822]/35 bg-[#F6F1E7] px-4 py-3 text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#D48822]/30 bg-white/85 shadow-2xs">
+                <TeaCompassMotif className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-[#9A5E14]">
+                  Field Note · Why This Plan
+                </span>
+                <p className="truncate text-[#2A4356]/90">
+                  <span className="font-display font-bold text-[#2A4356]">
+                    {selectedOption.destination_name || selectedOption.name || "Active Plan"}:
+                  </span>{" "}
+                  {selectedOption.why_chosen ||
+                    "Matched to your budget, pacing, and North Bengal / Sikkim hill corridor."}
+                </p>
+              </div>
             </div>
             <button
               type="button"
               onClick={onOpenExplain}
-              className="inline-flex shrink-0 items-center gap-1 font-bold text-[#D48822] transition hover:text-[#b97319] cursor-pointer"
+              className="pothik-btn-crafted inline-flex shrink-0 items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#2A4356] hover:border-[#D48822] cursor-pointer"
             >
               See full breakdown
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="h-3.5 w-3.5 text-[#D48822]" />
             </button>
           </div>
         )}
 
         {normalizedOptions.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#2A4356]/20 bg-white p-8 text-center text-xs sm:text-sm text-[#2A4356]/70 shadow-sm">
+          <div className="rounded-2xl border border-dashed border-[#2A4356]/20 bg-[#F6F1E7]/70 p-8 text-center text-xs sm:text-sm text-[#2A4356]/70">
             Enter a natural-language prompt or click Generate Options to compare at least 3 North Bengal, Dooars, or Sikkim destinations.
           </div>
         ) : (
@@ -536,17 +557,15 @@ export default function ExploreTab({
               return (
                 <article
                   key={opt._key}
-                  className={`pothik-card-lift rounded-2xl border bg-white p-5 sm:p-6 shadow-sm transition ${
-                    isSelected
-                      ? "border-[#D48822] ring-1 ring-[#D48822]"
-                      : "border-[#2A4356]/12 hover:border-[#2A4356]/30"
+                  className={`pothik-editorial-card rounded-2xl p-5 sm:p-6 ${
+                    isSelected ? "border-[#D48822] ring-2 ring-[#D48822]/45" : ""
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <MapPin className="h-4 w-4 shrink-0 text-[#D48822]" />
-                        <h4 className="text-lg font-bold tracking-tight text-[#2A4356]">
+                        <h4 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
                           {opt.destination_name}
                         </h4>
                         <span
@@ -575,7 +594,7 @@ export default function ExploreTab({
                     </div>
 
                     <div className="text-right">
-                      <div className="text-base font-extrabold tracking-tight text-[#2A4356]">
+                      <div className="font-display text-base font-bold tracking-tight text-[#2A4356]">
                         {formatMoney(opt.estimated_total_inr)} total
                       </div>
                       {opt.per_person_inr > 0 && (
@@ -586,7 +605,7 @@ export default function ExploreTab({
                     </div>
                   </div>
 
-                  <p className="mt-3.5 rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3.5 text-xs sm:text-sm leading-relaxed text-[#2A4356]/85">
+                  <p className="mt-3.5 rounded-xl border border-[#2A4356]/10 bg-[#F6F1E7]/75 p-3.5 text-xs sm:text-sm leading-relaxed text-[#2A4356]/85">
                     <span className="font-semibold text-[#2A4356]">Why this spot fits: </span>
                     {opt.why_chosen}
                   </p>
@@ -613,9 +632,9 @@ export default function ExploreTab({
                           onSelectOption?.(opt, meta);
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-xs font-bold text-[#FDFBF7] shadow-sm transition hover:bg-[#235631] cursor-pointer"
+                      className="pothik-btn-crafted inline-flex items-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#235631] cursor-pointer"
                     >
-                      <Navigation className="h-3.5 w-3.5 text-[#FDFBF7]" />
+                      <Navigation className="h-3.5 w-3.5 text-white" />
                       Plan This Spot
                     </button>
                   </div>

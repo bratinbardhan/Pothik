@@ -60,7 +60,12 @@ html[data-high-contrast="true"] body {
 }
 
 html[data-high-contrast="true"] .bg-white,
-html[data-high-contrast="true"] .bg-\[\#FDFBF7\] {
+html[data-high-contrast="true"] .bg-\[\#FDFBF7\],
+html[data-high-contrast="true"] .bg-\[\#F6F1E7\],
+html[data-high-contrast="true"] .bg-\[\#F4EFE4\],
+html[data-high-contrast="true"] .bg-\[\#F8F4EC\],
+html[data-high-contrast="true"] .pothik-editorial-card {
+  background: #ffffff !important;
   background-color: #ffffff !important;
   border-color: #111827 !important;
 }
@@ -102,34 +107,36 @@ h2 {
   letter-spacing: -0.02em;
 }
 
-.pothik-editorial-card {
-  background: linear-gradient(180deg, #ffffff 0%, #fcfaf5 100%);
-  border: 1px solid rgba(42, 67, 86, 0.14);
-  box-shadow: 0 2px 10px rgba(42, 67, 86, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
-}
+@layer components {
+  .pothik-editorial-card {
+    background: linear-gradient(180deg, #ffffff 0%, #fcfaf5 100%);
+    border: 1px solid rgba(42, 67, 86, 0.14);
+    box-shadow: 0 2px 10px rgba(42, 67, 86, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  }
 
-.pothik-editorial-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(212, 136, 34, 0.5);
-  box-shadow: 0 14px 30px rgba(42, 67, 86, 0.09);
-}
+  .pothik-editorial-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(212, 136, 34, 0.5);
+    box-shadow: 0 14px 30px rgba(42, 67, 86, 0.09);
+  }
 
-.pothik-btn-crafted {
-  position: relative;
-  border: 1px solid rgba(42, 67, 86, 0.16);
-  box-shadow: 0 2px 0 rgba(42, 67, 86, 0.14);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
-}
+  .pothik-btn-crafted {
+    position: relative;
+    border: 1px solid rgba(42, 67, 86, 0.16);
+    box-shadow: 0 2px 0 rgba(42, 67, 86, 0.14);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+  }
 
-.pothik-btn-crafted:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(42, 67, 86, 0.12);
-}
+  .pothik-btn-crafted:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(42, 67, 86, 0.12);
+  }
 
-.pothik-btn-crafted:active {
-  transform: translateY(0px);
-  box-shadow: 0 1px 0 rgba(42, 67, 86, 0.16);
+  .pothik-btn-crafted:active {
+    transform: translateY(0px);
+    box-shadow: 0 1px 0 rgba(42, 67, 86, 0.16);
+  }
 }
 
 @keyframes pothik-creeper-sway {

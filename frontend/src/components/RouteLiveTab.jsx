@@ -398,14 +398,14 @@ export default function RouteLiveTab({
   return (
     <div className="space-y-6 text-[#2A4356]">
       {/* Section Header: Your journey at a glance */}
-      <section className="rounded-2xl border border-[#2A4356]/12 bg-white p-5 sm:p-6 shadow-sm">
+      <section className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 sm:p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#D48822]">
               <Compass className="h-4 w-4" />
               <span>Hill Corridor &amp; Itinerary</span>
             </div>
-            <h2 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-[#2A4356]">
+            <h2 className="font-display mt-1 text-xl sm:text-2xl font-bold tracking-tight text-[#2A4356]">
               Your journey at a glance
             </h2>
             <p className="mt-1 text-sm text-[#2A4356]/75">
@@ -416,7 +416,7 @@ export default function RouteLiveTab({
           <button
             type="button"
             onClick={() => onGoToTab?.("budget")}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#FDFBF7] shadow-sm transition hover:bg-[#1f3342] cursor-pointer"
+            className="pothik-btn-crafted inline-flex items-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#FDFBF7] hover:bg-[#1f3342] cursor-pointer"
           >
             <Wallet className="h-4 w-4 text-[#D48822]" />
             <span>Jump to Budget &amp; Split</span>
@@ -467,7 +467,7 @@ export default function RouteLiveTab({
                 fetchCorridors(localOrigin, destination.trim() || debouncedDest, blockedId)
               }
               disabled={loadingRoutes}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3.5 py-2.5 text-xs font-semibold text-[#2A4356] shadow-sm transition hover:border-[#D48822] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-crafted inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#F6F1E7] px-3.5 py-2.5 text-xs font-semibold text-[#2A4356] hover:border-[#D48822] disabled:opacity-60 cursor-pointer"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 text-[#D48822] ${loadingRoutes ? "animate-spin" : ""}`}
@@ -483,7 +483,7 @@ export default function RouteLiveTab({
             <button
               type="button"
               onClick={handleClearBlock}
-              className="shrink-0 rounded-lg bg-[#C0392B] px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
+              className="pothik-btn-crafted shrink-0 rounded-lg bg-[#C0392B] px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
             >
               Clear Block
             </button>
@@ -508,7 +508,7 @@ export default function RouteLiveTab({
           }`}
         >
           {details?.wb_sk_alert?.active && (
-            <div className="rounded-2xl border border-[#C0392B]/25 bg-[#D48822]/10 p-4 text-xs shadow-sm">
+            <div className="rounded-2xl border border-[#C0392B]/25 bg-[#F6F1E7] p-4 text-xs shadow-sm">
               <div className="flex items-center gap-2 font-bold text-[#C0392B]">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-[#C0392B]" />
                 <span>{details.wb_sk_alert.title}</span>
@@ -520,7 +520,7 @@ export default function RouteLiveTab({
           )}
 
           {details?.return_buffer_alert?.active && (
-            <div className="rounded-2xl border border-[#D48822]/35 bg-[#FDFBF7] p-4 text-xs shadow-sm">
+            <div className="rounded-2xl border border-[#D48822]/35 bg-[#F6F1E7] p-4 text-xs shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-bold text-[#2A4356]">
                   <Clock className="h-4 w-4 shrink-0 text-[#D48822]" />
@@ -538,22 +538,22 @@ export default function RouteLiveTab({
         </section>
       )}
 
-      {/* Section 1: TrailMate 2-Column Route & Quick Itinerary Grid */}
+      {/* Section 1: 2-Column Route & Quick Itinerary Grid */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Panel: Route Overview, Live Map, Route Facts & Corridor Switcher */}
-        <div className="lg:col-span-7 rounded-2xl border border-[#2A4356]/12 bg-white p-5 shadow-sm">
+        <div className="lg:col-span-7 rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
                 <Route className="h-5 w-5 text-[#D48822]" />
-                <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">Route overview</h3>
+                <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">Route overview</h3>
               </div>
               <p className="mt-0.5 text-xs text-[#2A4356]/70">
                 {localOrigin} to {debouncedDest} · road journey &amp; stoppages
               </p>
             </div>
             {activeRoute && (
-              <span className="rounded-full bg-[#2E6F40]/12 px-3 py-1 text-xs font-semibold text-[#2E6F40]">
+              <span className="rounded-full border border-[#2E6F40]/20 bg-[#E9F3EC] px-3 py-1 text-xs font-semibold text-[#2E6F40]">
                 {activeRoute.distance_km} km · ~{activeRoute.duration_min} min
               </span>
             )}
@@ -573,9 +573,9 @@ export default function RouteLiveTab({
             />
           </div>
 
-          {/* TrailMate-style Route Facts Row */}
+          {/* Route Facts Row */}
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3">
+            <div className="rounded-xl border border-[#2A4356]/12 bg-[#F6F1E7] p-3">
               <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A4356]/60">
                 Suggested road corridor
               </div>
@@ -584,7 +584,7 @@ export default function RouteLiveTab({
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3">
+            <div className="rounded-xl border border-[#2A4356]/12 bg-[#F6F1E7] p-3">
               <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A4356]/60">
                 Travel mode
               </div>
@@ -593,7 +593,7 @@ export default function RouteLiveTab({
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3">
+            <div className="rounded-xl border border-[#2A4356]/12 bg-[#F6F1E7] p-3">
               <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A4356]/60">
                 Stoppages mapped
               </div>
@@ -602,7 +602,7 @@ export default function RouteLiveTab({
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3">
+            <div className="rounded-xl border border-[#2A4356]/12 bg-[#F6F1E7] p-3">
               <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A4356]/60">
                 Landslide risk
               </div>
@@ -628,18 +628,18 @@ export default function RouteLiveTab({
                   onClick={() => {
                     if (!r.blocked) selectRouteId?.(r.id);
                   }}
-                  className={`rounded-xl border p-3.5 transition ${
+                  className={`rounded-xl p-3.5 transition ${
                     r.blocked
-                      ? "border-[#C0392B]/40 bg-[#C0392B]/5"
+                      ? "border border-[#C0392B]/40 bg-[#C0392B]/5"
                       : isSelected
-                      ? "border-[#2E6F40] bg-[#2E6F40]/5 ring-1 ring-[#2E6F40] cursor-pointer"
-                      : "border-[#2A4356]/12 bg-[#FDFBF7]/70 hover:border-[#2A4356]/30 cursor-pointer"
+                      ? "pothik-editorial-card border-[#2E6F40] ring-1 ring-[#2E6F40]/45 cursor-pointer"
+                      : "pothik-editorial-card cursor-pointer"
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="text-xs sm:text-sm font-bold text-[#2A4356]">{r.name}</h4>
+                        <h4 className="font-display text-xs sm:text-sm font-bold text-[#2A4356]">{r.name}</h4>
                         {r.blocked ? (
                           <span className="rounded-full bg-[#C0392B] px-2 py-0.5 text-[10px] font-semibold text-white">
                             Blocked / Landslide
@@ -674,7 +674,7 @@ export default function RouteLiveTab({
                             e.stopPropagation();
                             selectRouteId?.(r.id);
                           }}
-                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                          className={`pothik-btn-crafted inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer ${
                             isSelected
                               ? "bg-[#2E6F40] text-[#FDFBF7]"
                               : "bg-[#2A4356] text-[#FDFBF7] hover:bg-[#1f3342]"
@@ -691,7 +691,7 @@ export default function RouteLiveTab({
                           e.stopPropagation();
                           handleToggleBlock(r.id);
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#C0392B]/35 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#C0392B] transition hover:bg-[#C0392B]/10 cursor-pointer"
+                        className="pothik-btn-crafted inline-flex items-center gap-1 rounded-lg border border-[#C0392B]/35 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#C0392B] hover:bg-[#C0392B]/10 cursor-pointer"
                       >
                         <Ban className="h-3.5 w-3.5" />
                         <span>{r.blocked ? "Reopen" : "Simulate Block / Landslide"}</span>
@@ -708,7 +708,7 @@ export default function RouteLiveTab({
                       {r.highlights.map((h) => (
                         <span
                           key={h}
-                          className="rounded-md border border-[#2A4356]/10 bg-white px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
+                          className="rounded-md border border-[#2A4356]/12 bg-[#F6F1E7] px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
                         >
                           {h}
                         </span>
@@ -722,12 +722,12 @@ export default function RouteLiveTab({
         </div>
 
         {/* Right Panel: En-Route Stoppages & Mid-Trip Live Re-Planner */}
-        <div className="lg:col-span-5 flex flex-col justify-between gap-5 rounded-2xl border border-[#2A4356]/12 bg-white p-5 shadow-sm">
+        <div className="lg:col-span-5 flex flex-col justify-between gap-5 rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
           <div className="space-y-4">
             <div>
               <div className="flex items-center gap-2">
                 <MapPin className="h-5 w-5 text-[#D48822]" />
-                <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+                <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
                   En-route stoppages &amp; mid-trip changes
                 </h3>
               </div>
@@ -741,7 +741,7 @@ export default function RouteLiveTab({
                 {resolvedPins.map((pin, idx) => (
                   <div
                     key={`${pin.name}-${idx}`}
-                    className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3"
+                    className="rounded-xl border border-[#2A4356]/12 bg-[#F6F1E7]/75 p-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -763,13 +763,13 @@ export default function RouteLiveTab({
                 ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-[#2A4356]/20 bg-[#FDFBF7] p-4 text-xs text-[#2A4356]/70">
+              <div className="rounded-xl border border-dashed border-[#2A4356]/20 bg-[#F6F1E7]/70 p-4 text-xs text-[#2A4356]/70">
                 Stoppages load automatically once the corridor path is ready.
               </div>
             )}
 
             {Array.isArray(hub?.food_stops) && hub.food_stops.length > 0 && (
-              <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3.5">
+              <div className="rounded-xl border border-[#2A4356]/12 bg-[#F6F1E7] p-3.5">
                 <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#2A4356]">
                   <Utensils className="h-3.5 w-3.5 text-[#D48822]" />
                   <span>Quick Tea &amp; Meal Halts</span>
@@ -792,11 +792,11 @@ export default function RouteLiveTab({
           </div>
 
           {/* Compact Mid-Trip Live Re-Planner Card */}
-          <div className="rounded-2xl border border-[#2A4356]/12 bg-[#FDFBF7] p-4">
+          <div className="rounded-2xl border border-[#2A4356]/14 bg-[#F6F1E7] p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 text-[#D48822]" />
-                <h4 className="text-sm font-bold text-[#2A4356]">Mid-Trip Live Re-Planner</h4>
+                <h4 className="font-display text-sm font-bold text-[#2A4356]">Mid-Trip Live Re-Planner</h4>
               </div>
               <span className="rounded-full bg-[#2E6F40]/12 px-2.5 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
                 {lockedDayNumbers.length > 0
@@ -842,7 +842,7 @@ export default function RouteLiveTab({
               <button
                 type="submit"
                 disabled={replanning}
-                className="w-full rounded-xl bg-[#D48822] px-3.5 py-2.5 text-xs font-bold text-[#FDFBF7] shadow-sm transition hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
+                className="pothik-btn-crafted w-full rounded-xl bg-[#D48822] px-3.5 py-2.5 text-xs font-bold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
               >
                 {replanning ? "Recalculating Plan..." : "Recalculate Remaining Plan"}
               </button>
@@ -885,12 +885,12 @@ export default function RouteLiveTab({
       </section>
 
       {/* Section 2: 5-Day Guide Style Sightseeing Itinerary (F05, F11) */}
-      <section className="rounded-2xl border border-[#2A4356]/12 bg-white p-5 sm:p-6 shadow-sm">
+      <section className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 sm:p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
               <Calendar className="h-5 w-5 text-[#D48822]" />
-              <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#2A4356]">
+              <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#2A4356]">
                 Day-by-Day Sightseeing Itinerary
               </h3>
             </div>
@@ -901,14 +901,14 @@ export default function RouteLiveTab({
 
           {/* Segmented Day Filter Pills */}
           {Array.isArray(details?.day_plans) && details.day_plans.length > 0 && (
-            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#2A4356]/12 bg-[#FDFBF7] p-1.5">
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#2A4356]/14 bg-[#F6F1E7] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
               <button
                 type="button"
                 onClick={() => setSelectedDayFilter("ALL")}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                   selectedDayFilter === "ALL"
                     ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
-                    : "text-[#2A4356]/80 hover:bg-white hover:text-[#2A4356]"
+                    : "text-[#2A4356]/80 hover:bg-white/80 hover:text-[#2A4356]"
                 }`}
               >
                 All Days
@@ -920,10 +920,10 @@ export default function RouteLiveTab({
                     key={`filter-${dp.day}`}
                     type="button"
                     onClick={() => setSelectedDayFilter(dp.day)}
-                    className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                       isActiveDay
                         ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
-                        : "text-[#2A4356]/80 hover:bg-white hover:text-[#2A4356]"
+                        : "text-[#2A4356]/80 hover:bg-white/80 hover:text-[#2A4356]"
                     }`}
                   >
                     Day {dp.day}
@@ -957,13 +957,13 @@ export default function RouteLiveTab({
                 return (
                   <article
                     key={dp.day}
-                    className={`flex flex-col justify-between rounded-2xl border p-5 shadow-sm transition ${
+                    className={`pothik-editorial-card flex flex-col justify-between overflow-hidden rounded-2xl ${
                       isLocked
-                        ? "border-[#2E6F40]/40 bg-[#2E6F40]/5"
-                        : "border-[#2A4356]/12 bg-white"
+                        ? "border-[#2E6F40]/45 ring-1 ring-[#2E6F40]/25"
+                        : ""
                     }`}
                   >
-                    <div>
+                    <div className="p-5 pb-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
@@ -981,7 +981,7 @@ export default function RouteLiveTab({
                         </span>
                       </div>
 
-                      <h4 className="mt-3 text-base font-bold tracking-tight text-[#2A4356]">
+                      <h4 className="font-display mt-3 text-base font-bold tracking-tight text-[#2A4356]">
                         {dp.title}
                       </h4>
 
@@ -1004,18 +1004,18 @@ export default function RouteLiveTab({
                       </ul>
                     </div>
 
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#2A4356]/10 pt-3.5 text-xs">
-                      <span className="font-medium text-[#2A4356]/65">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2A4356]/12 bg-[#F6F1E7] px-5 py-3 text-xs">
+                      <span className="font-medium text-[#2A4356]/70">
                         {isLocked
                           ? "Completed & preserved in re-planning"
                           : `${(dp.stops || []).length} curated stops`}
                       </span>
 
                       <label
-                        className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        className={`pothik-btn-crafted inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                           isLocked
                             ? "border-[#2E6F40] bg-[#2E6F40] text-[#FDFBF7]"
-                            : "border-[#2A4356]/20 bg-[#FDFBF7] text-[#2A4356] hover:border-[#D48822]"
+                            : "border-[#2A4356]/20 bg-white text-[#2A4356] hover:border-[#D48822]"
                         }`}
                       >
                         <input
@@ -1033,20 +1033,20 @@ export default function RouteLiveTab({
               })}
           </div>
         ) : (
-          <div className="mt-4 rounded-xl border border-dashed border-[#2A4356]/20 bg-[#FDFBF7] p-5 text-xs text-[#2A4356]/70">
+          <div className="mt-4 rounded-xl border border-dashed border-[#2A4356]/20 bg-[#F6F1E7]/70 p-5 text-xs text-[#2A4356]/70">
             Building day-by-day hill schedule for {debouncedDest}...
           </div>
         )}
       </section>
 
-      {/* Section 3: 5-Day Guide Style "Where to Stay & Dine" + Local Cabs (F12, F13) */}
+      {/* Section 3: "Where to Stay & Dine" + Local Cabs (F12, F13) */}
       <section className="space-y-5">
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-5 sm:p-6 shadow-sm">
+        <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 sm:p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
                 <BedDouble className="h-5 w-5 text-[#D48822]" />
-                <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#2A4356]">
+                <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#2A4356]">
                   Where to Stay &amp; Dine ({details?.destination || debouncedDest})
                 </h3>
               </div>
@@ -1055,29 +1055,31 @@ export default function RouteLiveTab({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {DIET_FILTERS.map((diet) => (
-                <button
-                  key={diet}
-                  type="button"
-                  onClick={() => setDietFilter(diet)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                    dietFilter === diet
-                      ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
-                      : "border border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] hover:border-[#D48822]"
-                  }`}
-                >
-                  {diet}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#2A4356]/14 bg-[#F6F1E7] p-1">
+                {DIET_FILTERS.map((diet) => (
+                  <button
+                    key={diet}
+                    type="button"
+                    onClick={() => setDietFilter(diet)}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer ${
+                      dietFilter === diet
+                        ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
+                        : "text-[#2A4356]/80 hover:bg-white/80 hover:text-[#2A4356]"
+                    }`}
+                  >
+                    {diet}
+                  </button>
+                ))}
+              </div>
 
               <button
                 type="button"
                 onClick={() => setStayDineOnly((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`pothik-btn-crafted inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
                   stayDineOnly
-                    ? "border-[#2E6F40] bg-[#2E6F40] text-[#FDFBF7] shadow-sm"
-                    : "border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] hover:border-[#2E6F40]"
+                    ? "border-[#2E6F40] bg-[#2E6F40] text-[#FDFBF7]"
+                    : "border-[#2A4356]/15 bg-[#F6F1E7] text-[#2A4356] hover:border-[#2E6F40]"
                 }`}
               >
                 <Utensils className="h-3.5 w-3.5" />
@@ -1105,13 +1107,23 @@ export default function RouteLiveTab({
                 return (
                   <article
                     key={`${item.name}-${idx}`}
-                    className="pothik-card-lift flex flex-col overflow-hidden rounded-2xl border border-[#2A4356]/15 bg-white shadow-sm"
+                    className="pothik-editorial-card flex flex-col overflow-hidden rounded-2xl"
                   >
                     <div
-                      className={`h-36 p-5 flex flex-col justify-between text-white ${headerGradient}`}
+                      className={`relative h-36 overflow-hidden p-5 flex flex-col justify-between text-white ${headerGradient}`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                      {/* Subtle Himalayan terrace silhouette watermark */}
+                      <svg
+                        viewBox="0 0 220 90"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full opacity-15"
+                      >
+                        <path d="M0,75 L55,28 L105,64 L165,18 L220,58 L220,90 L0,90 Z" fill="#FDFBF7" />
+                      </svg>
+
+                      <div className="relative z-10 flex items-center justify-between gap-2">
+                        <span className="rounded-full border border-white/20 bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
                           {categoryLabel}
                         </span>
                         <span className="shrink-0 rounded-full bg-[#D48822] px-2.5 py-0.5 text-[11px] font-bold text-[#FDFBF7] shadow-sm">
@@ -1119,8 +1131,8 @@ export default function RouteLiveTab({
                         </span>
                       </div>
 
-                      <div>
-                        <h4 className="text-base font-bold leading-snug text-white">
+                      <div className="relative z-10">
+                        <h4 className="font-display text-base font-bold leading-snug text-white">
                           {item.name}
                         </h4>
                         <p className="mt-0.5 text-[11px] text-white/80">
@@ -1129,8 +1141,8 @@ export default function RouteLiveTab({
                       </div>
                     </div>
 
-                    <div className="flex flex-1 flex-col justify-between p-5 text-xs">
-                      <div>
+                    <div className="flex flex-1 flex-col justify-between text-xs">
+                      <div className="p-5 pb-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-semibold text-[#2A4356]">
                             Avg Meal: ~{formatMoney(mealAmt)}
@@ -1148,7 +1160,7 @@ export default function RouteLiveTab({
                           {(item.diet_tags || []).map((tag) => (
                             <span
                               key={tag}
-                              className="rounded-lg border border-[#2A4356]/12 bg-[#FDFBF7] px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
+                              className="rounded-lg border border-[#2A4356]/12 bg-[#F6F1E7] px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
                             >
                               {tag}
                             </span>
@@ -1156,14 +1168,14 @@ export default function RouteLiveTab({
                         </div>
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#2A4356]/10 pt-3">
+                      <div className="flex items-center justify-between gap-2 border-t border-[#2A4356]/12 bg-[#F6F1E7] px-5 py-3">
                         {item.has_stay_and_dine ? (
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2E6F40] px-3 py-1 text-[10px] font-bold text-[#FDFBF7]">
                             <Utensils className="h-3 w-3" />
                             <span>Stay + Dine Combo</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#2A4356]/15 bg-[#FDFBF7] px-3 py-1 text-[10px] font-semibold text-[#2A4356]/75">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#2A4356]/15 bg-white px-3 py-1 text-[10px] font-semibold text-[#2A4356]/80">
                             Verified Local Spot
                           </span>
                         )}
@@ -1174,19 +1186,19 @@ export default function RouteLiveTab({
               })}
             </div>
           ) : (
-            <div className="mt-4 rounded-xl border border-dashed border-[#2A4356]/20 bg-[#FDFBF7] p-5 text-xs text-[#2A4356]/70">
+            <div className="mt-4 rounded-xl border border-dashed border-[#2A4356]/20 bg-[#F6F1E7]/70 p-5 text-xs text-[#2A4356]/70">
               No stays matched this diet filter. Switch back to All to inspect every verified option.
             </div>
           )}
         </div>
 
         {/* Compact Local Shared Sumo & Hill Cab Directory */}
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
                 <Car className="h-5 w-5 text-[#D48822]" />
-                <h3 className="text-base font-bold tracking-tight text-[#2A4356]">
+                <h3 className="font-display text-base font-bold tracking-tight text-[#2A4356]">
                   Local Shared Sumo &amp; Hill Cab Directory
                 </h3>
               </div>
@@ -1194,7 +1206,7 @@ export default function RouteLiveTab({
                 Indicative shared seat and reserved vehicle {currency} fare bands around {debouncedDest}.
               </p>
             </div>
-            <span className="rounded-full bg-[#FDFBF7] border border-[#2A4356]/12 px-3 py-1 text-[11px] font-semibold text-[#2A4356]/80">
+            <span className="rounded-full border border-[#2A4356]/14 bg-[#F6F1E7] px-3 py-1 text-[11px] font-semibold text-[#2A4356]/80">
               Indicative {currency} Fares
             </span>
           </div>
@@ -1203,10 +1215,10 @@ export default function RouteLiveTab({
             {cabStands.map((c) => (
               <div
                 key={c.stand}
-                className="rounded-xl border border-[#2A4356]/12 bg-[#FDFBF7] p-3.5 text-xs"
+                className="pothik-editorial-card rounded-xl bg-[#F6F1E7] p-3.5 text-xs"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-bold text-[#2A4356]">{c.stand}</div>
+                  <div className="font-display font-bold text-[#2A4356]">{c.stand}</div>
                   <span className="shrink-0 rounded-full bg-[#2E6F40]/12 px-2 py-0.5 text-[10px] font-bold text-[#2E6F40]">
                     ~{formatFareBand(c.approx_fare_inr, formatMoney)}
                   </span>
