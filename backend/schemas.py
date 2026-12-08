@@ -146,3 +146,26 @@ class MeetupOriginInput(BaseModel):
 class MeetupRequest(BaseModel):
     origins: List[MeetupOriginInput]
     mode: str = "hangout"
+
+
+class ItineraryLogisticsRequest(BaseModel):
+    origin: str = "Siliguri"
+    destination: str = "Darjeeling"
+    days: int = 3
+    budget_inr: int = 12000
+    food_pref: str = "All"
+    stay_and_dine_only: bool = False
+
+
+class PdfExportRequest(BaseModel):
+    destination: str = "Darjeeling"
+    origin: str = "Siliguri"
+    days: int = 3
+    room_code: str = "LOCAL-DRAFT"
+    members: List[Dict[str, Any]] = []
+    routes: List[Dict[str, Any]] = []
+    day_plans: List[Dict[str, Any]] = []
+    permits: List[Dict[str, Any]] = []
+    checklist: List[Dict[str, Any]] = []
+    weather: Dict[str, Any] = {}
+    budget: Dict[str, Any] = {}

@@ -1,10 +1,12 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+import io
 import json
 import sqlite3
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from db import init_db, get_connection
 from schemas import (
     VibePlanRequest,
@@ -22,6 +24,8 @@ from schemas import (
     ChecklistGenerateRequest,
     MeetupOriginInput,
     MeetupRequest,
+    ItineraryLogisticsRequest,
+    PdfExportRequest,
 )
 from planner_engine import parse_vibe_prompt, generate_trip_options
 from budget_engine import calculate_group_budget, settle_expenses
@@ -43,6 +47,11 @@ from collab_safety_engine import (
     resolve_sos_events,
     solve_fair_meetup,
     ws_manager,
+)
+from logistics_pdf_engine import (
+    get_weather_and_packing,
+    get_itinerary_logistics,
+    build_trip_pass_pdf,
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -353,6 +362,34 @@ def fair_meetup_endpoint(req: MeetupRequest):
     return solve_fair_meetup(
         origins=[o.model_dump() for o in req.origins],
         mode=req.mode,
+    )
+
+
+@app.get("/api/weather-pack")
+def weather_pack_endpoint(destination: str = "Darjeeling", days: int = 3, age_group: str = "Youth"):
+    return get_weather_and_packing(destination=destination, days=days, age_group=age_group)
+
+
+@app.post("/api/itinerary/details")
+def itinerary_details_endpoint(req: ItineraryLogisticsRequest):
+    return get_itinerary_logistics(
+        origin=req.origin,
+        destination=req.destination,
+        days=req.days,
+        budget_inr=req.budget_inr,
+        food_pref=req.food_pref,
+        stay_and_dine_only=req.stay_and_dine_only,
+    )
+
+
+@app.post("/api/export-pdf")
+def export_pdf_endpoint(req: PdfExportRequest):
+    pdf_bytes = build_trip_pass_pdf(req.model_dump())
+    safe_name = "".join(ch if ch.isalnum() else "-" for ch in req.destination.lower()).strip("-") or "trip"
+    return StreamingResponse(
+        io.BytesIO(pdf_bytes),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="pothik-trip-pass-{safe_name}.pdf"'},
     )
 
 
