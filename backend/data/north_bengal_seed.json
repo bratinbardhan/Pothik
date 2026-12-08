@@ -1,0 +1,942 @@
+{
+  "destinations": [
+    {
+      "id": "siliguri",
+      "name": "Siliguri",
+      "region": "North Bengal Foothills",
+      "lat": 26.7271,
+      "lng": 88.3953,
+      "elevation_m": 122,
+      "best_months": "Oct-May",
+      "weekday_rush": "Moderate (Hill Junction & Sevoke Road)",
+      "weekend_rush": "High (Transit & Market Hub)",
+      "age_groups": ["Youth/Students", "Family with Kids", "Seniors", "Mixed"],
+      "min_budget_per_day_inr": 1100,
+      "permit_required": false,
+      "permit_notes": "No permit required. Serves as primary permit and shared-cab rally point for Sikkim and Darjeeling.",
+      "wb_sk_border_note": "WB-registered vehicles operate freely across North Bengal; switch to SK vehicles at Rangpo or Melli for Sikkim.",
+      "summary": "Primary rail and road gateway to Darjeeling, Kalimpong, Dooars, and Sikkim with NJP Junction and Tenzing Norgay Bus Terminus."
+    },
+    {
+      "id": "bagdogra",
+      "name": "Bagdogra",
+      "region": "North Bengal Foothills",
+      "lat": 26.6812,
+      "lng": 88.3286,
+      "elevation_m": 126,
+      "best_months": "Oct-May",
+      "weekday_rush": "Moderate (Airport Arrivals)",
+      "weekend_rush": "High (Peak Flight Windows)",
+      "age_groups": ["Youth/Students", "Family with Kids", "Seniors", "Mixed"],
+      "min_budget_per_day_inr": 1300,
+      "permit_required": false,
+      "permit_notes": "No permit required. Pre-paid airport taxi counter and nearby tea garden stays available.",
+      "wb_sk_border_note": "Airport cabs hold WB plates; for Gangtok or Pelling, plan a Rangpo or Melli border handoff or book an SK cab.",
+      "summary": "Regional airport hub surrounded by tea gardens, offering fast access to Mirik, Kurseong, and Siliguri."
+    },
+    {
+      "id": "mirik",
+      "name": "Mirik",
+      "region": "Darjeeling Hills",
+      "lat": 26.8855,
+      "lng": 88.1872,
+      "elevation_m": 1495,
+      "best_months": "Mar-Jun, Oct-Dec",
+      "weekday_rush": "Low",
+      "weekend_rush": "Moderate",
+      "age_groups": ["Youth/Students", "Family with Kids", "Seniors", "Mixed"],
+      "min_budget_per_day_inr": 1500,
+      "permit_required": false,
+      "permit_notes": "No permit required for Indian or foreign visitors around Mirik Lake and Bokar Monastery.",
+      "wb_sk_border_note": "Wholly within West Bengal (WB); no state border handoff needed from Siliguri or Bagdogra.",
+      "summary": "Calm lakeside hill town known for Sumendu Lake, pine-lined walks, orange orchards, and gentle elevation."
+    },
+    {
+      "id": "kurseong",
+      "name": "Kurseong",
+      "region": "Darjeeling Hills",
+      "lat": 26.8821,
+      "lng": 88.2789,
+      "elevation_m": 1458,
+      "best_months": "Mar-May, Oct-Dec",
+      "weekday_rush": "Low",
+      "weekend_rush": "Moderate",
+      "age_groups": ["Youth/Students", "Family with Kids", "Seniors", "Mixed"],
+      "min_budget_per_day_inr": 1400,
+      "permit_required": false,
+      "permit_notes": "No permit required. Carry standard photo ID for heritage homestays and tea estate visits.",
+      "wb_sk_border_note": "Wholly within West Bengal (WB); connects easily to Siliguri via Rohini or Pankhabari.",
+      "summary": "Misty tea-estate town midway to Darjeeling, ideal for slower pacing, Eagle's Crag views, and DHR toy train stops."
+    },
+    {
+      "id": "darjeeling",
+      "name": "Darjeeling",
+      "region": "Darjeeling Hills",
+      "lat": 27.0410,
+      "lng": 88.2663,
+      "elevation_m": 2042,
+      "best_months": "Mar-May, Oct-Dec",
+      "weekday_rush": "Moderate",
+      "weekend_rush": "Peak (Mall Road & Tiger Hill)",
+      "age_groups": ["Youth/Students", "Family with Kids", "Seniors", "Mixed"],
+      "min_budget_per_day_inr": 1800,
+      "permit_required": false,
+      "permit_notes": "No permit for town sightseeing; Sandakphu/Singalila treks require forest entry permits and guide registration at Manebhanjan.",
+      "wb_sk_border_note": "Within West Bengal (WB); onward cabs to Pelling or Namchi require WB-to-SK vehicle handoff at Melli or Singla.",
+      "summary": "Iconic Himalayan ridge town featuring Tiger Hill sunrises, Chowrasta promenade, tea estates, and heritage railways."
+    },
+    {
+      "id": "kalimpong",
+      "name": "Kalimpong",
+      "region": "Kalimpong Hills",
+      "lat": 27.0594,
+      "lng": 88.4695,
+      "elevation_m": 1250,
+      "best_months": "Mar-Jun, Oct-Dec",
+      "weekday_rush": "Low",
+      "weekend_rush": "Moderate",
+      "age_groups": ["Youth/Students", "Family with Kids", "Seniors", "Mixed"],
+      "min_budget_per_day_inr": 1500,
+      "permit_required": false,
+      "permit_notes": "No permit required. Ideal senior-friendly alternative with milder winter temperatures than Darjeeling.",
+      "wb_sk_border_note": "Within West Bengal (WB); onward travel into East Sikkim via Reshi or Rangpo requires SK vehicle transition.",
+      "summary": "Relaxed ridge town famous for Deolo Hill, flower nurseries, monasteries, and panoramic Teesta valley views."
+    },
+    {
+      "id": "lava_rishyap",
+      "name": "Lava / Rishyap",
+      "region": "Kalimpong Hills",
+      "lat": 27.0872,
+      "lng": 88.6619,
+      "elevation_m": 2350,
+      "best_months": "Mar-May, Oct-Dec",
+      "weekday_rush": "Low",
+      "weekend_rush": "Low",
+      "age_groups": ["Youth/Students", "Family with Kids", "Mixed"],
+      "min_budget_per_day_inr": 1700,
+      "permit_required": false,
+      "permit_notes": "Neora Valley National Park entry requires forest counter ticket and guide at Lava; no inner-line permit needed.",
+      "wb_sk_border_note": "Within West Bengal (WB); steep final approach to Rishyap favors high-clearance SUVs or local 4x4 cabs.",
+      "summary": "Quiet pine-forest hamlet pair offering misty trails, Neora Valley access, and sweeping Kanchenjunga ridges."
+    },
+    {
+      "id": "lataguri",
+      "name": "Lataguri (Dooars)",
+      "region": "Dooars Plains",
+      "lat": 26.7061,
+      "lng": 88.7654,
+      "elevation_m": 105,
+      "best_months": "Oct-May (Park Closed Jun 16-Sep 15)",
+      "weekday_rush": "Low",
+      "weekend_rush": "Moderate (Safari Gate Slots)",
+      "age_groups": ["Youth/Students", "Family with Kids", "Seniors", "Mixed"],
+      "min_budget_per_day_inr": 1400,
+      "permit_required": true,
+      "permit_notes": "Gorumara National Park jeep safari and watchtower entry tickets require valid photo ID at the Lataguri forest counter.",
+      "wb_sk_border_note": "Wholly within West Bengal (WB); flat highway roads with zero hill-grade restrictions.",
+      "summary": "Forest gateway to Gorumara and Chapramari sanctuaries, featuring wildlife safaris, tea gardens, and Murti riverside resorts."
+    },
+    {
+      "id": "gangtok",
+      "name": "Gangtok",
+      "region": "East Sikkim",
+      "lat": 27.3314,
+      "lng": 88.6138,
+      "elevation_m": 1650,
+      "best_months": "Mar-Jun, Oct-Dec",
+      "weekday_rush": "Moderate",
+      "weekend_rush": "Peak (MG Marg & Tsomgo Road)",
+      "age_groups": ["Youth/Students", "Family with Kids", "Seniors", "Mixed"],
+      "min_budget_per_day_inr": 2000,
+      "permit_required": true,
+      "permit_notes": "No permit for Gangtok city. Protected Area Permits for Nathula, Tsomgo, Gurudongmar, and Zuluk must be filed 1-2 days prior via registered operator; Aadhaar is often NOT accepted—carry Voter ID, Passport, or Driving License plus passport photos.",
+      "wb_sk_border_note": "Strict WB/SK taxi union boundary at Rangpo: WB cabs generally cannot run local Gangtok or Sikkim sightseeing.",
+      "summary": "Vibrant Sikkim capital blending clean pedestrian MG Marg, Rumtek Monastery, ropeways, and high-altitude excursion access."
+    },
+    {
+      "id": "pelling",
+      "name": "Pelling",
+      "region": "West Sikkim",
+      "lat": 27.3198,
+      "lng": 88.2400,
+      "elevation_m": 2150,
+      "best_months": "Mar-May, Oct-Dec",
+      "weekday_rush": "Low",
+      "weekend_rush": "Moderate",
+      "age_groups": ["Youth/Students", "Family with Kids", "Seniors", "Mixed"],
+      "min_budget_per_day_inr": 1800,
+      "permit_required": false,
+      "permit_notes": "No special permit for Pelling, Skywalk, or Pemayangtse; Yuksom/Dzongri treks require forest permits and non-Aadhaar photo ID.",
+      "wb_sk_border_note": "Mandatory WB-to-SK vehicle handoff at Melli or Jorethang for travelers coming from Siliguri or Darjeeling.",
+      "summary": "West Sikkim ridge famous for up-close Kanchenjunga views, Chenrezig Skywalk, Pemayangtse Monastery, and waterfalls."
+    }
+  ],
+  "corridors": [
+    {
+      "id": "siliguri_darjeeling",
+      "origin": "Siliguri",
+      "destination": "Darjeeling",
+      "distance_km_approx": 64.0,
+      "duration_min_approx": 165,
+      "routes": [
+        {
+          "label": "Primary: Rohini & Kurseong (NH-110)",
+          "route_type": "primary",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.7980, 88.3100],
+            [26.8821, 88.2789],
+            [26.9960, 88.2480],
+            [27.0410, 88.2663]
+          ],
+          "risk_level": "Low",
+          "road_notes": "Smooth wide hill climb via Rohini toll road; watch for heavy evening fog near Ghoom.",
+          "vehicle_advice": "All hatchbacks, sedans, SUVs, and shared Sumos.",
+          "extra_minutes_vs_primary": 0
+        },
+        {
+          "label": "Alt 1: Mirik & Sukhiapokhri Bypass",
+          "route_type": "alt_1",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.8855, 88.1872],
+            [26.9985, 88.1650],
+            [26.9960, 88.2480],
+            [27.0410, 88.2663]
+          ],
+          "risk_level": "Moderate",
+          "road_notes": "Bypasses Kurseong/Sonada blocks completely via scenic tea valleys and Mirik Lake.",
+          "vehicle_advice": "Sedans, SUVs, and experienced hill drivers; narrow near Simana.",
+          "extra_minutes_vs_primary": 35
+        },
+        {
+          "label": "Alt 2: Pankhabari Steep Hill Bypass",
+          "route_type": "alt_2",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.8260, 88.2610],
+            [26.8821, 88.2789],
+            [27.0410, 88.2663]
+          ],
+          "risk_level": "High",
+          "road_notes": "Very steep hairpins bypassing Rohini if Rohini experiences a slide; avoid in heavy rain.",
+          "vehicle_advice": "High-torque SUVs or local Bolero/Sumo only; avoid overloaded sedans.",
+          "extra_minutes_vs_primary": 25
+        }
+      ],
+      "en_route_stops": [
+        {
+          "name": "Rohini Lake & Valley Viewpoint",
+          "lat": 26.7980,
+          "lng": 88.3100,
+          "stop_type": "Viewpoint",
+          "note": "First sweeping foothills vista with tea and momo stalls."
+        },
+        {
+          "name": "Margaret's Deck Tea Lounge",
+          "lat": 26.8950,
+          "lng": 88.2740,
+          "stop_type": "Cafe & Tea",
+          "note": "Clean restrooms and cliffside tea tasting above Kurseong."
+        },
+        {
+          "name": "Batasia Loop",
+          "lat": 27.0165,
+          "lng": 88.2452,
+          "stop_type": "Heritage Stop",
+          "note": "Spiral railway garden with panoramic Kanchenjunga backdrop."
+        }
+      ]
+    },
+    {
+      "id": "siliguri_gangtok",
+      "origin": "Siliguri",
+      "destination": "Gangtok",
+      "distance_km_approx": 114.0,
+      "duration_min_approx": 255,
+      "routes": [
+        {
+          "label": "Primary: Sevoke, Teesta & Rangpo (NH-10)",
+          "route_type": "primary",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.8830, 88.4730],
+            [27.0580, 88.4270],
+            [27.1750, 88.5320],
+            [27.3314, 88.6138]
+          ],
+          "risk_level": "Moderate",
+          "road_notes": "Fastest riverside highway along Teesta; prone to monsoon rockfalls between Sevoke and Melli.",
+          "vehicle_advice": "All vehicles to Rangpo; transfer to SK-registered cab at Rangpo checkpost.",
+          "extra_minutes_vs_primary": 0
+        },
+        {
+          "label": "Alt 1: Kalimpong, Algarah & Pedong Ridge",
+          "route_type": "alt_1",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [27.0594, 88.4695],
+            [27.1150, 88.5900],
+            [27.1520, 88.6130],
+            [27.3314, 88.6138]
+          ],
+          "risk_level": "Moderate",
+          "road_notes": "Essential ridge bypass whenever NH-10 river corridor is closed due to landslides.",
+          "vehicle_advice": "SUVs and sturdy sedans recommended for winding ridge climbs.",
+          "extra_minutes_vs_primary": 65
+        },
+        {
+          "label": "Alt 2: Gorubathan, Lava & Reshi",
+          "route_type": "alt_2",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.9470, 88.7020],
+            [27.0872, 88.6619],
+            [27.1760, 88.6360],
+            [27.3314, 88.6138]
+          ],
+          "risk_level": "High",
+          "road_notes": "Deep forest eastern bypass via Dooars and Lava; slow with fog patches.",
+          "vehicle_advice": "High-clearance SUVs only; allow extra daylight buffer.",
+          "extra_minutes_vs_primary": 110
+        }
+      ],
+      "en_route_stops": [
+        {
+          "name": "Coronation Bridge (Sevoke)",
+          "lat": 26.8992,
+          "lng": 88.4728,
+          "stop_type": "Landmark",
+          "note": "Historic arched bridge over the emerald Teesta River."
+        },
+        {
+          "name": "Chitrey / Melli Riverside Rest Stop",
+          "lat": 27.0850,
+          "lng": 88.4550,
+          "stop_type": "Snack & Washroom",
+          "note": "Popular highway stop for hot thukpa, tea, and river views."
+        },
+        {
+          "name": "Rangpo Sikkim Checkpost",
+          "lat": 27.1750,
+          "lng": 88.5320,
+          "stop_type": "Border & Permit",
+          "note": "WB-SK taxi handoff hub and tourist entry verification point."
+        }
+      ]
+    },
+    {
+      "id": "siliguri_kalimpong",
+      "origin": "Siliguri",
+      "destination": "Kalimpong",
+      "distance_km_approx": 68.0,
+      "duration_min_approx": 160,
+      "routes": [
+        {
+          "label": "Primary: Sevoke & Teesta Bazaar (NH-10)",
+          "route_type": "primary",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.8830, 88.4730],
+            [27.0580, 88.4270],
+            [27.0594, 88.4695]
+          ],
+          "risk_level": "Moderate",
+          "road_notes": "Follows Teesta river until Teesta Bazaar, then steep switchbacks up to Kalimpong.",
+          "vehicle_advice": "All standard cars and shared cabs.",
+          "extra_minutes_vs_primary": 0
+        },
+        {
+          "label": "Alt 1: Gorubathan & Lava Forest Road",
+          "route_type": "alt_1",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.9470, 88.7020],
+            [27.0872, 88.6619],
+            [27.0594, 88.4695]
+          ],
+          "risk_level": "Moderate",
+          "road_notes": "Completely avoids NH-10 river gorge; passes through lush Dooars tea gardens.",
+          "vehicle_advice": "SUVs and compact hatchbacks; fuel up at Siliguri or Malbazar.",
+          "extra_minutes_vs_primary": 55
+        },
+        {
+          "label": "Alt 2: Peshok & Lopchu Ridge",
+          "route_type": "alt_2",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.8821, 88.2789],
+            [27.0550, 88.3980],
+            [27.0594, 88.4695]
+          ],
+          "risk_level": "Moderate",
+          "road_notes": "Climbs via Kurseong/Ghoom and descends through Peshok Tea Estate to Teesta.",
+          "vehicle_advice": "All hill-worthy vehicles; watch narrow curves near Lovers Meet.",
+          "extra_minutes_vs_primary": 70
+        }
+      ],
+      "en_route_stops": [
+        {
+          "name": "Sevoke Kali Mandir",
+          "lat": 26.8830,
+          "lng": 88.4730,
+          "stop_type": "Landmark",
+          "note": "Foothill temple stop before entering the Teesta gorge."
+        },
+        {
+          "name": "Lovers Meet Viewpoint (Peshok)",
+          "lat": 27.0645,
+          "lng": 88.4265,
+          "stop_type": "Viewpoint",
+          "note": "Confluence view of Teesta and Rangeet rivers."
+        }
+      ]
+    },
+    {
+      "id": "bagdogra_mirik",
+      "origin": "Bagdogra",
+      "destination": "Mirik",
+      "distance_km_approx": 48.0,
+      "duration_min_approx": 115,
+      "routes": [
+        {
+          "label": "Primary: Dudhia & Garidhura",
+          "route_type": "primary",
+          "waypoints": [
+            [26.6812, 88.3286],
+            [26.7840, 88.2480],
+            [26.8350, 88.2080],
+            [26.8855, 88.1872]
+          ],
+          "risk_level": "Low",
+          "road_notes": "Most direct and scenic route past Balasun river and rolling tea gardens.",
+          "vehicle_advice": "All vehicles; smooth tarmac for families and seniors.",
+          "extra_minutes_vs_primary": 0
+        },
+        {
+          "label": "Alt 1: Panighatta & Lohagarh",
+          "route_type": "alt_1",
+          "waypoints": [
+            [26.6812, 88.3286],
+            [26.7740, 88.2210],
+            [26.8210, 88.1810],
+            [26.8855, 88.1872]
+          ],
+          "risk_level": "Low",
+          "road_notes": "Quiet forest-edge bypass if Dudhia bridge faces maintenance or heavy traffic.",
+          "vehicle_advice": "All hatchbacks, sedans, and bikes.",
+          "extra_minutes_vs_primary": 20
+        },
+        {
+          "label": "Alt 2: Rohini, Kurseong & Tingling",
+          "route_type": "alt_2",
+          "waypoints": [
+            [26.6812, 88.3286],
+            [26.7980, 88.3100],
+            [26.8821, 88.2789],
+            [26.8855, 88.1872]
+          ],
+          "risk_level": "Moderate",
+          "road_notes": "Longer ridge detour via Kurseong and Tingling Viewpoint.",
+          "vehicle_advice": "Sedans and SUVs; scenic tea-estate bends.",
+          "extra_minutes_vs_primary": 50
+        }
+      ],
+      "en_route_stops": [
+        {
+          "name": "Dudhia River Bank",
+          "lat": 26.7840,
+          "lng": 88.2480,
+          "stop_type": "Picnic & Tea",
+          "note": "Breezy riverside stopover with local tea and snack stalls."
+        },
+        {
+          "name": "Tingling Viewpoint",
+          "lat": 26.8680,
+          "lng": 88.1980,
+          "stop_type": "Viewpoint",
+          "note": "360-degree view of Soureni and Thurbo tea estates."
+        }
+      ]
+    },
+    {
+      "id": "siliguri_lataguri",
+      "origin": "Siliguri",
+      "destination": "Lataguri (Dooars)",
+      "distance_km_approx": 62.0,
+      "duration_min_approx": 110,
+      "routes": [
+        {
+          "label": "Primary: Sevoke & Chalsa (NH-17)",
+          "route_type": "primary",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.8830, 88.4730],
+            [26.8790, 88.7850],
+            [26.7061, 88.7654]
+          ],
+          "risk_level": "Low",
+          "road_notes": "Scenic flat highway cutting through Mahananda and Chapramari forest belts.",
+          "vehicle_advice": "All vehicles; obey strict 40 km/h wildlife crossing zones.",
+          "extra_minutes_vs_primary": 0
+        },
+        {
+          "label": "Alt 1: Gajoldoba & Odlabari Canal Road",
+          "route_type": "alt_1",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.7510, 88.5870],
+            [26.8420, 88.6280],
+            [26.7061, 88.7654]
+          ],
+          "risk_level": "Low",
+          "road_notes": "Bypasses Sevoke bottleneck via Teesta Barrage and Bhorer Alo.",
+          "vehicle_advice": "All cars and bikes; great for birdwatching stops.",
+          "extra_minutes_vs_primary": 20
+        },
+        {
+          "label": "Alt 2: Jalpaiguri & Maynaguri",
+          "route_type": "alt_2",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.5435, 88.7200],
+            [26.5650, 88.8210],
+            [26.7061, 88.7654]
+          ],
+          "risk_level": "Low",
+          "road_notes": "Southern plains highway fallback if NH-17 Sevoke stretch is jammed.",
+          "vehicle_advice": "All vehicles; smooth multi-lane highway.",
+          "extra_minutes_vs_primary": 35
+        }
+      ],
+      "en_route_stops": [
+        {
+          "name": "Gajoldoba Teesta Barrage",
+          "lat": 26.7510,
+          "lng": 88.5870,
+          "stop_type": "Waterfront",
+          "note": "Migratory bird hotspot with local fish fry stalls."
+        },
+        {
+          "name": "Murti River Bridge",
+          "lat": 26.8350,
+          "lng": 88.8310,
+          "stop_type": "Nature Stop",
+          "note": "Clear shallow river edge near Chalsa forest."
+        }
+      ]
+    },
+    {
+      "id": "siliguri_pelling",
+      "origin": "Siliguri",
+      "destination": "Pelling",
+      "distance_km_approx": 134.0,
+      "duration_min_approx": 300,
+      "routes": [
+        {
+          "label": "Primary: Sevoke, Melli, Jorethang & Legship",
+          "route_type": "primary",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.8830, 88.4730],
+            [27.0920, 88.4580],
+            [27.1330, 88.2730],
+            [27.2770, 88.2760],
+            [27.3198, 88.2400]
+          ],
+          "risk_level": "Moderate",
+          "road_notes": "Follows NH-10 to Melli, then climbs along Rangeet valley via Jorethang and Legship.",
+          "vehicle_advice": "SUV or sturdy sedan; switch to SK cab at Melli or Jorethang.",
+          "extra_minutes_vs_primary": 0
+        },
+        {
+          "label": "Alt 1: Kurseong, Darjeeling & Singla",
+          "route_type": "alt_1",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [26.8821, 88.2789],
+            [27.0410, 88.2663],
+            [27.1050, 88.2680],
+            [27.3198, 88.2400]
+          ],
+          "risk_level": "Moderate",
+          "road_notes": "Bypasses NH-10 Sevoke-Melli altogether by crossing via Darjeeling and Singla bridge.",
+          "vehicle_advice": "High-clearance SUVs; steep descent to Rangeet river.",
+          "extra_minutes_vs_primary": 60
+        },
+        {
+          "label": "Alt 2: Kalimpong, Melli & Namchi",
+          "route_type": "alt_2",
+          "waypoints": [
+            [26.7271, 88.3953],
+            [27.0594, 88.4695],
+            [27.0920, 88.4580],
+            [27.1670, 88.3650],
+            [27.3198, 88.2400]
+          ],
+          "risk_level": "Moderate",
+          "road_notes": "Scenic South Sikkim detour passing Namchi Char Dham before Legship.",
+          "vehicle_advice": "SUVs and sedans; good road surface.",
+          "extra_minutes_vs_primary": 75
+        }
+      ],
+      "en_route_stops": [
+        {
+          "name": "Melli Border Checkpost",
+          "lat": 27.0920,
+          "lng": 88.4580,
+          "stop_type": "Border Hub",
+          "note": "WB-SK state border taxi handoff and tea stop."
+        },
+        {
+          "name": "Jorethang Riverside Market",
+          "lat": 27.1330,
+          "lng": 88.2730,
+          "stop_type": "Food & ATM",
+          "note": "Best place to withdraw cash and grab lunch before Pelling climb."
+        },
+        {
+          "name": "Rimbi Orange Garden & Falls",
+          "lat": 27.3120,
+          "lng": 88.1980,
+          "stop_type": "Waterfall",
+          "note": "Refreshing roadside cascade near Pelling."
+        }
+      ]
+    }
+  ],
+  "stays_and_dining": [
+    {
+      "name": "Hotel Saluja & Veg Kitchen",
+      "destination_id": "siliguri",
+      "category": "both",
+      "diet_tags": ["Veg", "Local"],
+      "avg_stay_inr": 1400,
+      "avg_meal_inr": 250,
+      "has_stay_and_dine": true,
+      "lat": 26.7165,
+      "lng": 88.4260
+    },
+    {
+      "name": "Punjabi Kadai & Family Diner",
+      "destination_id": "siliguri",
+      "category": "restaurant",
+      "diet_tags": ["Veg", "Non-Veg"],
+      "avg_stay_inr": 0,
+      "avg_meal_inr": 320,
+      "has_stay_and_dine": false,
+      "lat": 26.7295,
+      "lng": 88.4290
+    },
+    {
+      "name": "Bagdogra Tea Nest Homestay",
+      "destination_id": "bagdogra",
+      "category": "both",
+      "diet_tags": ["Veg", "Non-Veg", "Local"],
+      "avg_stay_inr": 1600,
+      "avg_meal_inr": 280,
+      "has_stay_and_dine": true,
+      "lat": 26.6890,
+      "lng": 88.3340
+    },
+    {
+      "name": "Jagjeet Lakeview Hotel & Kitchen",
+      "destination_id": "mirik",
+      "category": "both",
+      "diet_tags": ["Veg", "Non-Veg", "Local"],
+      "avg_stay_inr": 1800,
+      "avg_meal_inr": 300,
+      "has_stay_and_dine": true,
+      "lat": 26.8872,
+      "lng": 88.1865
+    },
+    {
+      "name": "Sumendu Lakeside Momo Corner",
+      "destination_id": "mirik",
+      "category": "restaurant",
+      "diet_tags": ["Veg", "Non-Veg", "Local"],
+      "avg_stay_inr": 0,
+      "avg_meal_inr": 160,
+      "has_stay_and_dine": false,
+      "lat": 26.8850,
+      "lng": 88.1880
+    },
+    {
+      "name": "Cochrane Place Heritage Stay & Dining",
+      "destination_id": "kurseong",
+      "category": "both",
+      "diet_tags": ["Veg", "Non-Veg", "Local"],
+      "avg_stay_inr": 2600,
+      "avg_meal_inr": 400,
+      "has_stay_and_dine": true,
+      "lat": 26.8835,
+      "lng": 88.2795
+    },
+    {
+      "name": "Dekeling Residency & View Kitchen",
+      "destination_id": "darjeeling",
+      "category": "both",
+      "diet_tags": ["Veg", "Non-Veg", "Local"],
+      "avg_stay_inr": 2200,
+      "avg_meal_inr": 350,
+      "has_stay_and_dine": true,
+      "lat": 27.0432,
+      "lng": 88.2682
+    },
+    {
+      "name": "Kunga Tibetan Kitchen",
+      "destination_id": "darjeeling",
+      "category": "restaurant",
+      "diet_tags": ["Veg", "Non-Veg", "Local"],
+      "avg_stay_inr": 0,
+      "avg_meal_inr": 280,
+      "has_stay_and_dine": false,
+      "lat": 27.0418,
+      "lng": 88.2655
+    },
+    {
+      "name": "Deki Lodge & Home Kitchen",
+      "destination_id": "kalimpong",
+      "category": "both",
+      "diet_tags": ["Veg", "Non-Veg", "Local"],
+      "avg_stay_inr": 1700,
+      "avg_meal_inr": 260,
+      "has_stay_and_dine": true,
+      "lat": 27.0608,
+      "lng": 88.4682
+    },
+    {
+      "name": "Rishyap Pine Crest Homestay",
+      "destination_id": "lava_rishyap",
+      "category": "both",
+      "diet_tags": ["Veg", "Non-Veg", "Local"],
+      "avg_stay_inr": 1800,
+      "avg_meal_inr": 250,
+      "has_stay_and_dine": true,
+      "lat": 27.1055,
+      "lng": 88.6530
+    },
+    {
+      "name": "Aranya Jungle Resort & Dining",
+      "destination_id": "lataguri",
+      "category": "both",
+      "diet_tags": ["Veg", "Non-Veg", "Local"],
+      "avg_stay_inr": 1900,
+      "avg_meal_inr": 320,
+      "has_stay_and_dine": true,
+      "lat": 26.7082,
+      "lng": 88.7668
+    },
+    {
+      "name": "Tag Along Backpackers & Cafe",
+      "destination_id": "gangtok",
+      "category": "both",
+      "diet_tags": ["Veg", "Non-Veg", "Local"],
+      "avg_stay_inr": 1500,
+      "avg_meal_inr": 280,
+      "has_stay_and_dine": true,
+      "lat": 27.3298,
+      "lng": 88.6122
+    },
+    {
+      "name": "Taste of Tibet MG Marg",
+      "destination_id": "gangtok",
+      "category": "restaurant",
+      "diet_tags": ["Veg", "Non-Veg", "Local"],
+      "avg_stay_inr": 0,
+      "avg_meal_inr": 320,
+      "has_stay_and_dine": false,
+      "lat": 27.3282,
+      "lng": 88.6135
+    },
+    {
+      "name": "Norbu Ghang Resort & Kitchen",
+      "destination_id": "pelling",
+      "category": "both",
+      "diet_tags": ["Veg", "Non-Veg", "Local"],
+      "avg_stay_inr": 2400,
+      "avg_meal_inr": 350,
+      "has_stay_and_dine": true,
+      "lat": 27.3205,
+      "lng": 88.2415
+    }
+  ],
+  "transport_options": [
+    {
+      "corridor_or_hub": "Siliguri Junction / NJP to Darjeeling",
+      "mode": "Shared Sumo / Jeep Stand",
+      "fare_range_inr": "300 - 350 per seat",
+      "contact_note": "Departs from Siliguri Junction & NJP Taxi Stand (6 AM - 4 PM).",
+      "wb_sk_restriction_note": "WB-registered vehicles operate freely on this WB corridor."
+    },
+    {
+      "corridor_or_hub": "Siliguri SNT Stand to Gangtok",
+      "mode": "Scheduled Shared Cab",
+      "fare_range_inr": "400 - 500 per seat",
+      "contact_note": "SNT (Sikkim Nationalised Transport) & private SK Sumo counters near Junction.",
+      "wb_sk_restriction_note": "Book SK-plated cabs at SNT stand to avoid Rangpo border change."
+    },
+    {
+      "corridor_or_hub": "Bagdogra Airport to Hills / Gangtok",
+      "mode": "Reserved Cab",
+      "fare_range_inr": "2800 - 4800 per vehicle",
+      "contact_note": "Pre-paid Airport Taxi Counter outside Arrivals; supports 4-6 pax.",
+      "wb_sk_restriction_note": "WB airport cabs drop at Rangpo/Melli for onward Sikkim sightseeing."
+    },
+    {
+      "corridor_or_hub": "Siliguri / Darjeeling / Gangtok Hubs",
+      "mode": "Bike Rental",
+      "fare_range_inr": "900 - 1500 per day",
+      "contact_note": "Requires original Driving License + refundable security deposit.",
+      "wb_sk_restriction_note": "WB rental bikes require Sikkim entry slip at Rangpo/Melli; check local union advisories."
+    },
+    {
+      "corridor_or_hub": "Siliguri to Mirik / Kurseong / Kalimpong",
+      "mode": "Shared Sumo / Jeep Stand",
+      "fare_range_inr": "200 - 300 per seat",
+      "contact_note": "Hourly departures from Siliguri Junction and Darjeeling More.",
+      "wb_sk_restriction_note": "WB-registered corridor; no state border restriction."
+    },
+    {
+      "corridor_or_hub": "Siliguri to Lataguri (Dooars)",
+      "mode": "Scheduled Shared Cab",
+      "fare_range_inr": "150 - 250 per seat",
+      "contact_note": "NBSTC buses and shared cruisers from PC Mittal / Siliguri Junction.",
+      "wb_sk_restriction_note": "Wholly within West Bengal; open all year (safari gates close Jun 16-Sep 15)."
+    }
+  ],
+  "emergency_directory": {
+    "national": [
+      { "label": "All-in-One Emergency", "number": "112", "note": "Police, Fire, Ambulance unified helpline" },
+      { "label": "Police Control", "number": "100", "note": "Immediate law enforcement dispatch" },
+      { "label": "Ambulance", "number": "102", "note": "Medical emergency transport" },
+      { "label": "Tourist Helpline", "number": "1363", "note": "24x7 multilingual tourist assistance" }
+    ],
+    "north_bengal": [
+      { "label": "Siliguri Police Control", "number": "0353-2530333", "note": "Siliguri Metropolitan Police" },
+      { "label": "Darjeeling Sadar Police", "number": "0354-2254422", "note": "Darjeeling town & hill traffic" },
+      { "label": "Kalimpong Police Control", "number": "03552-255220", "note": "Kalimpong & NH-10 coordination" },
+      { "label": "Kurseong Sub-Divisional Hospital", "number": "0354-2344222", "note": "24x7 hill trauma & emergency" }
+    ],
+    "sikkim": [
+      { "label": "Sikkim Police Control Room", "number": "03592-202022", "note": "Gangtok & state highway updates" },
+      { "label": "Sikkim Disaster / Calamity Desk", "number": "1070", "note": "Landslide & road closure alerts" },
+      { "label": "STNM Hospital Gangtok", "number": "03592-202049", "note": "State referral hospital" },
+      { "label": "Pelling / Gyalshing Police", "number": "03595-250222", "note": "West Sikkim emergency desk" }
+    ]
+  },
+  "essentials_pois": [
+    {
+      "name": "North Bengal Medical College & Hospital",
+      "type": "hospital",
+      "destination_id": "siliguri",
+      "lat": 26.6878,
+      "lng": 88.3935,
+      "note": "Major tertiary trauma center near Siliguri"
+    },
+    {
+      "name": "Siliguri Junction Public Washroom",
+      "type": "toilets",
+      "destination_id": "siliguri",
+      "lat": 26.7278,
+      "lng": 88.4235,
+      "note": "Pay-and-use clean facility near cab stand"
+    },
+    {
+      "name": "Mirik Primary Health Centre",
+      "type": "hospital",
+      "destination_id": "mirik",
+      "lat": 26.8895,
+      "lng": 88.1842,
+      "note": "24x7 emergency first-aid near Mirik Lake"
+    },
+    {
+      "name": "Mirik Lake Promenade Restrooms",
+      "type": "toilets",
+      "destination_id": "mirik",
+      "lat": 26.8858,
+      "lng": 88.1879,
+      "note": "Public washroom block at lakeside boat jetty"
+    },
+    {
+      "name": "Kurseong Sub-Divisional Hospital",
+      "type": "hospital",
+      "destination_id": "kurseong",
+      "lat": 26.8810,
+      "lng": 88.2805,
+      "note": "Hill emergency care on NH-110"
+    },
+    {
+      "name": "Darjeeling Eden Hospital",
+      "type": "hospital",
+      "destination_id": "darjeeling",
+      "lat": 27.0442,
+      "lng": 88.2635,
+      "note": "District hospital near Chowk Bazaar"
+    },
+    {
+      "name": "Darjeeling Chowrasta Public Restroom",
+      "type": "toilets",
+      "destination_id": "darjeeling",
+      "lat": 27.0415,
+      "lng": 88.2678,
+      "note": "Clean municipal washrooms on Mall Road"
+    },
+    {
+      "name": "Kalimpong District Hospital",
+      "type": "hospital",
+      "destination_id": "kalimpong",
+      "lat": 27.0622,
+      "lng": 88.4670,
+      "note": "Main hospital above Damber Chowk"
+    },
+    {
+      "name": "Kalimpong Motor Stand Washrooms",
+      "type": "toilets",
+      "destination_id": "kalimpong",
+      "lat": 27.0588,
+      "lng": 88.4692,
+      "note": "Maintained washroom block near taxi stand"
+    },
+    {
+      "name": "STNM Hospital (Sochakgang)",
+      "type": "hospital",
+      "destination_id": "gangtok",
+      "lat": 27.3452,
+      "lng": 88.6185,
+      "note": "Primary multi-specialty referral hospital in Gangtok"
+    },
+    {
+      "name": "MG Marg Tourist Washroom",
+      "type": "toilets",
+      "destination_id": "gangtok",
+      "lat": 27.3288,
+      "lng": 88.6132,
+      "note": "Clean automated public toilets at MG Marg"
+    },
+    {
+      "name": "Sadar Police Station Gangtok",
+      "type": "police",
+      "destination_id": "gangtok",
+      "lat": 27.3268,
+      "lng": 88.6128,
+      "note": "Central police desk below MG Marg"
+    },
+    {
+      "name": "Lataguri Police Outpost",
+      "type": "police",
+      "destination_id": "lataguri",
+      "lat": 26.7055,
+      "lng": 88.7648,
+      "note": "Forest highway patrol & tourist help desk"
+    },
+    {
+      "name": "Lataguri Forest Interpretation Washrooms",
+      "type": "toilets",
+      "destination_id": "lataguri",
+      "lat": 26.7068,
+      "lng": 88.7660,
+      "note": "Clean washrooms inside safari ticket complex"
+    }
+  ]
+}

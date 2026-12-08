@@ -1,0 +1,50 @@
+from pathlib import Path
+import sqlite3
+
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "pothik.db"
+
+def get_connection() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_db() -> None:
+    with get_connection() as conn:
+        conn.executescript("""
+        CREATE TABLE IF NOT EXISTS trip_rooms (
+            room_code TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            plan_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS room_members (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            room_code TEXT NOT NULL,
+            name TEXT NOT NULL,
+            origin_label TEXT NOT NULL,
+            lat REAL,
+            lng REAL,
+            joined_at TEXT NOT NULL,
+            FOREIGN KEY (room_code) REFERENCES trip_rooms(room_code)
+        );
+        CREATE TABLE IF NOT EXISTS expenses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            room_code TEXT NOT NULL,
+            paid_by TEXT NOT NULL,
+            category TEXT NOT NULL,
+            amount REAL NOT NULL,
+            note TEXT DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS sos_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            room_code TEXT NOT NULL,
+            member_name TEXT NOT NULL,
+            lat REAL NOT NULL,
+            lng REAL NOT NULL,
+            note TEXT DEFAULT 'Emergency SOS triggered',
+            created_at TEXT NOT NULL
+        );
+        """)
+        conn.commit()
