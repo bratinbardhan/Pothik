@@ -47,3 +47,4 @@
 | 25 | 02:32 | Implement Phase 8D consumer visual polish across styles and tabs | Updated index.css, HotPicksStrip photos, RouteLiveTab day/stay cards, BudgetSplitTab summary, Explore/Crew headings | Adds proportional budget bar, photo headers, segmented day pills without breaking state |
 
 | 26 | 02:52 | Audit and harden backend startup, CORS, frontend VITE_API_BASE_URL, and git state | Guarded lifespan table checks, scoped Vercel CORS regex, trimmed API_BASE in api.js | Prevents startup crashes on optional helpers and handles Vercel env whitespace cleanly |
+| 27 | 03:41 | Phase 9A: single-column layout, route-scoped map, Plan This Spot, and CSS/telemetry polish | Updated index.css, HeroLanding, HotPicksStrip, ExploreTab, RouteLiveTab, PothikMap, App.jsx; standardized Tailwind classes | Moves map into RouteLiveTab, adds handlePlanSpot sync/scroll, and keeps SOS/meetup overlays collapsible |

@@ -40,7 +40,7 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A4356]/55 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A4356]/55 p-4 backdrop-blur-sm">
       <div className="w-full max-w-md rounded-2xl border border-[#2A4356]/15 bg-[#FDFBF7] p-6 text-[#2A4356] shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -70,7 +70,7 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
               setError("");
             }}
             className={`rounded-lg py-2 transition ${
-              mode === "login" ? "bg-white text-[#2A4356] shadow-xs" : "text-[#2A4356]/70"
+              mode === "login" ? "bg-white text-[#2A4356] shadow-sm" : "text-[#2A4356]/70"
             }`}
           >
             Log In
@@ -82,7 +82,7 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
               setError("");
             }}
             className={`rounded-lg py-2 transition ${
-              mode === "signup" ? "bg-white text-[#2A4356] shadow-xs" : "text-[#2A4356]/70"
+              mode === "signup" ? "bg-white text-[#2A4356] shadow-sm" : "text-[#2A4356]/70"
             }`}
           >
             Sign Up

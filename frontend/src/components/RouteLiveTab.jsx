@@ -15,7 +15,9 @@ import {
   Lock,
   CheckSquare,
   Square,
+  MapPin,
 } from "lucide-react";
+import PothikMap from "./PothikMap";
 import { planCorridorRoutes, getEnrouteHub, replanMidTrip, getItineraryDetails } from "../api";
 
 const ORIGINS = ["Siliguri", "Bagdogra", "NJP", "Darjeeling", "Kalimpong", "Gangtok"];
@@ -47,11 +49,20 @@ export default function RouteLiveTab({
   budgetInr = 12000,
   routePlan = null,
   activeRouteId = "",
+  setActiveRouteId,
   onRoutePlanChange,
   onSelectRouteId,
+  enroutePins = [],
   onEnroutePinsChange,
+  itineraryDetails = null,
   onItineraryDetailsChange,
+  tripOptions = [],
+  selectedOption = null,
+  onSelectOption,
+  meetupResult = null,
+  activeSos = null,
 }) {
+  const selectRouteId = onSelectRouteId || setActiveRouteId;
   const [origin, setOrigin] = useState(defaultOrigin);
   const [destination, setDestination] = useState(selectedDestination || "Darjeeling");
   const [debouncedDest, setDebouncedDest] = useState(selectedDestination || "Darjeeling");
@@ -60,7 +71,7 @@ export default function RouteLiveTab({
   const [routeError, setRouteError] = useState("");
 
   const [hub, setHub] = useState(null);
-  const [details, setDetails] = useState(null);
+  const [details, setDetails] = useState(itineraryDetails);
   const [dietFilter, setDietFilter] = useState("All");
   const [stayDineOnly, setStayDineOnly] = useState(false);
   const [lockedDays, setLockedDays] = useState({});
@@ -69,6 +80,18 @@ export default function RouteLiveTab({
   const [selectedDayFilter, setSelectedDayFilter] = useState("ALL");
   const [replanResult, setReplanResult] = useState(null);
   const [replanning, setReplanning] = useState(false);
+
+  useEffect(() => {
+    if (defaultOrigin) {
+      setOrigin(defaultOrigin);
+    }
+  }, [defaultOrigin]);
+
+  useEffect(() => {
+    if (itineraryDetails) {
+      setDetails(itineraryDetails);
+    }
+  }, [itineraryDetails]);
 
   useEffect(() => {
     if (selectedDestination) {
@@ -146,7 +169,7 @@ export default function RouteLiveTab({
       ]);
       onRoutePlanChange?.(planRes);
       if (planRes?.active_route_id) {
-        onSelectRouteId?.(planRes.active_route_id);
+        selectRouteId?.(planRes.active_route_id);
       }
       setHub(hubRes);
     } catch (err) {
@@ -189,7 +212,7 @@ export default function RouteLiveTab({
   return (
     <div className="space-y-5 text-[#2A4356]">
       {/* Corridor Selector */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
         <div className="mb-3">
           <div className="flex items-center gap-2">
             <Route className="h-5 w-5 text-[#D48822]" />
@@ -269,6 +292,41 @@ export default function RouteLiveTab({
         </div>
       )}
 
+      {/* Dedicated Interactive Route & Stoppage Map */}
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <MapPin className="h-5 w-5 text-[#D48822]" />
+            <div>
+              <h3 className="text-base font-bold tracking-tight text-[#2A4356]">
+                Interactive Corridor &amp; Stoppage Map
+              </h3>
+              <p className="text-xs text-[#2A4356]/70">
+                Click any mapped road line to switch corridors or inspect en-route stoppages.
+              </p>
+            </div>
+          </div>
+          {routes.length > 0 && (
+            <span className="rounded-full bg-[#2E6F40]/10 px-3 py-1 text-xs font-semibold text-[#2E6F40]">
+              {(routes.find((r) => r.id === activeRouteId && !r.blocked) || routes[0])?.name || "Route Ready"}
+            </span>
+          )}
+        </div>
+        <div className="h-[420px] sm:h-[460px] w-full">
+          <PothikMap
+            options={tripOptions}
+            selectedOption={selectedOption}
+            onSelectOption={onSelectOption}
+            routes={routes}
+            activeRouteId={activeRouteId}
+            onSelectRouteId={selectRouteId}
+            enroutePins={enroutePins?.length ? enroutePins : details?.enroute_pins || []}
+            meetupResult={meetupResult}
+            activeSos={activeSos}
+          />
+        </div>
+      </div>
+
       {/* WB / SK Border Taxi Handoff Alert (F14) */}
       {details?.wb_sk_alert?.active && (
         <div className="rounded-xl border border-[#C0392B]/40 bg-[#D48822]/15 p-3.5 text-xs shadow-sm">
@@ -343,8 +401,8 @@ export default function RouteLiveTab({
                   {!r.blocked && (
                     <button
                       type="button"
-                      onClick={() => onSelectRouteId?.(r.id)}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                      onClick={() => selectRouteId?.(r.id)}
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                         isSelected
                           ? "bg-[#2E6F40] text-[#FDFBF7]"
                           : "bg-[#2A4356] text-[#FDFBF7] hover:bg-[#1f3342]"
@@ -387,7 +445,7 @@ export default function RouteLiveTab({
 
       {/* Unified Day-by-Day Itinerary with Segmented Day Filters & Lock Completed Day (F05, F11) */}
       {Array.isArray(details?.day_plans) && details.day_plans.length > 0 && (
-        <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
@@ -408,7 +466,7 @@ export default function RouteLiveTab({
               onClick={() => setSelectedDayFilter("ALL")}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 selectedDayFilter === "ALL"
-                  ? "bg-[#2A4356] text-[#FDFBF7] shadow-2xs"
+                  ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
                   : "border border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] hover:border-[#D48822]"
               }`}
             >
@@ -423,7 +481,7 @@ export default function RouteLiveTab({
                   onClick={() => setSelectedDayFilter(dp.day)}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                     isActiveDay
-                      ? "bg-[#2A4356] text-[#FDFBF7] shadow-2xs"
+                      ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
                       : "border border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] hover:border-[#D48822]"
                   }`}
                 >
@@ -517,7 +575,7 @@ export default function RouteLiveTab({
       )}
 
       {/* Mid-Trip Live Re-Planner */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -599,7 +657,7 @@ export default function RouteLiveTab({
 
       {/* Stay + Dine Combo & Diet Filter (F12) */}
       {Array.isArray(details?.stays_and_dining) && details.stays_and_dining.length > 0 && (
-        <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
@@ -648,7 +706,7 @@ export default function RouteLiveTab({
             {details.stays_and_dining.map((item) => (
               <div
                 key={item.name}
-                className="overflow-hidden rounded-2xl border border-[#2A4356]/15 bg-[#FDFBF7] text-xs shadow-2xs"
+                className="overflow-hidden rounded-2xl border border-[#2A4356]/15 bg-[#FDFBF7] text-xs shadow-sm"
               >
                 <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#2A4356] to-[#1D303F] px-3.5 py-2.5 text-[#FDFBF7]">
                   <span className="font-bold leading-snug">{item.name}</span>

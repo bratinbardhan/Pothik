@@ -306,7 +306,7 @@ export default function CrewPackTab({
       "ACTIVE CORRIDOR ROUTE",
       activeRoute
         ? `- ${activeRoute.name} (${activeRoute.distance_km} km, ~${activeRoute.duration_min} min, Risk: ${activeRoute.landslide_risk})`
-        : "- Not configured yet (open 02 Route & Live to lock a corridor).",
+        : "- Not configured yet (open 02 Routes & Map to lock a corridor).",
       activeRoute?.vehicle_note ? `- Vehicle Note: ${activeRoute.vehicle_note}` : "",
       "",
       "PERMITS & CHECKPOST REMINDERS",
@@ -454,7 +454,7 @@ export default function CrewPackTab({
     ${
       activeRoute
         ? `<strong>${escapeHtml(activeRoute.name)}</strong> (${escapeHtml(activeRoute.distance_km)} km, ~${escapeHtml(activeRoute.duration_min)} min, Landslide Risk: ${escapeHtml(activeRoute.landslide_risk)})<br/>${escapeHtml(activeRoute.vehicle_note)}`
-        : "Open 02 Route &amp; Live to lock a primary corridor before departure."
+        : "Open 02 Routes &amp; Map to lock a primary corridor before departure."
     }
   </div>
 
@@ -512,7 +512,7 @@ export default function CrewPackTab({
   return (
     <div className="space-y-5 text-[#2A4356]">
       {/* Shared Trip Room Card */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -603,7 +603,7 @@ export default function CrewPackTab({
       </div>
 
       {/* Live Weather, Elevation & Kanchenjunga Golden Window (F16, F17) */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
         <div>
           <div className="flex items-center gap-2">
             <CloudSun className="h-5 w-5 text-[#D48822]" />
@@ -695,7 +695,7 @@ export default function CrewPackTab({
       </div>
 
       {/* Permits & Checkpost Advisories */}
-      <div className="rounded-2xl border border-[#C0392B]/25 bg-white p-5 shadow-xs">
+      <div className="rounded-2xl border border-[#C0392B]/25 bg-white p-5 shadow-sm">
         <div className="mb-3">
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 text-[#C0392B]" />
@@ -719,7 +719,7 @@ export default function CrewPackTab({
       </div>
 
       {/* Smart Hill Packing Checklist */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -826,7 +826,7 @@ export default function CrewPackTab({
       </div>
 
       {/* Offline & Printable Trip Brief */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -845,7 +845,7 @@ export default function CrewPackTab({
               type="button"
               disabled={exportingPdf}
               onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-xs font-bold text-[#FDFBF7] shadow-xs transition hover:bg-[#235631] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-xs font-bold text-[#FDFBF7] shadow-sm transition hover:bg-[#235631] disabled:opacity-60 cursor-pointer"
             >
               <FileDown className="h-4 w-4" />
               {exportingPdf ? "Building PDF..." : "Download Trip Pass (PDF)"}

@@ -42,7 +42,14 @@ export default function PothikMap({
     overlayLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
+    const resizeTimer = setTimeout(() => {
+      if (mapRef.current === map) {
+        map.invalidateSize();
+      }
+    }, 100);
+
     return () => {
+      clearTimeout(resizeTimer);
       map.remove();
       mapRef.current = null;
       routeLayerRef.current = null;
@@ -264,7 +271,7 @@ export default function PothikMap({
       <div ref={containerRef} className="h-full min-h-[420px] w-full z-0" />
 
       {activeRoute && (
-        <div className="pointer-events-none absolute left-3 top-3 z-[400] max-w-[82%] rounded-xl border border-[#2A4356]/15 bg-white/95 px-3 py-2 text-xs text-[#2A4356] shadow-md backdrop-blur-xs">
+        <div className="pointer-events-none absolute left-3 top-3 z-[400] max-w-[82%] rounded-xl border border-[#2A4356]/15 bg-white/95 px-3 py-2 text-xs text-[#2A4356] shadow-md backdrop-blur-sm">
           <div className="font-bold text-[#2A4356]">{activeRoute.name}</div>
           <div className="text-[11px] text-[#2A4356]/70">
             {activeRoute.distance_km} km · ~{activeRoute.duration_min} min ·{" "}
@@ -273,7 +280,7 @@ export default function PothikMap({
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[#2A4356]/15 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-[#2A4356] shadow-sm backdrop-blur-xs">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[#2A4356]/15 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-[#2A4356] shadow-sm backdrop-blur-sm">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-1.5 w-4 rounded-full bg-[#2E6F40]" />
           Active Route

@@ -30,6 +30,7 @@ export default function HeroLanding({
   onLogout,
   onBuildTrip,
   onQuickVibe,
+  onNavigateTab,
 }) {
   const [formOrigin, setFormOrigin] = useState(origin);
   const [formDest, setFormDest] = useState(destination);
@@ -84,11 +85,18 @@ export default function HeroLanding({
     }
   }
 
+  function handleNavClick(tabId) {
+    onNavigateTab?.(tabId);
+    setTimeout(() => {
+      document.getElementById("planner-section")?.scrollIntoView({ behavior: "smooth" });
+    }, 40);
+  }
+
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-4 pb-6 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 pb-4">
         <a href="#top" className="flex items-center gap-2.5 text-[#2A4356]">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2A4356] text-[#FDFBF7] shadow-xs">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2A4356] text-[#FDFBF7] shadow-sm">
             <Mountain className="h-5 w-5 text-[#D48822]" />
           </span>
           <span className="text-xl font-extrabold tracking-tight">
@@ -97,19 +105,27 @@ export default function HeroLanding({
         </a>
 
         <div className="flex flex-wrap items-center gap-2.5 text-sm">
-          <a
-            href="#workspace"
-            className="hidden sm:inline-block px-2.5 py-1.5 text-xs font-medium text-[#2A4356]/75 hover:text-[#2A4356]"
+          <button
+            type="button"
+            onClick={() => handleNavClick("explore")}
+            className="hidden sm:inline-block px-2.5 py-1.5 text-xs font-semibold text-[#2A4356]/75 hover:text-[#2A4356] cursor-pointer"
           >
             Discover
-          </a>
-          <span className="hidden md:inline-flex items-center rounded-full bg-[#2E6F40]/10 px-3 py-1 text-xs font-semibold text-[#2E6F40]">
-            North Bengal &amp; Sikkim · INR
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavClick("route")}
+            className="hidden sm:inline-block px-2.5 py-1.5 text-xs font-semibold text-[#2A4356]/75 hover:text-[#2A4356] cursor-pointer"
+          >
+            Plan
+          </button>
+          <span className="hidden md:inline-flex items-center rounded-full bg-[#2E6F40]/12 px-3 py-1 text-xs font-semibold text-[#2E6F40]">
+            India · INR
           </span>
 
           {authUser ? (
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2A4356]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#2A4356]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2A4356]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#2A4356] shadow-sm">
                 <User className="h-3.5 w-3.5 text-[#D48822]" />
                 {authUser.name}
                 {authUser.home_city ? (
@@ -119,7 +135,7 @@ export default function HeroLanding({
               <button
                 type="button"
                 onClick={onLogout}
-                className="inline-flex items-center gap-1 rounded-xl border border-[#2A4356]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#2A4356] transition hover:border-[#C0392B] hover:text-[#C0392B]"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#2A4356]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#2A4356] transition hover:border-[#C0392B] hover:text-[#C0392B] cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Sign Out
@@ -130,7 +146,7 @@ export default function HeroLanding({
               <button
                 type="button"
                 onClick={() => onOpenAuth?.("login")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/20 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2A4356] transition hover:border-[#2A4356]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/20 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2A4356] transition hover:border-[#2A4356] cursor-pointer"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Log In
@@ -138,7 +154,7 @@ export default function HeroLanding({
               <button
                 type="button"
                 onClick={() => onOpenAuth?.("signup")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2A4356] px-3.5 py-1.5 text-xs font-semibold text-[#FDFBF7] transition hover:bg-[#1f3342]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2A4356] px-3.5 py-1.5 text-xs font-semibold text-[#FDFBF7] transition hover:bg-[#1f3342] cursor-pointer"
               >
                 <UserPlus className="h-3.5 w-3.5 text-[#D48822]" />
                 Sign Up
@@ -146,20 +162,20 @@ export default function HeroLanding({
             </div>
           )}
         </div>
-      </div>
+      </header>
 
       <section
         id="top"
-        className="relative overflow-hidden rounded-[28px] bg-[#2A4356] px-6 py-10 text-[#FDFBF7] shadow-md sm:px-10 sm:py-14"
+        className="relative flex min-h-[340px] flex-col justify-center overflow-hidden rounded-[28px] bg-[#2A4356] p-7 text-[#FDFBF7] shadow-md sm:p-11"
         style={{
-          backgroundImage: `linear-gradient(95deg, rgba(24,42,56,0.90) 0%, rgba(24,42,56,0.62) 55%, rgba(24,42,56,0.28) 100%), url('${HERO_IMAGE}')`,
+          backgroundImage: `linear-gradient(95deg, rgba(24,42,56,0.90) 0%, rgba(24,42,56,0.64) 55%, rgba(24,42,56,0.30) 100%), url('${HERO_IMAGE}')`,
           backgroundSize: "cover",
           backgroundPosition: "center 45%",
         }}
       >
         <div className="relative z-10 max-w-2xl pb-6">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FDFBF7]/80">
-            Your Local Hill Travel Companion
+            YOUR LOCAL TRAVEL COMPANION
           </p>
           <h1 className="mt-3 text-3xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-5xl">
             The hills are calling.
@@ -167,27 +183,27 @@ export default function HeroLanding({
             Let&apos;s plan your escape.
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#FDFBF7]/85 sm:text-base">
-            Build a budget-aware, landslide-resilient trip from the plains of Siliguri to the tea gardens, valleys, and Himalayan viewpoints of North Bengal, Dooars, and Sikkim.
+            Build a budget-aware, landslide-resilient trip from Siliguri to the tea gardens, valleys, and Himalayan viewpoints of North Bengal, Dooars, and Sikkim.
           </p>
 
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/12 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
               <Mountain className="h-3.5 w-3.5 text-[#D48822]" />
-              Himalayan getaways
+              Himalayan getaway
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/12 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
               <Car className="h-3.5 w-3.5 text-[#D48822]" />
-              3 vetted hill corridors
+              Scenic road journey
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/12 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
               <Compass className="h-3.5 w-3.5 text-[#D48822]" />
-              Live group sync &amp; safety
+              Flexible group plan
             </span>
           </div>
         </div>
       </section>
 
-      <div className="relative z-20 mx-2 -mt-10 rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-xl sm:mx-6 sm:p-5">
+      <div className="relative z-20 -mt-9 mx-2 sm:mx-6 bg-white rounded-2xl border border-[#2A4356]/12 shadow-lg p-5">
         <form
           onSubmit={handleSubmitTrip}
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end"
@@ -241,7 +257,7 @@ export default function HeroLanding({
 
           <label className="lg:col-span-2">
             <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#2A4356]/65">
-              Budget / Person (INR)
+              Budget per person (INR)
             </span>
             <input
               type="number"
@@ -257,7 +273,7 @@ export default function HeroLanding({
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#235631] disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#235631] disabled:opacity-60 cursor-pointer"
             >
               {busy ? "Building..." : "Build my trip"}
               <ArrowUpRight className="h-4 w-4" />
@@ -267,7 +283,7 @@ export default function HeroLanding({
 
         <form
           onSubmit={handleVibeSubmit}
-          className="mt-3 flex flex-col gap-2 border-t border-[#2A4356]/10 pt-3 sm:flex-row sm:items-center"
+          className="mt-3.5 flex flex-col gap-2 border-t border-[#2A4356]/10 pt-3.5 sm:flex-row sm:items-center"
         >
           <div className="relative flex-1">
             <Sparkles className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#D48822]" />
@@ -275,14 +291,14 @@ export default function HeroLanding({
               type="text"
               value={vibeText}
               onChange={(e) => setVibeText(e.target.value)}
-              placeholder='Or ask naturally: "3 friends, 3 days under 12000 for calm hill views near Siliguri"'
+              placeholder='Or describe your trip: "3 friends, 3 days under 12000 for calm hill views near Siliguri"'
               className="w-full rounded-xl border border-[#2A4356]/12 bg-[#FDFBF7] py-2 pl-9 pr-3 text-xs text-[#2A4356] placeholder:text-[#2A4356]/45 focus:border-[#D48822] focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={busy || !vibeText.trim()}
-            className="rounded-xl bg-[#D48822] px-4 py-2 text-xs font-bold text-[#FDFBF7] transition hover:bg-[#b97319] disabled:opacity-50"
+            className="rounded-xl bg-[#D48822] px-4 py-2 text-xs font-bold text-[#FDFBF7] shadow-sm transition hover:bg-[#b97319] disabled:opacity-50 cursor-pointer"
           >
             Match My Vibe
           </button>
@@ -290,7 +306,7 @@ export default function HeroLanding({
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-2xs">
+        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-sm">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#2A4356]/55">
             Route Distance
           </p>
@@ -304,7 +320,7 @@ export default function HeroLanding({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-2xs">
+        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-sm">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#2A4356]/55">
             Road Journey
           </p>
@@ -318,7 +334,7 @@ export default function HeroLanding({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-2xs">
+        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-sm">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#2A4356]/55">
             Estimated Budget
           </p>
@@ -330,7 +346,7 @@ export default function HeroLanding({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-2xs">
+        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-4 shadow-sm">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#2A4356]/55">
             Trip Style
           </p>

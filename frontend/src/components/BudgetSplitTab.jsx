@@ -184,7 +184,7 @@ export default function BudgetSplitTab({
   return (
     <div className="space-y-5 text-[#2A4356]">
       {/* Active Context Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2A4356]/15 bg-white px-5 py-4 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2A4356]/15 bg-white px-5 py-4 shadow-sm">
         <div>
           <div className="text-xs font-medium text-[#2A4356]/60">Active Trip Plan</div>
           <div className="text-base font-bold tracking-tight text-[#2A4356]">
@@ -205,7 +205,7 @@ export default function BudgetSplitTab({
       </div>
 
       {/* Friend Roster */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
         <div className="mb-3.5 flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -320,7 +320,7 @@ export default function BudgetSplitTab({
       )}
 
       {budgetResult && (
-        <div className="space-y-4 rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+        <div className="space-y-4 rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
           {/* Dark Slate Summary Card & Proportional Cost Share Bar */}
           <div className="rounded-2xl bg-gradient-to-br from-[#2A4356] to-[#1D303F] p-5 text-[#FDFBF7] shadow-md">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -491,7 +491,7 @@ export default function BudgetSplitTab({
       )}
 
       {/* Expense Tracker & Settlement (F07) */}
-      <div className="space-y-4 rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+      <div className="space-y-4 rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">

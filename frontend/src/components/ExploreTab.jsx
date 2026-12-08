@@ -81,6 +81,7 @@ export default function ExploreTab({
   selectedOption = null,
   onOptionsGenerated,
   onSelectOption,
+  onPlanSpot,
   initialDays = 3,
   initialTravelers = 2,
   initialOrigin = "Siliguri",
@@ -222,14 +223,24 @@ export default function ExploreTab({
       estimated_total_inr: Math.round(ppDay * safeDays * safeTravelers),
     };
 
+    setPrompt(
+      `Plan a ${safeDays}-day trip to ${pick.destination_name} from ${origin} for ${safeTravelers} travelers under INR ${safeBudget}`
+    );
+
+    if (onPlanSpot) {
+      onPlanSpot(pickedOption, {
+        days: safeDays,
+        travelers: safeTravelers,
+        origin,
+      });
+      return;
+    }
+
     onSelectOption?.(pickedOption, {
       days: safeDays,
       travelers: safeTravelers,
       origin,
     });
-    setPrompt(
-      `Plan a ${safeDays}-day trip to ${pick.destination_name} from ${origin} for ${safeTravelers} travelers under INR ${safeBudget}`
-    );
   }
 
   return (
@@ -238,11 +249,11 @@ export default function ExploreTab({
         origin={origin}
         roomCode={roomCode}
         selectedDestinationName={selectedOption?.destination_name || ""}
-        onPickDestination={handlePickHotSpot}
+        onPlanSpot={handlePickHotSpot}
       />
 
       {/* Vibe Intake Panel */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
         <div className="mb-3">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-[#D48822]" />
@@ -305,7 +316,7 @@ export default function ExploreTab({
       {/* Budget-First Control Bar */}
       <form
         onSubmit={handleBudgetSubmit}
-        className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs"
+        className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm"
       >
         <div className="mb-3.5">
           <div className="flex items-center gap-2">
@@ -480,6 +491,12 @@ export default function ExploreTab({
                         >
                           {opt.fit_badge}
                         </span>
+                        {isSelected && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#D48822]/20 px-2 py-0.5 text-[11px] font-semibold text-[#2A4356]">
+                            <CheckCircle2 className="h-3 w-3 text-[#2E6F40]" />
+                            Selected
+                          </span>
+                        )}
                       </div>
                       <p className="mt-0.5 text-xs text-[#2A4356]/70">
                         {opt.region}
@@ -514,33 +531,25 @@ export default function ExploreTab({
                     </div>
                   )}
 
-                  <div className="mt-3 flex items-center justify-end">
+                  <div className="mt-3 flex items-center justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() =>
-                        onSelectOption?.(opt, {
+                      onClick={() => {
+                        const meta = {
                           days: Math.max(1, Number(days) || 1),
                           travelers: Math.max(1, Number(travelers) || 1),
                           origin,
-                        })
-                      }
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                        isSelected
-                          ? "bg-[#2E6F40] text-[#FDFBF7]"
-                          : "bg-[#2A4356] text-[#FDFBF7] hover:bg-[#1f3342]"
-                      }`}
+                        };
+                        if (onPlanSpot) {
+                          onPlanSpot(opt, meta);
+                        } else {
+                          onSelectOption?.(opt, meta);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E6F40] px-3.5 py-2 text-xs font-bold text-[#FDFBF7] shadow-sm transition hover:bg-[#235631] cursor-pointer"
                     >
-                      {isSelected ? (
-                        <>
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Selected & Synced
-                        </>
-                      ) : (
-                        <>
-                          <Navigation className="h-3.5 w-3.5 text-[#D48822]" />
-                          Select Destination
-                        </>
-                      )}
+                      <Navigation className="h-3.5 w-3.5 text-[#FDFBF7]" />
+                      Plan This Spot
                     </button>
                   </div>
                 </div>
