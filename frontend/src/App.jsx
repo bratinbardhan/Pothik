@@ -6,30 +6,48 @@ import CrewPackTab from './components/CrewPackTab';
 import PothikMap from './components/PothikMap';
 import ErrorBoundary from './components/ErrorBoundary';
 import ExplainableDrawer from './components/ExplainableDrawer';
+import AuthModal from './components/AuthModal';
+import HeroLanding from './components/HeroLanding';
 import { FairMeetupModal, SosEmergencyModal } from './components/DockedUtilities';
-import { checkBackendHealth, getDestinations, getRoomWebSocketUrl } from './api';
 import {
-  Activity,
+  checkBackendHealth,
+  getCurrentUser,
+  getDestinations,
+  getRoomWebSocketUrl,
+  logoutUser,
+  planByBudget,
+  planByVibe,
+} from './api';
+import {
   AlertTriangle,
   Backpack,
   Compass,
-  HardDrive,
   HelpCircle,
-  Info,
   Map as MapIcon,
   MapPin,
-  Mountain,
   Navigation,
-  Play,
   Radio,
   ShieldAlert,
   Users,
   Wallet,
-  Wifi,
-  WifiOff,
 } from 'lucide-react';
 
 const STORAGE_KEY = 'pothik_offline_pass_v1';
+const AUTH_STORAGE_KEY = 'pothik_auth_v1';
+
+function readAuthCache() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return { token: '', user: null };
+    const parsed = JSON.parse(raw);
+    return {
+      token: typeof parsed?.token === 'string' ? parsed.token : '',
+      user: parsed?.user && typeof parsed.user === 'object' ? parsed.user : null,
+    };
+  } catch {
+    return { token: '', user: null };
+  }
+}
 
 function readOfflineCache() {
   try {
@@ -104,7 +122,7 @@ const CORE_TABS = [
   },
   {
     id: 'routes',
-    label: '02 Routes & Plan',
+    label: '02 Route & Live',
     icon: MapIcon,
     title: 'Adaptive Hill Routes & Day Logistics',
     description:
@@ -128,41 +146,46 @@ const CORE_TABS = [
   },
 ];
 
-const DARJEELING_DEMO_OPTION = {
-  destination_name: 'Darjeeling',
-  region: 'Darjeeling Hills',
-  elevation_m: 2042,
-  rush_level: 'Moderate',
-  lat: 27.041,
-  lng: 88.2663,
-  estimated_total_inr: 11400,
-  per_person_inr: 3800,
-  base_daily_stay_inr: 1800,
-  base_daily_food_per_person_inr: 600,
-  base_daily_transport_inr: 2400,
-  base_activities_per_person_inr: 300,
-};
-
-const GANGTOK_DEMO_OPTION = {
-  destination_name: 'Gangtok',
-  region: 'East Sikkim',
-  elevation_m: 1650,
-  rush_level: 'High',
-  lat: 27.3314,
-  lng: 88.6138,
-  estimated_total_inr: 18500,
-  per_person_inr: 4625,
-  base_daily_stay_inr: 2200,
-  base_daily_food_per_person_inr: 650,
-  base_daily_transport_inr: 3200,
-  base_activities_per_person_inr: 400,
-};
-
-const DARJEELING_DEMO_MEMBERS = [
-  { name: 'Bratin', origin: 'Siliguri' },
-  { name: 'Rohan', origin: 'Bagdogra' },
-  { name: 'Kabir', origin: 'NJP' },
-];
+function normalizeHeroOption(raw, idx = 0) {
+  const lat = Number(raw?.lat ?? raw?.latitude ?? raw?.coordinates?.lat ?? raw?.coords?.[0]);
+  const lng = Number(raw?.lng ?? raw?.lon ?? raw?.longitude ?? raw?.coordinates?.lng ?? raw?.coords?.[1]);
+  const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
+  const costInputs = raw?.cost_inputs || {};
+  return {
+    ...raw,
+    _key: raw?.option_id || raw?.id || raw?.destination_id || `${raw?.destination_name || raw?.name || 'opt'}-${idx}`,
+    destination_name: raw?.destination_name || raw?.name || raw?.destination || `Option ${idx + 1}`,
+    region: raw?.region || raw?.corridor || 'North Bengal / Sikkim',
+    elevation_m: raw?.elevation_m ?? raw?.elevation ?? null,
+    rush_level: raw?.rush_level || raw?.rush_summary || raw?.crowd_level || 'Moderate',
+    fit_badge:
+      raw?.fit_label ||
+      raw?.budget_status ||
+      raw?.budget_fit ||
+      raw?.badge ||
+      (raw?.within_budget === false ? 'Stretch Fit' : 'Budget Fit'),
+    within_budget: raw?.within_budget !== false,
+    estimated_total_inr: Number(raw?.estimated_total_inr ?? raw?.total_cost_inr ?? 0),
+    per_person_inr: Number(raw?.per_person_inr ?? raw?.estimated_per_person_inr ?? 0),
+    why_chosen: raw?.why_chosen || 'Matched to your budget, duration, and North Bengal/Sikkim corridor.',
+    permit_note:
+      raw?.permit_note ||
+      raw?.border_note ||
+      (raw?.permit_required ? raw?.permit_notes || 'Inner Line / regional permit required.' : ''),
+    lat: hasCoords ? lat : null,
+    lng: hasCoords ? lng : null,
+    base_daily_stay_inr: Number(costInputs?.base_daily_stay_inr ?? raw?.base_daily_stay_inr ?? 1800),
+    base_daily_food_per_person_inr: Number(
+      costInputs?.base_daily_food_per_person_inr ?? raw?.base_daily_food_per_person_inr ?? 600
+    ),
+    base_daily_transport_inr: Number(
+      costInputs?.base_daily_transport_inr ?? raw?.base_daily_transport_inr ?? 2400
+    ),
+    base_activities_per_person_inr: Number(
+      costInputs?.base_activities_per_person_inr ?? raw?.base_activities_per_person_inr ?? 350
+    ),
+  };
+}
 
 function resizeMemberList(prevMembers, targetCount, defaultOrigin = 'Siliguri') {
   const safeCount = Math.max(1, Math.min(20, Number(targetCount) || 1));
@@ -182,10 +205,15 @@ function resizeMemberList(prevMembers, targetCount, defaultOrigin = 'Siliguri') 
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('explore');
+  const [activeOrigin, setActiveOrigin] = useState('Siliguri');
+  const [authToken, setAuthToken] = useState(() => readAuthCache().token);
+  const [authUser, setAuthUser] = useState(() => readAuthCache().user);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
   const [destinations, setDestinations] = useState([]);
   const [selectedDest, setSelectedDest] = useState(null);
-  const [apiStatus, setApiStatus] = useState('connecting');
-  const [apiHealth, setApiHealth] = useState({ status: 'checking', seedCount: 0 });
+  const [, setApiStatus] = useState('connecting');
+  const [, setApiHealth] = useState({ status: 'checking', seedCount: 0 });
   const [meetupOpen, setMeetupOpen] = useState(false);
   const [sosOpen, setSosOpen] = useState(false);
   const [meetupResult, setMeetupResult] = useState(null);
@@ -214,7 +242,7 @@ export default function App() {
     const c = readOfflineCache().activeRoomCode;
     return typeof c === 'string' && c.trim() ? c.trim().toUpperCase() : 'LOCAL-DRAFT';
   });
-  const [offlineCached, setOfflineCached] = useState(false);
+  const [, setOfflineCached] = useState(false);
   const [mapFocus, setMapFocus] = useState(null);
   const [routePlan, setRoutePlan] = useState(() => readOfflineCache().routePlan ?? null);
   const [activeRouteId, setActiveRouteId] = useState(() => {
@@ -284,6 +312,50 @@ export default function App() {
     }
 
     pollHealth();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!authToken) return undefined;
+    let cancelled = false;
+
+    async function validateAuthSession() {
+      try {
+        const res = await getCurrentUser(authToken);
+        if (cancelled) return;
+        const user = res?.user || null;
+        if (user) {
+          setAuthUser(user);
+          if (user.home_city) {
+            setActiveOrigin(user.home_city);
+          }
+          try {
+            localStorage.setItem(
+              AUTH_STORAGE_KEY,
+              JSON.stringify({ token: authToken, user })
+            );
+          } catch {
+            // ignore storage errors
+          }
+        }
+      } catch (err) {
+        if (cancelled) return;
+        const msg = String(err?.message || '').toLowerCase();
+        if (msg.includes('not authenticated') || msg.includes('401')) {
+          setAuthToken('');
+          setAuthUser(null);
+          try {
+            localStorage.removeItem(AUTH_STORAGE_KEY);
+          } catch {
+            // ignore storage errors
+          }
+        }
+      }
+    }
+
+    validateAuthSession();
     return () => {
       cancelled = true;
     };
@@ -536,218 +608,318 @@ export default function App() {
     }
   }
 
-  function applyDemoPreset(presetKey) {
-    setMeetupResult(null);
-    setActiveRoomCode('LOCAL-DRAFT');
-    if (presetKey === 'darjeeling-split') {
-      setTripDays(3);
-      setMembers(DARJEELING_DEMO_MEMBERS);
-      handleSelectOption(DARJEELING_DEMO_OPTION);
-      setActiveTab('budget');
-      return;
+  function handleAuthSuccess(data) {
+    const nextToken = data?.token || '';
+    const nextUser = data?.user || null;
+    setAuthToken(nextToken);
+    setAuthUser(nextUser);
+    try {
+      localStorage.setItem(
+        AUTH_STORAGE_KEY,
+        JSON.stringify({ token: nextToken, user: nextUser })
+      );
+    } catch {
+      // ignore storage errors
     }
-    if (presetKey === 'gangtok-detour') {
-      setTripDays(4);
-      handleSelectOption(GANGTOK_DEMO_OPTION);
-      setActiveTab('routes');
-      return;
+    if (nextUser) {
+      if (nextUser.home_city) {
+        setActiveOrigin(nextUser.home_city);
+      }
+      setMembers((prev) => {
+        if (!Array.isArray(prev) || prev.length === 0) {
+          return [{ name: nextUser.name || 'You', origin: nextUser.home_city || 'Siliguri' }];
+        }
+        const firstName = String(prev[0]?.name || '').trim().toLowerCase();
+        if (firstName === 'you' || firstName === 'bratin') {
+          const next = [...prev];
+          next[0] = {
+            ...next[0],
+            name: nextUser.name || next[0].name,
+            origin: nextUser.home_city || next[0].origin || 'Siliguri',
+          };
+          return next;
+        }
+        return prev;
+      });
     }
-    if (presetKey === 'sikkim-crew') {
-      setTripDays(4);
-      handleSelectOption(GANGTOK_DEMO_OPTION);
-      setActiveTab('crew');
+  }
+
+  async function handleLogout() {
+    const token = authToken;
+    setAuthToken('');
+    setAuthUser(null);
+    try {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
     }
+    if (token) {
+      try {
+        await logoutUser(token);
+      } catch {
+        // ignore network errors on logout
+      }
+    }
+  }
+
+  function scrollToWorkspace() {
+    setTimeout(() => {
+      document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
+  }
+
+  async function handleBuildTrip({ origin, destination, days, budgetPerPerson }) {
+    const safeOrigin = origin || 'Siliguri';
+    const safeDays = Math.max(1, Number(days) || 2);
+    const pax = Math.max(1, members.length || 2);
+    const safeBudgetPerPerson = Math.max(500, Number(budgetPerPerson) || 5000);
+    const totalBudgetInr = Math.round(safeBudgetPerPerson * pax);
+
+    setActiveOrigin(safeOrigin);
+    setTripDays(safeDays);
+
+    const targetLower = String(destination || 'Darjeeling').trim().toLowerCase();
+    const matchedSeed = destinations.find(
+      (d) =>
+        String(d.name || '').toLowerCase() === targetLower ||
+        String(d.name || '').toLowerCase().includes(targetLower) ||
+        targetLower.includes(String(d.name || '').toLowerCase()) ||
+        String(d.id || '').toLowerCase() === targetLower
+    );
+
+    try {
+      const data = await planByBudget({
+        budget_inr: totalBudgetInr,
+        travelers: pax,
+        days: safeDays,
+        age_group: 'Youth',
+        origin: safeOrigin,
+        food_pref: 'All',
+        vibe: 'Balanced',
+      });
+      const normalized = (data?.options || []).map(normalizeHeroOption);
+      const matchedOpt = normalized.find(
+        (opt) =>
+          String(opt.destination_name || '').toLowerCase().includes(targetLower) ||
+          targetLower.includes(String(opt.destination_name || '').toLowerCase())
+      );
+
+      let chosenOption = matchedOpt || null;
+      if (!chosenOption && matchedSeed) {
+        chosenOption = normalizeHeroOption(
+          {
+            destination_id: matchedSeed.id,
+            destination_name: matchedSeed.name,
+            region: matchedSeed.region,
+            elevation_m: matchedSeed.elevation_m,
+            lat: matchedSeed.lat,
+            lng: matchedSeed.lng,
+            permit_required: matchedSeed.permit_required,
+            permit_notes: matchedSeed.permit_notes,
+            estimated_total_inr: totalBudgetInr,
+            per_person_inr: safeBudgetPerPerson,
+            within_budget: true,
+            budget_status: 'Custom Match',
+            why_chosen: matchedSeed.summary || `Matched ${matchedSeed.name} from ${safeOrigin} over ${safeDays} days.`,
+            cost_inputs: {
+              base_daily_stay_inr: Math.max(1200, Math.round((matchedSeed.min_budget_per_day_inr || 1600) * 0.9)),
+              base_daily_food_per_person_inr: 600,
+              base_daily_transport_inr: pax === 1 ? 900 : pax <= 4 ? 2400 : 3200,
+              base_activities_per_person_inr: 300,
+            },
+          },
+          0
+        );
+      }
+      if (!chosenOption && normalized.length > 0) {
+        chosenOption = normalized[0];
+      }
+
+      handleOptionsGenerated(normalized, { days: safeDays, travelers: pax, origin: safeOrigin });
+      if (chosenOption) {
+        handleSelectOption(chosenOption, { days: safeDays, travelers: pax, origin: safeOrigin });
+      }
+    } catch {
+      if (matchedSeed) {
+        const fallbackOpt = normalizeHeroOption(
+          {
+            destination_id: matchedSeed.id,
+            destination_name: matchedSeed.name,
+            region: matchedSeed.region,
+            elevation_m: matchedSeed.elevation_m,
+            lat: matchedSeed.lat,
+            lng: matchedSeed.lng,
+            permit_required: matchedSeed.permit_required,
+            permit_notes: matchedSeed.permit_notes,
+            estimated_total_inr: totalBudgetInr,
+            per_person_inr: safeBudgetPerPerson,
+            within_budget: true,
+            why_chosen: matchedSeed.summary || `Selected ${matchedSeed.name} from ${safeOrigin}.`,
+          },
+          0
+        );
+        handleSelectOption(fallbackOpt, { days: safeDays, travelers: pax, origin: safeOrigin });
+      }
+    }
+
+    setActiveTab('explore');
+    scrollToWorkspace();
+  }
+
+  async function handleQuickVibe(promptText) {
+    const cleaned = String(promptText || '').trim();
+    if (!cleaned) return;
+    try {
+      const data = await planByVibe(cleaned);
+      const intent = data?.parsed_intent || {};
+      const normalized = (data?.options || []).map(normalizeHeroOption);
+      const nextDays = Number(intent.days || tripDays || 3);
+      const nextTravelers = Number(intent.travelers || members.length || 2);
+      const nextOrigin = intent.origin || activeOrigin || 'Siliguri';
+
+      setActiveOrigin(nextOrigin);
+      handleOptionsGenerated(normalized, {
+        days: nextDays,
+        travelers: nextTravelers,
+        origin: nextOrigin,
+      });
+      if (normalized.length > 0) {
+        handleSelectOption(normalized[0], {
+          days: nextDays,
+          travelers: nextTravelers,
+          origin: nextOrigin,
+        });
+      }
+    } catch {
+      // keep existing workspace state when offline
+    }
+    setActiveTab('explore');
+    scrollToWorkspace();
   }
 
   return (
     <div className="min-h-screen bg-[#FDFBF7] text-[#2A4356] flex flex-col">
-      {/* Sticky Top Navigation */}
-      <header className="sticky top-0 z-30 bg-[#2A4356] text-[#FDFBF7] border-b border-[#1E3140] shadow-sm">
-        <div className="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          {/* Brand */}
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#D48822] text-[#FDFBF7] flex items-center justify-center shrink-0">
-              <Mountain className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-bold tracking-tight leading-none">
-                  Pothik
-                </span>
-                <span
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#1F3342] text-[#FDFBF7] border border-[#FDFBF7]/15"
-                  title="Backend API Health"
-                >
-                  <Activity className="w-3 h-3 text-[#D48822]" />
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      apiHealth.status === 'ready'
-                        ? 'bg-[#2E6F40]'
-                        : apiHealth.status === 'offline'
-                          ? 'bg-[#C0392B]'
-                          : 'bg-[#D48822]'
+      <ErrorBoundary>
+        <HeroLanding
+          origin={activeOrigin}
+          destination={selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'}
+          days={tripDays}
+          budgetPerPerson={selectedOption?.per_person_inr || 5000}
+          travelers={members.length}
+          routePlan={routePlan}
+          activeRouteId={activeRouteId}
+          selectedOption={selectedOption}
+          authUser={authUser}
+          onOpenAuth={(mode) => {
+            setAuthMode(mode || 'login');
+            setAuthOpen(true);
+          }}
+          onLogout={handleLogout}
+          onBuildTrip={handleBuildTrip}
+          onQuickVibe={handleQuickVibe}
+        />
+
+        {/* Post-Hero Sticky Workspace Navigation */}
+        <nav className="sticky top-0 z-30 border-y border-[#2A4356]/10 bg-[#FDFBF7]/95 backdrop-blur">
+          <div className="mx-auto max-w-7xl px-4 py-2.5 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex max-w-full items-center gap-1.5 overflow-x-auto">
+              {CORE_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-[#2A4356] text-[#FDFBF7] shadow-xs'
+                        : 'border border-[#2A4356]/12 bg-white text-[#2A4356]/80 hover:border-[#2A4356]/30 hover:text-[#2A4356]'
                     }`}
-                  />
-                  <span>
-                    {apiHealth.status === 'ready'
-                      ? apiHealth.seedCount > 0
-                        ? `API Ready (${apiHealth.seedCount})`
-                        : 'API Ready'
-                      : apiHealth.status === 'offline'
-                        ? 'API Offline'
-                        : 'Checking API'}
-                  </span>
-                </span>
-                {offlineCached && (
-                  <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#2E6F40]/30 text-[#FDFBF7] border border-[#2E6F40]/50"
-                    title="Trip pass cached locally in browser"
                   >
-                    <HardDrive className="w-3 h-3 text-[#D48822]" />
-                    <span>Offline Cached</span>
-                  </span>
-                )}
-              </div>
-              <div className="text-xs text-[#FDFBF7]/80 mt-0.5">
-                Adaptive Hill &amp; Local Travel Companion
-              </div>
+                    <Icon className={`h-4 w-4 ${isActive ? 'text-[#D48822]' : 'text-[#2A4356]/65'}`} />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
-          </div>
 
-          {/* 3-Step Core Tabs */}
-          <nav className="w-full lg:w-auto max-w-full overflow-x-auto flex items-center gap-1.5 bg-[#1F3342] p-1 rounded-lg">
-            {CORE_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                    isActive
-                      ? 'bg-[#D48822] text-[#FDFBF7]'
-                      : 'text-[#FDFBF7]/80 hover:text-[#FDFBF7] hover:bg-[#2A4356]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setExplainOpen((v) => !v)}
-              className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                explainOpen
-                  ? 'bg-[#2E6F40] text-[#FDFBF7]'
-                  : 'text-[#FDFBF7]/85 hover:text-[#FDFBF7] hover:bg-[#2A4356]'
-              }`}
-            >
-              <HelpCircle className="w-4 h-4 text-[#D48822]" />
-              <span>Why This Plan?</span>
-            </button>
-          </nav>
-
-          {/* Docked Utility Triggers + SOS */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('crew')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-[#1F3342] hover:bg-[#35536A] text-[#FDFBF7] border border-[#FDFBF7]/15 transition-colors cursor-pointer"
-            >
-              <Users className="w-4 h-4 text-[#D48822]" />
-              <span>Room ({connectedPeers})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMeetupOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-[#1F3342] hover:bg-[#35536A] text-[#FDFBF7] border border-[#FDFBF7]/15 transition-colors cursor-pointer"
-            >
-              <Navigation className="w-4 h-4 text-[#D48822]" />
-              <span>Fair Meet-Up</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSosOpen(true)}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-[#C0392B] hover:bg-[#A93226] text-[#FDFBF7] shadow-sm transition-colors cursor-pointer ${
-                activeSos ? 'animate-pulse ring-2 ring-[#FDFBF7]/70' : ''
-              }`}
-            >
-              <ShieldAlert className="w-4 h-4" />
-              <span>SOS</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Live SOS Broadcast Banner */}
-      {activeSos && (
-        <div className="bg-[#C0392B] text-[#FDFBF7] border-b border-[#922B21]">
-          <div className="max-w-[1600px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 font-semibold">
-              <Radio className="w-4 h-4 animate-pulse shrink-0" />
-              <span>
-                LIVE SOS ALERT: {activeSos.member_name || 'Crew Member'} at {activeSos.lat}, {activeSos.lng}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <a
-                href={`https://maps.google.com/?q=${activeSos.lat},${activeSos.lng}`}
-                target="_blank"
-                rel="noreferrer"
-                className="px-2.5 py-1 rounded bg-[#FDFBF7]/15 hover:bg-[#FDFBF7]/25 font-semibold underline"
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('crew')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/15 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-[#2A4356] transition-colors hover:border-[#D48822] cursor-pointer"
               >
-                Open in Google Maps
-              </a>
+                <Users className="h-4 w-4 text-[#D48822]" />
+                <span>Room ({connectedPeers})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMeetupOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/15 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-[#2A4356] transition-colors hover:border-[#D48822] cursor-pointer"
+              >
+                <Navigation className="h-4 w-4 text-[#D48822]" />
+                <span>Fair Meet-Up</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setExplainOpen((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                  explainOpen
+                    ? 'bg-[#2E6F40] text-[#FDFBF7]'
+                    : 'border border-[#2A4356]/15 bg-white text-[#2A4356] hover:border-[#2E6F40]'
+                }`}
+              >
+                <HelpCircle className={`h-4 w-4 ${explainOpen ? 'text-[#FDFBF7]' : 'text-[#D48822]'}`} />
+                <span>Why This Plan?</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setSosOpen(true)}
-                className="px-3 py-1 rounded bg-[#FDFBF7] text-[#C0392B] font-bold hover:bg-[#FDFBF7]/90 cursor-pointer"
+                className={`inline-flex items-center gap-1.5 rounded-xl bg-[#C0392B] px-3.5 py-2 text-xs sm:text-sm font-bold text-[#FDFBF7] shadow-xs transition-colors hover:bg-[#A93226] cursor-pointer ${
+                  activeSos ? 'animate-pulse ring-2 ring-[#C0392B]/45' : ''
+                }`}
               >
-                Open SOS
+                <ShieldAlert className="h-4 w-4" />
+                <span>SOS</span>
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </nav>
 
-      {/* Quick Demo Presets Strip */}
-      <div className="bg-[#FDFBF7] border-b border-[#2A4356]/15">
-        <div className="max-w-[1600px] mx-auto px-4 py-2 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#2A4356]/70 mr-1">
-            Quick Demo Presets
-          </span>
-          <button
-            type="button"
-            onClick={() => applyDemoPreset('darjeeling-split')}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-[#2A4356]/20 text-[#2A4356] hover:border-[#D48822] hover:bg-[#D48822]/10 transition-colors cursor-pointer"
-          >
-            <Play className="w-3 h-3 text-[#D48822]" />
-            <span>Darjeeling 3-Friend Split</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => applyDemoPreset('gangtok-detour')}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-[#2A4356]/20 text-[#2A4356] hover:border-[#D48822] hover:bg-[#D48822]/10 transition-colors cursor-pointer"
-          >
-            <Play className="w-3 h-3 text-[#D48822]" />
-            <span>Gangtok NH10 Detour</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => applyDemoPreset('sikkim-crew')}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-[#2A4356]/20 text-[#2A4356] hover:border-[#D48822] hover:bg-[#D48822]/10 transition-colors cursor-pointer"
-          >
-            <Play className="w-3 h-3 text-[#D48822]" />
-            <span>Sikkim Permit &amp; Crew Pack</span>
-          </button>
-        </div>
-      </div>
+        {/* Live SOS Broadcast Banner */}
+        {activeSos && (
+          <div className="bg-[#C0392B] text-[#FDFBF7] border-b border-[#922B21]">
+            <div className="max-w-[1600px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 font-semibold">
+                <Radio className="w-4 h-4 animate-pulse shrink-0" />
+                <span>
+                  LIVE SOS ALERT: {activeSos.member_name || 'Crew Member'} at {activeSos.lat}, {activeSos.lng}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={`https://maps.google.com/?q=${activeSos.lat},${activeSos.lng}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-2.5 py-1 rounded bg-[#FDFBF7]/15 hover:bg-[#FDFBF7]/25 font-semibold underline"
+                >
+                  Open in Google Maps
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setSosOpen(true)}
+                  className="px-3 py-1 rounded bg-[#FDFBF7] text-[#C0392B] font-bold hover:bg-[#FDFBF7]/90 cursor-pointer"
+                >
+                  Open SOS
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
-      {/* Main Split Workspace */}
-      <ErrorBoundary>
-        <main className="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 p-4">
+        {/* Main Split Workspace */}
+        <main id="workspace" className="flex-1 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 px-4 py-5 sm:px-6 lg:px-8">
         {/* Left Panel: Active Step + Destinations List */}
         <section className="lg:col-span-5 flex flex-col gap-4 lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto pr-0.5">
           {/* Active Step Summary Card */}
@@ -777,13 +949,14 @@ export default function App() {
               onSelectOption={handleSelectOption}
               initialDays={tripDays}
               initialTravelers={members.length}
+              initialOrigin={activeOrigin}
               roomCode={activeRoomCode}
             />
           )}
 
           {activeTab === 'routes' && (
             <RouteLiveTab
-              defaultOrigin={members[0]?.origin || 'Siliguri'}
+              defaultOrigin={activeOrigin || members[0]?.origin || 'Siliguri'}
               selectedDestination={selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'}
               days={tripDays}
               travelers={members.length}
@@ -952,26 +1125,6 @@ export default function App() {
 
         {/* Right Panel: Interactive Leaflet Map */}
         <section className="lg:col-span-7 relative rounded-xl overflow-hidden border border-[#2A4356]/20 shadow-sm min-h-[420px] lg:h-[calc(100vh-88px)] bg-[#E8ECEF]">
-          {/* API Connection Status Badge */}
-          <div className="absolute top-3 right-3 z-20">
-            {apiStatus === 'connected' ? (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#2E6F40] text-[#FDFBF7] shadow-md">
-                <Wifi className="w-3.5 h-3.5" />
-                <span>FastAPI Connected ({destinations.length} Hubs)</span>
-              </div>
-            ) : apiStatus === 'connecting' ? (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#2A4356] text-[#FDFBF7] shadow-md">
-                <Info className="w-3.5 h-3.5" />
-                <span>Connecting to Backend...</span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#D48822] text-[#FDFBF7] shadow-md">
-                <WifiOff className="w-3.5 h-3.5" />
-                <span>Offline Seed Fallback</span>
-              </div>
-            )}
-          </div>
-
           <PothikMap
             destinations={destinations}
             selectedDest={selectedDest}
@@ -1032,6 +1185,13 @@ export default function App() {
         activeRouteId={activeRouteId}
         itineraryDetails={itineraryDetails}
         budgetResult={budgetResult}
+      />
+
+      <AuthModal
+        open={authOpen}
+        initialMode={authMode}
+        onClose={() => setAuthOpen(false)}
+        onAuthSuccess={handleAuthSuccess}
       />
       </ErrorBoundary>
     </div>

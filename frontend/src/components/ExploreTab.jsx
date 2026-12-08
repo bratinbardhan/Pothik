@@ -83,13 +83,16 @@ export default function ExploreTab({
   onSelectOption,
   initialDays = 3,
   initialTravelers = 2,
+  initialOrigin = "Siliguri",
   roomCode = "LOCAL-DRAFT",
 }) {
   const [prompt, setPrompt] = useState("");
   const [budgetInr, setBudgetInr] = useState(12000);
   const [days, setDays] = useState(initialDays);
   const [travelers, setTravelers] = useState(initialTravelers);
-  const [origin, setOrigin] = useState("Siliguri");
+  const [origin, setOrigin] = useState(
+    ORIGINS.find((o) => o.toLowerCase() === String(initialOrigin || "").toLowerCase()) || "Siliguri"
+  );
   const [ageGroup, setAgeGroup] = useState("Youth");
   const [foodPref, setFoodPref] = useState("All");
   const [vibe, setVibe] = useState("Balanced");
@@ -105,6 +108,13 @@ export default function ExploreTab({
   useEffect(() => {
     setTravelers(Math.max(1, Number(initialTravelers) || 1));
   }, [initialTravelers]);
+
+  useEffect(() => {
+    const matched = ORIGINS.find(
+      (o) => o.toLowerCase() === String(initialOrigin || "").toLowerCase()
+    );
+    if (matched) setOrigin(matched);
+  }, [initialOrigin]);
 
   async function handleVibeSubmit(e) {
     if (e) e.preventDefault();
@@ -279,7 +289,7 @@ export default function ExploreTab({
 
         {parsedSummary && (
           <div className="mt-3 rounded-lg border border-[#2E6F40]/25 bg-[#2E6F40]/5 px-3 py-2 text-xs text-[#2A4356]">
-            <span className="font-semibold text-[#2E6F40]">Parsed Intent ({parsedSummary.parser_source || "regional"}): </span>
+            <span className="font-semibold text-[#2E6F40]">Trip Summary: </span>
             {parsedSummary.travelers} travelers, {parsedSummary.days} days from {parsedSummary.origin}, budget INR{" "}
             {Number(parsedSummary.budget_inr || 0).toLocaleString("en-IN")}, vibe: {parsedSummary.vibe}.
             {parsedSummary.ai_note ? ` ${parsedSummary.ai_note}` : ""}

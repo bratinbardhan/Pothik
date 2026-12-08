@@ -205,3 +205,30 @@ export async function downloadPdfTripPass(payload) {
   link.remove();
   URL.revokeObjectURL(url);
 }
+
+export function signupUser(payload) {
+  return requestJson("/api/auth/signup", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function loginUser(payload) {
+  return requestJson("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getCurrentUser(token) {
+  return requestJson("/api/auth/me", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function logoutUser(token) {
+  return requestJson("/api/auth/logout", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}

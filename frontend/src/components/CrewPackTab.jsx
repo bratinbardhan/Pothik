@@ -537,7 +537,7 @@ export default function CrewPackTab({
         </div>
 
         <p className="mt-1 text-xs text-[#2A4356]/70">
-          Create a persistent SQLite room for <span className="font-semibold text-[#2A4356]">{destination}</span> so friends can join by code and share both the packing list and Budget &amp; Split ledger.
+          Create a shared trip room for <span className="font-semibold text-[#2A4356]">{destination}</span> so friends can join by code and share both the packing list and Budget &amp; Split ledger.
         </p>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -610,11 +610,6 @@ export default function CrewPackTab({
               Live Weather, Elevation &amp; Golden Window
             </h3>
           </div>
-          {weatherData?.source && (
-            <span className="rounded-full border border-[#2A4356]/15 bg-[#FDFBF7] px-2.5 py-0.5 text-[11px] font-medium text-[#2A4356]/75">
-              {weatherData.source}
-            </span>
-          )}
         </div>
 
         {weatherLoading && !weatherData ? (
@@ -835,7 +830,7 @@ export default function CrewPackTab({
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#2E6F40] px-3.5 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#245832] disabled:opacity-60"
             >
               <FileDown className="h-3.5 w-3.5" />
-              {exportingPdf ? "Building PDF..." : "Download PDF Trip Pass (ReportLab)"}
+              {exportingPdf ? "Building PDF..." : "Download Trip Pass (PDF)"}
             </button>
             <button
               type="button"

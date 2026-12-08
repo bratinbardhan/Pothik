@@ -177,7 +177,7 @@ export function FairMeetupModal({ open, onClose, members = [], onMeetupComputed,
           <div className="mt-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-[#2E6F40]">
-                Plotted on Map ({result.matrix_source})
+                Plotted on Map
               </span>
               <div className="flex items-center gap-3">
                 <span className="text-[#2A4356]/70">Sorted by lowest travel-time disparity</span>
@@ -491,12 +491,8 @@ export function SosEmergencyModal({
             <h3 className="text-xs font-bold uppercase tracking-wide text-[#2A4356]">
               Nearby Hospitals, Police &amp; Clean Washrooms
             </h3>
-            {loadingPois ? (
+            {loadingPois && (
               <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#D48822]" />
-            ) : (
-              safetyPois?.source && (
-                <span className="text-[11px] text-[#2A4356]/65">{safetyPois.source}</span>
-              )
             )}
           </div>
 

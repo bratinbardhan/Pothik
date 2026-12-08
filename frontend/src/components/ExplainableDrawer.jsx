@@ -55,7 +55,7 @@ export default function ExplainableDrawer({
             </div>
             <p className="mt-1.5 leading-relaxed text-[#2A4356]/80">
               {selectedOption?.why_chosen ||
-                `Matched against regional North Bengal, Dooars, and Sikkim seed profiles for a ${days}-day window.`}
+                `Matched against vetted North Bengal, Dooars, and Sikkim regional guides for a ${days}-day window.`}
             </p>
           </div>
 
@@ -87,10 +87,10 @@ export default function ExplainableDrawer({
           <div className="rounded-xl border border-[#2A4356]/15 bg-white p-3.5">
             <div className="flex items-center gap-1.5 font-bold text-[#2A4356]">
               <Wallet className="h-4 w-4 text-[#D48822]" />
-              Deterministic Grounding Policy
+              Verified Regional Data Policy
             </div>
             <p className="mt-1.5 leading-relaxed text-[#2A4356]/80">
-              Coordinates, distances, ETAs, budget splits, weather values, and emergency numbers are computed strictly by Python engines, OSM/OSRM/Open-Meteo APIs, and verified regional seed data—never LLM guesses.
+              Coordinates, road distances, ETAs, budget splits, weather forecasts, and emergency numbers are grounded strictly in verified mapping data, live forecasts, and regional fare guides.
             </p>
           </div>
 

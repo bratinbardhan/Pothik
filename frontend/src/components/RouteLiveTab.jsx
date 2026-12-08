@@ -194,11 +194,6 @@ export default function RouteLiveTab({
               Hill Corridor &amp; Landslide Detour Engine
             </h2>
           </div>
-          {routePlan?.routing_source && (
-            <span className="rounded-full bg-[#FDFBF7] px-2.5 py-0.5 text-[11px] font-medium text-[#2A4356]/70 border border-[#2A4356]/15">
-              {routePlan.routing_source}
-            </span>
-          )}
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
