@@ -9,6 +9,8 @@ import ExplainableDrawer from './components/ExplainableDrawer';
 import AccessibilityDrawer from './components/AccessibilityDrawer';
 import AuthModal from './components/AuthModal';
 import HeroLanding from './components/HeroLanding';
+import CherryBlossomBg from './components/CherryBlossomBg';
+import MountainFooter from './components/MountainFooter';
 import { FairMeetupModal, SosEmergencyModal } from './components/DockedUtilities';
 import { usePreferences } from './context/PreferencesContext';
 import {
@@ -1093,7 +1095,9 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] text-[#2A4356] flex flex-col">
+    <>
+      <CherryBlossomBg />
+      <div className="relative z-10 min-h-screen flex flex-col bg-transparent text-[#2A4356]">
       <HeroLanding
         origin={activeOrigin}
         destination={selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'}
@@ -1208,6 +1212,7 @@ export default function App() {
           </div>
         </div>
       </nav>
+      <div className="ner-weave-strip" aria-hidden="true" />
 
       {/* Live SOS Broadcast Banner */}
       {activeSos && (
@@ -1359,6 +1364,7 @@ export default function App() {
           </header>
 
           {/* Active Tab Content */}
+          <div key={activeTab} className="pothik-tab-enter">
           {activeTab === 'explore' && (
             <div className="space-y-6">
               <ExploreTab
@@ -1440,7 +1446,7 @@ export default function App() {
                         key={dest.id}
                         type="button"
                         onClick={() => handleFocusRegionalHub(dest)}
-                        className={`w-full rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
+                        className={`pothik-card-lift w-full rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
                           isSelected
                             ? 'bg-[#FDFBF7] border-[#D48822] ring-1 ring-[#D48822]'
                             : 'bg-[#FDFBF7]/60 border-[#2A4356]/12 hover:border-[#2E6F40]'
@@ -1569,8 +1575,19 @@ export default function App() {
               }}
             />
           )}
+          </div>
         </main>
       </ErrorBoundary>
+
+      <MountainFooter
+        onSelectTab={(t) => {
+          setActiveTab(t);
+          document.getElementById('planner-section')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+        onOpenMeetup={() => setMeetupOpen(true)}
+        onOpenSos={() => setSosOpen(true)}
+        onOpenAccessibility={() => setA11yOpen(true)}
+      />
 
       <FairMeetupModal
         open={meetupOpen}
@@ -1634,6 +1651,7 @@ export default function App() {
         onClose={() => setAuthOpen(false)}
         onAuthSuccess={handleAuthSuccess}
       />
-    </div>
+      </div>
+    </>
   );
 }

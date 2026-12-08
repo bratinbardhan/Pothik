@@ -198,7 +198,7 @@ export default function HotPicksStrip({
             return (
               <article
                 key={keyId}
-                className={`group flex flex-col justify-between overflow-hidden rounded-2xl border transition ${
+                className={`pothik-card-lift group flex flex-col justify-between overflow-hidden rounded-2xl border transition ${
                   isSelected
                     ? "border-[#D48822] bg-[#FDFBF7] ring-1 ring-[#D48822] shadow-sm"
                     : "border-[#2A4356]/15 bg-[#FDFBF7] hover:border-[#2A4356]/35 hover:shadow-md"

@@ -499,7 +499,7 @@ export default function ExploreTab({
               return (
                 <article
                   key={opt._key}
-                  className={`rounded-2xl border bg-white p-5 sm:p-6 shadow-sm transition ${
+                  className={`pothik-card-lift rounded-2xl border bg-white p-5 sm:p-6 shadow-sm transition ${
                     isSelected
                       ? "border-[#D48822] ring-1 ring-[#D48822]"
                       : "border-[#2A4356]/12 hover:border-[#2A4356]/30"

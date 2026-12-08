@@ -1105,7 +1105,7 @@ export default function RouteLiveTab({
                 return (
                   <article
                     key={`${item.name}-${idx}`}
-                    className="flex flex-col overflow-hidden rounded-2xl border border-[#2A4356]/15 bg-white shadow-sm"
+                    className="pothik-card-lift flex flex-col overflow-hidden rounded-2xl border border-[#2A4356]/15 bg-white shadow-sm"
                   >
                     <div
                       className={`h-36 p-5 flex flex-col justify-between text-white ${headerGradient}`}
