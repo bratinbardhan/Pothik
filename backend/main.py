@@ -15,11 +15,24 @@ from schemas import (
     TrendingPickRecordRequest,
     RouteRequest,
     ReplanRequest,
+    RoomMemberPayload,
+    RoomCreateRequest,
+    RoomJoinRequest,
+    ChecklistUpdateRequest,
+    ChecklistGenerateRequest,
 )
 from planner_engine import parse_vibe_prompt, generate_trip_options
 from budget_engine import calculate_group_budget, settle_expenses
 from trending_engine import get_trending_picks, record_selection, ensure_plan_selections_table
 from route_engine import compute_corridor_routes, get_enroute_hub, replan_mid_trip
+from crew_engine import (
+    ensure_crew_tables,
+    generate_smart_checklist,
+    create_trip_room,
+    get_trip_room,
+    join_trip_room,
+    update_room_checklist,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 SEED_PATH = BASE_DIR / "data" / "north_bengal_seed.json"
@@ -28,6 +41,7 @@ SEED_PATH = BASE_DIR / "data" / "north_bengal_seed.json"
 async def lifespan(app: FastAPI):
     init_db()
     ensure_plan_selections_table()
+    ensure_crew_tables()
     yield
 
 app = FastAPI(title="Pothik API", version="0.1.0", lifespan=lifespan)
@@ -245,6 +259,55 @@ def replan_route(req: ReplanRequest):
         current_route_name=req.current_route_name,
         travelers=req.travelers,
     )
+
+
+@app.post("/api/checklist/generate")
+def generate_checklist_endpoint(req: ChecklistGenerateRequest):
+    return generate_smart_checklist(
+        destination=req.destination,
+        days=req.days,
+        age_group=req.age_group,
+        season=req.season,
+    )
+
+
+@app.post("/api/rooms/create")
+def create_room_endpoint(req: RoomCreateRequest):
+    return create_trip_room(
+        destination=req.destination,
+        origin=req.origin,
+        days=req.days,
+        age_group=req.age_group,
+        season=req.season,
+        members=[m.model_dump() for m in req.members],
+        custom_room_code=req.custom_room_code,
+    )
+
+
+@app.get("/api/rooms/{room_code}")
+def get_room_endpoint(room_code: str):
+    room = get_trip_room(room_code)
+    if not room:
+        raise HTTPException(status_code=404, detail=f"Trip room '{room_code}' not found.")
+    return room
+
+
+@app.post("/api/rooms/{room_code}/join")
+def join_room_endpoint(room_code: str, req: RoomJoinRequest):
+    if not req.member_name.strip():
+        raise HTTPException(status_code=400, detail="Member name is required.")
+    room = join_trip_room(room_code=room_code, member_name=req.member_name, origin=req.origin)
+    if not room:
+        raise HTTPException(status_code=404, detail=f"Trip room '{room_code}' not found.")
+    return room
+
+
+@app.put("/api/rooms/{room_code}/checklist")
+def update_room_checklist_endpoint(room_code: str, req: ChecklistUpdateRequest):
+    room = update_room_checklist(room_code=room_code, checklist=req.checklist)
+    if not room:
+        raise HTTPException(status_code=404, detail=f"Trip room '{room_code}' not found.")
+    return room
 
 
 if __name__ == "__main__":

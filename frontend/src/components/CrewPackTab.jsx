@@ -1,0 +1,609 @@
+import React, { useEffect, useState } from "react";
+import {
+  Users,
+  KeyRound,
+  Copy,
+  Check,
+  CheckSquare,
+  Square,
+  ShieldAlert,
+  Backpack,
+  Printer,
+  Download,
+  Plus,
+  RefreshCw,
+  AlertTriangle,
+  FileText,
+} from "lucide-react";
+import {
+  generateSmartChecklist,
+  createTripRoom,
+  getTripRoom,
+  joinTripRoom,
+  updateRoomChecklist,
+  getSettlement,
+} from "../api";
+
+const SEASONS = ["Winter / Cool", "Spring / Clear", "Monsoon / Rain", "Autumn / Peak"];
+const AGE_GROUPS = ["Youth", "Family", "Seniors", "Mixed"];
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export default function CrewPackTab({
+  selectedOption = null,
+  routePlan = null,
+  activeRouteId = "",
+  days = 3,
+  members = [],
+  roomCode = "LOCAL-DRAFT",
+  onRoomSynced,
+}) {
+  const destination = selectedOption?.destination_name || routePlan?.destination || "Darjeeling";
+  const defaultOrigin = routePlan?.origin || members[0]?.origin || "Siliguri";
+
+  const [season, setSeason] = useState(SEASONS[0]);
+  const [ageGroup, setAgeGroup] = useState(AGE_GROUPS[0]);
+  const [roomInfo, setRoomInfo] = useState(null);
+  const [checklist, setChecklist] = useState([]);
+  const [permits, setPermits] = useState([]);
+  const [customItem, setCustomItem] = useState("");
+
+  const [joinCode, setJoinCode] = useState("");
+  const [joinName, setJoinName] = useState("");
+  const [joinOrigin, setJoinOrigin] = useState(defaultOrigin);
+
+  const [loading, setLoading] = useState(false);
+  const [statusMessage, setStatusMessage] = useState("");
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const isPersistedRoom = Boolean(roomInfo?.room_code && roomInfo.room_code !== "LOCAL-DRAFT");
+
+  useEffect(() => {
+    let active = true;
+    async function initChecklistOrRoom() {
+      setLoading(true);
+      setError("");
+      try {
+        if (roomCode && roomCode !== "LOCAL-DRAFT") {
+          try {
+            const existing = await getTripRoom(roomCode);
+            if (active && existing) {
+              setRoomInfo(existing);
+              setChecklist(existing.checklist || []);
+              setPermits(existing.permits || []);
+              setLoading(false);
+              return;
+            }
+          } catch {
+            // Fall back to stateless smart checklist if room does not exist yet.
+          }
+        }
+        const generated = await generateSmartChecklist({
+          destination,
+          days: Math.max(1, Number(days) || 1),
+          age_group: ageGroup,
+          season,
+        });
+        if (active) {
+          setChecklist(generated?.items || []);
+          setPermits(generated?.permits || []);
+        }
+      } catch (err) {
+        if (active) setError(err.message || "Could not load packing and permit checklist.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    initChecklistOrRoom();
+    return () => {
+      active = false;
+    };
+  }, [destination, days, ageGroup, season, roomCode]);
+
+  async function handleCreateRoom() {
+    setLoading(true);
+    setError("");
+    setStatusMessage("");
+    try {
+      const created = await createTripRoom({
+        destination,
+        origin: defaultOrigin,
+        days: Math.max(1, Number(days) || 1),
+        age_group: ageGroup,
+        season,
+        members: members.length > 0 ? members : [{ name: "You", origin: defaultOrigin }],
+      });
+      setRoomInfo(created);
+      setChecklist(created.checklist || []);
+      setPermits(created.permits || []);
+      setStatusMessage(`Shared room ${created.room_code} created and synced with Budget & Split.`);
+      onRoomSynced?.(created);
+    } catch (err) {
+      setError(err.message || "Failed to create shared trip room.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleJoinRoom(e) {
+    e.preventDefault();
+    const cleanCode = joinCode.trim().toUpperCase();
+    const cleanName = joinName.trim();
+    if (!cleanCode) {
+      setError("Enter a room code to join or load.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    setStatusMessage("");
+    try {
+      const room = cleanName
+        ? await joinTripRoom(cleanCode, { member_name: cleanName, origin: joinOrigin.trim() || "Siliguri" })
+        : await getTripRoom(cleanCode);
+      setRoomInfo(room);
+      setChecklist(room.checklist || []);
+      setPermits(room.permits || []);
+      setJoinCode("");
+      setJoinName("");
+      setStatusMessage(
+        cleanName
+          ? `${cleanName} joined room ${room.room_code}. Roster synced across tabs.`
+          : `Loaded room ${room.room_code}.`
+      );
+      onRoomSynced?.(room);
+    } catch (err) {
+      setError(err.message || "Could not join trip room. Check the room code.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function persistChecklist(nextList) {
+    setChecklist(nextList);
+    if (!isPersistedRoom) return;
+    try {
+      await updateRoomChecklist(roomInfo.room_code, nextList);
+    } catch (err) {
+      setError(err.message || "Checklist updated locally, but server sync failed.");
+    }
+  }
+
+  function handleToggleItem(id) {
+    const next = checklist.map((item) =>
+      item.id === id ? { ...item, checked: !item.checked } : item
+    );
+    persistChecklist(next);
+  }
+
+  function handleAddCustomItem(e) {
+    e.preventDefault();
+    const label = customItem.trim();
+    if (!label) return;
+    const next = [
+      ...checklist,
+      {
+        id: `custom-${Date.now()}`,
+        category: "Custom Crew Gear",
+        label,
+        priority: "Custom",
+        checked: false,
+      },
+    ];
+    setCustomItem("");
+    persistChecklist(next);
+  }
+
+  function handleCopyCode() {
+    const codeToCopy = roomInfo?.room_code || roomCode;
+    if (!codeToCopy) return;
+    navigator.clipboard?.writeText(codeToCopy).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    });
+  }
+
+  async function buildBriefData() {
+    const activeCode = roomInfo?.room_code || roomCode || "LOCAL-DRAFT";
+    const activeRoute =
+      (routePlan?.routes || []).find((r) => r.id === activeRouteId) ||
+      (routePlan?.routes || [])[0] ||
+      null;
+    let settlement = null;
+    try {
+      settlement = await getSettlement(activeCode, members);
+    } catch {
+      settlement = null;
+    }
+    return { activeCode, activeRoute, settlement };
+  }
+
+  async function handleDownloadOfflineText() {
+    const { activeCode, activeRoute, settlement } = await buildBriefData();
+    const lines = [
+      "POTHIK — OFFLINE TRIP BRIEF (NORTH BENGAL, DOOARS & SIKKIM)",
+      "==========================================================",
+      `Room Code: ${activeCode}`,
+      `Destination: ${destination}`,
+      `Origin: ${defaultOrigin} | Duration: ${days} days | Season: ${season}`,
+      `Crew (${members.length}): ${members.map((m) => `${m.name} (${m.origin || "Siliguri"})`).join(", ")}`,
+      "",
+      "ACTIVE CORRIDOR ROUTE",
+      activeRoute
+        ? `- ${activeRoute.name} (${activeRoute.distance_km} km, ~${activeRoute.duration_min} min, Risk: ${activeRoute.landslide_risk})`
+        : "- Not configured yet (open 02 Route & Live to lock a corridor).",
+      activeRoute?.vehicle_note ? `- Vehicle Note: ${activeRoute.vehicle_note}` : "",
+      "",
+      "PERMITS & CHECKPOST REMINDERS",
+      ...(permits.length
+        ? permits.map((p) => `- ${p.title}: ${p.requirement} (${p.where})`)
+        : ["- Standard Government Photo ID required."]),
+      "",
+      "PACKING CHECKLIST",
+      ...checklist.map((it) => `[${it.checked ? "X" : " "}] (${it.category}) ${it.label}`),
+      "",
+      "EXPENSE SETTLEMENT SUMMARY",
+      settlement
+        ? `- Total Logged: INR ${settlement.total_spent_inr} | Equal Share: INR ${settlement.equal_share_inr}`
+        : "- No synced settlement data available.",
+      ...(settlement?.settlements?.length
+        ? settlement.settlements.map((s) => `  * ${s.from} pays ${s.to}: INR ${s.amount_inr}`)
+        : []),
+    ].filter((line) => line !== "");
+
+    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `pothik-brief-${destination.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handlePrintBrief() {
+    const { activeCode, activeRoute, settlement } = await buildBriefData();
+    const printWin = window.open("", "_blank", "width=900,height=700");
+    if (!printWin) {
+      setError("Popup blocked by browser. Use Download Offline Brief (.txt) instead.");
+      return;
+    }
+
+    const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Pothik Trip Brief - ${escapeHtml(destination)}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; color: #2A4356; background: #FDFBF7; margin: 28px; line-height: 1.5; }
+    h1 { margin: 0 0 4px; font-size: 22px; color: #2A4356; }
+    h2 { margin: 20px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #d9d4c7; padding-bottom: 4px; }
+    .meta { font-size: 12px; color: #4f6475; }
+    .box { background: #ffffff; border: 1px solid #e0dbd0; border-radius: 8px; padding: 12px 14px; margin-top: 8px; font-size: 13px; }
+    .warn { border-left: 4px solid #C0392B; background: #fdf3f2; }
+    ul { margin: 6px 0; padding-left: 18px; }
+    li { margin: 4px 0; }
+    @media print { body { background: #ffffff; margin: 14px; } }
+  </style>
+</head>
+<body>
+  <h1>Pothik Trip Brief: ${escapeHtml(destination)}</h1>
+  <div class="meta">Room: ${escapeHtml(activeCode)} | Origin: ${escapeHtml(defaultOrigin)} | Duration: ${escapeHtml(days)} Days | Season: ${escapeHtml(season)}</div>
+
+  <h2>Crew Roster (${members.length})</h2>
+  <div class="box">${escapeHtml(members.map((m) => `${m.name} (${m.origin || "Siliguri"})`).join(", "))}</div>
+
+  <h2>Active Hill Corridor</h2>
+  <div class="box">
+    ${
+      activeRoute
+        ? `<strong>${escapeHtml(activeRoute.name)}</strong> (${escapeHtml(activeRoute.distance_km)} km, ~${escapeHtml(activeRoute.duration_min)} min, Landslide Risk: ${escapeHtml(activeRoute.landslide_risk)})<br/>${escapeHtml(activeRoute.vehicle_note)}`
+        : "Open 02 Route &amp; Live to lock a primary corridor before departure."
+    }
+  </div>
+
+  <h2>Permits &amp; Checkpost Reminders</h2>
+  ${permits
+    .map(
+      (p) =>
+        `<div class="box warn"><strong>${escapeHtml(p.title)}</strong><br/>${escapeHtml(p.requirement)}<br/><em>${escapeHtml(p.where)}</em></div>`
+    )
+    .join("")}
+
+  <h2>Smart Packing Checklist</h2>
+  <div class="box">
+    <ul>
+      ${checklist
+        .map(
+          (it) =>
+            `<li>[${it.checked ? "Done" : "Todo"}] <strong>${escapeHtml(it.category)}:</strong> ${escapeHtml(it.label)}</li>`
+        )
+        .join("")}
+    </ul>
+  </div>
+
+  <h2>Expense Settlement Summary</h2>
+  <div class="box">
+    ${
+      settlement
+        ? `Total Logged: INR ${escapeHtml(settlement.total_spent_inr)} | Equal Share: INR ${escapeHtml(settlement.equal_share_inr)}`
+        : "No expenses recorded yet."
+    }
+    ${
+      settlement?.settlements?.length
+        ? `<ul>${settlement.settlements
+            .map(
+              (s) =>
+                `<li>${escapeHtml(s.from)} pays ${escapeHtml(s.to)}: INR ${escapeHtml(s.amount_inr)}</li>`
+            )
+            .join("")}</ul>`
+        : ""
+    }
+  </div>
+</body>
+</html>`;
+
+    printWin.document.open();
+    printWin.document.write(html);
+    printWin.document.close();
+    printWin.focus();
+    printWin.print();
+  }
+
+  const completedCount = checklist.filter((c) => c.checked).length;
+  const progressPct = checklist.length > 0 ? Math.round((completedCount / checklist.length) * 100) : 0;
+
+  return (
+    <div className="space-y-5 text-[#2A4356]">
+      {/* Shared Trip Room Card */}
+      <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <KeyRound className="h-4 w-4 text-[#D48822]" />
+            <h2 className="text-sm font-semibold uppercase tracking-wide">
+              Shared Trip Room &amp; Crew Sync
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-[#2A4356]/10 px-2.5 py-0.5 text-xs font-bold text-[#2A4356]">
+              {roomInfo?.room_code || roomCode}
+            </span>
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              className="inline-flex items-center gap-1 rounded-md border border-[#2A4356]/20 bg-[#FDFBF7] px-2 py-1 text-[11px] font-semibold hover:border-[#D48822]"
+            >
+              {copied ? <Check className="h-3 w-3 text-[#2E6F40]" /> : <Copy className="h-3 w-3" />}
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+        </div>
+
+        <p className="mt-1 text-xs text-[#2A4356]/70">
+          Create a persistent SQLite room for <span className="font-semibold text-[#2A4356]">{destination}</span> so friends can join by code and share both the packing list and Budget &amp; Split ledger.
+        </p>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={handleCreateRoom}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A4356] px-3.5 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342] disabled:opacity-60"
+          >
+            {loading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Users className="h-3.5 w-3.5 text-[#D48822]" />}
+            {isPersistedRoom ? "Create New Room Code" : "Create Shared Room"}
+          </button>
+
+          <span className="text-xs text-[#2A4356]/70">
+            Active Crew: {members.map((m) => m.name).join(", ")}
+          </span>
+        </div>
+
+        <form onSubmit={handleJoinRoom} className="mt-3 grid grid-cols-1 gap-2 border-t border-[#2A4356]/10 pt-3 sm:grid-cols-4">
+          <input
+            type="text"
+            value={joinCode}
+            onChange={(e) => setJoinCode(e.target.value)}
+            placeholder="Room code (e.g. DAR-4821)"
+            className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs uppercase"
+          />
+          <input
+            type="text"
+            value={joinName}
+            onChange={(e) => setJoinName(e.target.value)}
+            placeholder="Your name (optional to view)"
+            className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs"
+          />
+          <input
+            type="text"
+            value={joinOrigin}
+            onChange={(e) => setJoinOrigin(e.target.value)}
+            placeholder="Origin city"
+            className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs"
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="rounded-lg bg-[#D48822] px-3 py-1.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-60"
+          >
+            Join / Load Room
+          </button>
+        </form>
+
+        {statusMessage && (
+          <div className="mt-3 rounded-lg border border-[#2E6F40]/25 bg-[#2E6F40]/10 px-3 py-2 text-xs font-medium text-[#2E6F40]">
+            {statusMessage}
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#C0392B]/30 bg-[#C0392B]/10 px-3 py-2 text-xs text-[#C0392B]">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Permits & Checkpost Advisories */}
+      <div className="rounded-xl border border-[#C0392B]/25 bg-white p-4 shadow-sm">
+        <div className="mb-2 flex items-center gap-2">
+          <ShieldAlert className="h-4 w-4 text-[#C0392B]" />
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-[#2A4356]">
+            Regional Permits &amp; Checkpost Advisories
+          </h3>
+        </div>
+        <div className="space-y-2">
+          {permits.map((p, idx) => (
+            <div key={idx} className="rounded-lg border border-[#C0392B]/20 bg-[#C0392B]/5 p-3 text-xs">
+              <div className="font-bold text-[#C0392B]">{p.title}</div>
+              <p className="mt-1 text-[#2A4356]">{p.requirement}</p>
+              <p className="mt-0.5 text-[11px] text-[#2A4356]/75">Where: {p.where}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Smart Hill Packing Checklist */}
+      <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Backpack className="h-4 w-4 text-[#D48822]" />
+            <h3 className="text-sm font-semibold uppercase tracking-wide">
+              Smart Hill Packing Pack ({completedCount}/{checklist.length})
+            </h3>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={season}
+              onChange={(e) => setSeason(e.target.value)}
+              className="rounded-md border border-[#2A4356]/20 bg-[#FDFBF7] px-2 py-1 text-xs"
+            >
+              {SEASONS.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+            <select
+              value={ageGroup}
+              onChange={(e) => setAgeGroup(e.target.value)}
+              className="rounded-md border border-[#2A4356]/20 bg-[#FDFBF7] px-2 py-1 text-xs"
+            >
+              {AGE_GROUPS.map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Readiness Progress Bar */}
+        <div className="mt-3">
+          <div className="mb-1 flex justify-between text-[11px] text-[#2A4356]/75">
+            <span>Crew Readiness</span>
+            <span className="font-semibold text-[#2E6F40]">{progressPct}%</span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[#2A4356]/10">
+            <div
+              className="h-full rounded-full bg-[#2E6F40] transition-all"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="mt-3 divide-y divide-[#2A4356]/10 rounded-lg border border-[#2A4356]/10">
+          {checklist.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleToggleItem(item.id)}
+              className="flex w-full items-start justify-between gap-3 px-3 py-2.5 text-left text-xs transition hover:bg-[#FDFBF7]"
+            >
+              <div className="flex items-start gap-2.5">
+                {item.checked ? (
+                  <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-[#2E6F40]" />
+                ) : (
+                  <Square className="mt-0.5 h-4 w-4 shrink-0 text-[#2A4356]/45" />
+                )}
+                <div>
+                  <div className={item.checked ? "line-through text-[#2A4356]/50" : "font-medium text-[#2A4356]"}>
+                    {item.label}
+                  </div>
+                  <div className="text-[11px] text-[#2A4356]/60">{item.category}</div>
+                </div>
+              </div>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  item.priority === "Mandatory"
+                    ? "bg-[#C0392B]/15 text-[#C0392B]"
+                    : "bg-[#D48822]/15 text-[#2A4356]"
+                }`}
+              >
+                {item.priority}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleAddCustomItem} className="mt-3 flex gap-2">
+          <input
+            type="text"
+            value={customItem}
+            onChange={(e) => setCustomItem(e.target.value)}
+            placeholder="Add custom gear item (e.g. Tripod, Trekking pole)"
+            className="flex-1 rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-1.5 text-xs"
+          />
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#2A4356] px-3 py-1.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342]"
+          >
+            <Plus className="h-3.5 w-3.5 text-[#D48822]" />
+            Add Item
+          </button>
+        </form>
+      </div>
+
+      {/* Offline & Printable Trip Brief */}
+      <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <FileText className="h-4 w-4 text-[#D48822]" />
+              <h3 className="text-sm font-semibold uppercase tracking-wide">
+                Offline &amp; Printable Trip Brief
+              </h3>
+            </div>
+            <p className="mt-1 text-xs text-[#2A4356]/70">
+              Export your corridor, permits, checklist, crew roster, and settlement summary for dead-zone hill stretches.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handlePrintBrief}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A4356] px-3.5 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342]"
+            >
+              <Printer className="h-3.5 w-3.5 text-[#D48822]" />
+              Print / Save PDF
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadOfflineText}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A4356]/25 bg-[#FDFBF7] px-3.5 py-2 text-xs font-semibold text-[#2A4356] hover:border-[#D48822]"
+            >
+              <Download className="h-3.5 w-3.5 text-[#2E6F40]" />
+              Download Offline (.txt)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

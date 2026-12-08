@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import ExploreTab from './components/ExploreTab';
 import RouteLiveTab from './components/RouteLiveTab';
 import BudgetSplitTab from './components/BudgetSplitTab';
+import CrewPackTab from './components/CrewPackTab';
 import PothikMap from './components/PothikMap';
 import {
   AlertTriangle,
+  Backpack,
   Compass,
   Info,
   Map as MapIcon,
@@ -97,6 +99,14 @@ const CORE_TABS = [
     title: 'Live Group Budget & Trip Pass Export',
     description:
       'Calculate fixed cab/stay splits vs. per-head meals, settle expenses, and export your PDF Trip Pass.',
+  },
+  {
+    id: 'crew',
+    label: '04 Crew & Pack',
+    icon: Backpack,
+    title: 'Shared Trip Rooms, Packing & Offline Brief',
+    description:
+      'Create or join a persistent trip room, verify Sikkim/Bengal permits, check off hill gear, and export an offline brief.',
   },
 ];
 
@@ -353,8 +363,24 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'crew' && (
+            <CrewPackTab
+              selectedOption={selectedOption}
+              routePlan={routePlan}
+              activeRouteId={activeRouteId}
+              days={tripDays}
+              members={members}
+              roomCode={activeRoomCode}
+              onRoomSynced={(room) => {
+                if (room?.room_code) setActiveRoomCode(room.room_code);
+                if (Array.isArray(room?.members) && room.members.length > 0) setMembers(room.members);
+                if (room?.days) setTripDays(Number(room.days));
+              }}
+            />
+          )}
+
           {/* Selected Destination Highlight & Regional Hubs (Explore & Routes) */}
-          {activeTab !== 'budget' && selectedDest && (
+          {(activeTab === 'explore' || activeTab === 'routes') && selectedDest && (
             <div className="bg-[#2A4356] text-[#FDFBF7] rounded-xl p-4 shadow-xs">
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -391,7 +417,7 @@ export default function App() {
             </div>
           )}
 
-          {activeTab !== 'budget' && (
+          {(activeTab === 'explore' || activeTab === 'routes') && (
             <div className="bg-white border border-[#2A4356]/15 rounded-xl p-4 shadow-xs flex-1">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-bold uppercase tracking-wider text-[#2A4356]">

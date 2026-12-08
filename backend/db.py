@@ -10,12 +10,26 @@ def get_connection() -> sqlite3.Connection:
     return conn
 
 def init_db() -> None:
-    with get_connection() as conn:
+    conn = get_connection()
+    try:
+        conn.row_factory = sqlite3.Row
+        existing_cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(trip_rooms)").fetchall()
+        }
+        if existing_cols and "destination" not in existing_cols:
+            conn.execute("DROP TABLE trip_rooms")
         conn.executescript("""
         CREATE TABLE IF NOT EXISTS trip_rooms (
             room_code TEXT PRIMARY KEY,
-            title TEXT NOT NULL,
-            plan_json TEXT NOT NULL,
+            destination TEXT NOT NULL,
+            origin TEXT NOT NULL DEFAULT 'Siliguri',
+            days INTEGER NOT NULL DEFAULT 3,
+            age_group TEXT NOT NULL DEFAULT 'Youth',
+            season TEXT NOT NULL DEFAULT 'Winter / Cool',
+            members_json TEXT NOT NULL,
+            checklist_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS room_members (
@@ -56,3 +70,5 @@ def init_db() -> None:
         );
         """)
         conn.commit()
+    finally:
+        conn.close()

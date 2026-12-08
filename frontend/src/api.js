@@ -104,3 +104,35 @@ export function replanMidTrip(payload) {
     body: JSON.stringify(payload),
   });
 }
+
+export function generateSmartChecklist(payload) {
+  return requestJson("/api/checklist/generate", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createTripRoom(payload) {
+  return requestJson("/api/rooms/create", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getTripRoom(roomCode) {
+  return requestJson(`/api/rooms/${encodeURIComponent(roomCode)}`);
+}
+
+export function joinTripRoom(roomCode, payload) {
+  return requestJson(`/api/rooms/${encodeURIComponent(roomCode)}/join`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateRoomChecklist(roomCode, checklist) {
+  return requestJson(`/api/rooms/${encodeURIComponent(roomCode)}/checklist`, {
+    method: "PUT",
+    body: JSON.stringify({ checklist }),
+  });
+}

@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel
 
 class DestinationItem(BaseModel):
@@ -105,3 +105,34 @@ class ReplanRequest(BaseModel):
     remaining_days: int = 2
     current_route_name: str = ""
     travelers: int = 2
+
+
+class RoomMemberPayload(BaseModel):
+    name: str
+    origin: str = "Siliguri"
+
+
+class RoomCreateRequest(BaseModel):
+    destination: str = "Darjeeling"
+    origin: str = "Siliguri"
+    days: int = 3
+    age_group: str = "Youth"
+    season: str = "Winter / Cool"
+    members: List[RoomMemberPayload] = []
+    custom_room_code: Optional[str] = None
+
+
+class RoomJoinRequest(BaseModel):
+    member_name: str
+    origin: str = "Siliguri"
+
+
+class ChecklistUpdateRequest(BaseModel):
+    checklist: List[Dict[str, Any]]
+
+
+class ChecklistGenerateRequest(BaseModel):
+    destination: str = "Darjeeling"
+    days: int = 3
+    age_group: str = "Youth"
+    season: str = "Winter / Cool"
