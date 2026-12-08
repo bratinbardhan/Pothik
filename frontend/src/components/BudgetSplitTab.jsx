@@ -1,15 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Users,
   Plus,
   Trash2,
   Wallet,
+  RotateCcw,
   Car,
-  BedDouble,
   Receipt,
-  ArrowRight,
+  ArrowRightLeft,
   AlertTriangle,
-  RefreshCw,
 } from "lucide-react";
 import {
   recalculateBudget,
@@ -19,641 +18,697 @@ import {
   getSettlement,
 } from "../api";
 
-const EXPENSE_CATEGORIES = ["Transport", "Stay", "Food", "Permits", "Activities", "General"];
+const EXPENSE_CATEGORIES = ["Transport", "Stay", "Food", "Tickets", "Medical / Buffer", "Other"];
+
+const CATEGORY_META = [
+  {
+    key: "transport",
+    label: "1. Transport (Transfers & Hill Sightseeing)",
+    desc: "Round-trip corridor transfer + local sightseeing cab / SUV",
+    min: 1500,
+    max: 45000,
+    step: 500,
+    barColor: "bg-amber-400",
+    dotColor: "bg-amber-400",
+    shortLabel: "Transport",
+  },
+  {
+    key: "accommodation",
+    label: "2. Accommodation (Rooms / Homestays)",
+    desc: "Shared rooms, hill homestays, or eco-resorts across trip nights",
+    min: 0,
+    max: 60000,
+    step: 500,
+    barColor: "bg-emerald-400",
+    dotColor: "bg-emerald-400",
+    shortLabel: "Stay",
+  },
+  {
+    key: "food",
+    label: "3. Food & Local Cafes",
+    desc: "Daily meals, momos, thukpa, tea halts, and group dining",
+    min: 1000,
+    max: 50000,
+    step: 500,
+    barColor: "bg-sky-400",
+    dotColor: "bg-sky-400",
+    shortLabel: "Food",
+  },
+  {
+    key: "activities",
+    label: "4. Entry Tickets & Activities",
+    desc: "Viewpoints, zoo, tea estate tours, ropeway, or forest permits",
+    min: 500,
+    max: 20000,
+    step: 250,
+    barColor: "bg-purple-400",
+    dotColor: "bg-purple-400",
+    shortLabel: "Tickets",
+  },
+  {
+    key: "buffer",
+    label: "5. Buffer / Medical / Shopping",
+    desc: "Tea & woollens, tips, pharmacy backup, and weak-UPI cash margin",
+    min: 500,
+    max: 25000,
+    step: 500,
+    barColor: "bg-rose-400",
+    dotColor: "bg-rose-400",
+    shortLabel: "Buffer",
+  },
+];
+
+function formatINR(val) {
+  return `INR ${Math.round(Number(val) || 0).toLocaleString("en-IN")}`;
+}
+
+function buildTierModels(pax, days) {
+  const safePax = Math.max(1, Number(pax) || 1);
+  const safeDays = Math.max(1, Number(days) || 1);
+  const nights = Math.max(0, safeDays - 1);
+  const rooms = Math.max(1, Math.ceil(safePax / 2));
+
+  const transportBudget = Math.round((2400 * safeDays * (safePax > 4 ? 1.35 : 1.0)) / 500) * 500;
+  const stayBudget = Math.round((1600 * rooms * nights) / 500) * 500;
+  const foodBudget = Math.round((650 * safePax * safeDays) / 500) * 500;
+  const actBudget = Math.round((250 * safePax * safeDays) / 250) * 250;
+  const bufBudget = Math.round((350 * safePax * Math.min(safeDays, 4)) / 500) * 500;
+
+  const budgetDefaults = {
+    transport: Math.max(2000, transportBudget),
+    accommodation: stayBudget,
+    food: Math.max(1000, foodBudget),
+    activities: Math.max(500, actBudget),
+    buffer: Math.max(1000, bufBudget),
+  };
+
+  const midDefaults = {
+    transport: Math.round((budgetDefaults.transport * 1.45) / 500) * 500,
+    accommodation: Math.round((budgetDefaults.accommodation * 1.8) / 500) * 500,
+    food: Math.round((budgetDefaults.food * 1.65) / 500) * 500,
+    activities: Math.round((budgetDefaults.activities * 1.6) / 250) * 250,
+    buffer: Math.round((budgetDefaults.buffer * 1.8) / 500) * 500,
+  };
+
+  function makeRange(mid) {
+    const lo = Math.max(0, Math.round((mid * 0.85) / 500) * 500);
+    const hi = Math.max(lo + 500, Math.round((mid * 1.15) / 500) * 500);
+    return { lo, hi, mid };
+  }
+
+  return {
+    budget: {
+      label: "Budget Tier",
+      description: `Homestays, hill-appropriate group transport, everyday local dining & essentials (${safePax} pax, ${safeDays} days).`,
+      defaults: budgetDefaults,
+      ranges: Object.fromEntries(Object.entries(budgetDefaults).map(([k, v]) => [k, makeRange(v)])),
+    },
+    midrange: {
+      label: "Mid-Range Tier",
+      description: `Comfort resorts/hotels, reserved SUV/MUV, fuller cafe dining & extra safety buffer (${safePax} pax, ${safeDays} days).`,
+      defaults: midDefaults,
+      ranges: Object.fromEntries(Object.entries(midDefaults).map(([k, v]) => [k, makeRange(v)])),
+    },
+  };
+}
 
 export default function BudgetSplitTab({
   selectedOption = null,
+  days = 3,
   members = [],
   onMembersChange,
-  days = 3,
-  onDaysChange,
   roomCode = "LOCAL-DRAFT",
-  onRoomCodeChange,
   roomSyncTick = 0,
   onBudgetResultChange,
   onExpenseSynced,
 }) {
-  const [newName, setNewName] = useState("");
-  const [newOrigin, setNewOrigin] = useState("Siliguri");
+  const safeMembers = useMemo(
+    () => (members.length > 0 ? members : [{ name: "You", origin: "Siliguri" }]),
+    [members]
+  );
+  const pax = safeMembers.length;
+  const safeDays = Math.max(1, Number(days) || 1);
+  const destination = selectedOption?.destination_name || "Darjeeling";
 
-  const [stayBase, setStayBase] = useState(selectedOption?.base_daily_stay_inr || 1800);
-  const [foodBase, setFoodBase] = useState(selectedOption?.base_daily_food_per_person_inr || 600);
-  const [transportBase, setTransportBase] = useState(selectedOption?.base_daily_transport_inr || 2400);
-  const [activityBase, setActivityBase] = useState(selectedOption?.base_activities_per_person_inr || 350);
+  const tierModels = useMemo(() => buildTierModels(pax, safeDays), [pax, safeDays]);
 
-  const [budgetResult, setBudgetResult] = useState(null);
-  const [budgetLoading, setBudgetLoading] = useState(false);
-  const [budgetError, setBudgetError] = useState("");
+  const [tierKey, setTierKey] = useState("budget");
+  const [amounts, setAmounts] = useState(() => tierModels.budget.defaults);
+  const [vehicleInfo, setVehicleInfo] = useState(null);
+
+  const [newMemberName, setNewMemberName] = useState("");
+  const [newMemberOrigin, setNewMemberOrigin] = useState("Siliguri");
 
   const [expenses, setExpenses] = useState([]);
   const [settlement, setSettlement] = useState(null);
-  const [expenseError, setExpenseError] = useState("");
-  const [expenseLoading, setExpenseLoading] = useState(false);
-
-  const [paidBy, setPaidBy] = useState(members[0]?.name || "You");
-  const [category, setCategory] = useState("Transport");
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
+  const [paidBy, setPaidBy] = useState(safeMembers[0]?.name || "You");
+  const [expCategory, setExpCategory] = useState(EXPENSE_CATEGORIES[0]);
+  const [expAmount, setExpAmount] = useState("");
+  const [expNote, setExpNote] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!selectedOption) return;
-    if (selectedOption.base_daily_stay_inr) setStayBase(Number(selectedOption.base_daily_stay_inr));
-    if (selectedOption.base_daily_food_per_person_inr) setFoodBase(Number(selectedOption.base_daily_food_per_person_inr));
-    if (selectedOption.base_daily_transport_inr) setTransportBase(Number(selectedOption.base_daily_transport_inr));
-    if (selectedOption.base_activities_per_person_inr) setActivityBase(Number(selectedOption.base_activities_per_person_inr));
-  }, [selectedOption]);
+    setAmounts(tierModels[tierKey].defaults);
+  }, [tierModels, tierKey]);
 
   useEffect(() => {
-    if (members.length > 0 && !members.some((m) => m.name === paidBy)) {
-      setPaidBy(members[0].name);
+    if (!safeMembers.some((m) => m.name === paidBy)) {
+      setPaidBy(safeMembers[0]?.name || "You");
     }
-  }, [members, paidBy]);
+  }, [safeMembers, paidBy]);
 
   useEffect(() => {
     let active = true;
-    async function runCalc() {
-      setBudgetLoading(true);
-      setBudgetError("");
-      try {
-        const res = await recalculateBudget({
-          members: members.length > 0 ? members : [{ name: "Solo Traveler", origin: "Siliguri" }],
-          days: Math.max(1, Number(days) || 1),
-          base_daily_stay_inr: Math.max(0, Number(stayBase) || 0),
-          base_daily_food_per_person_inr: Math.max(0, Number(foodBase) || 0),
-          base_daily_transport_inr: Math.max(0, Number(transportBase) || 0),
-          base_activities_per_person_inr: Math.max(0, Number(activityBase) || 0),
-        });
+    recalculateBudget({
+      members: safeMembers,
+      days: safeDays,
+      base_daily_stay_inr: selectedOption?.base_daily_stay_inr || 1800,
+      base_daily_food_per_person_inr: selectedOption?.base_daily_food_per_person_inr || 600,
+      base_daily_transport_inr: selectedOption?.base_daily_transport_inr || 2400,
+      base_activities_per_person_inr: selectedOption?.base_activities_per_person_inr || 300,
+    })
+      .then((res) => {
         if (active) {
-          setBudgetResult(res);
+          setVehicleInfo(res);
           onBudgetResultChange?.(res);
         }
-      } catch (err) {
-        if (active) setBudgetError(err.message || "Budget calculation failed.");
-      } finally {
-        if (active) setBudgetLoading(false);
-      }
-    }
-    runCalc();
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
-  }, [members, days, stayBase, foodBase, transportBase, activityBase]);
+  }, [safeMembers, safeDays, selectedOption]);
 
-  async function refreshExpensesAndSettlement(targetRoom = roomCode) {
-    const cleanRoom = (targetRoom || "LOCAL-DRAFT").trim().toUpperCase() || "LOCAL-DRAFT";
-    setExpenseLoading(true);
-    setExpenseError("");
+  async function refreshLedger() {
     try {
       const [expRes, setRes] = await Promise.all([
-        listExpenses(cleanRoom),
-        getSettlement(cleanRoom, members),
+        listExpenses(roomCode),
+        getSettlement(roomCode, safeMembers),
       ]);
-      setExpenses(expRes?.expenses || []);
-      setSettlement(setRes || null);
-    } catch (err) {
-      setExpenseError(err.message || "Failed to load expenses.");
-    } finally {
-      setExpenseLoading(false);
+      setExpenses(Array.isArray(expRes) ? expRes : expRes?.expenses || []);
+      setSettlement(setRes);
+    } catch {
+      // keep silent if no expenses exist yet
     }
   }
 
   useEffect(() => {
-    refreshExpensesAndSettlement(roomCode);
-  }, [roomCode, members, roomSyncTick]);
+    refreshLedger();
+  }, [roomCode, safeMembers, roomSyncTick]);
+
+  const totalCost = CATEGORY_META.reduce((sum, cat) => sum + (Number(amounts[cat.key]) || 0), 0);
+  const perPersonCost = totalCost / Math.max(1, pax);
+  const activeTier = tierModels[tierKey];
+
+  const budgetTotalRange = useMemo(() => {
+    const vals = Object.values(tierModels.budget.ranges);
+    return {
+      lo: vals.reduce((s, r) => s + r.lo, 0),
+      hi: vals.reduce((s, r) => s + r.hi, 0),
+    };
+  }, [tierModels]);
+
+  const midTotalRange = useMemo(() => {
+    const vals = Object.values(tierModels.midrange.ranges);
+    return {
+      lo: vals.reduce((s, r) => s + r.lo, 0),
+      hi: vals.reduce((s, r) => s + r.hi, 0),
+    };
+  }, [tierModels]);
+
+  function handleSliderChange(key, value) {
+    setAmounts((prev) => ({ ...prev, [key]: Number(value) || 0 }));
+  }
+
+  function applyRowMidpoint(key) {
+    const mid = activeTier.ranges[key]?.mid;
+    if (mid !== undefined) {
+      setAmounts((prev) => ({ ...prev, [key]: mid }));
+    }
+  }
 
   function handleAddMember(e) {
     e.preventDefault();
-    const cleaned = newName.trim();
-    if (!cleaned) return;
-    const next = [...members, { name: cleaned, origin: newOrigin.trim() || "Siliguri" }];
-    onMembersChange?.(next);
-    setNewName("");
+    const clean = newMemberName.trim();
+    if (!clean) return;
+    if (safeMembers.some((m) => m.name.toLowerCase() === clean.toLowerCase())) return;
+    onMembersChange?.([...safeMembers, { name: clean, origin: newMemberOrigin.trim() || "Siliguri" }]);
+    setNewMemberName("");
   }
 
-  function handleRemoveMember(index) {
-    if (members.length <= 1) return;
-    onMembersChange?.(members.filter((_, i) => i !== index));
+  function handleRemoveMember(nameToRemove) {
+    if (safeMembers.length <= 1) return;
+    onMembersChange?.(safeMembers.filter((m) => m.name !== nameToRemove));
   }
 
-  async function handleAddExpense(e) {
+  async function handleLogExpense(e) {
     e.preventDefault();
-    const numAmt = Number(amount);
-    if (!Number.isFinite(numAmt) || numAmt <= 0) {
-      setExpenseError("Enter an amount greater than 0.");
+    const amt = Number(expAmount);
+    if (!amt || amt <= 0) {
+      setError("Enter a valid positive amount in INR.");
       return;
     }
-    setExpenseError("");
+    setError("");
     try {
       await addExpense({
-        room_code: (roomCode || "LOCAL-DRAFT").trim().toUpperCase() || "LOCAL-DRAFT",
-        paid_by: paidBy.trim() || members[0]?.name || "Traveler",
-        category,
-        amount: numAmt,
-        note: note.trim(),
+        room_code: roomCode,
+        paid_by: paidBy,
+        category: expCategory,
+        amount: amt,
+        note: expNote.trim() || `${expCategory} expense`,
       });
-      setAmount("");
-      setNote("");
-      await refreshExpensesAndSettlement(roomCode);
+      setExpAmount("");
+      setExpNote("");
+      await refreshLedger();
       onExpenseSynced?.();
     } catch (err) {
-      setExpenseError(err.message || "Could not save expense.");
+      setError(err.message || "Could not save expense right now.");
     }
   }
 
-  async function handleDeleteExpense(expenseId) {
-    setExpenseError("");
+  async function handleDeleteExpense(id) {
     try {
-      await deleteExpense(expenseId);
-      await refreshExpensesAndSettlement(roomCode);
+      await deleteExpense(id);
+      await refreshLedger();
       onExpenseSynced?.();
     } catch (err) {
-      setExpenseError(err.message || "Could not delete expense.");
+      setError(err.message || "Could not remove expense.");
     }
   }
-
-  const stayTotal = Number(budgetResult?.stay_total_inr || 0);
-  const transportTotal = Number(budgetResult?.transport_total_inr || 0);
-  const foodTotal = Number(budgetResult?.food_total_inr || 0);
-  const activitiesTotal = Number(budgetResult?.activities_total_inr || 0);
-  const shareSum = Math.max(1, stayTotal + transportTotal + foodTotal + activitiesTotal);
-  const staySharePct = Math.round((stayTotal / shareSum) * 100);
-  const transportSharePct = Math.round((transportTotal / shareSum) * 100);
-  const foodSharePct = Math.round((foodTotal / shareSum) * 100);
-  const activitiesSharePct = Math.max(0, 100 - staySharePct - transportSharePct - foodSharePct);
 
   return (
-    <div className="space-y-5 text-[#2A4356]">
-      {/* Active Context Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2A4356]/15 bg-white px-5 py-4 shadow-sm">
+    <div className="space-y-10 text-[#2A4356]">
+      {/* Section Header & Tier Switcher */}
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <div className="text-xs font-medium text-[#2A4356]/60">Active Trip Plan</div>
-          <div className="text-base font-bold tracking-tight text-[#2A4356]">
-            {selectedOption?.destination_name || "Custom North Bengal / Sikkim Plan"} ({days} days)
-          </div>
+          <span className="inline-block rounded-full bg-[#D48822]/15 px-3 py-1 text-xs font-semibold text-[#2A4356]">
+            {pax} {pax === 1 ? "Traveler" : "Travelers"} · {safeDays} {safeDays === 1 ? "Day" : "Days"} · {destination}
+          </span>
+          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#2A4356] sm:text-3xl">
+            Interactive Group Trip Budget Calculator
+          </h2>
+          <p className="mt-1.5 max-w-3xl text-sm text-[#2A4356]/75">
+            Toggle between Budget and Mid-Range tiers, drag any category slider, or click a row in the reference table to fine-tune your trip spend.
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-medium text-[#2A4356]/75">Days</label>
-          <input
-            type="number"
-            min={1}
-            max={14}
-            value={days}
-            onChange={(e) => onDaysChange?.(Math.max(1, Number(e.target.value) || 1))}
-            className="w-16 rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-center text-sm font-semibold"
-          />
+
+        <div className="inline-flex self-start rounded-xl bg-[#2A4356]/10 p-1">
+          <button
+            type="button"
+            onClick={() => setTierKey("budget")}
+            className={`rounded-lg px-4 py-2 text-xs font-bold transition sm:text-sm ${
+              tierKey === "budget"
+                ? "bg-[#2E6F40] text-white shadow-sm"
+                : "text-[#2A4356]/75 hover:text-[#2A4356]"
+            }`}
+          >
+            Budget Tier
+          </button>
+          <button
+            type="button"
+            onClick={() => setTierKey("midrange")}
+            className={`rounded-lg px-4 py-2 text-xs font-bold transition sm:text-sm ${
+              tierKey === "midrange"
+                ? "bg-[#2E6F40] text-white shadow-sm"
+                : "text-[#2A4356]/75 hover:text-[#2A4356]"
+            }`}
+          >
+            Mid-Range Tier
+          </button>
         </div>
       </div>
 
-      {/* Friend Roster */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
-        <div className="mb-3.5 flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-[#D48822]" />
-              <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
-                Group Crew &amp; Daily Rates ({members.length})
+      {/* Main 12-Col Calculator Grid (Matching 5-Day Group Guide) */}
+      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
+        {/* Left: 5 Interactive Expense Sliders (7 cols) */}
+        <div className="space-y-5 rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2A4356]/10 pb-4">
+            <div>
+              <h3 className="text-base font-bold text-[#2A4356]">
+                Customize Category Expenses (Total for {pax} Pax)
               </h3>
+              <p className="mt-0.5 text-xs text-[#2A4356]/65">{activeTier.description}</p>
             </div>
-            <p className="mt-0.5 text-xs text-[#2A4356]/70">
-              Add or remove friends to see how shared vehicle and stay costs adjust per traveler.
-            </p>
+            <button
+              type="button"
+              onClick={() => setAmounts(activeTier.defaults)}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#2E6F40] underline underline-offset-4 hover:text-[#235631]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset Tier
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            {CATEGORY_META.map((cat) => {
+              const val = Number(amounts[cat.key]) || 0;
+              const range = activeTier.ranges[cat.key];
+              const sliderMax = Math.max(cat.max, val + 5000);
+              return (
+                <div
+                  key={cat.key}
+                  className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-4"
+                >
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor={`slider-${cat.key}`}
+                      className="text-sm font-semibold text-[#2A4356]"
+                    >
+                      {cat.label}
+                    </label>
+                    <span className="rounded-md bg-[#2E6F40]/12 px-2.5 py-0.5 text-sm font-bold text-[#2E6F40]">
+                      {formatINR(val)}
+                    </span>
+                  </div>
+                  <p className="mb-3 text-xs text-[#2A4356]/65">{cat.desc}</p>
+                  <input
+                    id={`slider-${cat.key}`}
+                    type="range"
+                    min={cat.min}
+                    max={sliderMax}
+                    step={cat.step}
+                    value={val}
+                    onChange={(e) => handleSliderChange(cat.key, e.target.value)}
+                    className="w-full cursor-pointer accent-[#2E6F40]"
+                  />
+                  <div className="mt-1 flex justify-between text-[11px] text-[#2A4356]/55">
+                    <span>{formatINR(cat.min)}</span>
+                    <span>
+                      Baseline: {formatINR(range.lo)} - {formatINR(range.hi)}
+                    </span>
+                    <span>{formatINR(sliderMax)}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        <div className="mb-3 flex flex-wrap gap-2">
-          {members.map((m, idx) => (
-            <div
-              key={`${m.name}-${idx}`}
-              className="inline-flex items-center gap-2 rounded-full border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-1 text-xs font-medium"
-            >
-              <span>{m.name}</span>
-              <span className="text-[#2A4356]/55">({m.origin || "Siliguri"})</span>
-              {members.length > 1 && (
+        {/* Right: Dark Summary Card + Colorful 5-Segment Share Bar + Reference Table (5 cols) */}
+        <div className="space-y-6 lg:col-span-5">
+          <div className="rounded-2xl bg-gradient-to-br from-[#2E6F40] via-[#2A4356] to-[#172836] p-6 text-white shadow-md">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-white/75">
+                Custom Total ({pax} {pax === 1 ? "Person" : "People"})
+              </span>
+              <span className="rounded-full bg-[#D48822] px-2.5 py-0.5 text-xs font-bold text-[#FDFBF7]">
+                {activeTier.label}
+              </span>
+            </div>
+
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                {formatINR(totalCost)}
+              </span>
+              <span className="text-xs text-white/75">
+                for {pax} pax / {safeDays}d
+              </span>
+            </div>
+
+            <div className="mt-4 flex items-center justify-between border-t border-white/15 pt-4">
+              <span className="text-sm text-white/85">Estimated Per Person (/ {pax})</span>
+              <span className="text-xl font-extrabold text-amber-300">
+                {formatINR(perPersonCost)}
+              </span>
+            </div>
+
+            {vehicleInfo?.vehicle_recommendation && (
+              <div className="mt-3 flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-xs text-white/90">
+                <Car className="h-4 w-4 shrink-0 text-amber-300" />
+                <span>Recommended Vehicle: {vehicleInfo.vehicle_recommendation}</span>
+              </div>
+            )}
+
+            {/* Colorful 5-Segment Cost Breakdown Share Bar */}
+            <div className="mt-5">
+              <p className="mb-2 text-xs font-medium text-white/80">Cost Breakdown Share</p>
+              <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-white/15">
+                {CATEGORY_META.map((cat) => {
+                  const pct =
+                    totalCost > 0
+                      ? Math.max(2, ((Number(amounts[cat.key]) || 0) / totalCost) * 100)
+                      : 20;
+                  return (
+                    <div
+                      key={cat.key}
+                      className={`${cat.barColor} transition-all duration-300`}
+                      style={{ width: `${pct.toFixed(1)}%` }}
+                      title={`${cat.shortLabel}: ${pct.toFixed(0)}%`}
+                    />
+                  );
+                })}
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-white/85">
+                {CATEGORY_META.map((cat) => {
+                  const pct =
+                    totalCost > 0
+                      ? Math.round(((Number(amounts[cat.key]) || 0) / totalCost) * 100)
+                      : 20;
+                  return (
+                    <span key={cat.key} className="inline-flex items-center gap-1.5">
+                      <span className={`h-2.5 w-2.5 rounded-full ${cat.dotColor}`} />
+                      {cat.shortLabel} ({pct}%)
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Clickable Reference Tier Ranges Table */}
+          <div className="overflow-hidden rounded-2xl border border-[#2A4356]/12 bg-white shadow-sm">
+            <div className="border-b border-[#2A4356]/10 bg-[#FDFBF7] px-5 py-4">
+              <h3 className="text-sm font-bold text-[#2A4356]">
+                Reference Tier Ranges ({pax} Pax, {safeDays} Days)
+              </h3>
+              <p className="text-xs text-[#2A4356]/65">
+                Click any row to apply its active tier midpoint to the slider
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#2A4356]/12 bg-[#FDFBF7]/70 text-[#2A4356]/70">
+                    <th className="px-3.5 py-2.5 font-semibold">Category</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Budget</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Mid-Range</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#2A4356]/10">
+                  {CATEGORY_META.map((cat) => {
+                    const br = tierModels.budget.ranges[cat.key];
+                    const mr = tierModels.midrange.ranges[cat.key];
+                    return (
+                      <tr
+                        key={cat.key}
+                        onClick={() => applyRowMidpoint(cat.key)}
+                        className="cursor-pointer transition hover:bg-[#2E6F40]/8"
+                      >
+                        <td className="px-3.5 py-2.5 font-medium text-[#2A4356]">
+                          {cat.shortLabel}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-[#2A4356]/80">
+                          {formatINR(br.lo)} - {formatINR(br.hi)}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-[#2A4356]/80">
+                          {formatINR(mr.lo)} - {formatINR(mr.hi)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  <tr className="bg-[#2E6F40]/10 font-bold text-[#2A4356]">
+                    <td className="px-3.5 py-3">Total ({pax} Pax)</td>
+                    <td className="px-3.5 py-3 text-[#2E6F40]">
+                      {formatINR(budgetTotalRange.lo)} - {formatINR(budgetTotalRange.hi)}
+                      <div className="text-[11px] font-normal text-[#2A4356]/70">
+                        (~{formatINR(budgetTotalRange.lo / pax)} - {formatINR(budgetTotalRange.hi / pax)}/pax)
+                      </div>
+                    </td>
+                    <td className="px-3.5 py-3 text-[#2E6F40]">
+                      {formatINR(midTotalRange.lo)} - {formatINR(midTotalRange.hi)}
+                      <div className="text-[11px] font-normal text-[#2A4356]/70">
+                        (~{formatINR(midTotalRange.lo / pax)} - {formatINR(midTotalRange.hi / pax)}/pax)
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Group Roster + Expense Split & Settle Ledger */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Crew Roster (5 cols) */}
+        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-5 shadow-sm lg:col-span-5">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-[#D48822]" />
+            <h3 className="text-base font-bold text-[#2A4356]">
+              Group Roster ({pax} {pax === 1 ? "Traveler" : "Travelers"})
+            </h3>
+          </div>
+          <p className="mt-1 text-xs text-[#2A4356]/65">
+            Adding or removing friends immediately recalculates room count, vehicle tier, and per-person split.
+          </p>
+
+          <div className="mt-4 space-y-2">
+            {safeMembers.map((m) => (
+              <div
+                key={m.name}
+                className="flex items-center justify-between rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] px-3 py-2 text-xs"
+              >
+                <div>
+                  <span className="font-semibold text-[#2A4356]">{m.name}</span>
+                  <span className="ml-2 text-[#2A4356]/60">({m.origin || "Siliguri"})</span>
+                </div>
                 <button
                   type="button"
-                  onClick={() => handleRemoveMember(idx)}
+                  disabled={safeMembers.length <= 1}
+                  onClick={() => handleRemoveMember(m.name)}
                   aria-label={`Remove ${m.name}`}
-                  className="text-[#C0392B] hover:opacity-75"
+                  className="rounded-md p-1 text-[#C0392B] hover:bg-[#C0392B]/10 disabled:opacity-30"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <form onSubmit={handleAddMember} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <input
-            type="text"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder="Friend name"
-            className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-1.5 text-sm"
-          />
-          <input
-            type="text"
-            value={newOrigin}
-            onChange={(e) => setNewOrigin(e.target.value)}
-            placeholder="Origin (e.g. Siliguri)"
-            className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-1.5 text-sm"
-          />
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#2A4356] px-3 py-1.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342]"
-          >
-            <Plus className="h-3.5 w-3.5 text-[#D48822]" />
-            Add Friend
-          </button>
-        </form>
-
-        {/* Editable Cost Baselines */}
-        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[#2A4356]/10 pt-3 sm:grid-cols-4">
-          <label className="text-[11px] text-[#2A4356]/75">
-            Room / Night (INR)
-            <input
-              type="number"
-              min={0}
-              value={stayBase}
-              onChange={(e) => setStayBase(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#2A4356]/20 bg-[#FDFBF7] px-2 py-1 text-xs"
-            />
-          </label>
-          <label className="text-[11px] text-[#2A4356]/75">
-            Transport / Day (INR)
-            <input
-              type="number"
-              min={0}
-              value={transportBase}
-              onChange={(e) => setTransportBase(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#2A4356]/20 bg-[#FDFBF7] px-2 py-1 text-xs"
-            />
-          </label>
-          <label className="text-[11px] text-[#2A4356]/75">
-            Food / Pax / Day
-            <input
-              type="number"
-              min={0}
-              value={foodBase}
-              onChange={(e) => setFoodBase(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#2A4356]/20 bg-[#FDFBF7] px-2 py-1 text-xs"
-            />
-          </label>
-          <label className="text-[11px] text-[#2A4356]/75">
-            Entries / Pax / Day
-            <input
-              type="number"
-              min={0}
-              value={activityBase}
-              onChange={(e) => setActivityBase(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#2A4356]/20 bg-[#FDFBF7] px-2 py-1 text-xs"
-            />
-          </label>
-        </div>
-      </div>
-
-      {/* Live Group Budget Output */}
-      {budgetError && (
-        <div className="flex items-center gap-2 rounded-lg border border-[#C0392B]/30 bg-[#C0392B]/10 p-3 text-xs text-[#C0392B]">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{budgetError}</span>
-        </div>
-      )}
-
-      {budgetResult && (
-        <div className="space-y-4 rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
-          {/* Dark Slate Summary Card & Proportional Cost Share Bar */}
-          <div className="rounded-2xl bg-gradient-to-br from-[#2A4356] to-[#1D303F] p-5 text-[#FDFBF7] shadow-md">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2 text-xs font-medium text-[#FDFBF7]/75">
-                  <Wallet className="h-4 w-4 text-[#D48822]" />
-                  <span>Estimated Group Trip Total ({members.length} travelers · {budgetResult.days} days)</span>
-                  {budgetLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#D48822]" />}
-                </div>
-                <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
-                  <span className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-                    INR {Number(budgetResult.total_trip_inr || 0).toLocaleString("en-IN")}
-                  </span>
-                  <span className="text-base font-bold text-[#D48822]">
-                    INR {Number(budgetResult.per_person_inr || 0).toLocaleString("en-IN")} / person
-                  </span>
-                </div>
               </div>
-
-              <div className="flex flex-wrap gap-2">
-                <div className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs">
-                  <div className="flex items-center gap-1 text-[10px] text-[#FDFBF7]/70">
-                    <BedDouble className="h-3 w-3 text-[#D48822]" />
-                    <span>Rooms</span>
-                  </div>
-                  <div className="mt-0.5 font-bold text-white">
-                    {budgetResult.rooms_needed} ({budgetResult.nights}N)
-                  </div>
-                </div>
-                <div className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs">
-                  <div className="flex items-center gap-1 text-[10px] text-[#FDFBF7]/70">
-                    <Car className="h-3 w-3 text-[#D48822]" />
-                    <span>Fixed / Pax</span>
-                  </div>
-                  <div className="mt-0.5 font-bold text-white">
-                    INR {Number(budgetResult.shared_fixed_per_person_inr || 0).toLocaleString("en-IN")}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 border-t border-white/15 pt-4">
-              <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[#FDFBF7]/90">
-                <span>Cost Breakdown Share</span>
-                <span className="text-[11px] font-normal text-[#FDFBF7]/70">
-                  Shared rooms &amp; cab vs. per-head meals
-                </span>
-              </div>
-
-              <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/15">
-                <div
-                  className="h-full bg-[#2E6F40] transition-all"
-                  style={{ width: `${staySharePct}%` }}
-                  title={`Stay: ${staySharePct}%`}
-                />
-                <div
-                  className="h-full bg-[#D48822] transition-all"
-                  style={{ width: `${transportSharePct}%` }}
-                  title={`Transport: ${transportSharePct}%`}
-                />
-                <div
-                  className="h-full bg-[#4F86A8] transition-all"
-                  style={{ width: `${foodSharePct}%` }}
-                  title={`Food: ${foodSharePct}%`}
-                />
-                <div
-                  className="h-full bg-[#8C6D46] transition-all"
-                  style={{ width: `${activitiesSharePct}%` }}
-                  title={`Activities: ${activitiesSharePct}%`}
-                />
-              </div>
-
-              <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                {[
-                  { label: "Stay", amount: stayTotal, pct: staySharePct, color: "#2E6F40" },
-                  { label: "Transport", amount: transportTotal, pct: transportSharePct, color: "#D48822" },
-                  { label: "Food", amount: foodTotal, pct: foodSharePct, color: "#4F86A8" },
-                  { label: "Activities", amount: activitiesTotal, pct: activitiesSharePct, color: "#8C6D46" },
-                ].map((seg) => (
-                  <div key={seg.label} className="flex items-center gap-2 rounded-lg bg-white/8 px-2.5 py-1.5">
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: seg.color }}
-                    />
-                    <div className="min-w-0">
-                      <div className="text-[10px] text-[#FDFBF7]/75">
-                        {seg.label} · {seg.pct}%
-                      </div>
-                      <div className="truncate font-bold text-white">
-                        INR {Number(seg.amount).toLocaleString("en-IN")}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
 
-          <div className="rounded-xl border border-[#D48822]/30 bg-[#D48822]/5 p-3.5 text-xs">
-            <div className="font-semibold text-[#2A4356]">
-              Vehicle Tier: {budgetResult.vehicle_recommendation}
-            </div>
-            <p className="mt-0.5 text-[#2A4356]/75">{budgetResult.vehicle_note}</p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-            <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3.5">
-              <div className="font-semibold text-[#2A4356]">Shared Fixed Costs</div>
-              <div className="mt-1.5 flex justify-between">
-                <span>Stay ({budgetResult.rooms_needed} rooms x {budgetResult.nights} nights)</span>
-                <span>INR {Number(budgetResult.stay_total_inr || 0).toLocaleString("en-IN")}</span>
-              </div>
-              <div className="mt-1 flex justify-between">
-                <span>Vehicle ({budgetResult.days} days)</span>
-                <span>INR {Number(budgetResult.transport_total_inr || 0).toLocaleString("en-IN")}</span>
-              </div>
-              <div className="mt-2 flex justify-between border-t border-[#2A4356]/10 pt-1.5 font-semibold">
-                <span>Per-Person Shared Portion</span>
-                <span>INR {Number(budgetResult.shared_fixed_per_person_inr || 0).toLocaleString("en-IN")}</span>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3.5">
-              <div className="font-semibold text-[#2A4356]">Variable Per-Person Costs</div>
-              <div className="mt-1.5 flex justify-between">
-                <span>Group Food Total</span>
-                <span>INR {Number(budgetResult.food_total_inr || 0).toLocaleString("en-IN")}</span>
-              </div>
-              <div className="mt-1 flex justify-between">
-                <span>Group Activities / Entries</span>
-                <span>INR {Number(budgetResult.activities_total_inr || 0).toLocaleString("en-IN")}</span>
-              </div>
-              <div className="mt-2 flex justify-between border-t border-[#2A4356]/10 pt-1.5 font-semibold">
-                <span>Per-Person Variable Portion</span>
-                <span>INR {Number(budgetResult.per_person_variable_total_inr || 0).toLocaleString("en-IN")}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Per-Member Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#2A4356]/15 text-[#2A4356]/70">
-                  <th className="py-2 pr-2">Member</th>
-                  <th className="py-2 pr-2">Origin</th>
-                  <th className="py-2 pr-2 text-right">Shared</th>
-                  <th className="py-2 pr-2 text-right">Variable</th>
-                  <th className="py-2 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(budgetResult.per_member_breakdown || []).map((row, idx) => (
-                  <tr key={`${row.name}-${idx}`} className="border-b border-[#2A4356]/10 last:border-0">
-                    <td className="py-2.5 pr-2 font-medium">{row.name}</td>
-                    <td className="py-2.5 pr-2 text-[#2A4356]/70">{row.origin}</td>
-                    <td className="py-2.5 pr-2 text-right">INR {Number(row.shared_portion_inr || 0).toLocaleString("en-IN")}</td>
-                    <td className="py-2.5 pr-2 text-right">INR {Number(row.variable_portion_inr || 0).toLocaleString("en-IN")}</td>
-                    <td className="py-2.5 text-right font-semibold text-[#2E6F40]">
-                      INR {Number(row.total_per_person_inr || 0).toLocaleString("en-IN")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* Expense Tracker & Settlement (F07) */}
-      <div className="space-y-4 rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <Receipt className="h-5 w-5 text-[#D48822]" />
-              <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
-                Expense Split &amp; Settlement
-              </h3>
-            </div>
-            <p className="mt-0.5 text-xs text-[#2A4356]/70">
-              Log shared trip payments and view simplified balances across your room.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-[#2A4356]/70">Room Code:</span>
+          <form onSubmit={handleAddMember} className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-12">
             <input
               type="text"
-              value={roomCode}
-              onChange={(e) => onRoomCodeChange?.(e.target.value.toUpperCase())}
-              className="w-32 rounded-md border border-[#2A4356]/20 bg-[#FDFBF7] px-2 py-1 text-xs font-semibold uppercase"
+              value={newMemberName}
+              onChange={(e) => setNewMemberName(e.target.value)}
+              placeholder="Friend name (e.g. Kabir)"
+              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-3 py-2 text-xs sm:col-span-5"
             />
-          </div>
+            <input
+              type="text"
+              value={newMemberOrigin}
+              onChange={(e) => setNewMemberOrigin(e.target.value)}
+              placeholder="Starting city"
+              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-3 py-2 text-xs sm:col-span-4"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#2A4356] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1f3342] sm:col-span-3"
+            >
+              <Plus className="h-3.5 w-3.5 text-[#D48822]" />
+              Add
+            </button>
+          </form>
         </div>
 
-        <form onSubmit={handleAddExpense} className="grid grid-cols-1 gap-2 sm:grid-cols-5">
-          <select
-            value={paidBy}
-            onChange={(e) => setPaidBy(e.target.value)}
-            className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs"
-          >
-            {members.map((m, idx) => (
-              <option key={`${m.name}-${idx}`} value={m.name}>{m.name}</option>
-            ))}
-          </select>
-
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs"
-          >
-            {EXPENSE_CATEGORIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-
-          <input
-            type="number"
-            min={1}
-            step="0.01"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="Amount INR"
-            className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs"
-          />
-
-          <input
-            type="text"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Note (e.g. Bolero advance)"
-            className="rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs"
-          />
-
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#D48822] px-3 py-1.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#b97319]"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Log Expense
-          </button>
-        </form>
-
-        {expenseError && (
-          <div className="flex items-center gap-2 rounded-lg border border-[#C0392B]/30 bg-[#C0392B]/10 p-2.5 text-xs text-[#C0392B]">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>{expenseError}</span>
-          </div>
-        )}
-
-        {/* Settlement Summary */}
-        {settlement && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] p-3 text-xs">
-              <div className="mb-2 flex justify-between font-semibold">
-                <span>Total Logged: INR {Number(settlement.total_spent_inr || 0).toLocaleString("en-IN")}</span>
-                <span className="text-[#2E6F40]">
-                  Equal Share: INR {Number(settlement.equal_share_inr || 0).toLocaleString("en-IN")}
-                </span>
-              </div>
-              <div className="space-y-1">
-                {(settlement.balances || []).map((b) => (
-                  <div key={b.name} className="flex justify-between">
-                    <span>{b.name} (paid INR {b.paid_inr})</span>
-                    <span
-                      className={
-                        b.net_balance_inr > 0
-                          ? "font-semibold text-[#2E6F40]"
-                          : b.net_balance_inr < 0
-                          ? "font-semibold text-[#C0392B]"
-                          : "text-[#2A4356]/60"
-                      }
-                    >
-                      {b.net_balance_inr > 0 ? "+" : ""}INR {b.net_balance_inr}
-                    </span>
-                  </div>
-                ))}
-              </div>
+        {/* Expense Split & Settle Ledger (7 cols) */}
+        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-5 shadow-sm lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Receipt className="h-4 w-4 text-[#D48822]" />
+              <h3 className="text-base font-bold text-[#2A4356]">
+                In-Trip Expense Split &amp; Settle
+              </h3>
             </div>
+            <span className="rounded-full bg-[#2A4356]/8 px-2.5 py-0.5 text-xs font-semibold text-[#2A4356]">
+              Room: {roomCode}
+            </span>
+          </div>
 
-            <div className="rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] p-3 text-xs">
-              <div className="mb-2 font-semibold text-[#2A4356]">Simplified Transfers</div>
-              {(settlement.settlements || []).length === 0 ? (
-                <p className="text-[#2A4356]/65">All balances are settled.</p>
-              ) : (
-                <div className="space-y-1.5">
+          <form onSubmit={handleLogExpense} className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-12">
+            <select
+              value={paidBy}
+              onChange={(e) => setPaidBy(e.target.value)}
+              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs sm:col-span-3"
+            >
+              {safeMembers.map((m) => (
+                <option key={m.name} value={m.name}>
+                  Paid by {m.name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={expCategory}
+              onChange={(e) => setExpCategory(e.target.value)}
+              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs sm:col-span-3"
+            >
+              {EXPENSE_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min={1}
+              value={expAmount}
+              onChange={(e) => setExpAmount(e.target.value)}
+              placeholder="Amount (INR)"
+              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs sm:col-span-2"
+            />
+            <input
+              type="text"
+              value={expNote}
+              onChange={(e) => setExpNote(e.target.value)}
+              placeholder="Note (e.g. Rohini tea)"
+              className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs sm:col-span-2"
+            />
+            <button
+              type="submit"
+              className="rounded-xl bg-[#D48822] px-3 py-2 text-xs font-bold text-white hover:bg-[#b97319] sm:col-span-2"
+            >
+              Log
+            </button>
+          </form>
+
+          {error && (
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#C0392B]/25 bg-[#C0392B]/10 px-3 py-2 text-xs text-[#C0392B]">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {settlement && (
+            <div className="mt-4 rounded-xl border border-[#2E6F40]/20 bg-[#2E6F40]/8 p-3.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[#2E6F40]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Wallet className="h-4 w-4" />
+                  Total Logged: {formatINR(settlement.total_spent_inr)}
+                </span>
+                <span>Equal Share: {formatINR(settlement.equal_share_inr)} / pax</span>
+              </div>
+              {settlement.settlements?.length > 0 ? (
+                <div className="mt-2 space-y-1">
                   {settlement.settlements.map((s, idx) => (
-                    <div
-                      key={`${s.from}-${s.to}-${idx}`}
-                      className="flex items-center justify-between rounded-md bg-white px-2.5 py-1.5 border border-[#2A4356]/10"
-                    >
-                      <span className="inline-flex items-center gap-1.5 font-medium">
-                        <span className="text-[#C0392B]">{s.from}</span>
-                        <ArrowRight className="h-3.5 w-3.5 text-[#D48822]" />
-                        <span className="text-[#2E6F40]">{s.to}</span>
-                      </span>
-                      <span className="font-bold text-[#2A4356]">INR {s.amount_inr}</span>
+                    <div key={idx} className="flex items-center gap-1.5 text-[#2A4356]">
+                      <ArrowRightLeft className="h-3.5 w-3.5 text-[#D48822]" />
+                      <strong>{s.from}</strong> pays <strong>{s.to}</strong>{" "}
+                      <span className="font-bold text-[#2E6F40]">{formatINR(s.amount_inr)}</span>
                     </div>
                   ))}
                 </div>
+              ) : (
+                <p className="mt-1.5 text-[#2A4356]/70">All logged expenses are settled evenly.</p>
               )}
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Persisted Expense Ledger */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#2A4356]/75">
-            <span>Recorded Expenses ({expenses.length})</span>
-            {expenseLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#D48822]" />}
-          </div>
-
-          {expenses.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-[#2A4356]/15 p-3 text-center text-xs text-[#2A4356]/60">
-              No expenses logged for {roomCode} yet.
-            </div>
-          ) : (
-            <div className="divide-y divide-[#2A4356]/10 rounded-xl border border-[#2A4356]/10">
-              {expenses.map((exp) => (
-                <div key={exp.id} className="flex items-center justify-between gap-2 px-3.5 py-3 text-xs">
+          {expenses.length > 0 && (
+            <div className="mt-3 max-h-48 space-y-1.5 overflow-y-auto">
+              {expenses.map((ex) => (
+                <div
+                  key={ex.id}
+                  className="flex items-center justify-between rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] px-3 py-2 text-xs"
+                >
                   <div>
-                    <span className="font-semibold text-[#2A4356]">{exp.paid_by}</span>{" "}
-                    <span className="rounded bg-[#2A4356]/10 px-1.5 py-0.5 text-[10px] font-medium">
-                      {exp.category}
-                    </span>
-                    {exp.note && <span className="ml-2 text-[#2A4356]/70">{exp.note}</span>}
+                    <span className="font-semibold text-[#2A4356]">{ex.paid_by}</span> ·{" "}
+                    <span>{ex.category}</span>
+                    {ex.note ? <span className="text-[#2A4356]/60"> — {ex.note}</span> : null}
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-bold text-[#2A4356]">
-                      INR {Number(exp.amount || 0).toLocaleString("en-IN")}
-                    </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-[#2A4356]">{formatINR(ex.amount)}</span>
                     <button
                       type="button"
-                      onClick={() => handleDeleteExpense(exp.id)}
+                      onClick={() => handleDeleteExpense(ex.id)}
                       aria-label="Delete expense"
                       className="text-[#C0392B] hover:opacity-75"
                     >
