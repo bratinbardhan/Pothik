@@ -11,6 +11,7 @@ import AuthModal from './components/AuthModal';
 import HeroLanding from './components/HeroLanding';
 import CherryBlossomBg from './components/CherryBlossomBg';
 import MountainFooter from './components/MountainFooter';
+import { DesktopSidebarNav, MobileBottomNav } from './components/WorkspaceNav';
 import { FairMeetupModal, SosEmergencyModal } from './components/DockedUtilities';
 import { usePreferences } from './context/PreferencesContext';
 import {
@@ -32,16 +33,10 @@ import {
   ChevronDown,
   ChevronUp,
   Compass,
-  Eye,
-  HelpCircle,
   Map as MapIcon,
   MapPin,
   Navigation,
   Radio,
-  ShieldAlert,
-  Users,
-  Volume2,
-  VolumeX,
   Wallet,
   X,
 } from 'lucide-react';
@@ -245,6 +240,7 @@ function resizeMemberList(prevMembers, targetCount, defaultOrigin = 'Siliguri') 
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('explore');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeOrigin, setActiveOrigin] = useState('Siliguri');
   const [authToken, setAuthToken] = useState(() => readAuthCache().token);
   const [authUser, setAuthUser] = useState(() => readAuthCache().user);
@@ -328,10 +324,6 @@ export default function App() {
     formatMoney,
     narrationEnabled,
     speakText,
-    stopSpeaking,
-    readMainContent,
-    isSpeaking,
-    speechSupported,
   } = usePreferences();
 
   const wsRef = useRef(null);
@@ -1097,7 +1089,7 @@ export default function App() {
   return (
     <>
       <CherryBlossomBg />
-      <div className="relative z-10 min-h-screen flex flex-col bg-transparent text-[#2A4356]">
+      <div className="relative z-10 min-h-screen flex flex-col bg-transparent text-[#2A4356] pb-20 lg:pb-0">
       <HeroLanding
         origin={activeOrigin}
         destination={selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'}
@@ -1117,101 +1109,10 @@ export default function App() {
         onQuickVibe={handleQuickVibe}
         onNavigateTab={(tabId) => setActiveTab(tabId)}
         onOpenAccessibility={() => setA11yOpen(true)}
+        activeSos={activeSos}
+        onOpenSos={() => setSosOpen(true)}
       />
 
-      {/* Sticky Post-Hero Navigation Bar */}
-      <nav className="sticky top-0 z-30 bg-[#FDFBF7]/95 backdrop-blur-sm border-y border-[#2A4356]/10">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex max-w-full items-center gap-1.5 overflow-x-auto">
-            {CORE_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                    isActive
-                      ? 'bg-[#2A4356] text-[#FDFBF7] shadow-sm'
-                      : 'border border-[#2A4356]/12 bg-white text-[#2A4356]/80 hover:border-[#2A4356]/30 hover:text-[#2A4356]'
-                  }`}
-                >
-                  <Icon className={`h-4 w-4 ${isActive ? 'text-[#D48822]' : 'text-[#2A4356]/65'}`} />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('crew')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/15 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-[#2A4356] transition-colors hover:border-[#D48822] cursor-pointer"
-            >
-              <Users className="h-4 w-4 text-[#D48822]" />
-              <span>Room ({connectedPeers})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMeetupOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/15 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-[#2A4356] transition-colors hover:border-[#D48822] cursor-pointer"
-            >
-              <Navigation className="h-4 w-4 text-[#D48822]" />
-              <span>Fair Meet-Up</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => (speechSupported ? (isSpeaking ? stopSpeaking() : readMainContent()) : setA11yOpen(true))}
-              title={isSpeaking ? 'Stop reading aloud' : 'Read current section aloud'}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                isSpeaking
-                  ? 'bg-[#2E6F40] text-[#FDFBF7] shadow-sm'
-                  : 'border border-[#2A4356]/15 bg-white text-[#2A4356] hover:border-[#2E6F40]'
-              }`}
-            >
-              {isSpeaking ? (
-                <VolumeX className="h-4 w-4 text-[#FDFBF7]" />
-              ) : (
-                <Volume2 className="h-4 w-4 text-[#2E6F40]" />
-              )}
-              <span>{isSpeaking ? 'Stop Audio' : 'Read Aloud'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setA11yOpen(true)}
-              aria-label="Open accessibility controls"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/15 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-[#2A4356] transition-colors hover:border-[#D48822] cursor-pointer"
-            >
-              <Eye className="h-4 w-4 text-[#D48822]" />
-              <span>Accessibility</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setExplainOpen((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                explainOpen
-                  ? 'bg-[#2E6F40] text-[#FDFBF7] shadow-sm'
-                  : 'border border-[#2A4356]/15 bg-white text-[#2A4356] hover:border-[#2E6F40]'
-              }`}
-            >
-              <HelpCircle className={`h-4 w-4 ${explainOpen ? 'text-[#FDFBF7]' : 'text-[#D48822]'}`} />
-              <span>Why This Plan?</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSosOpen(true)}
-              className={`inline-flex items-center gap-1.5 rounded-xl bg-[#C0392B] px-3.5 py-2 text-xs sm:text-sm font-bold text-[#FDFBF7] shadow-sm transition-colors hover:bg-[#A93226] cursor-pointer ${
-                activeSos ? 'animate-pulse ring-2 ring-[#C0392B]/45' : ''
-              }`}
-            >
-              <ShieldAlert className="h-4 w-4" />
-              <span>SOS</span>
-            </button>
-          </div>
-        </div>
-      </nav>
       <div className="ner-weave-strip" aria-hidden="true" />
 
       {/* Live SOS Broadcast Banner */}
@@ -1255,12 +1156,20 @@ export default function App() {
         </div>
       )}
 
-      {/* Full-Width Single-Column Editorial Planner */}
+      {/* Collapsible Sidebar + Editorial Planner Workspace */}
       <ErrorBoundary>
         <main
           id="planner-section"
-          className="mx-auto max-w-6xl w-full px-4 sm:px-6 py-8 scroll-mt-20 flex-1 space-y-6"
+          className="mx-auto flex w-full max-w-7xl flex-1 items-start gap-6 px-4 py-8 sm:px-6 lg:px-8 scroll-mt-6"
         >
+          <DesktopSidebarNav
+            activeTab={activeTab}
+            collapsed={sidebarCollapsed}
+            onSelectTab={setActiveTab}
+            onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          />
+
+          <div className="min-w-0 flex-1 space-y-6">
           {/* Collapsible Live Map View when SOS or Fair Meet-Up is active on another tab */}
           {activeTab !== 'route' && (activeSos || meetupResult) && liveMapVisible && (
             <section className="rounded-2xl border border-[#2A4356]/15 bg-white p-4 sm:p-5 shadow-sm">
@@ -1377,6 +1286,7 @@ export default function App() {
                 initialTravelers={members.length}
                 initialOrigin={activeOrigin}
                 roomCode={activeRoomCode}
+                onOpenExplain={() => setExplainOpen(true)}
               />
 
               {selectedDest && (
@@ -1539,6 +1449,9 @@ export default function App() {
               itineraryDetails={itineraryDetails}
               budgetResult={budgetResult}
               roomSyncTick={roomSyncTick}
+              connectedPeers={connectedPeers}
+              meetupResult={meetupResult}
+              onOpenMeetup={() => setMeetupOpen(true)}
               onChecklistSynced={() => notifyPeerSync('checklist')}
               onRoomSynced={(room) => {
                 if (room?.room_code) setActiveRoomCode(room.room_code);
@@ -1576,6 +1489,7 @@ export default function App() {
             />
           )}
           </div>
+          </div>
         </main>
       </ErrorBoundary>
 
@@ -1587,6 +1501,14 @@ export default function App() {
         onOpenMeetup={() => setMeetupOpen(true)}
         onOpenSos={() => setSosOpen(true)}
         onOpenAccessibility={() => setA11yOpen(true)}
+      />
+
+      <MobileBottomNav
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          document.getElementById('planner-section')?.scrollIntoView({ behavior: 'smooth' });
+        }}
       />
 
       <FairMeetupModal
