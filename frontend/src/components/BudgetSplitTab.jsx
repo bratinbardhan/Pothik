@@ -17,6 +17,7 @@ import {
   deleteExpense,
   getSettlement,
 } from "../api";
+import { usePreferences } from "../context/PreferencesContext";
 
 const EXPENSE_CATEGORIES = ["Transport", "Stay", "Food", "Tickets", "Medical / Buffer", "Other"];
 
@@ -78,10 +79,6 @@ const CATEGORY_META = [
   },
 ];
 
-function formatINR(val) {
-  return `INR ${Math.round(Number(val) || 0).toLocaleString("en-IN")}`;
-}
-
 function buildTierModels(pax, days) {
   const safePax = Math.max(1, Number(pax) || 1);
   const safeDays = Math.max(1, Number(days) || 1);
@@ -142,6 +139,8 @@ export default function BudgetSplitTab({
   onBudgetResultChange,
   onExpenseSynced,
 }) {
+  const { currency, formatMoney, convertFromDisplayToInr } = usePreferences();
+
   const safeMembers = useMemo(
     () => (members.length > 0 ? members : [{ name: "You", origin: "Siliguri" }]),
     [members]
@@ -265,16 +264,17 @@ export default function BudgetSplitTab({
     e.preventDefault();
     const amt = Number(expAmount);
     if (!amt || amt <= 0) {
-      setError("Enter a valid positive amount in INR.");
+      setError(`Enter a valid positive amount in ${currency}.`);
       return;
     }
     setError("");
     try {
+      const inrAmount = currency === "INR" ? Math.round(amt) : Math.max(1, convertFromDisplayToInr(amt));
       await addExpense({
         room_code: roomCode,
         paid_by: paidBy,
         category: expCategory,
-        amount: amt,
+        amount: inrAmount,
         note: expNote.trim() || `${expCategory} expense`,
       });
       setExpAmount("");
@@ -377,7 +377,7 @@ export default function BudgetSplitTab({
                       {cat.label}
                     </label>
                     <span className="rounded-md bg-[#2E6F40]/12 px-2.5 py-0.5 text-sm font-bold text-[#2E6F40]">
-                      {formatINR(val)}
+                      {formatMoney(val)}
                     </span>
                   </div>
                   <p className="mb-3 text-xs text-[#2A4356]/65">{cat.desc}</p>
@@ -392,11 +392,11 @@ export default function BudgetSplitTab({
                     className="w-full cursor-pointer accent-[#2E6F40]"
                   />
                   <div className="mt-1 flex justify-between text-[11px] text-[#2A4356]/55">
-                    <span>{formatINR(cat.min)}</span>
+                    <span>{formatMoney(cat.min)}</span>
                     <span>
-                      Baseline: {formatINR(range.lo)} - {formatINR(range.hi)}
+                      Baseline: {formatMoney(range.lo)} - {formatMoney(range.hi)}
                     </span>
-                    <span>{formatINR(sliderMax)}</span>
+                    <span>{formatMoney(sliderMax)}</span>
                   </div>
                 </div>
               );
@@ -418,7 +418,7 @@ export default function BudgetSplitTab({
 
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-                {formatINR(totalCost)}
+                {formatMoney(totalCost)}
               </span>
               <span className="text-xs text-white/75">
                 for {pax} pax / {safeDays}d
@@ -428,7 +428,7 @@ export default function BudgetSplitTab({
             <div className="mt-4 flex items-center justify-between border-t border-white/15 pt-4">
               <span className="text-sm text-white/85">Estimated Per Person (/ {pax})</span>
               <span className="text-xl font-extrabold text-amber-300">
-                {formatINR(perPersonCost)}
+                {formatMoney(perPersonCost)}
               </span>
             </div>
 
@@ -508,10 +508,10 @@ export default function BudgetSplitTab({
                           {cat.shortLabel}
                         </td>
                         <td className="px-3.5 py-2.5 text-[#2A4356]/80">
-                          {formatINR(br.lo)} - {formatINR(br.hi)}
+                          {formatMoney(br.lo)} - {formatMoney(br.hi)}
                         </td>
                         <td className="px-3.5 py-2.5 text-[#2A4356]/80">
-                          {formatINR(mr.lo)} - {formatINR(mr.hi)}
+                          {formatMoney(mr.lo)} - {formatMoney(mr.hi)}
                         </td>
                       </tr>
                     );
@@ -519,15 +519,15 @@ export default function BudgetSplitTab({
                   <tr className="bg-[#2E6F40]/10 font-bold text-[#2A4356]">
                     <td className="px-3.5 py-3">Total ({pax} Pax)</td>
                     <td className="px-3.5 py-3 text-[#2E6F40]">
-                      {formatINR(budgetTotalRange.lo)} - {formatINR(budgetTotalRange.hi)}
+                      {formatMoney(budgetTotalRange.lo)} - {formatMoney(budgetTotalRange.hi)}
                       <div className="text-[11px] font-normal text-[#2A4356]/70">
-                        (~{formatINR(budgetTotalRange.lo / pax)} - {formatINR(budgetTotalRange.hi / pax)}/pax)
+                        (~{formatMoney(budgetTotalRange.lo / pax)} - {formatMoney(budgetTotalRange.hi / pax)}/pax)
                       </div>
                     </td>
                     <td className="px-3.5 py-3 text-[#2E6F40]">
-                      {formatINR(midTotalRange.lo)} - {formatINR(midTotalRange.hi)}
+                      {formatMoney(midTotalRange.lo)} - {formatMoney(midTotalRange.hi)}
                       <div className="text-[11px] font-normal text-[#2A4356]/70">
-                        (~{formatINR(midTotalRange.lo / pax)} - {formatINR(midTotalRange.hi / pax)}/pax)
+                        (~{formatMoney(midTotalRange.lo / pax)} - {formatMoney(midTotalRange.hi / pax)}/pax)
                       </div>
                     </td>
                   </tr>
@@ -639,10 +639,11 @@ export default function BudgetSplitTab({
             </select>
             <input
               type="number"
-              min={1}
+              min={currency === "INR" || currency === "JPY" ? 1 : 0.1}
+              step="any"
               value={expAmount}
               onChange={(e) => setExpAmount(e.target.value)}
-              placeholder="Amount (INR)"
+              placeholder={`Amount (${currency})`}
               className="rounded-xl border border-[#2A4356]/18 bg-[#FDFBF7] px-2.5 py-2 text-xs sm:col-span-2"
             />
             <input
@@ -672,9 +673,9 @@ export default function BudgetSplitTab({
               <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[#2E6F40]">
                 <span className="inline-flex items-center gap-1.5">
                   <Wallet className="h-4 w-4" />
-                  Total Logged: {formatINR(settlement.total_spent_inr)}
+                  Total Logged: {formatMoney(settlement.total_spent_inr)}
                 </span>
-                <span>Equal Share: {formatINR(settlement.equal_share_inr)} / pax</span>
+                <span>Equal Share: {formatMoney(settlement.equal_share_inr)} / pax</span>
               </div>
               {settlement.settlements?.length > 0 ? (
                 <div className="mt-2 space-y-1">
@@ -682,7 +683,7 @@ export default function BudgetSplitTab({
                     <div key={idx} className="flex items-center gap-1.5 text-[#2A4356]">
                       <ArrowRightLeft className="h-3.5 w-3.5 text-[#D48822]" />
                       <strong>{s.from}</strong> pays <strong>{s.to}</strong>{" "}
-                      <span className="font-bold text-[#2E6F40]">{formatINR(s.amount_inr)}</span>
+                      <span className="font-bold text-[#2E6F40]">{formatMoney(s.amount_inr)}</span>
                     </div>
                   ))}
                 </div>
@@ -705,7 +706,7 @@ export default function BudgetSplitTab({
                     {ex.note ? <span className="text-[#2A4356]/60"> — {ex.note}</span> : null}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#2A4356]">{formatINR(ex.amount)}</span>
+                    <span className="font-bold text-[#2A4356]">{formatMoney(ex.amount)}</span>
                     <button
                       type="button"
                       onClick={() => handleDeleteExpense(ex.id)}

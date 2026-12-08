@@ -35,6 +35,7 @@ import {
   getItineraryDetails,
 } from "../api";
 import WellnessCareSection from "./WellnessCareSection";
+import { usePreferences } from "../context/PreferencesContext";
 
 const SEASONS = ["Winter / Cool", "Spring / Clear", "Monsoon / Rain", "Autumn / Peak"];
 const AGE_GROUPS = ["Youth", "Family", "Seniors", "Mixed"];
@@ -60,6 +61,7 @@ export default function CrewPackTab({
   onChecklistSynced,
   onRoomSynced,
 }) {
+  const { formatMoney } = usePreferences();
   const destination = selectedOption?.destination_name || routePlan?.destination || "Darjeeling";
   const defaultOrigin = routePlan?.origin || members[0]?.origin || "Siliguri";
 
@@ -291,11 +293,11 @@ export default function CrewPackTab({
         ? `Active Corridor: ${activeRoute.name} (${activeRoute.distance_km} km, ~${activeRoute.duration_min} min)`
         : "Active Corridor: Open Routes & Map to select a corridor.",
       weatherData
-        ? `Weather: ${weatherData.condition} (${weatherData.min_temp_c} C to ${weatherData.max_temp_c} C, ${weatherData.rain_probability_pct}% rain) | Cash Buffer: INR ${weatherData.recommended_cash_buffer_inr}/pax`
+        ? `Weather: ${weatherData.condition} (${weatherData.min_temp_c} C to ${weatherData.max_temp_c} C, ${weatherData.rain_probability_pct}% rain) | Cash Buffer: ${formatMoney(weatherData.recommended_cash_buffer_inr)}/pax`
         : "",
       `Before You Leave Checklist: ${packedDone}/${checklist.length} ready`,
       settlement
-        ? `Expenses Logged: INR ${settlement.total_spent_inr} (Equal Share: INR ${settlement.equal_share_inr}/pax)`
+        ? `Expenses Logged: ${formatMoney(settlement.total_spent_inr)} (Equal Share: ${formatMoney(settlement.equal_share_inr)}/pax)`
         : "Expenses Logged: None recorded yet.",
     ].filter(Boolean);
 
@@ -373,10 +375,10 @@ export default function CrewPackTab({
       "",
       "EXPENSE SETTLEMENT SUMMARY",
       settlement
-        ? `- Total Logged: INR ${settlement.total_spent_inr} | Equal Share: INR ${settlement.equal_share_inr}`
+        ? `- Total Logged: ${formatMoney(settlement.total_spent_inr)} | Equal Share: ${formatMoney(settlement.equal_share_inr)}`
         : "- No synced settlement data available.",
       ...(settlement?.settlements?.length
-        ? settlement.settlements.map((s) => `  * ${s.from} pays ${s.to}: INR ${s.amount_inr}`)
+        ? settlement.settlements.map((s) => `  * ${s.from} pays ${s.to}: ${formatMoney(s.amount_inr)}`)
         : []),
     ].filter((line) => line !== "");
 
@@ -536,7 +538,7 @@ export default function CrewPackTab({
   <div class="box">
     ${
       settlement
-        ? `Total Logged: INR ${escapeHtml(settlement.total_spent_inr)} | Equal Share: INR ${escapeHtml(settlement.equal_share_inr)}`
+        ? `Total Logged: ${escapeHtml(formatMoney(settlement.total_spent_inr))} | Equal Share: ${escapeHtml(formatMoney(settlement.equal_share_inr))}`
         : "No expenses recorded yet."
     }
     ${
@@ -544,7 +546,7 @@ export default function CrewPackTab({
         ? `<ul>${settlement.settlements
             .map(
               (s) =>
-                `<li>${escapeHtml(s.from)} pays ${escapeHtml(s.to)}: INR ${escapeHtml(s.amount_inr)}</li>`
+                `<li>${escapeHtml(s.from)} pays ${escapeHtml(s.to)}: ${escapeHtml(formatMoney(s.amount_inr))}</li>`
             )
             .join("")}</ul>`
         : ""
@@ -709,7 +711,7 @@ export default function CrewPackTab({
                   Cash Buffer
                 </div>
                 <div className="font-bold text-[#2E6F40]">
-                  INR {weatherData.recommended_cash_buffer_inr}
+                  {formatMoney(weatherData.recommended_cash_buffer_inr)}
                 </div>
                 <div className="text-[11px] text-[#2A4356]/75">per traveler</div>
               </div>

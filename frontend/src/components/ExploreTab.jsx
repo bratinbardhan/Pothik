@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Compass,
   Sparkles,
@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { planByVibe, planByBudget } from "../api";
 import HotPicksStrip from "./HotPicksStrip";
+import { usePreferences } from "../context/PreferencesContext";
 
 const STARTER_PROMPTS = [
   "I want to go somewhere nearby with my 2 friends for 3 days under 12000",
@@ -87,8 +88,12 @@ export default function ExploreTab({
   initialOrigin = "Siliguri",
   roomCode = "LOCAL-DRAFT",
 }) {
+  const { currency, formatMoney, convertInrToDisplay, convertFromDisplayToInr } = usePreferences();
+
   const [prompt, setPrompt] = useState("");
   const [budgetInr, setBudgetInr] = useState(12000);
+  const [displayBudget, setDisplayBudget] = useState(() => convertInrToDisplay(12000));
+  const prevCurrencyRef = useRef(currency);
   const [days, setDays] = useState(initialDays);
   const [travelers, setTravelers] = useState(initialTravelers);
   const [origin, setOrigin] = useState(
@@ -101,6 +106,13 @@ export default function ExploreTab({
   const [parsedSummary, setParsedSummary] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (prevCurrencyRef.current !== currency) {
+      prevCurrencyRef.current = currency;
+      setDisplayBudget(convertInrToDisplay(budgetInr));
+    }
+  }, [currency, budgetInr, convertInrToDisplay]);
 
   useEffect(() => {
     setDays(Math.max(1, Number(initialDays) || 1));
@@ -129,7 +141,11 @@ export default function ExploreTab({
     try {
       const data = await planByVibe(cleaned);
       const intent = data?.parsed_intent || {};
-      if (intent.budget_inr) setBudgetInr(Number(intent.budget_inr));
+      if (intent.budget_inr) {
+        const nextInr = Number(intent.budget_inr);
+        setBudgetInr(nextInr);
+        setDisplayBudget(convertInrToDisplay(nextInr));
+      }
       if (intent.days) setDays(Number(intent.days));
       if (intent.travelers) setTravelers(Number(intent.travelers));
       if (intent.origin) {
@@ -166,8 +182,13 @@ export default function ExploreTab({
     setLoading(true);
     setError("");
     try {
+      const parsedDisplay = Number(displayBudget);
+      const resolvedBudgetInr =
+        Number.isFinite(parsedDisplay) && parsedDisplay > 0
+          ? Math.max(1000, convertFromDisplayToInr(parsedDisplay))
+          : Math.max(1000, Number(budgetInr) || 10000);
       const payload = {
-        budget_inr: Math.max(1000, Number(budgetInr) || 10000),
+        budget_inr: resolvedBudgetInr,
         travelers: Math.max(1, Number(travelers) || 1),
         days: Math.max(1, Number(days) || 1),
         age_group: ageGroup,
@@ -306,8 +327,8 @@ export default function ExploreTab({
         {parsedSummary && (
           <div className="mt-4 rounded-xl border border-[#2E6F40]/25 bg-[#2E6F40]/5 px-3.5 py-2.5 text-xs text-[#2A4356]">
             <span className="font-semibold text-[#2E6F40]">Trip Summary: </span>
-            {parsedSummary.travelers} travelers, {parsedSummary.days} days from {parsedSummary.origin}, budget INR{" "}
-            {Number(parsedSummary.budget_inr || 0).toLocaleString("en-IN")}, vibe: {parsedSummary.vibe}.
+            {parsedSummary.travelers} travelers, {parsedSummary.days} days from {parsedSummary.origin}, budget{" "}
+            {formatMoney(parsedSummary.budget_inr || 0)}, vibe: {parsedSummary.vibe}.
             {parsedSummary.ai_note ? ` ${parsedSummary.ai_note}` : ""}
           </div>
         )}
@@ -332,13 +353,20 @@ export default function ExploreTab({
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <label className="text-xs font-medium text-[#2A4356]/80">
-            Budget (INR)
+            Budget ({currency})
             <input
               type="number"
-              min={1000}
-              step={500}
-              value={budgetInr}
-              onChange={(e) => setBudgetInr(e.target.value)}
+              min={currency === "INR" || currency === "JPY" ? 1000 : 1}
+              step={1}
+              value={displayBudget}
+              onChange={(e) => {
+                const val = e.target.value;
+                setDisplayBudget(val);
+                const num = Number(val);
+                if (Number.isFinite(num) && num > 0) {
+                  setBudgetInr(convertFromDisplayToInr(num));
+                }
+              }}
               className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
             />
           </label>
@@ -511,11 +539,11 @@ export default function ExploreTab({
 
                     <div className="text-right">
                       <div className="text-base font-extrabold tracking-tight text-[#2A4356]">
-                        INR {opt.estimated_total_inr.toLocaleString("en-IN")} total
+                        {formatMoney(opt.estimated_total_inr)} total
                       </div>
                       {opt.per_person_inr > 0 && (
                         <div className="text-xs font-semibold text-[#2E6F40]">
-                          INR {opt.per_person_inr.toLocaleString("en-IN")} / person
+                          {formatMoney(opt.per_person_inr)} / person
                         </div>
                       )}
                     </div>

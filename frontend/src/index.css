@@ -43,3 +43,47 @@
   font-family: inherit;
   z-index: 1;
 }
+
+/* Elderly Accessibility: Root Font Scaling */
+html[data-font-scale="large"] {
+  font-size: 115%;
+}
+
+html[data-font-scale="xlarge"] {
+  font-size: 130%;
+}
+
+/* High Contrast Mode */
+html[data-high-contrast="true"] body {
+  background-color: #ffffff !important;
+  color: #0b131a !important;
+}
+
+html[data-high-contrast="true"] .bg-white,
+html[data-high-contrast="true"] .bg-\[\#FDFBF7\] {
+  background-color: #ffffff !important;
+  border-color: #111827 !important;
+}
+
+html[data-high-contrast="true"] p,
+html[data-high-contrast="true"] span,
+html[data-high-contrast="true"] label,
+html[data-high-contrast="true"] li {
+  opacity: 1 !important;
+}
+
+html[data-high-contrast="true"] button,
+html[data-high-contrast="true"] input,
+html[data-high-contrast="true"] select {
+  border-width: 2px !important;
+}
+
+/* Reduce Motion Mode */
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}

@@ -9,6 +9,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { getTrendingPicks, recordTrendingPick } from "../api";
+import { usePreferences } from "../context/PreferencesContext";
 
 const FILTER_PILLS = [
   { id: "ALL", label: "All" },
@@ -53,6 +54,7 @@ export default function HotPicksStrip({
   onPlanSpot,
   onPickDestination,
 }) {
+  const { formatMoney } = usePreferences();
   const [picks, setPicks] = useState([]);
   const [activeFilter, setActiveFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
@@ -246,7 +248,7 @@ export default function HotPicksStrip({
                         </p>
                       </div>
                       <span className="shrink-0 text-xs font-bold text-[#2A4356]">
-                        ~INR {Number(pick.approx_per_person_day_inr || 0).toLocaleString("en-IN")}
+                        ~{formatMoney(pick.approx_per_person_day_inr || 0)}
                         <span className="block text-right text-[10px] font-normal text-[#2A4356]/60">
                           / pax / day
                         </span>

@@ -6,9 +6,11 @@ import CrewPackTab from './components/CrewPackTab';
 import PothikMap from './components/PothikMap';
 import ErrorBoundary from './components/ErrorBoundary';
 import ExplainableDrawer from './components/ExplainableDrawer';
+import AccessibilityDrawer from './components/AccessibilityDrawer';
 import AuthModal from './components/AuthModal';
 import HeroLanding from './components/HeroLanding';
 import { FairMeetupModal, SosEmergencyModal } from './components/DockedUtilities';
+import { usePreferences } from './context/PreferencesContext';
 import {
   checkBackendHealth,
   getCurrentUser,
@@ -28,6 +30,7 @@ import {
   ChevronDown,
   ChevronUp,
   Compass,
+  Eye,
   HelpCircle,
   Map as MapIcon,
   MapPin,
@@ -35,6 +38,8 @@ import {
   Radio,
   ShieldAlert,
   Users,
+  Volume2,
+  VolumeX,
   Wallet,
   X,
 } from 'lucide-react';
@@ -315,6 +320,17 @@ export default function App() {
   const [budgetResult, setBudgetResult] = useState(null);
   const [roomSyncTick, setRoomSyncTick] = useState(0);
   const [explainOpen, setExplainOpen] = useState(false);
+  const [a11yOpen, setA11yOpen] = useState(false);
+
+  const {
+    formatMoney,
+    narrationEnabled,
+    speakText,
+    stopSpeaking,
+    readMainContent,
+    isSpeaking,
+    speechSupported,
+  } = usePreferences();
 
   const wsRef = useRef(null);
   const lastRemoteSnapshotRef = useRef('');
@@ -666,6 +682,45 @@ export default function App() {
     () => CORE_TABS.find((tab) => tab.id === activeTab) || CORE_TABS[0],
     [activeTab]
   );
+
+  const prevTabRef = useRef(activeTab);
+  const narrationCtxRef = useRef(null);
+  narrationCtxRef.current = {
+    narrationEnabled,
+    speakText,
+    formatMoney,
+    selectedOption,
+    selectedDest,
+    members,
+    activeOrigin,
+    tripDays,
+    budgetResult,
+    currentTabMeta,
+  };
+
+  useEffect(() => {
+    if (prevTabRef.current === activeTab) return;
+    prevTabRef.current = activeTab;
+    const ctx = narrationCtxRef.current;
+    if (!ctx?.narrationEnabled) return;
+
+    const dest = ctx.selectedOption?.destination_name || ctx.selectedDest?.name || 'Darjeeling';
+    const paxCount = Math.max(1, ctx.members?.length || 1);
+    const estTotal = Number(ctx.budgetResult?.total_trip_inr || ctx.selectedOption?.estimated_total_inr || 0);
+    const estPerPax = Number(ctx.budgetResult?.per_person_inr || ctx.selectedOption?.per_person_inr || 0);
+    const estPart =
+      estTotal > 0
+        ? ` Total estimate ${ctx.formatMoney(estTotal)}${estPerPax > 0 ? `, or ${ctx.formatMoney(estPerPax)} per person` : ''}.`
+        : '';
+
+    const tabLines = {
+      explore: `Opened Discover Destinations for ${dest}. Compare hill hubs and trip vibes for ${paxCount} ${paxCount === 1 ? 'traveler' : 'travelers'}.`,
+      route: `Opened Routes and Map for ${dest} from ${ctx.activeOrigin || 'Siliguri'}, spanning ${ctx.tripDays} ${ctx.tripDays === 1 ? 'day' : 'days'}.`,
+      budget: `Opened Budget Calculator for ${dest} with ${paxCount} ${paxCount === 1 ? 'traveler' : 'travelers'}.${estPart}`,
+      crew: `Opened Crew and Care for ${dest}. Review packing checklists, weather, permits, and nearby hospitals.`,
+    };
+    ctx.speakText(tabLines[activeTab] || `Opened ${ctx.currentTabMeta.title}.`);
+  }, [activeTab]);
 
   function handleOptionsGenerated(options, meta) {
     setTripOptions(Array.isArray(options) ? options : []);
@@ -1057,6 +1112,7 @@ export default function App() {
         onBuildTrip={handleBuildTrip}
         onQuickVibe={handleQuickVibe}
         onNavigateTab={(tabId) => setActiveTab(tabId)}
+        onOpenAccessibility={() => setA11yOpen(true)}
       />
 
       {/* Sticky Post-Hero Navigation Bar */}
@@ -1100,6 +1156,32 @@ export default function App() {
             >
               <Navigation className="h-4 w-4 text-[#D48822]" />
               <span>Fair Meet-Up</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => (speechSupported ? (isSpeaking ? stopSpeaking() : readMainContent()) : setA11yOpen(true))}
+              title={isSpeaking ? 'Stop reading aloud' : 'Read current section aloud'}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                isSpeaking
+                  ? 'bg-[#2E6F40] text-[#FDFBF7] shadow-sm'
+                  : 'border border-[#2A4356]/15 bg-white text-[#2A4356] hover:border-[#2E6F40]'
+              }`}
+            >
+              {isSpeaking ? (
+                <VolumeX className="h-4 w-4 text-[#FDFBF7]" />
+              ) : (
+                <Volume2 className="h-4 w-4 text-[#2E6F40]" />
+              )}
+              <span>{isSpeaking ? 'Stop Audio' : 'Read Aloud'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setA11yOpen(true)}
+              aria-label="Open accessibility controls"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2A4356]/15 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-[#2A4356] transition-colors hover:border-[#D48822] cursor-pointer"
+            >
+              <Eye className="h-4 w-4 text-[#D48822]" />
+              <span>Accessibility</span>
             </button>
             <button
               type="button"
@@ -1311,7 +1393,7 @@ export default function App() {
                     <div>
                       <span className="block text-[#FDFBF7]/65">Typical Daily Base</span>
                       <span className="font-semibold">
-                        INR {selectedDest.min_budget_per_day_inr}
+                        {formatMoney(selectedDest.min_budget_per_day_inr)}
                       </span>
                     </div>
                     <div>
@@ -1374,7 +1456,7 @@ export default function App() {
                             <span className="text-sm font-bold text-[#2A4356]">{dest.name}</span>
                           </div>
                           <span className="text-xs font-semibold text-[#2E6F40]">
-                            INR {dest.min_budget_per_day_inr}/day
+                            {formatMoney(dest.min_budget_per_day_inr)}/day
                           </span>
                         </div>
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pl-6 text-xs text-[#2A4356]/70">
@@ -1539,6 +1621,11 @@ export default function App() {
         activeRouteId={activeRouteId}
         itineraryDetails={itineraryDetails}
         budgetResult={budgetResult}
+      />
+
+      <AccessibilityDrawer
+        open={a11yOpen}
+        onClose={() => setA11yOpen(false)}
       />
 
       <AuthModal

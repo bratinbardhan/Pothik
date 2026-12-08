@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import PothikMap from "./PothikMap";
 import { planCorridorRoutes, getEnrouteHub, replanMidTrip, getItineraryDetails } from "../api";
+import { usePreferences } from "../context/PreferencesContext";
 
 const ORIGINS = ["Siliguri", "Bagdogra", "NJP", "Darjeeling", "Kalimpong", "Gangtok"];
 const HUB_SUGGESTIONS = [
@@ -49,6 +50,15 @@ const STAY_GRADIENTS = [
   "bg-gradient-to-br from-[#1E3342] via-[#2A4356] to-[#245937]",
   "bg-gradient-to-br from-[#223B4B] via-[#2A4356] to-[#2E6F40]",
 ];
+
+function formatFareBand(rawFare, formatMoney) {
+  const text = String(rawFare || "");
+  if (!text) return "";
+  return text.replace(/[\d,]+/g, (match) => {
+    const num = Number(match.replace(/,/g, ""));
+    return Number.isFinite(num) ? formatMoney(num) : match;
+  });
+}
 
 function buildAdaptedReplan(apiRes, disruptionChoice, destName, remDays, paxCount) {
   const safeDays = Math.max(1, Number(remDays) || 1);
@@ -117,6 +127,7 @@ export default function RouteLiveTab({
   activeSos = null,
   onGoToTab,
 }) {
+  const { currency, formatMoney } = usePreferences();
   const selectRouteId = onActiveRouteChange || onSelectRouteId || setActiveRouteId;
   const resolvedInitialOrigin = propOrigin || defaultOrigin || members?.[0]?.origin || "Siliguri";
   const resolvedDestProp = selectedOption?.destination_name || selectedDestination || "Darjeeling";
@@ -771,7 +782,7 @@ export default function RouteLiveTab({
                         <div className="text-[#2A4356]/70">{f.note}</div>
                       </div>
                       <span className="shrink-0 font-bold text-[#2E6F40]">
-                        ~INR {f.avg_cost_inr}
+                        ~{formatMoney(f.avg_cost_inr)}
                       </span>
                     </div>
                   ))}
@@ -852,10 +863,8 @@ export default function RouteLiveTab({
                   </span>
                   <span className="text-[11px] font-semibold text-[#2A4356]">
                     +{replanResult.added_buffer_min} min ·{" "}
-                    {Number(replanResult.estimated_cost_delta_inr || 0) >= 0 ? "+" : "-"}INR{" "}
-                    {Math.abs(Number(replanResult.estimated_cost_delta_inr || 0)).toLocaleString(
-                      "en-IN"
-                    )}
+                    {Number(replanResult.estimated_cost_delta_inr || 0) >= 0 ? "+" : "-"}
+                    {formatMoney(Math.abs(Number(replanResult.estimated_cost_delta_inr || 0)))}
                   </span>
                 </div>
                 <p className="mt-1.5 text-[11px] leading-relaxed text-[#2A4356]/85">
@@ -1089,8 +1098,8 @@ export default function RouteLiveTab({
                   : "Local Dining";
                 const priceBadge =
                   stayAmt > 0
-                    ? `~INR ${stayAmt.toLocaleString("en-IN")} / night`
-                    : `~INR ${mealAmt.toLocaleString("en-IN")} / meal`;
+                    ? `~${formatMoney(stayAmt)} / night`
+                    : `~${formatMoney(mealAmt)} / meal`;
                 const headerGradient = STAY_GRADIENTS[idx % STAY_GRADIENTS.length];
 
                 return (
@@ -1124,7 +1133,7 @@ export default function RouteLiveTab({
                       <div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-semibold text-[#2A4356]">
-                            Avg Meal: ~INR {mealAmt.toLocaleString("en-IN")}
+                            Avg Meal: ~{formatMoney(mealAmt)}
                           </span>
                           {item.within_budget && (
                             <span className="rounded-full bg-[#2E6F40]/12 px-2.5 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
@@ -1182,11 +1191,11 @@ export default function RouteLiveTab({
                 </h3>
               </div>
               <p className="mt-0.5 text-xs text-[#2A4356]/70">
-                Indicative shared seat and reserved vehicle INR fare bands around {debouncedDest}.
+                Indicative shared seat and reserved vehicle {currency} fare bands around {debouncedDest}.
               </p>
             </div>
             <span className="rounded-full bg-[#FDFBF7] border border-[#2A4356]/12 px-3 py-1 text-[11px] font-semibold text-[#2A4356]/80">
-              Indicative INR Fares
+              Indicative {currency} Fares
             </span>
           </div>
 
@@ -1199,7 +1208,7 @@ export default function RouteLiveTab({
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-bold text-[#2A4356]">{c.stand}</div>
                   <span className="shrink-0 rounded-full bg-[#2E6F40]/12 px-2 py-0.5 text-[10px] font-bold text-[#2E6F40]">
-                    ~INR {c.approx_fare_inr}
+                    ~{formatFareBand(c.approx_fare_inr, formatMoney)}
                   </span>
                 </div>
                 <div className="mt-1 text-[11px] font-semibold text-[#D48822]">{c.mode}</div>
