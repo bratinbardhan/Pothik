@@ -8,6 +8,26 @@ function isValidCoord(lat, lng) {
   return Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function resolveActiveRoute(routes = [], activeRouteId = "") {
+  const list = Array.isArray(routes) ? routes : [];
+  const open = list.filter((r) => !r.blocked);
+  return (
+    open.find((r) => r.id === activeRouteId) ||
+    open.find((r) => r.is_recommended) ||
+    open[0] ||
+    null
+  );
+}
+
 export default function PothikMap({
   options = [],
   selectedOption = null,
@@ -26,12 +46,15 @@ export default function PothikMap({
   const overlayLayerRef = useRef(null);
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
-    const map = L.map(containerRef.current, {
+    const el = containerRef.current;
+    if (!el || mapRef.current) return;
+
+    const map = L.map(el, {
       center: DEFAULT_CENTER,
       zoom: 9,
       zoomControl: true,
     });
+
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 18,
@@ -42,14 +65,29 @@ export default function PothikMap({
     overlayLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
-    const resizeTimer = setTimeout(() => {
+    const invalidateNow = () => {
       if (mapRef.current === map) {
-        map.invalidateSize();
+        map.invalidateSize({ animate: false });
       }
-    }, 100);
+    };
+
+    const resizeTimerShort = setTimeout(invalidateNow, 90);
+    const resizeTimerSettled = setTimeout(invalidateNow, 260);
+
+    let observer = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(() => {
+        invalidateNow();
+      });
+      observer.observe(el);
+    }
 
     return () => {
-      clearTimeout(resizeTimer);
+      clearTimeout(resizeTimerShort);
+      clearTimeout(resizeTimerSettled);
+      if (observer) {
+        observer.disconnect();
+      }
       map.remove();
       mapRef.current = null;
       routeLayerRef.current = null;
@@ -65,12 +103,17 @@ export default function PothikMap({
 
     layer.clearLayers();
     const boundsPts = [];
+    const activeRoute = resolveActiveRoute(routes, activeRouteId);
+    const resolvedActiveId = activeRoute?.id || "";
 
     const ordered = [...(routes || [])].sort((a, b) => {
-      const aActive = a.id === activeRouteId && !a.blocked ? 1 : 0;
-      const bActive = b.id === activeRouteId && !b.blocked ? 1 : 0;
+      const aActive = !a.blocked && a.id === resolvedActiveId ? 1 : 0;
+      const bActive = !b.blocked && b.id === resolvedActiveId ? 1 : 0;
       return aActive - bActive;
     });
+
+    let endpointPts = null;
+    let endpointLabel = "";
 
     ordered.forEach((route) => {
       const pts = (route.coordinates || [])
@@ -81,20 +124,27 @@ export default function PothikMap({
       pts.forEach((pt) => boundsPts.push(pt));
 
       const isBlocked = Boolean(route.blocked);
-      const isActive =
-        !isBlocked && (route.id === activeRouteId || (!activeRouteId && route.is_recommended));
+      const isActive = !isBlocked && route.id === resolvedActiveId;
 
       const style = isBlocked
-        ? { color: "#C0392B", weight: 3.5, opacity: 0.75, dashArray: "6 6" }
+        ? { color: "#C0392B", weight: 3.5, opacity: 0.78, dashArray: "6 6" }
         : isActive
-        ? { color: "#2E6F40", weight: 5, opacity: 0.95 }
-        : { color: "#2A4356", weight: 3.5, opacity: 0.65, dashArray: "8 7" };
+        ? { color: "#2E6F40", weight: 5, opacity: 0.96 }
+        : { color: "#2A4356", weight: 3.5, opacity: 0.7, dashArray: "8 7" };
 
-      const poly = L.polyline(pts, style).addTo(layer);
+      const poly = L.polyline(pts, {
+        ...style,
+        className: !isBlocked && onSelectRouteId ? "cursor-pointer" : "",
+      }).addTo(layer);
+
+      const statusLabel = isBlocked
+        ? "Blocked (Landslide)"
+        : isActive
+        ? "Active"
+        : "Click to switch";
+
       poly.bindTooltip(
-        `<strong>${route.name}</strong><br/>${route.distance_km} km · ~${route.duration_min} min${
-          isBlocked ? " · Blocked" : isActive ? " · Active Route" : " · Click to switch"
-        }`,
+        `<strong>${escapeHtml(route.name)}</strong> | ${route.distance_km} km · ~${route.duration_min} min · ${statusLabel}`,
         { sticky: true }
       );
 
@@ -103,29 +153,43 @@ export default function PothikMap({
       }
 
       if (isActive) {
-        const startPt = pts[0];
-        const endPt = pts[pts.length - 1];
-        L.circleMarker(startPt, {
-          radius: 7,
-          color: "#FFFFFF",
-          weight: 2.5,
-          fillColor: "#2A4356",
-          fillOpacity: 1,
-        })
-          .bindPopup("<strong>Starting Point</strong>")
-          .addTo(layer);
-
-        L.circleMarker(endPt, {
-          radius: 8.5,
-          color: "#FFFFFF",
-          weight: 2.5,
-          fillColor: "#2E6F40",
-          fillOpacity: 1,
-        })
-          .bindPopup(`<strong>Destination</strong><br/>${route.name}`)
-          .addTo(layer);
+        poly.bringToFront();
+        endpointPts = pts;
+        endpointLabel = route.name;
+      } else if (!endpointPts) {
+        endpointPts = pts;
+        endpointLabel = route.name;
       }
     });
+
+    if (endpointPts && endpointPts.length >= 2) {
+      const startPt = endpointPts[0];
+      const endPt = endpointPts[endpointPts.length - 1];
+
+      L.circleMarker(startPt, {
+        radius: 7,
+        color: "#FFFFFF",
+        weight: 2.5,
+        fillColor: "#2A4356",
+        fillOpacity: 1,
+      })
+        .bindPopup("<strong>Origin Hub</strong>")
+        .addTo(layer);
+
+      L.circleMarker(endPt, {
+        radius: 8.5,
+        color: "#FFFFFF",
+        weight: 2.5,
+        fillColor: "#2E6F40",
+        fillOpacity: 1,
+      })
+        .bindPopup(
+          `<strong>Destination</strong><br/>${escapeHtml(
+            selectedOption?.destination_name || endpointLabel
+          )}`
+        )
+        .addTo(layer);
+    }
 
     (enroutePins || []).forEach((pin) => {
       if (isValidCoord(pin.lat, pin.lng)) {
@@ -133,10 +197,11 @@ export default function PothikMap({
       }
     });
 
-    if (boundsPts.length >= 2 && !activeSos) {
-      map.fitBounds(L.latLngBounds(boundsPts), { padding: [38, 38], maxZoom: 12 });
+    if (boundsPts.length >= 2 && !activeSos && !meetupResult) {
+      map.invalidateSize({ animate: false });
+      map.fitBounds(L.latLngBounds(boundsPts), { padding: [36, 36], maxZoom: 12 });
     }
-  }, [routes, activeRouteId, enroutePins, activeSos, onSelectRouteId]);
+  }, [routes, activeRouteId, enroutePins, activeSos, meetupResult, selectedOption, onSelectRouteId]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -164,16 +229,22 @@ export default function PothikMap({
         ? `INR ${Number(opt.per_person_inr).toLocaleString("en-IN")} / person`
         : opt.region || "Regional destination";
 
-      marker.bindPopup(`<strong>${opt.destination_name}</strong><br/>${estText}`);
+      marker.bindPopup(`<strong>${escapeHtml(opt.destination_name)}</strong><br/>${escapeHtml(estText)}`);
       if (onSelectOption) {
         marker.on("click", () => onSelectOption(opt));
       }
     });
 
-    if (!hasRoutes && selectedOption && isValidCoord(selectedOption.lat, selectedOption.lng) && !activeSos) {
+    if (
+      !hasRoutes &&
+      selectedOption &&
+      isValidCoord(selectedOption.lat, selectedOption.lng) &&
+      !activeSos &&
+      !meetupResult
+    ) {
       map.flyTo([Number(selectedOption.lat), Number(selectedOption.lng)], 11, { duration: 0.6 });
     }
-  }, [options, selectedOption, routes, activeSos, onSelectOption]);
+  }, [options, selectedOption, routes, activeSos, meetupResult, onSelectOption]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -184,16 +255,28 @@ export default function PothikMap({
 
     (enroutePins || []).forEach((pin) => {
       if (!isValidCoord(pin.lat, pin.lng)) return;
+      const popupHtml = [
+        `<div style="min-width:160px">`,
+        `<div style="font-weight:700;color:#2A4356;">${escapeHtml(pin.name)}</div>`,
+        `<div style="font-size:11px;font-weight:600;color:#2E6F40;margin-top:2px;">${escapeHtml(
+          pin.type || "En-Route Stoppage"
+        )}</div>`,
+        pin.note
+          ? `<div style="font-size:11px;color:#2A4356;margin-top:4px;line-height:1.4;">${escapeHtml(
+              pin.note
+            )}</div>`
+          : "",
+        `</div>`,
+      ].join("");
+
       L.circleMarker([Number(pin.lat), Number(pin.lng)], {
-        radius: 6.5,
+        radius: 7,
         color: "#FFFFFF",
         weight: 2,
         fillColor: "#D48822",
-        fillOpacity: 0.95,
+        fillOpacity: 0.96,
       })
-        .bindPopup(
-          `<strong>${pin.name}</strong><br/><em>${pin.type || "En-Route Stoppage"}</em><br/>${pin.note || ""}`
-        )
+        .bindPopup(popupHtml)
         .addTo(layer);
     });
 
@@ -208,9 +291,11 @@ export default function PothikMap({
           color: "#FFFFFF",
           weight: 2,
           fillColor: "#2A4356",
-          fillOpacity: 0.9,
+          fillOpacity: 0.92,
         })
-          .bindPopup(`<strong>${orig.name}</strong><br/>From ${orig.location}`)
+          .bindPopup(
+            `<strong>${escapeHtml(orig.name)}</strong><br/>From ${escapeHtml(orig.location)}`
+          )
           .addTo(layer);
       });
 
@@ -225,34 +310,33 @@ export default function PothikMap({
           fillColor: "#D48822",
           fillOpacity: 1,
         })
-          .bindPopup(`<strong>Fair Midpoint: ${rec.name}</strong><br/>Avg ${rec.avg_eta_min} min`)
+          .bindPopup(
+            `<strong>Fair Midpoint: ${escapeHtml(rec.name)}</strong><br/>Avg ${rec.avg_eta_min} min`
+          )
           .addTo(layer)
           .openPopup();
       }
       if (meetupBounds.length >= 2 && !activeSos) {
-        map.fitBounds(L.latLngBounds(meetupBounds), { padding: [45, 45], maxZoom: 13 });
+        map.invalidateSize({ animate: false });
+        map.fitBounds(L.latLngBounds(meetupBounds), { padding: [36, 36], maxZoom: 12 });
       }
     }
 
     if (activeSos && isValidCoord(activeSos.lat, activeSos.lng)) {
       const sosPt = [Number(activeSos.lat), Number(activeSos.lng)];
-      L.circleMarker(sosPt, {
-        radius: 18,
-        color: "#C0392B",
-        weight: 2,
-        fillColor: "#C0392B",
-        fillOpacity: 0.22,
-      }).addTo(layer);
+      const pulsingIcon = L.divIcon({
+        className: "",
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        popupAnchor: [0, -14],
+        html: `<span class="relative flex h-7 w-7 items-center justify-center"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C0392B] opacity-75"></span><span class="relative inline-flex h-4 w-4 rounded-full border-2 border-white bg-[#C0392B] shadow-sm"></span></span>`,
+      });
 
-      L.circleMarker(sosPt, {
-        radius: 9.5,
-        color: "#FFFFFF",
-        weight: 2.5,
-        fillColor: "#C0392B",
-        fillOpacity: 1,
-      })
+      L.marker(sosPt, { icon: pulsingIcon })
         .bindPopup(
-          `<strong>LIVE SOS: ${activeSos.member_name}</strong><br/>${activeSos.lat}, ${activeSos.lng}`
+          `<strong>LIVE SOS: ${escapeHtml(activeSos.member_name || "Crew Member")}</strong><br/>${escapeHtml(
+            activeSos.lat
+          )}, ${escapeHtml(activeSos.lng)}`
         )
         .addTo(layer)
         .openPopup();
@@ -261,21 +345,20 @@ export default function PothikMap({
     }
   }, [enroutePins, meetupResult, activeSos]);
 
-  const activeRoute =
-    (routes || []).find((r) => r.id === activeRouteId && !r.blocked) ||
-    (routes || []).find((r) => r.is_recommended) ||
-    null;
+  const activeRoute = resolveActiveRoute(routes, activeRouteId);
+  const alternateCount = Math.max(0, (routes || []).filter((r) => !r.blocked).length - 1);
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[#2A4356]/15 bg-[#EAF0EC] shadow-sm">
-      <div ref={containerRef} className="h-full min-h-[420px] w-full z-0" />
+    <div className="relative h-full min-h-[360px] w-full overflow-hidden rounded-xl border border-[#2A4356]/15 bg-[#EAF0EC] shadow-sm">
+      <div ref={containerRef} className="h-full min-h-[360px] w-full rounded-xl z-0" />
 
       {activeRoute && (
-        <div className="pointer-events-none absolute left-3 top-3 z-[400] max-w-[82%] rounded-xl border border-[#2A4356]/15 bg-white/95 px-3 py-2 text-xs text-[#2A4356] shadow-md backdrop-blur-sm">
+        <div className="pointer-events-none absolute left-3 top-3 z-[400] max-w-[82%] rounded-xl border border-[#2A4356]/15 bg-white/95 px-3 py-2 text-xs text-[#2A4356] shadow-sm backdrop-blur-sm">
           <div className="font-bold text-[#2A4356]">{activeRoute.name}</div>
           <div className="text-[11px] text-[#2A4356]/70">
-            {activeRoute.distance_km} km · ~{activeRoute.duration_min} min ·{" "}
-            {Math.max(0, (routes || []).length - 1)} alternate routes · {(enroutePins || []).length} stoppages
+            {activeRoute.distance_km} km · ~{activeRoute.duration_min} min · {alternateCount}{" "}
+            {alternateCount === 1 ? "alternate" : "alternates"} · {(enroutePins || []).length}{" "}
+            {(enroutePins || []).length === 1 ? "stoppage" : "stoppages"}
           </div>
         </div>
       )}

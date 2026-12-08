@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Route,
   AlertTriangle,
@@ -13,9 +13,10 @@ import {
   Clock,
   Calendar,
   Lock,
-  CheckSquare,
-  Square,
   MapPin,
+  Wallet,
+  ArrowRight,
+  Compass,
 } from "lucide-react";
 import PothikMap from "./PothikMap";
 import { planCorridorRoutes, getEnrouteHub, replanMidTrip, getItineraryDetails } from "../api";
@@ -37,35 +38,101 @@ const DIET_FILTERS = ["All", "Veg", "Non-Veg", "Local"];
 const DISRUPTIONS = [
   "Landslide / Roadblock",
   "Heavy Fog / Rain",
-  "Fatigue / Senior Pace",
-  "Budget Tightening",
+  "Group Size Changed",
+  "Extend Stay",
 ];
 
+const DAY_BADGE_COLORS = ["bg-[#2E6F40]", "bg-[#D48822]", "bg-[#2A4356]"];
+const STOP_DOT_COLORS = ["bg-[#2E6F40]", "bg-[#D48822]", "bg-[#2A4356]"];
+const STAY_GRADIENTS = [
+  "bg-gradient-to-br from-[#2A4356] via-[#213B47] to-[#2E6F40]",
+  "bg-gradient-to-br from-[#1E3342] via-[#2A4356] to-[#245937]",
+  "bg-gradient-to-br from-[#223B4B] via-[#2A4356] to-[#2E6F40]",
+];
+
+function buildAdaptedReplan(apiRes, disruptionChoice, destName, remDays, paxCount) {
+  const safeDays = Math.max(1, Number(remDays) || 1);
+  const safePax = Math.max(1, Number(paxCount) || 1);
+  if (disruptionChoice === "Group Size Changed") {
+    const vehicleNote =
+      safePax === 1
+        ? "Switch from private cab to shared Sumo seat from Siliguri/NJP stand"
+        : safePax <= 4
+        ? "Compact hatchback or 4-seater hill sedan balances steep-grade fare"
+        : "Upgrade to Bolero / Innova SUV or split into two shared Sumos";
+    return {
+      ...(apiRes || {}),
+      action_title: `Group Recalibration for ${safePax} ${safePax === 1 ? "Traveler" : "Travelers"}`,
+      added_buffer_min: 20,
+      estimated_cost_delta_inr: safePax <= 2 ? -650 : 950,
+      summary: `Re-balanced transport and room allocation in ${destName} for ${safePax} ${
+        safePax === 1 ? "traveler" : "travelers"
+      } across ${safeDays} remaining day(s).`,
+      adjusted_steps: [
+        vehicleNote,
+        "Confirm extra bedding or twin-room split with your homestay before arrival.",
+        "Open Budget & Split to recalculate exact per-person cab and room shares.",
+      ],
+    };
+  }
+  if (disruptionChoice === "Extend Stay") {
+    return {
+      ...(apiRes || {}),
+      action_title: `Relaxed +1 Night Extension in ${destName}`,
+      added_buffer_min: 45,
+      estimated_cost_delta_inr: 1650 + 550 * safePax,
+      summary: `Added breathing room to ${destName} for ${safeDays} remaining day(s) with an unhurried sunrise buffer and local cafe circuit.`,
+      adjusted_steps: [
+        "Hold checkout by 24 hours with your current homestay to secure multi-night meal rates.",
+        "Shift offbeat tea-garden or monastery walks into the extra morning slot.",
+        "Recheck NJP / Bagdogra return departure time so descent stays before dusk.",
+      ],
+    };
+  }
+  return apiRes;
+}
+
 export default function RouteLiveTab({
+  selectedOption = null,
+  origin: propOrigin,
   defaultOrigin = "Siliguri",
   selectedDestination = "Darjeeling",
   days = 3,
+  members = [],
   travelers = 2,
   budgetInr = 12000,
   routePlan = null,
   activeRouteId = "",
   setActiveRouteId,
   onRoutePlanChange,
+  onActiveRouteChange,
   onSelectRouteId,
   enroutePins = [],
   onEnroutePinsChange,
   itineraryDetails = null,
   onItineraryDetailsChange,
   tripOptions = [],
-  selectedOption = null,
   onSelectOption,
   meetupResult = null,
   activeSos = null,
+  onGoToTab,
 }) {
-  const selectRouteId = onSelectRouteId || setActiveRouteId;
-  const [origin, setOrigin] = useState(defaultOrigin);
-  const [destination, setDestination] = useState(selectedDestination || "Darjeeling");
-  const [debouncedDest, setDebouncedDest] = useState(selectedDestination || "Darjeeling");
+  const selectRouteId = onActiveRouteChange || onSelectRouteId || setActiveRouteId;
+  const resolvedInitialOrigin = propOrigin || defaultOrigin || members?.[0]?.origin || "Siliguri";
+  const resolvedDestProp = selectedOption?.destination_name || selectedDestination || "Darjeeling";
+  const safeDays = Math.max(1, Number(days) || 3);
+  const safeTravelers = Math.max(
+    1,
+    (Array.isArray(members) && members.length > 0 ? members.length : Number(travelers)) || 2
+  );
+  const resolvedBudgetInr = Math.max(
+    1000,
+    Number(budgetInr || selectedOption?.estimated_total_inr) || 12000
+  );
+
+  const [localOrigin, setLocalOrigin] = useState(resolvedInitialOrigin);
+  const [destination, setDestination] = useState(resolvedDestProp);
+  const [debouncedDest, setDebouncedDest] = useState(resolvedDestProp);
   const [blockedId, setBlockedId] = useState(null);
   const [loadingRoutes, setLoadingRoutes] = useState(false);
   const [routeError, setRouteError] = useState("");
@@ -76,16 +143,19 @@ export default function RouteLiveTab({
   const [stayDineOnly, setStayDineOnly] = useState(false);
   const [lockedDays, setLockedDays] = useState({});
   const [disruption, setDisruption] = useState(DISRUPTIONS[0]);
-  const [remainingDays, setRemainingDays] = useState(Math.max(1, Number(days) || 2));
+  const [remainingDays, setRemainingDays] = useState(Math.max(1, safeDays));
   const [selectedDayFilter, setSelectedDayFilter] = useState("ALL");
   const [replanResult, setReplanResult] = useState(null);
+  const [replanError, setReplanError] = useState("");
   const [replanning, setReplanning] = useState(false);
 
+  const corridorSeqRef = useRef(0);
+
   useEffect(() => {
-    if (defaultOrigin) {
-      setOrigin(defaultOrigin);
+    if (resolvedInitialOrigin) {
+      setLocalOrigin(resolvedInitialOrigin);
     }
-  }, [defaultOrigin]);
+  }, [resolvedInitialOrigin]);
 
   useEffect(() => {
     if (itineraryDetails) {
@@ -94,14 +164,15 @@ export default function RouteLiveTab({
   }, [itineraryDetails]);
 
   useEffect(() => {
-    if (selectedDestination) {
-      setDestination(selectedDestination);
-      setDebouncedDest(selectedDestination);
+    if (resolvedDestProp) {
+      setDestination(resolvedDestProp);
+      setDebouncedDest(resolvedDestProp);
       setBlockedId(null);
       setLockedDays({});
       setSelectedDayFilter("ALL");
+      setReplanResult(null);
     }
-  }, [selectedDestination]);
+  }, [resolvedDestProp]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -114,20 +185,20 @@ export default function RouteLiveTab({
   }, [destination]);
 
   useEffect(() => {
-    setRemainingDays(Math.max(1, Number(days) || 1));
+    setRemainingDays(Math.max(1, safeDays));
     setLockedDays({});
     setSelectedDayFilter("ALL");
-  }, [days]);
+  }, [safeDays]);
 
   useEffect(() => {
     let active = true;
     async function loadLogistics() {
       try {
         const res = await getItineraryDetails({
-          origin,
+          origin: localOrigin,
           destination: debouncedDest,
-          days: Math.max(1, Number(days) || 1),
-          budget_inr: Math.max(1000, Number(budgetInr) || 12000),
+          days: safeDays,
+          budget_inr: resolvedBudgetInr,
           food_pref: dietFilter,
           stay_and_dine_only: stayDineOnly,
         });
@@ -136,26 +207,21 @@ export default function RouteLiveTab({
         onEnroutePinsChange?.(res?.enroute_pins || []);
         onItineraryDetailsChange?.(res || null);
       } catch {
-        // Keep existing corridor view functional if itinerary details fail
+        // Keep existing corridor and logistics state if refresh fails
       }
     }
     loadLogistics();
     return () => {
       active = false;
     };
-  }, [origin, debouncedDest, days, budgetInr, dietFilter, stayDineOnly]);
+  }, [localOrigin, debouncedDest, safeDays, resolvedBudgetInr, dietFilter, stayDineOnly]);
 
-  function toggleLockDay(dayNum) {
-    setLockedDays((prev) => {
-      const next = { ...prev, [dayNum]: !prev[dayNum] };
-      const lockedCount = Object.values(next).filter(Boolean).length;
-      const totalDays = Math.max(1, (details?.day_plans || []).length || Number(days) || 1);
-      setRemainingDays(Math.max(1, totalDays - lockedCount));
-      return next;
-    });
-  }
-
-  async function fetchCorridors(targetOrigin = origin, targetDest = destination, blockCorridor = blockedId) {
+  async function fetchCorridors(
+    targetOrigin = localOrigin,
+    targetDest = debouncedDest,
+    blockCorridor = blockedId
+  ) {
+    const seq = ++corridorSeqRef.current;
     setLoadingRoutes(true);
     setRouteError("");
     try {
@@ -167,89 +233,214 @@ export default function RouteLiveTab({
         }),
         getEnrouteHub(targetDest),
       ]);
+      if (seq !== corridorSeqRef.current) return;
       onRoutePlanChange?.(planRes);
       if (planRes?.active_route_id) {
         selectRouteId?.(planRes.active_route_id);
       }
       setHub(hubRes);
     } catch (err) {
+      if (seq !== corridorSeqRef.current) return;
       setRouteError(err.message || "Could not load hill corridor routes.");
     } finally {
-      setLoadingRoutes(false);
+      if (seq === corridorSeqRef.current) {
+        setLoadingRoutes(false);
+      }
     }
   }
 
   useEffect(() => {
-    fetchCorridors(origin, debouncedDest, blockedId);
-  }, [origin, debouncedDest, blockedId]);
+    fetchCorridors(localOrigin, debouncedDest, blockedId);
+  }, [localOrigin, debouncedDest, blockedId]);
+
+  function handleClearBlock() {
+    setBlockedId(null);
+    if (routePlan?.routes?.length && onRoutePlanChange) {
+      const nextRoutes = routePlan.routes.map((rt, idx) => ({
+        ...rt,
+        blocked: false,
+        is_recommended: idx === 0,
+      }));
+      onRoutePlanChange({
+        ...routePlan,
+        detour_notice: "",
+        active_route_id: nextRoutes[0]?.id || activeRouteId,
+        routes: nextRoutes,
+      });
+      if (nextRoutes[0]?.id) {
+        selectRouteId?.(nextRoutes[0].id);
+      }
+    }
+  }
+
+  function handleToggleBlock(routeId) {
+    const nextBlocked = blockedId === routeId ? null : routeId;
+    setBlockedId(nextBlocked);
+
+    if (routePlan?.routes?.length && onRoutePlanChange) {
+      const nextRoutes = routePlan.routes.map((rt) => ({
+        ...rt,
+        blocked: Boolean(nextBlocked && rt.id === nextBlocked),
+        is_recommended: false,
+      }));
+      const openList = nextRoutes.filter((rt) => !rt.blocked);
+      const nextRecommended = openList[0] || nextRoutes[0] || null;
+      if (nextRecommended) {
+        nextRecommended.is_recommended = true;
+      }
+      const nextNotice =
+        nextBlocked && nextRecommended
+          ? `Detour active: rerouted onto ${nextRecommended.name} (${nextRecommended.distance_km} km, ~${nextRecommended.duration_min} min).`
+          : "";
+      onRoutePlanChange({
+        ...routePlan,
+        detour_notice: nextNotice,
+        active_route_id: nextRecommended?.id || activeRouteId,
+        routes: nextRoutes,
+      });
+      if (nextRecommended?.id) {
+        selectRouteId?.(nextRecommended.id);
+      }
+    }
+  }
+
+  function toggleLockDay(dayNum) {
+    setLockedDays((prev) => {
+      const next = { ...prev, [dayNum]: !prev[dayNum] };
+      const lockedCount = Object.values(next).filter(Boolean).length;
+      const totalDays = Math.max(1, (details?.day_plans || []).length || safeDays);
+      setRemainingDays(Math.max(1, totalDays - lockedCount));
+      return next;
+    });
+  }
+
+  const routes = routePlan?.routes || [];
+  const openRoutes = routes.filter((r) => !r.blocked);
+  const activeRoute =
+    openRoutes.find((r) => r.id === activeRouteId) ||
+    openRoutes.find((r) => r.is_recommended) ||
+    openRoutes[0] ||
+    null;
+  const resolvedActiveRouteId = activeRoute?.id || "";
+  const resolvedPins = enroutePins?.length ? enroutePins : details?.enroute_pins || [];
 
   async function handleReplan(e) {
     e.preventDefault();
     setReplanning(true);
+    setReplanError("");
     try {
-      const activeRoute = (routePlan?.routes || []).find((r) => r.id === activeRouteId);
       const res = await replanMidTrip({
         destination: debouncedDest,
         disruption_type: disruption,
         remaining_days: Math.max(1, Number(remainingDays) || 1),
         current_route_name: activeRoute?.name || "",
-        travelers: Math.max(1, Number(travelers) || 1),
+        travelers: safeTravelers,
       });
-      setReplanResult(res);
+      setReplanResult(buildAdaptedReplan(res, disruption, debouncedDest, remainingDays, safeTravelers));
     } catch (err) {
-      setRouteError(err.message || "Mid-trip re-planner failed.");
+      setReplanError(err.message || "Could not recalculate remaining plan.");
     } finally {
       setReplanning(false);
     }
   }
 
-  const routes = routePlan?.routes || [];
   const lockedDayNumbers = Object.keys(lockedDays)
     .filter((k) => lockedDays[k])
     .map(Number)
     .sort((a, b) => a - b);
 
+  const travelModeLabel =
+    safeTravelers === 1
+      ? "Shared Sumo Seat"
+      : safeTravelers <= 4
+      ? "Private Cab / Shared Sumo"
+      : "Hill SUV / Reserved Sumo";
+
+  const riskLabel = activeRoute?.landslide_risk || "Low";
+  const riskToneClass = String(riskLabel).toLowerCase().includes("high")
+    ? "text-[#C0392B]"
+    : String(riskLabel).toLowerCase().includes("moderate")
+    ? "text-[#D48822]"
+    : "text-[#2E6F40]";
+
+  const cabStands =
+    Array.isArray(hub?.cab_stands) && hub.cab_stands.length > 0
+      ? hub.cab_stands
+      : [
+          {
+            stand: `${localOrigin} Shared Sumo Counter`,
+            mode: "Shared Seat",
+            approx_fare_inr: "300 - 450",
+            note: "Frequent morning departures from 6:30 AM to 3:30 PM.",
+          },
+          {
+            stand: `${debouncedDest} Reserved Hill SUV Stand`,
+            mode: "Reserved Bolero / Innova",
+            approx_fare_inr: "3,200 - 4,800",
+            note: "Point-to-point hill transfer and full-day sightseeing loop.",
+          },
+        ];
+
+  const hasAlerts =
+    Boolean(details?.wb_sk_alert?.active) || Boolean(details?.return_buffer_alert?.active);
+
   return (
-    <div className="space-y-5 text-[#2A4356]">
-      {/* Corridor Selector */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
-        <div className="mb-3">
-          <div className="flex items-center gap-2">
-            <Route className="h-5 w-5 text-[#D48822]" />
-            <h2 className="text-lg font-bold tracking-tight text-[#2A4356]">
-              Hill Corridor &amp; Landslide Detours
+    <div className="space-y-6 text-[#2A4356]">
+      {/* Section Header: Your journey at a glance */}
+      <section className="rounded-2xl border border-[#2A4356]/12 bg-white p-5 sm:p-6 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#D48822]">
+              <Compass className="h-4 w-4" />
+              <span>Hill Corridor &amp; Itinerary</span>
+            </div>
+            <h2 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-[#2A4356]">
+              Your journey at a glance
             </h2>
+            <p className="mt-1 text-sm text-[#2A4356]/75">
+              {localOrigin} to {debouncedDest} · {safeDays}-day hill corridor plan
+            </p>
           </div>
-          <p className="mt-0.5 text-xs text-[#2A4356]/70">
-            Compare the main road with vetted hill bypasses and switch routes anytime.
-          </p>
+
+          <button
+            type="button"
+            onClick={() => onGoToTab?.("budget")}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#FDFBF7] shadow-sm transition hover:bg-[#1f3342] cursor-pointer"
+          >
+            <Wallet className="h-4 w-4 text-[#D48822]" />
+            <span>Jump to Budget &amp; Split</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <label className="text-xs font-medium text-[#2A4356]/80">
+        {/* Inline Corridor Origin / Destination Selector */}
+        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#2A4356]/10 pt-4 sm:grid-cols-12 sm:items-end">
+          <label className="sm:col-span-4 text-xs font-semibold text-[#2A4356]/80">
             Origin Hub
             <select
-              value={origin}
+              value={localOrigin}
               onChange={(e) => {
                 setBlockedId(null);
-                setOrigin(e.target.value);
+                setLocalOrigin(e.target.value);
               }}
-              className="mt-1 w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-sm"
+              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm font-medium text-[#2A4356] focus:border-[#D48822] focus:outline-none"
             >
               {ORIGINS.map((o) => (
-                <option key={o} value={o}>{o}</option>
+                <option key={o} value={o}>
+                  {o}
+                </option>
               ))}
             </select>
           </label>
 
-          <label className="text-xs font-medium text-[#2A4356]/80">
+          <label className="sm:col-span-5 text-xs font-semibold text-[#2A4356]/80">
             Destination
             <input
               type="text"
               list="pothik-hubs"
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-sm"
+              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm font-medium text-[#2A4356] focus:border-[#D48822] focus:outline-none"
             />
             <datalist id="pothik-hubs">
               {HUB_SUGGESTIONS.map((hubName) => (
@@ -258,416 +449,600 @@ export default function RouteLiveTab({
             </datalist>
           </label>
 
-          <div className="flex items-end gap-2">
+          <div className="sm:col-span-3">
             <button
               type="button"
-              onClick={() => fetchCorridors(origin, destination.trim() || debouncedDest, blockedId)}
+              onClick={() =>
+                fetchCorridors(localOrigin, destination.trim() || debouncedDest, blockedId)
+              }
               disabled={loadingRoutes}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2A4356] px-3 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342] disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3.5 py-2.5 text-xs font-semibold text-[#2A4356] shadow-sm transition hover:border-[#D48822] disabled:opacity-60 cursor-pointer"
             >
-              <RefreshCw className={`h-3.5 w-3.5 text-[#D48822] ${loadingRoutes ? "animate-spin" : ""}`} />
-              Refresh Corridors
+              <RefreshCw
+                className={`h-3.5 w-3.5 text-[#D48822] ${loadingRoutes ? "animate-spin" : ""}`}
+              />
+              <span>Refresh Corridors</span>
             </button>
           </div>
         </div>
 
         {routePlan?.detour_notice && (
-          <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-[#C0392B]/30 bg-[#C0392B]/10 px-3 py-2 text-xs text-[#C0392B]">
-            <span className="font-medium">{routePlan.detour_notice}</span>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C0392B]/30 bg-[#C0392B]/10 px-3.5 py-2.5 text-xs text-[#C0392B]">
+            <span className="font-semibold">{routePlan.detour_notice}</span>
             <button
               type="button"
-              onClick={() => setBlockedId(null)}
-              className="shrink-0 rounded bg-[#C0392B] px-2 py-0.5 text-[11px] font-semibold text-white"
+              onClick={handleClearBlock}
+              className="shrink-0 rounded-lg bg-[#C0392B] px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
             >
               Clear Block
             </button>
           </div>
         )}
-      </div>
 
-      {routeError && (
-        <div className="flex items-center gap-2 rounded-lg border border-[#C0392B]/30 bg-[#C0392B]/10 p-3 text-xs text-[#C0392B]">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{routeError}</span>
-        </div>
-      )}
+        {routeError && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#C0392B]/30 bg-[#C0392B]/10 p-3 text-xs text-[#C0392B]">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{routeError}</span>
+          </div>
+        )}
+      </section>
 
-      {/* Dedicated Interactive Route & Stoppage Map */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <MapPin className="h-5 w-5 text-[#D48822]" />
-            <div>
-              <h3 className="text-base font-bold tracking-tight text-[#2A4356]">
-                Interactive Corridor &amp; Stoppage Map
-              </h3>
-              <p className="text-xs text-[#2A4356]/70">
-                Click any mapped road line to switch corridors or inspect en-route stoppages.
+      {/* Regional Safety Alerts Strip (F14 & F15) */}
+      {hasAlerts && (
+        <section
+          className={`grid grid-cols-1 gap-4 ${
+            details?.wb_sk_alert?.active && details?.return_buffer_alert?.active
+              ? "lg:grid-cols-2"
+              : ""
+          }`}
+        >
+          {details?.wb_sk_alert?.active && (
+            <div className="rounded-2xl border border-[#C0392B]/25 bg-[#D48822]/10 p-4 text-xs shadow-sm">
+              <div className="flex items-center gap-2 font-bold text-[#C0392B]">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[#C0392B]" />
+                <span>{details.wb_sk_alert.title}</span>
+              </div>
+              <p className="mt-1.5 leading-relaxed text-[#2A4356]">
+                {details.wb_sk_alert.message}
               </p>
             </div>
-          </div>
-          {routes.length > 0 && (
-            <span className="rounded-full bg-[#2E6F40]/10 px-3 py-1 text-xs font-semibold text-[#2E6F40]">
-              {(routes.find((r) => r.id === activeRouteId && !r.blocked) || routes[0])?.name || "Route Ready"}
-            </span>
           )}
-        </div>
-        <div className="h-[420px] sm:h-[460px] w-full">
-          <PothikMap
-            options={tripOptions}
-            selectedOption={selectedOption}
-            onSelectOption={onSelectOption}
-            routes={routes}
-            activeRouteId={activeRouteId}
-            onSelectRouteId={selectRouteId}
-            enroutePins={enroutePins?.length ? enroutePins : details?.enroute_pins || []}
-            meetupResult={meetupResult}
-            activeSos={activeSos}
-          />
-        </div>
-      </div>
 
-      {/* WB / SK Border Taxi Handoff Alert (F14) */}
-      {details?.wb_sk_alert?.active && (
-        <div className="rounded-xl border border-[#C0392B]/40 bg-[#D48822]/15 p-3.5 text-xs shadow-sm">
-          <div className="flex items-center gap-2 font-bold text-[#C0392B]">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-[#C0392B]" />
-            <span>{details.wb_sk_alert.title}</span>
-          </div>
-          <p className="mt-1 text-[#2A4356] leading-relaxed">{details.wb_sk_alert.message}</p>
-        </div>
-      )}
-
-      {/* NJP / Bagdogra Return Buffer Alert (F15) */}
-      {details?.return_buffer_alert?.active && (
-        <div className="rounded-xl border border-[#D48822]/45 bg-[#FDFBF7] p-3.5 text-xs shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-bold text-[#2A4356]">
-              <Clock className="h-4 w-4 shrink-0 text-[#D48822]" />
-              <span>{details.return_buffer_alert.title}</span>
-            </div>
-            <span className="rounded-full bg-[#D48822] px-2.5 py-0.5 text-[10px] font-bold text-[#FDFBF7]">
-              +{details.return_buffer_alert.recommended_buffer_min} min buffer
-            </span>
-          </div>
-          <p className="mt-1 text-[#2A4356]/85 leading-relaxed">
-            {details.return_buffer_alert.message}
-          </p>
-        </div>
-      )}
-
-      {/* Primary + Alternate Corridor Cards */}
-      <div className="space-y-3">
-        {routes.map((r) => {
-          const isSelected = r.id === activeRouteId && !r.blocked;
-          return (
-            <div
-              key={r.id}
-              className={`rounded-xl border p-4 transition ${
-                r.blocked
-                  ? "border-[#C0392B]/40 bg-[#C0392B]/5 opacity-80"
-                  : isSelected
-                  ? "border-[#2E6F40] bg-[#2E6F40]/5 ring-1 ring-[#2E6F40]"
-                  : "border-[#2A4356]/15 bg-white"
-              }`}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-bold text-[#2A4356]">{r.name}</h3>
-                    {r.blocked ? (
-                      <span className="rounded-full bg-[#C0392B] px-2 py-0.5 text-[10px] font-semibold text-white">
-                        Blocked / Landslide
-                      </span>
-                    ) : r.is_recommended ? (
-                      <span className="rounded-full bg-[#2E6F40]/15 px-2 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
-                        Recommended Open
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-[#2A4356]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2A4356]">
-                        Alternate Corridor
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1 text-xs text-[#2A4356]/75">
-                    {r.distance_km} km | ~{r.duration_min} min | Grade: {r.slope_grade} | Landslide Risk:{" "}
-                    <span className={String(r.landslide_risk).toLowerCase().includes("high") ? "font-semibold text-[#C0392B]" : "font-medium text-[#2E6F40]"}>
-                      {r.landslide_risk}
-                    </span>
-                  </p>
+          {details?.return_buffer_alert?.active && (
+            <div className="rounded-2xl border border-[#D48822]/35 bg-[#FDFBF7] p-4 text-xs shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-bold text-[#2A4356]">
+                  <Clock className="h-4 w-4 shrink-0 text-[#D48822]" />
+                  <span>{details.return_buffer_alert.title}</span>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {!r.blocked && (
-                    <button
-                      type="button"
-                      onClick={() => selectRouteId?.(r.id)}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                        isSelected
-                          ? "bg-[#2E6F40] text-[#FDFBF7]"
-                          : "bg-[#2A4356] text-[#FDFBF7] hover:bg-[#1f3342]"
-                      }`}
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      {isSelected ? "Active on Map" : "Use Route"}
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => setBlockedId(r.blocked ? null : r.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#C0392B]/35 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#C0392B] hover:bg-[#C0392B]/10"
-                  >
-                    <Ban className="h-3.5 w-3.5" />
-                    {r.blocked ? "Reopen" : "Simulate Block"}
-                  </button>
-                </div>
+                <span className="rounded-full bg-[#D48822] px-2.5 py-0.5 text-[10px] font-bold text-[#FDFBF7]">
+                  +{details.return_buffer_alert.recommended_buffer_min} min buffer
+                </span>
               </div>
-
-              <p className="mt-2 text-xs text-[#2A4356]/85">{r.vehicle_note}</p>
-
-              {Array.isArray(r.highlights) && r.highlights.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {r.highlights.map((h) => (
-                    <span
-                      key={h}
-                      className="rounded-md bg-[#FDFBF7] px-2 py-0.5 text-[11px] text-[#2A4356]/80 border border-[#2A4356]/10"
-                    >
-                      {h}
-                    </span>
-                  ))}
-                </div>
-              )}
+              <p className="mt-1.5 leading-relaxed text-[#2A4356]/85">
+                {details.return_buffer_alert.message}
+              </p>
             </div>
-          );
-        })}
-      </div>
+          )}
+        </section>
+      )}
 
-      {/* Unified Day-by-Day Itinerary with Segmented Day Filters & Lock Completed Day (F05, F11) */}
-      {Array.isArray(details?.day_plans) && details.day_plans.length > 0 && (
-        <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
+      {/* Section 1: TrailMate 2-Column Route & Quick Itinerary Grid */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left Panel: Route Overview, Live Map, Route Facts & Corridor Switcher */}
+        <div className="lg:col-span-7 rounded-2xl border border-[#2A4356]/12 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <Calendar className="h-5 w-5 text-[#D48822]" />
-                <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
-                  Day-by-Day Hill Itinerary
-                </h3>
+                <Route className="h-5 w-5 text-[#D48822]" />
+                <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">Route overview</h3>
               </div>
               <p className="mt-0.5 text-xs text-[#2A4356]/70">
-                Lock completed days before running the mid-trip re-planner.
+                {localOrigin} to {debouncedDest} · road journey &amp; stoppages
               </p>
+            </div>
+            {activeRoute && (
+              <span className="rounded-full bg-[#2E6F40]/12 px-3 py-1 text-xs font-semibold text-[#2E6F40]">
+                {activeRoute.distance_km} km · ~{activeRoute.duration_min} min
+              </span>
+            )}
+          </div>
+
+          <div className="mt-4 h-[360px] sm:h-[400px] w-full">
+            <PothikMap
+              options={tripOptions}
+              selectedOption={selectedOption}
+              onSelectOption={onSelectOption}
+              routes={routes}
+              activeRouteId={resolvedActiveRouteId}
+              onSelectRouteId={selectRouteId}
+              enroutePins={resolvedPins}
+              meetupResult={meetupResult}
+              activeSos={activeSos}
+            />
+          </div>
+
+          {/* TrailMate-style Route Facts Row */}
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A4356]/60">
+                Suggested road corridor
+              </div>
+              <div className="mt-1 text-xs font-bold leading-snug text-[#2A4356]">
+                {activeRoute?.name || `${localOrigin} - ${debouncedDest} Corridor`}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A4356]/60">
+                Travel mode
+              </div>
+              <div className="mt-1 text-xs font-bold leading-snug text-[#2A4356]">
+                {travelModeLabel}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A4356]/60">
+                Stoppages mapped
+              </div>
+              <div className="mt-1 text-xs font-bold text-[#2A4356]">
+                {resolvedPins.length} {resolvedPins.length === 1 ? "halt" : "halts"}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A4356]/60">
+                Landslide risk
+              </div>
+              <div className={`mt-1 text-xs font-bold ${riskToneClass}`}>{riskLabel}</div>
             </div>
           </div>
 
-          <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSelectedDayFilter("ALL")}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                selectedDayFilter === "ALL"
-                  ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
-                  : "border border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] hover:border-[#D48822]"
-              }`}
-            >
-              All Days
-            </button>
-            {details.day_plans.map((dp) => {
-              const isActiveDay = Number(selectedDayFilter) === Number(dp.day);
+          {/* Compact Corridor Switcher & Landslide Detour Cards */}
+          <div className="mt-4 space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-bold text-[#2A4356]/80">
+              <span>Corridors &amp; Landslide Detours</span>
+              <span className="text-[11px] font-medium text-[#2A4356]/60">
+                Click any corridor or line on map to switch
+              </span>
+            </div>
+
+            {routes.map((r) => {
+              const isSelected = r.id === resolvedActiveRouteId && !r.blocked;
+              const isHighRisk = String(r.landslide_risk).toLowerCase().includes("high");
               return (
-                <button
-                  key={`filter-${dp.day}`}
-                  type="button"
-                  onClick={() => setSelectedDayFilter(dp.day)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                    isActiveDay
-                      ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
-                      : "border border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] hover:border-[#D48822]"
+                <div
+                  key={r.id}
+                  onClick={() => {
+                    if (!r.blocked) selectRouteId?.(r.id);
+                  }}
+                  className={`rounded-xl border p-3.5 transition ${
+                    r.blocked
+                      ? "border-[#C0392B]/40 bg-[#C0392B]/5"
+                      : isSelected
+                      ? "border-[#2E6F40] bg-[#2E6F40]/5 ring-1 ring-[#2E6F40] cursor-pointer"
+                      : "border-[#2A4356]/12 bg-[#FDFBF7]/70 hover:border-[#2A4356]/30 cursor-pointer"
                   }`}
                 >
-                  Day {dp.day}
-                </button>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="text-xs sm:text-sm font-bold text-[#2A4356]">{r.name}</h4>
+                        {r.blocked ? (
+                          <span className="rounded-full bg-[#C0392B] px-2 py-0.5 text-[10px] font-semibold text-white">
+                            Blocked / Landslide
+                          </span>
+                        ) : isSelected ? (
+                          <span className="rounded-full bg-[#2E6F40] px-2 py-0.5 text-[10px] font-semibold text-[#FDFBF7]">
+                            Active Route
+                          </span>
+                        ) : r.is_recommended ? (
+                          <span className="rounded-full bg-[#2E6F40]/15 px-2 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
+                            Recommended Open
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-[#2A4356]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2A4356]">
+                            Alternate
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-[11px] text-[#2A4356]/75">
+                        {r.distance_km} km · ~{r.duration_min} min · {r.slope_grade} · Risk:{" "}
+                        <span className={isHighRisk ? "font-semibold text-[#C0392B]" : "font-semibold text-[#2E6F40]"}>
+                          {r.landslide_risk}
+                        </span>
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {!r.blocked && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            selectRouteId?.(r.id);
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                            isSelected
+                              ? "bg-[#2E6F40] text-[#FDFBF7]"
+                              : "bg-[#2A4356] text-[#FDFBF7] hover:bg-[#1f3342]"
+                          }`}
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>{isSelected ? "Active" : "Use Route"}</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleBlock(r.id);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#C0392B]/35 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#C0392B] transition hover:bg-[#C0392B]/10 cursor-pointer"
+                      >
+                        <Ban className="h-3.5 w-3.5" />
+                        <span>{r.blocked ? "Reopen" : "Simulate Block / Landslide"}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {r.vehicle_note && (
+                    <p className="mt-1.5 text-[11px] text-[#2A4356]/80">{r.vehicle_note}</p>
+                  )}
+
+                  {Array.isArray(r.highlights) && r.highlights.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {r.highlights.map((h) => (
+                        <span
+                          key={h}
+                          className="rounded-md border border-[#2A4356]/10 bg-white px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
+                        >
+                          {h}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
+        </div>
 
-          <div className="mt-3.5 space-y-3">
+        {/* Right Panel: En-Route Stoppages & Mid-Trip Live Re-Planner */}
+        <div className="lg:col-span-5 flex flex-col justify-between gap-5 rounded-2xl border border-[#2A4356]/12 bg-white p-5 shadow-sm">
+          <div className="space-y-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <MapPin className="h-5 w-5 text-[#D48822]" />
+                <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+                  En-route stoppages &amp; mid-trip changes
+                </h3>
+              </div>
+              <p className="mt-0.5 text-xs text-[#2A4356]/70">
+                Mapped viewpoints, tea estates, and border checkposts along your climb.
+              </p>
+            </div>
+
+            {resolvedPins.length > 0 ? (
+              <div className="space-y-2.5">
+                {resolvedPins.map((pin, idx) => (
+                  <div
+                    key={`${pin.name}-${idx}`}
+                    className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D48822] text-[10px] font-bold text-[#FDFBF7]">
+                          {idx + 1}
+                        </span>
+                        <span className="text-xs font-bold text-[#2A4356]">{pin.name}</span>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-[#2E6F40]/12 px-2 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
+                        {pin.type || "Stoppage"}
+                      </span>
+                    </div>
+                    {pin.note && (
+                      <p className="mt-1.5 pl-7 text-[11px] leading-relaxed text-[#2A4356]/80">
+                        {pin.note}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-[#2A4356]/20 bg-[#FDFBF7] p-4 text-xs text-[#2A4356]/70">
+                Stoppages load automatically once the corridor path is ready.
+              </div>
+            )}
+
+            {Array.isArray(hub?.food_stops) && hub.food_stops.length > 0 && (
+              <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3.5">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#2A4356]">
+                  <Utensils className="h-3.5 w-3.5 text-[#D48822]" />
+                  <span>Quick Tea &amp; Meal Halts</span>
+                </div>
+                <div className="space-y-2">
+                  {hub.food_stops.slice(0, 2).map((f) => (
+                    <div key={f.name} className="flex items-start justify-between gap-2 text-[11px]">
+                      <div>
+                        <div className="font-semibold text-[#2A4356]">{f.name}</div>
+                        <div className="text-[#2A4356]/70">{f.note}</div>
+                      </div>
+                      <span className="shrink-0 font-bold text-[#2E6F40]">
+                        ~INR {f.avg_cost_inr}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Compact Mid-Trip Live Re-Planner Card */}
+          <div className="rounded-2xl border border-[#2A4356]/12 bg-[#FDFBF7] p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="h-4 w-4 text-[#D48822]" />
+                <h4 className="text-sm font-bold text-[#2A4356]">Mid-Trip Live Re-Planner</h4>
+              </div>
+              <span className="rounded-full bg-[#2E6F40]/12 px-2.5 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
+                {lockedDayNumbers.length > 0
+                  ? `Preserved: Day ${lockedDayNumbers.join(", ")} · ${remainingDays}d left`
+                  : `${remainingDays} active day(s)`}
+              </span>
+            </div>
+
+            <p className="mt-1 text-[11px] text-[#2A4356]/75">
+              Adjust remaining days smoothly if weather, roadblocks, or group plans shift mid-trip.
+            </p>
+
+            <form onSubmit={handleReplan} className="mt-3 space-y-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <label className="sm:col-span-2 text-[11px] font-semibold text-[#2A4356]/80">
+                  Disruption / Change
+                  <select
+                    value={disruption}
+                    onChange={(e) => setDisruption(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-white px-2.5 py-2 text-xs font-medium text-[#2A4356] focus:border-[#D48822] focus:outline-none"
+                  >
+                    {DISRUPTIONS.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="text-[11px] font-semibold text-[#2A4356]/80">
+                  Days Left
+                  <input
+                    type="number"
+                    min={1}
+                    max={14}
+                    value={remainingDays}
+                    onChange={(e) => setRemainingDays(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-white px-2.5 py-2 text-xs font-medium text-[#2A4356] focus:border-[#D48822] focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                disabled={replanning}
+                className="w-full rounded-xl bg-[#D48822] px-3.5 py-2.5 text-xs font-bold text-[#FDFBF7] shadow-sm transition hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
+              >
+                {replanning ? "Recalculating Plan..." : "Recalculate Remaining Plan"}
+              </button>
+            </form>
+
+            {replanError && (
+              <div className="mt-2.5 rounded-xl border border-[#C0392B]/25 bg-[#C0392B]/10 p-2.5 text-[11px] text-[#C0392B]">
+                {replanError}
+              </div>
+            )}
+
+            {replanResult && (
+              <div className="mt-3 rounded-xl border border-[#2E6F40]/25 bg-white p-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[#2E6F40]">
+                    <ShieldCheck className="h-4 w-4 shrink-0" />
+                    <span>{replanResult.action_title}</span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#2A4356]">
+                    +{replanResult.added_buffer_min} min ·{" "}
+                    {Number(replanResult.estimated_cost_delta_inr || 0) >= 0 ? "+" : "-"}INR{" "}
+                    {Math.abs(Number(replanResult.estimated_cost_delta_inr || 0)).toLocaleString(
+                      "en-IN"
+                    )}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-[#2A4356]/85">
+                  {replanResult.summary}
+                </p>
+                <ul className="mt-2 space-y-1 text-[11px] text-[#2A4356]/80">
+                  {(replanResult.adjusted_steps || []).map((st, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2E6F40]" />
+                      <span>{st}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Section 2: 5-Day Guide Style Sightseeing Itinerary (F05, F11) */}
+      <section className="rounded-2xl border border-[#2A4356]/12 bg-white p-5 sm:p-6 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <Calendar className="h-5 w-5 text-[#D48822]" />
+              <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#2A4356]">
+                Day-by-Day Sightseeing Itinerary
+              </h3>
+            </div>
+            <p className="mt-0.5 text-xs text-[#2A4356]/70">
+              Filter individual days or lock completed days before running mid-trip changes.
+            </p>
+          </div>
+
+          {/* Segmented Day Filter Pills */}
+          {Array.isArray(details?.day_plans) && details.day_plans.length > 0 && (
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#2A4356]/12 bg-[#FDFBF7] p-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedDayFilter("ALL")}
+                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  selectedDayFilter === "ALL"
+                    ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
+                    : "text-[#2A4356]/80 hover:bg-white hover:text-[#2A4356]"
+                }`}
+              >
+                All Days
+              </button>
+              {details.day_plans.map((dp) => {
+                const isActiveDay = Number(selectedDayFilter) === Number(dp.day);
+                return (
+                  <button
+                    key={`filter-${dp.day}`}
+                    type="button"
+                    onClick={() => setSelectedDayFilter(dp.day)}
+                    className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                      isActiveDay
+                        ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
+                        : "text-[#2A4356]/80 hover:bg-white hover:text-[#2A4356]"
+                    }`}
+                  >
+                    Day {dp.day}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {Array.isArray(details?.day_plans) && details.day_plans.length > 0 ? (
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
             {details.day_plans
-              .filter((dp) => selectedDayFilter === "ALL" || Number(dp.day) === Number(selectedDayFilter))
-              .map((dp) => {
+              .filter(
+                (dp) => selectedDayFilter === "ALL" || Number(dp.day) === Number(selectedDayFilter)
+              )
+              .map((dp, idx) => {
                 const isLocked = Boolean(lockedDays[dp.day]);
                 const rush = String(dp.rush_level || "Moderate");
                 const rushClass =
                   rush.toLowerCase() === "low"
-                    ? "bg-[#2E6F40]/15 text-[#2E6F40]"
+                    ? "bg-[#2E6F40]/12 text-[#2E6F40]"
                     : rush.toLowerCase() === "peak"
-                    ? "bg-[#C0392B]/15 text-[#C0392B]"
+                    ? "bg-[#C0392B]/12 text-[#C0392B]"
                     : "bg-[#D48822]/20 text-[#2A4356]";
                 const dayLabel = `DAY ${String(dp.day).padStart(2, "0")}`;
+                const badgeColor = isLocked
+                  ? "bg-[#D48822]"
+                  : DAY_BADGE_COLORS[(Number(dp.day) - 1) % DAY_BADGE_COLORS.length];
 
                 return (
-                  <div
+                  <article
                     key={dp.day}
-                    className={`rounded-2xl border p-4 text-xs transition ${
+                    className={`flex flex-col justify-between rounded-2xl border p-5 shadow-sm transition ${
                       isLocked
                         ? "border-[#2E6F40]/40 bg-[#2E6F40]/5"
-                        : "border-[#2A4356]/15 bg-[#FDFBF7]"
+                        : "border-[#2A4356]/12 bg-white"
                     }`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold tracking-wide text-[#FDFBF7] ${
-                            isLocked ? "bg-[#D48822]" : "bg-[#2E6F40]"
-                          }`}
-                        >
-                          {dayLabel}
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`rounded-xl px-2.5 py-1 text-[11px] font-extrabold tracking-wider text-[#FDFBF7] ${badgeColor}`}
+                          >
+                            {dayLabel}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#2A4356]/75">
+                            <Clock className="h-3.5 w-3.5 text-[#D48822]" />
+                            {dp.best_hours}
+                          </span>
+                        </div>
+                        <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${rushClass}`}>
+                          {rush} Rush
                         </span>
-                        <div className="text-sm font-bold text-[#2A4356]">{dp.title}</div>
                       </div>
-                      <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${rushClass}`}>
-                        {rush} Rush
-                      </span>
+
+                      <h4 className="mt-3 text-base font-bold tracking-tight text-[#2A4356]">
+                        {dp.title}
+                      </h4>
+
+                      <ul className="mt-3.5 space-y-2.5 text-xs sm:text-sm text-[#2A4356]/85">
+                        {(dp.stops || []).map((st, sIdx) => {
+                          const dotColor = isLocked
+                            ? "bg-[#2E6F40]"
+                            : STOP_DOT_COLORS[(idx + sIdx) % STOP_DOT_COLORS.length];
+                          return (
+                            <li key={sIdx} className="flex items-start gap-2.5">
+                              <span
+                                className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dotColor}`}
+                              />
+                              <span className={isLocked ? "line-through opacity-65" : ""}>
+                                {st}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     </div>
 
-                    <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#2A4356]/75">
-                      <Clock className="h-3.5 w-3.5 text-[#D48822]" />
-                      <span>Best travel hours: {dp.best_hours}</span>
-                    </div>
-
-                    <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-[#2A4356]/85">
-                      {(dp.stops || []).map((st, idx) => (
-                        <li key={idx} className={isLocked ? "line-through opacity-70" : ""}>
-                          {st}
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#2A4356]/10 pt-2.5">
-                      <span className="text-[11px] font-medium text-[#2A4356]/65">
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#2A4356]/10 pt-3.5 text-xs">
+                      <span className="font-medium text-[#2A4356]/65">
                         {isLocked
-                          ? "Completed & preserved in live re-planning"
-                          : `${(dp.stops || []).length} planned hill highlights`}
+                          ? "Completed & preserved in re-planning"
+                          : `${(dp.stops || []).length} curated stops`}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => toggleLockDay(dp.day)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+
+                      <label
+                        className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                           isLocked
                             ? "border-[#2E6F40] bg-[#2E6F40] text-[#FDFBF7]"
-                            : "border-[#2A4356]/25 bg-white text-[#2A4356] hover:border-[#D48822]"
+                            : "border-[#2A4356]/20 bg-[#FDFBF7] text-[#2A4356] hover:border-[#D48822]"
                         }`}
                       >
-                        {isLocked ? (
-                          <CheckSquare className="h-3.5 w-3.5" />
-                        ) : (
-                          <Square className="h-3.5 w-3.5" />
-                        )}
+                        <input
+                          type="checkbox"
+                          checked={isLocked}
+                          onChange={() => toggleLockDay(dp.day)}
+                          className="h-3.5 w-3.5 accent-[#2E6F40] cursor-pointer"
+                        />
                         <span>{isLocked ? "Day Locked" : "Lock Completed Day"}</span>
-                        {isLocked && <Lock className="h-3 w-3" />}
-                      </button>
+                        {isLocked && <Lock className="h-3.5 w-3.5" />}
+                      </label>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
           </div>
-        </div>
-      )}
-
-      {/* Mid-Trip Live Re-Planner */}
-      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-[#D48822]" />
-              <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
-                Mid-Trip Live Re-Planner
-              </h3>
-            </div>
-            <p className="mt-0.5 text-xs text-[#2A4356]/70">
-              Adapt remaining days smoothly for weather shifts, fog, or road disruptions.
-            </p>
-          </div>
-          <span className="rounded-full bg-[#2E6F40]/10 px-2.5 py-1 text-[11px] font-semibold text-[#2E6F40]">
-            {lockedDayNumbers.length > 0
-              ? `Preserved: Day ${lockedDayNumbers.join(", ")} · Adapting ${remainingDays} day(s)`
-              : `Adapting ${remainingDays} active day(s)`}
-          </span>
-        </div>
-
-        <form onSubmit={handleReplan} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <label className="text-xs font-medium text-[#2A4356]/80">
-            Live Condition
-            <select
-              value={disruption}
-              onChange={(e) => setDisruption(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs"
-            >
-              {DISRUPTIONS.map((d) => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="text-xs font-medium text-[#2A4356]/80">
-            Remaining Days
-            <input
-              type="number"
-              min={1}
-              max={14}
-              value={remainingDays}
-              onChange={(e) => setRemainingDays(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-xs"
-            />
-          </label>
-
-          <div className="flex items-end">
-            <button
-              type="submit"
-              disabled={replanning}
-              className="w-full rounded-lg bg-[#D48822] px-3 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-60"
-            >
-              {replanning ? "Adapting Plan..." : "Adapt Remaining Plan"}
-            </button>
-          </div>
-        </form>
-
-        {replanResult && (
-          <div className="mt-3 rounded-lg border border-[#2E6F40]/25 bg-[#2E6F40]/5 p-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-bold text-[#2E6F40]">
-                <ShieldCheck className="h-4 w-4" />
-                {replanResult.action_title}
-              </span>
-              <span className="font-semibold text-[#2A4356]">
-                Buffer: +{replanResult.added_buffer_min} min | Cost Delta:{" "}
-                {replanResult.estimated_cost_delta_inr >= 0 ? "+" : ""}INR{" "}
-                {Number(replanResult.estimated_cost_delta_inr || 0).toLocaleString("en-IN")}
-              </span>
-            </div>
-            <p className="mt-1.5 text-[#2A4356]/85">{replanResult.summary}</p>
-            <ul className="mt-2 list-disc space-y-1 pl-4 text-[#2A4356]/80">
-              {(replanResult.adjusted_steps || []).map((st, idx) => (
-                <li key={idx}>{st}</li>
-              ))}
-            </ul>
+        ) : (
+          <div className="mt-4 rounded-xl border border-dashed border-[#2A4356]/20 bg-[#FDFBF7] p-5 text-xs text-[#2A4356]/70">
+            Building day-by-day hill schedule for {debouncedDest}...
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Stay + Dine Combo & Diet Filter (F12) */}
-      {Array.isArray(details?.stays_and_dining) && details.stays_and_dining.length > 0 && (
-        <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-sm">
+      {/* Section 3: 5-Day Guide Style "Where to Stay & Dine" + Local Cabs (F12, F13) */}
+      <section className="space-y-5">
+        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-5 sm:p-6 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
                 <BedDouble className="h-5 w-5 text-[#D48822]" />
-                <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
-                  Stays &amp; Dining ({details.destination})
+                <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#2A4356]">
+                  Where to Stay &amp; Dine ({details?.destination || debouncedDest})
                 </h3>
               </div>
               <p className="mt-0.5 text-xs text-[#2A4356]/70">
-                Vetted homestays and regional kitchens filtered by dietary preference.
+                Vetted homestays, mountain lodges, and local kitchens filtered by dietary choice.
               </p>
             </div>
 
@@ -677,10 +1052,10 @@ export default function RouteLiveTab({
                   key={diet}
                   type="button"
                   onClick={() => setDietFilter(diet)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                     dietFilter === diet
-                      ? "bg-[#2A4356] text-[#FDFBF7]"
-                      : "border border-[#2A4356]/20 bg-[#FDFBF7] text-[#2A4356] hover:border-[#D48822]"
+                      ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
+                      : "border border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] hover:border-[#D48822]"
                   }`}
                 >
                   {diet}
@@ -690,119 +1065,152 @@ export default function RouteLiveTab({
               <button
                 type="button"
                 onClick={() => setStayDineOnly((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                   stayDineOnly
-                    ? "border-[#2E6F40] bg-[#2E6F40] text-[#FDFBF7]"
-                    : "border-[#2A4356]/20 bg-[#FDFBF7] text-[#2A4356] hover:border-[#2E6F40]"
+                    ? "border-[#2E6F40] bg-[#2E6F40] text-[#FDFBF7] shadow-sm"
+                    : "border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] hover:border-[#2E6F40]"
                 }`}
               >
-                <Utensils className="h-3 w-3" />
+                <Utensils className="h-3.5 w-3.5" />
                 <span>Stay + Dine Combo Only</span>
               </button>
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {details.stays_and_dining.map((item) => (
+          {Array.isArray(details?.stays_and_dining) && details.stays_and_dining.length > 0 ? (
+            <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
+              {details.stays_and_dining.map((item, idx) => {
+                const stayAmt = Number(item.stay_inr || 0);
+                const mealAmt = Number(item.meal_inr || 240);
+                const categoryLabel = item.has_stay_and_dine
+                  ? "Stay + Kitchen"
+                  : stayAmt > 0
+                  ? "Mountain Stay"
+                  : "Local Dining";
+                const priceBadge =
+                  stayAmt > 0
+                    ? `~INR ${stayAmt.toLocaleString("en-IN")} / night`
+                    : `~INR ${mealAmt.toLocaleString("en-IN")} / meal`;
+                const headerGradient = STAY_GRADIENTS[idx % STAY_GRADIENTS.length];
+
+                return (
+                  <article
+                    key={`${item.name}-${idx}`}
+                    className="flex flex-col overflow-hidden rounded-2xl border border-[#2A4356]/15 bg-white shadow-sm"
+                  >
+                    <div
+                      className={`h-36 p-5 flex flex-col justify-between text-white ${headerGradient}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                          {categoryLabel}
+                        </span>
+                        <span className="shrink-0 rounded-full bg-[#D48822] px-2.5 py-0.5 text-[11px] font-bold text-[#FDFBF7] shadow-sm">
+                          {priceBadge}
+                        </span>
+                      </div>
+
+                      <div>
+                        <h4 className="text-base font-bold leading-snug text-white">
+                          {item.name}
+                        </h4>
+                        <p className="mt-0.5 text-[11px] text-white/80">
+                          {details?.destination || debouncedDest} Hill Belt
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-1 flex-col justify-between p-5 text-xs">
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-[#2A4356]">
+                            Avg Meal: ~INR {mealAmt.toLocaleString("en-IN")}
+                          </span>
+                          {item.within_budget && (
+                            <span className="rounded-full bg-[#2E6F40]/12 px-2.5 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
+                              Within Budget
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="mt-2.5 leading-relaxed text-[#2A4356]/80">{item.note}</p>
+
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {(item.diet_tags || []).map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-lg border border-[#2A4356]/12 bg-[#FDFBF7] px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#2A4356]/10 pt-3">
+                        {item.has_stay_and_dine ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2E6F40] px-3 py-1 text-[10px] font-bold text-[#FDFBF7]">
+                            <Utensils className="h-3 w-3" />
+                            <span>Stay + Dine Combo</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#2A4356]/15 bg-[#FDFBF7] px-3 py-1 text-[10px] font-semibold text-[#2A4356]/75">
+                            Verified Local Spot
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="mt-4 rounded-xl border border-dashed border-[#2A4356]/20 bg-[#FDFBF7] p-5 text-xs text-[#2A4356]/70">
+              No stays matched this diet filter. Switch back to All to inspect every verified option.
+            </div>
+          )}
+        </div>
+
+        {/* Compact Local Shared Sumo & Hill Cab Directory */}
+        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <Car className="h-5 w-5 text-[#D48822]" />
+                <h3 className="text-base font-bold tracking-tight text-[#2A4356]">
+                  Local Shared Sumo &amp; Hill Cab Directory
+                </h3>
+              </div>
+              <p className="mt-0.5 text-xs text-[#2A4356]/70">
+                Indicative shared seat and reserved vehicle INR fare bands around {debouncedDest}.
+              </p>
+            </div>
+            <span className="rounded-full bg-[#FDFBF7] border border-[#2A4356]/12 px-3 py-1 text-[11px] font-semibold text-[#2A4356]/80">
+              Indicative INR Fares
+            </span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {cabStands.map((c) => (
               <div
-                key={item.name}
-                className="overflow-hidden rounded-2xl border border-[#2A4356]/15 bg-[#FDFBF7] text-xs shadow-sm"
+                key={c.stand}
+                className="rounded-xl border border-[#2A4356]/12 bg-[#FDFBF7] p-3.5 text-xs"
               >
-                <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#2A4356] to-[#1D303F] px-3.5 py-2.5 text-[#FDFBF7]">
-                  <span className="font-bold leading-snug">{item.name}</span>
-                  <span className="shrink-0 rounded-full bg-[#D48822] px-2.5 py-0.5 text-[10px] font-bold text-[#FDFBF7]">
-                    INR {item.stay_inr}/night
+                <div className="flex items-start justify-between gap-2">
+                  <div className="font-bold text-[#2A4356]">{c.stand}</div>
+                  <span className="shrink-0 rounded-full bg-[#2E6F40]/12 px-2 py-0.5 text-[10px] font-bold text-[#2E6F40]">
+                    ~INR {c.approx_fare_inr}
                   </span>
                 </div>
-
-                <div className="p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="text-[11px] font-semibold text-[#2A4356]/80">
-                      Avg Meal: INR {item.meal_inr}
-                    </span>
-                    {item.has_stay_and_dine && (
-                      <span className="rounded-full bg-[#2E6F40] px-2.5 py-0.5 text-[10px] font-bold text-[#FDFBF7]">
-                        Stay + Dine Combo
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="mt-2 text-[11px] leading-relaxed text-[#2A4356]/80">{item.note}</p>
-
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {(item.diet_tags || []).map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-md border border-[#2A4356]/12 bg-white px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                    {item.within_budget && (
-                      <span className="rounded-md bg-[#2E6F40]/12 px-2 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
-                        Within Budget
-                      </span>
-                    )}
-                  </div>
-                </div>
+                <div className="mt-1 text-[11px] font-semibold text-[#D48822]">{c.mode}</div>
+                {c.note && (
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-[#2A4356]/80">{c.note}</p>
+                )}
               </div>
             ))}
           </div>
         </div>
-      )}
-
-      {/* En-Route Stops, Stays & Cab Stands */}
-      {hub && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-[#2A4356]/15 bg-white p-3.5 shadow-sm text-xs">
-            <div className="mb-2 flex items-center gap-1.5 font-semibold text-[#2A4356]">
-              <Utensils className="h-3.5 w-3.5 text-[#D48822]" />
-              En-Route Food Stops
-            </div>
-            <div className="space-y-2">
-              {(hub.food_stops || []).map((f) => (
-                <div key={f.name} className="rounded-lg bg-[#FDFBF7] p-2 border border-[#2A4356]/10">
-                  <div className="font-semibold">{f.name}</div>
-                  <div className="text-[11px] text-[#2E6F40]">~INR {f.avg_cost_inr} / person</div>
-                  <p className="mt-0.5 text-[11px] text-[#2A4356]/75">{f.note}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[#2A4356]/15 bg-white p-3.5 shadow-sm text-xs">
-            <div className="mb-2 flex items-center gap-1.5 font-semibold text-[#2A4356]">
-              <BedDouble className="h-3.5 w-3.5 text-[#D48822]" />
-              Verified Stays
-            </div>
-            <div className="space-y-2">
-              {(hub.stays || []).map((s) => (
-                <div key={s.name} className="rounded-lg bg-[#FDFBF7] p-2 border border-[#2A4356]/10">
-                  <div className="font-semibold">{s.name}</div>
-                  <div className="text-[11px] text-[#2E6F40]">INR {s.per_night_inr} / night</div>
-                  <p className="mt-0.5 text-[11px] text-[#2A4356]/75">{s.note}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[#2A4356]/15 bg-white p-3.5 shadow-sm text-xs">
-            <div className="mb-2 flex items-center gap-1.5 font-semibold text-[#2A4356]">
-              <Car className="h-3.5 w-3.5 text-[#D48822]" />
-              Shared Sumo &amp; Cab Stands
-            </div>
-            <div className="space-y-2">
-              {(hub.cab_stands || []).map((c) => (
-                <div key={c.stand} className="rounded-lg bg-[#FDFBF7] p-2 border border-[#2A4356]/10">
-                  <div className="font-semibold">{c.stand}</div>
-                  <div className="text-[11px] text-[#2E6F40]">~INR {c.approx_fare_inr} ({c.mode})</div>
-                  <p className="mt-0.5 text-[11px] text-[#2A4356]/75">{c.note}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      </section>
     </div>
   );
 }

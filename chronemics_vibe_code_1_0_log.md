@@ -48,3 +48,4 @@
 
 | 26 | 02:52 | Audit and harden backend startup, CORS, frontend VITE_API_BASE_URL, and git state | Guarded lifespan table checks, scoped Vercel CORS regex, trimmed API_BASE in api.js | Prevents startup crashes on optional helpers and handles Vercel env whitespace cleanly |
 | 27 | 03:41 | Phase 9A: single-column layout, route-scoped map, Plan This Spot, and CSS/telemetry polish | Updated index.css, HeroLanding, HotPicksStrip, ExploreTab, RouteLiveTab, PothikMap, App.jsx; standardized Tailwind classes | Moves map into RouteLiveTab, adds handlePlanSpot sync/scroll, and keeps SOS/meetup overlays collapsible |
+| 28 | 03:51 | Phase 9B: 2-col RouteLiveTab layout, 5-day itinerary/stay cards, Leaflet bounds, and App prop sync | Redesigned RouteLiveTab.jsx into 4 sections, refined PothikMap.jsx bounds/SOS, synced props in App.jsx | Optimistic block toggle, ResizeObserver map invalidation, and unified props prevent stale tiles or handlers |

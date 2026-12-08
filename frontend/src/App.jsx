@@ -1392,11 +1392,13 @@ export default function App() {
 
           {activeTab === 'route' && (
             <RouteLiveTab
+              origin={activeOrigin || members[0]?.origin || 'Siliguri'}
               defaultOrigin={activeOrigin || members[0]?.origin || 'Siliguri'}
               selectedDestination={
                 selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'
               }
               days={tripDays}
+              members={members}
               travelers={members.length}
               budgetInr={
                 budgetResult?.total_trip_inr || selectedOption?.estimated_total_inr || 12000
@@ -1405,6 +1407,7 @@ export default function App() {
               activeRouteId={activeRouteId}
               setActiveRouteId={setActiveRouteId}
               onRoutePlanChange={setRoutePlan}
+              onActiveRouteChange={setActiveRouteId}
               onSelectRouteId={setActiveRouteId}
               enroutePins={enroutePins}
               onEnroutePinsChange={setEnroutePins}
@@ -1415,6 +1418,10 @@ export default function App() {
               onSelectOption={handleSelectOption}
               meetupResult={meetupResult}
               activeSos={activeSos}
+              onGoToTab={(tabId) => {
+                setActiveTab(tabId);
+                scrollToPlanner();
+              }}
             />
           )}
 
