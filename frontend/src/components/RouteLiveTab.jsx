@@ -66,6 +66,7 @@ export default function RouteLiveTab({
   const [lockedDays, setLockedDays] = useState({});
   const [disruption, setDisruption] = useState(DISRUPTIONS[0]);
   const [remainingDays, setRemainingDays] = useState(Math.max(1, Number(days) || 2));
+  const [selectedDayFilter, setSelectedDayFilter] = useState("ALL");
   const [replanResult, setReplanResult] = useState(null);
   const [replanning, setReplanning] = useState(false);
 
@@ -75,6 +76,7 @@ export default function RouteLiveTab({
       setDebouncedDest(selectedDestination);
       setBlockedId(null);
       setLockedDays({});
+      setSelectedDayFilter("ALL");
     }
   }, [selectedDestination]);
 
@@ -91,6 +93,7 @@ export default function RouteLiveTab({
   useEffect(() => {
     setRemainingDays(Math.max(1, Number(days) || 1));
     setLockedDays({});
+    setSelectedDayFilter("ALL");
   }, [days]);
 
   useEffect(() => {
@@ -186,14 +189,17 @@ export default function RouteLiveTab({
   return (
     <div className="space-y-5 text-[#2A4356]">
       {/* Corridor Selector */}
-      <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+        <div className="mb-3">
           <div className="flex items-center gap-2">
-            <Route className="h-4 w-4 text-[#D48822]" />
-            <h2 className="text-sm font-semibold uppercase tracking-wide">
-              Hill Corridor &amp; Landslide Detour Engine
+            <Route className="h-5 w-5 text-[#D48822]" />
+            <h2 className="text-lg font-bold tracking-tight text-[#2A4356]">
+              Hill Corridor &amp; Landslide Detours
             </h2>
           </div>
+          <p className="mt-0.5 text-xs text-[#2A4356]/70">
+            Compare the main road with vetted hill bypasses and switch routes anytime.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -379,102 +385,154 @@ export default function RouteLiveTab({
         })}
       </div>
 
-      {/* Unified Day-by-Day Itinerary with Lock Completed Day (F05, F11) */}
+      {/* Unified Day-by-Day Itinerary with Segmented Day Filters & Lock Completed Day (F05, F11) */}
       {Array.isArray(details?.day_plans) && details.day_plans.length > 0 && (
-        <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-[#D48822]" />
-              <h3 className="text-sm font-semibold uppercase tracking-wide">
-                Day-by-Day Hill Itinerary
-              </h3>
+        <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <Calendar className="h-5 w-5 text-[#D48822]" />
+                <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+                  Day-by-Day Hill Itinerary
+                </h3>
+              </div>
+              <p className="mt-0.5 text-xs text-[#2A4356]/70">
+                Lock completed days before running the mid-trip re-planner.
+              </p>
             </div>
-            <span className="text-[11px] text-[#2A4356]/70">
-              Lock completed days before running Mid-Trip Re-Planner
-            </span>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSelectedDayFilter("ALL")}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                selectedDayFilter === "ALL"
+                  ? "bg-[#2A4356] text-[#FDFBF7] shadow-2xs"
+                  : "border border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] hover:border-[#D48822]"
+              }`}
+            >
+              All Days
+            </button>
             {details.day_plans.map((dp) => {
-              const isLocked = Boolean(lockedDays[dp.day]);
-              const rush = String(dp.rush_level || "Moderate");
-              const rushClass =
-                rush.toLowerCase() === "low"
-                  ? "bg-[#2E6F40]/15 text-[#2E6F40]"
-                  : rush.toLowerCase() === "peak"
-                  ? "bg-[#C0392B]/15 text-[#C0392B]"
-                  : "bg-[#D48822]/20 text-[#2A4356]";
-
+              const isActiveDay = Number(selectedDayFilter) === Number(dp.day);
               return (
-                <div
-                  key={dp.day}
-                  className={`rounded-lg border p-3 text-xs transition ${
-                    isLocked
-                      ? "border-[#2E6F40]/40 bg-[#2E6F40]/5"
-                      : "border-[#2A4356]/15 bg-[#FDFBF7]"
+                <button
+                  key={`filter-${dp.day}`}
+                  type="button"
+                  onClick={() => setSelectedDayFilter(dp.day)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    isActiveDay
+                      ? "bg-[#2A4356] text-[#FDFBF7] shadow-2xs"
+                      : "border border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] hover:border-[#D48822]"
                   }`}
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="font-bold text-[#2A4356]">
-                        Day {dp.day}: {dp.title}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1 text-[11px] text-[#2A4356]/75">
-                          <Clock className="h-3 w-3 text-[#D48822]" />
-                          {dp.best_hours}
-                        </span>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${rushClass}`}>
-                          {rush} Rush
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleLockDay(dp.day)}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
-                        isLocked
-                          ? "border-[#2E6F40] bg-[#2E6F40] text-[#FDFBF7]"
-                          : "border-[#2A4356]/25 bg-white text-[#2A4356] hover:border-[#D48822]"
-                      }`}
-                    >
-                      {isLocked ? (
-                        <CheckSquare className="h-3.5 w-3.5" />
-                      ) : (
-                        <Square className="h-3.5 w-3.5" />
-                      )}
-                      <span>{isLocked ? "Day Locked" : "Lock Completed Day"}</span>
-                      {isLocked && <Lock className="h-3 w-3" />}
-                    </button>
-                  </div>
-
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#2A4356]/80">
-                    {(dp.stops || []).map((st, idx) => (
-                      <li key={idx} className={isLocked ? "line-through opacity-70" : ""}>
-                        {st}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                  Day {dp.day}
+                </button>
               );
             })}
+          </div>
+
+          <div className="mt-3.5 space-y-3">
+            {details.day_plans
+              .filter((dp) => selectedDayFilter === "ALL" || Number(dp.day) === Number(selectedDayFilter))
+              .map((dp) => {
+                const isLocked = Boolean(lockedDays[dp.day]);
+                const rush = String(dp.rush_level || "Moderate");
+                const rushClass =
+                  rush.toLowerCase() === "low"
+                    ? "bg-[#2E6F40]/15 text-[#2E6F40]"
+                    : rush.toLowerCase() === "peak"
+                    ? "bg-[#C0392B]/15 text-[#C0392B]"
+                    : "bg-[#D48822]/20 text-[#2A4356]";
+                const dayLabel = `DAY ${String(dp.day).padStart(2, "0")}`;
+
+                return (
+                  <div
+                    key={dp.day}
+                    className={`rounded-2xl border p-4 text-xs transition ${
+                      isLocked
+                        ? "border-[#2E6F40]/40 bg-[#2E6F40]/5"
+                        : "border-[#2A4356]/15 bg-[#FDFBF7]"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold tracking-wide text-[#FDFBF7] ${
+                            isLocked ? "bg-[#D48822]" : "bg-[#2E6F40]"
+                          }`}
+                        >
+                          {dayLabel}
+                        </span>
+                        <div className="text-sm font-bold text-[#2A4356]">{dp.title}</div>
+                      </div>
+                      <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${rushClass}`}>
+                        {rush} Rush
+                      </span>
+                    </div>
+
+                    <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#2A4356]/75">
+                      <Clock className="h-3.5 w-3.5 text-[#D48822]" />
+                      <span>Best travel hours: {dp.best_hours}</span>
+                    </div>
+
+                    <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-[#2A4356]/85">
+                      {(dp.stops || []).map((st, idx) => (
+                        <li key={idx} className={isLocked ? "line-through opacity-70" : ""}>
+                          {st}
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#2A4356]/10 pt-2.5">
+                      <span className="text-[11px] font-medium text-[#2A4356]/65">
+                        {isLocked
+                          ? "Completed & preserved in live re-planning"
+                          : `${(dp.stops || []).length} planned hill highlights`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleLockDay(dp.day)}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                          isLocked
+                            ? "border-[#2E6F40] bg-[#2E6F40] text-[#FDFBF7]"
+                            : "border-[#2A4356]/25 bg-white text-[#2A4356] hover:border-[#D48822]"
+                        }`}
+                      >
+                        {isLocked ? (
+                          <CheckSquare className="h-3.5 w-3.5" />
+                        ) : (
+                          <Square className="h-3.5 w-3.5" />
+                        )}
+                        <span>{isLocked ? "Day Locked" : "Lock Completed Day"}</span>
+                        {isLocked && <Lock className="h-3 w-3" />}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </div>
       )}
 
       {/* Mid-Trip Live Re-Planner */}
-      <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#D48822]" />
-            <h3 className="text-sm font-semibold uppercase tracking-wide">
-              Mid-Trip Live Re-Planner
-            </h3>
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-[#D48822]" />
+              <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+                Mid-Trip Live Re-Planner
+              </h3>
+            </div>
+            <p className="mt-0.5 text-xs text-[#2A4356]/70">
+              Adapt remaining days smoothly for weather shifts, fog, or road disruptions.
+            </p>
           </div>
-          <span className="text-[11px] font-medium text-[#2E6F40]">
+          <span className="rounded-full bg-[#2E6F40]/10 px-2.5 py-1 text-[11px] font-semibold text-[#2E6F40]">
             {lockedDayNumbers.length > 0
-              ? `Preserved: Day ${lockedDayNumbers.join(", ")} | Adapting ${remainingDays} day(s)`
+              ? `Preserved: Day ${lockedDayNumbers.join(", ")} · Adapting ${remainingDays} day(s)`
               : `Adapting ${remainingDays} active day(s)`}
           </span>
         </div>
@@ -541,13 +599,18 @@ export default function RouteLiveTab({
 
       {/* Stay + Dine Combo & Diet Filter (F12) */}
       {Array.isArray(details?.stays_and_dining) && details.stays_and_dining.length > 0 && (
-        <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <BedDouble className="h-4 w-4 text-[#D48822]" />
-              <h3 className="text-sm font-semibold uppercase tracking-wide">
-                Stays &amp; Dining ({details.destination})
-              </h3>
+        <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <BedDouble className="h-5 w-5 text-[#D48822]" />
+                <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+                  Stays &amp; Dining ({details.destination})
+                </h3>
+              </div>
+              <p className="mt-0.5 text-xs text-[#2A4356]/70">
+                Vetted homestays and regional kitchens filtered by dietary preference.
+              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -556,7 +619,7 @@ export default function RouteLiveTab({
                   key={diet}
                   type="button"
                   onClick={() => setDietFilter(diet)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition cursor-pointer ${
                     dietFilter === diet
                       ? "bg-[#2A4356] text-[#FDFBF7]"
                       : "border border-[#2A4356]/20 bg-[#FDFBF7] text-[#2A4356] hover:border-[#D48822]"
@@ -569,7 +632,7 @@ export default function RouteLiveTab({
               <button
                 type="button"
                 onClick={() => setStayDineOnly((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition cursor-pointer ${
                   stayDineOnly
                     ? "border-[#2E6F40] bg-[#2E6F40] text-[#FDFBF7]"
                     : "border-[#2A4356]/20 bg-[#FDFBF7] text-[#2A4356] hover:border-[#2E6F40]"
@@ -581,43 +644,48 @@ export default function RouteLiveTab({
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {details.stays_and_dining.map((item) => (
               <div
                 key={item.name}
-                className="rounded-lg border border-[#2A4356]/15 bg-[#FDFBF7] p-3 text-xs"
+                className="overflow-hidden rounded-2xl border border-[#2A4356]/15 bg-[#FDFBF7] text-xs shadow-2xs"
               >
-                <div className="flex flex-wrap items-start justify-between gap-1.5">
-                  <div className="font-bold text-[#2A4356]">{item.name}</div>
-                  {item.has_stay_and_dine && (
-                    <span className="rounded-full bg-[#2E6F40]/15 px-2 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
-                      Stay + Dine Combo
-                    </span>
-                  )}
+                <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#2A4356] to-[#1D303F] px-3.5 py-2.5 text-[#FDFBF7]">
+                  <span className="font-bold leading-snug">{item.name}</span>
+                  <span className="shrink-0 rounded-full bg-[#D48822] px-2.5 py-0.5 text-[10px] font-bold text-[#FDFBF7]">
+                    INR {item.stay_inr}/night
+                  </span>
                 </div>
 
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#2E6F40]">
-                  <span>Stay: INR {item.stay_inr}/night</span>
-                  <span className="text-[#2A4356]/40">|</span>
-                  <span>Avg Meal: INR {item.meal_inr}</span>
-                </div>
-
-                <p className="mt-1 text-[11px] text-[#2A4356]/80">{item.note}</p>
-
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {(item.diet_tags || []).map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#2A4356]/80 border border-[#2A4356]/10"
-                    >
-                      {tag}
+                <div className="p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-[11px] font-semibold text-[#2A4356]/80">
+                      Avg Meal: INR {item.meal_inr}
                     </span>
-                  ))}
-                  {item.within_budget && (
-                    <span className="rounded bg-[#2E6F40]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
-                      Within Budget
-                    </span>
-                  )}
+                    {item.has_stay_and_dine && (
+                      <span className="rounded-full bg-[#2E6F40] px-2.5 py-0.5 text-[10px] font-bold text-[#FDFBF7]">
+                        Stay + Dine Combo
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="mt-2 text-[11px] leading-relaxed text-[#2A4356]/80">{item.note}</p>
+
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {(item.diet_tags || []).map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-md border border-[#2A4356]/12 bg-white px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                    {item.within_budget && (
+                      <span className="rounded-md bg-[#2E6F40]/12 px-2 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
+                        Within Budget
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}

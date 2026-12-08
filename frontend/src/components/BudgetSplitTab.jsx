@@ -171,13 +171,23 @@ export default function BudgetSplitTab({
     }
   }
 
+  const stayTotal = Number(budgetResult?.stay_total_inr || 0);
+  const transportTotal = Number(budgetResult?.transport_total_inr || 0);
+  const foodTotal = Number(budgetResult?.food_total_inr || 0);
+  const activitiesTotal = Number(budgetResult?.activities_total_inr || 0);
+  const shareSum = Math.max(1, stayTotal + transportTotal + foodTotal + activitiesTotal);
+  const staySharePct = Math.round((stayTotal / shareSum) * 100);
+  const transportSharePct = Math.round((transportTotal / shareSum) * 100);
+  const foodSharePct = Math.round((foodTotal / shareSum) * 100);
+  const activitiesSharePct = Math.max(0, 100 - staySharePct - transportSharePct - foodSharePct);
+
   return (
     <div className="space-y-5 text-[#2A4356]">
       {/* Active Context Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2A4356]/15 bg-white px-4 py-3 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2A4356]/15 bg-white px-5 py-4 shadow-xs">
         <div>
-          <div className="text-xs uppercase tracking-wide text-[#2A4356]/60">Active Trip Plan</div>
-          <div className="text-sm font-bold text-[#2A4356]">
+          <div className="text-xs font-medium text-[#2A4356]/60">Active Trip Plan</div>
+          <div className="text-base font-bold tracking-tight text-[#2A4356]">
             {selectedOption?.destination_name || "Custom North Bengal / Sikkim Plan"} ({days} days)
           </div>
         </div>
@@ -189,21 +199,25 @@ export default function BudgetSplitTab({
             max={14}
             value={days}
             onChange={(e) => onDaysChange?.(Math.max(1, Number(e.target.value) || 1))}
-            className="w-16 rounded-lg border border-[#2A4356]/20 bg-[#FDFBF7] px-2 py-1 text-center text-sm font-semibold"
+            className="w-16 rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-2.5 py-1.5 text-center text-sm font-semibold"
           />
         </div>
       </div>
 
       {/* Friend Roster */}
-      <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#D48822]" />
-            <h3 className="text-sm font-semibold uppercase tracking-wide">
-              Dynamic Friend Roster ({members.length})
-            </h3>
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+        <div className="mb-3.5 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-[#D48822]" />
+              <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+                Group Crew &amp; Daily Rates ({members.length})
+              </h3>
+            </div>
+            <p className="mt-0.5 text-xs text-[#2A4356]/70">
+              Add or remove friends to see how shared vehicle and stay costs adjust per traveler.
+            </p>
           </div>
-          <span className="text-xs text-[#2E6F40]">Add friends to lower shared per-person cost</span>
         </div>
 
         <div className="mb-3 flex flex-wrap gap-2">
@@ -306,81 +320,140 @@ export default function BudgetSplitTab({
       )}
 
       {budgetResult && (
-        <div className="space-y-3 rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Wallet className="h-4 w-4 text-[#D48822]" />
-              <h3 className="text-sm font-semibold uppercase tracking-wide">Live Per-Person Split</h3>
+        <div className="space-y-4 rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+          {/* Dark Slate Summary Card & Proportional Cost Share Bar */}
+          <div className="rounded-2xl bg-gradient-to-br from-[#2A4356] to-[#1D303F] p-5 text-[#FDFBF7] shadow-md">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-medium text-[#FDFBF7]/75">
+                  <Wallet className="h-4 w-4 text-[#D48822]" />
+                  <span>Estimated Group Trip Total ({members.length} travelers · {budgetResult.days} days)</span>
+                  {budgetLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#D48822]" />}
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
+                  <span className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                    INR {Number(budgetResult.total_trip_inr || 0).toLocaleString("en-IN")}
+                  </span>
+                  <span className="text-base font-bold text-[#D48822]">
+                    INR {Number(budgetResult.per_person_inr || 0).toLocaleString("en-IN")} / person
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <div className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs">
+                  <div className="flex items-center gap-1 text-[10px] text-[#FDFBF7]/70">
+                    <BedDouble className="h-3 w-3 text-[#D48822]" />
+                    <span>Rooms</span>
+                  </div>
+                  <div className="mt-0.5 font-bold text-white">
+                    {budgetResult.rooms_needed} ({budgetResult.nights}N)
+                  </div>
+                </div>
+                <div className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs">
+                  <div className="flex items-center gap-1 text-[10px] text-[#FDFBF7]/70">
+                    <Car className="h-3 w-3 text-[#D48822]" />
+                    <span>Fixed / Pax</span>
+                  </div>
+                  <div className="mt-0.5 font-bold text-white">
+                    INR {Number(budgetResult.shared_fixed_per_person_inr || 0).toLocaleString("en-IN")}
+                  </div>
+                </div>
+              </div>
             </div>
-            {budgetLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#D48822]" />}
+
+            <div className="mt-4 border-t border-white/15 pt-4">
+              <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[#FDFBF7]/90">
+                <span>Cost Breakdown Share</span>
+                <span className="text-[11px] font-normal text-[#FDFBF7]/70">
+                  Shared rooms &amp; cab vs. per-head meals
+                </span>
+              </div>
+
+              <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/15">
+                <div
+                  className="h-full bg-[#2E6F40] transition-all"
+                  style={{ width: `${staySharePct}%` }}
+                  title={`Stay: ${staySharePct}%`}
+                />
+                <div
+                  className="h-full bg-[#D48822] transition-all"
+                  style={{ width: `${transportSharePct}%` }}
+                  title={`Transport: ${transportSharePct}%`}
+                />
+                <div
+                  className="h-full bg-[#4F86A8] transition-all"
+                  style={{ width: `${foodSharePct}%` }}
+                  title={`Food: ${foodSharePct}%`}
+                />
+                <div
+                  className="h-full bg-[#8C6D46] transition-all"
+                  style={{ width: `${activitiesSharePct}%` }}
+                  title={`Activities: ${activitiesSharePct}%`}
+                />
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                {[
+                  { label: "Stay", amount: stayTotal, pct: staySharePct, color: "#2E6F40" },
+                  { label: "Transport", amount: transportTotal, pct: transportSharePct, color: "#D48822" },
+                  { label: "Food", amount: foodTotal, pct: foodSharePct, color: "#4F86A8" },
+                  { label: "Activities", amount: activitiesTotal, pct: activitiesSharePct, color: "#8C6D46" },
+                ].map((seg) => (
+                  <div key={seg.label} className="flex items-center gap-2 rounded-lg bg-white/8 px-2.5 py-1.5">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: seg.color }}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-[10px] text-[#FDFBF7]/75">
+                        {seg.label} · {seg.pct}%
+                      </div>
+                      <div className="truncate font-bold text-white">
+                        INR {Number(seg.amount).toLocaleString("en-IN")}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-lg bg-[#2E6F40]/10 p-3">
-              <div className="text-[11px] uppercase text-[#2E6F40]">Per Person</div>
-              <div className="mt-0.5 text-lg font-bold text-[#2E6F40]">
-                INR {Number(budgetResult.per_person_inr || 0).toLocaleString("en-IN")}
-              </div>
-            </div>
-            <div className="rounded-lg bg-[#FDFBF7] p-3 border border-[#2A4356]/10">
-              <div className="text-[11px] uppercase text-[#2A4356]/65">Total Group</div>
-              <div className="mt-0.5 text-lg font-bold text-[#2A4356]">
-                INR {Number(budgetResult.total_trip_inr || 0).toLocaleString("en-IN")}
-              </div>
-            </div>
-            <div className="rounded-lg bg-[#FDFBF7] p-3 border border-[#2A4356]/10">
-              <div className="flex items-center gap-1 text-[11px] uppercase text-[#2A4356]/65">
-                <BedDouble className="h-3 w-3 text-[#D48822]" /> Rooms
-              </div>
-              <div className="mt-0.5 text-lg font-bold text-[#2A4356]">
-                {budgetResult.rooms_needed} ({budgetResult.nights}N)
-              </div>
-            </div>
-            <div className="rounded-lg bg-[#FDFBF7] p-3 border border-[#2A4356]/10">
-              <div className="flex items-center gap-1 text-[11px] uppercase text-[#2A4356]/65">
-                <Car className="h-3 w-3 text-[#D48822]" /> Fixed / Pax
-              </div>
-              <div className="mt-0.5 text-lg font-bold text-[#2A4356]">
-                INR {Number(budgetResult.shared_fixed_per_person_inr || 0).toLocaleString("en-IN")}
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-[#D48822]/30 bg-[#D48822]/5 p-3 text-xs">
+          <div className="rounded-xl border border-[#D48822]/30 bg-[#D48822]/5 p-3.5 text-xs">
             <div className="font-semibold text-[#2A4356]">
               Vehicle Tier: {budgetResult.vehicle_recommendation}
             </div>
             <p className="mt-0.5 text-[#2A4356]/75">{budgetResult.vehicle_note}</p>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-            <div className="rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] p-3">
+          <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+            <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3.5">
               <div className="font-semibold text-[#2A4356]">Shared Fixed Costs</div>
-              <div className="mt-1 flex justify-between">
+              <div className="mt-1.5 flex justify-between">
                 <span>Stay ({budgetResult.rooms_needed} rooms x {budgetResult.nights} nights)</span>
                 <span>INR {Number(budgetResult.stay_total_inr || 0).toLocaleString("en-IN")}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="mt-1 flex justify-between">
                 <span>Vehicle ({budgetResult.days} days)</span>
                 <span>INR {Number(budgetResult.transport_total_inr || 0).toLocaleString("en-IN")}</span>
               </div>
-              <div className="mt-1 flex justify-between border-t border-[#2A4356]/10 pt-1 font-semibold">
+              <div className="mt-2 flex justify-between border-t border-[#2A4356]/10 pt-1.5 font-semibold">
                 <span>Per-Person Shared Portion</span>
                 <span>INR {Number(budgetResult.shared_fixed_per_person_inr || 0).toLocaleString("en-IN")}</span>
               </div>
             </div>
 
-            <div className="rounded-lg border border-[#2A4356]/10 bg-[#FDFBF7] p-3">
+            <div className="rounded-xl border border-[#2A4356]/10 bg-[#FDFBF7] p-3.5">
               <div className="font-semibold text-[#2A4356]">Variable Per-Person Costs</div>
-              <div className="mt-1 flex justify-between">
+              <div className="mt-1.5 flex justify-between">
                 <span>Group Food Total</span>
                 <span>INR {Number(budgetResult.food_total_inr || 0).toLocaleString("en-IN")}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="mt-1 flex justify-between">
                 <span>Group Activities / Entries</span>
                 <span>INR {Number(budgetResult.activities_total_inr || 0).toLocaleString("en-IN")}</span>
               </div>
-              <div className="mt-1 flex justify-between border-t border-[#2A4356]/10 pt-1 font-semibold">
+              <div className="mt-2 flex justify-between border-t border-[#2A4356]/10 pt-1.5 font-semibold">
                 <span>Per-Person Variable Portion</span>
                 <span>INR {Number(budgetResult.per_person_variable_total_inr || 0).toLocaleString("en-IN")}</span>
               </div>
@@ -392,21 +465,21 @@ export default function BudgetSplitTab({
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-[#2A4356]/15 text-[#2A4356]/70">
-                  <th className="py-1.5 pr-2">Member</th>
-                  <th className="py-1.5 pr-2">Origin</th>
-                  <th className="py-1.5 pr-2 text-right">Shared</th>
-                  <th className="py-1.5 pr-2 text-right">Variable</th>
-                  <th className="py-1.5 text-right">Total</th>
+                  <th className="py-2 pr-2">Member</th>
+                  <th className="py-2 pr-2">Origin</th>
+                  <th className="py-2 pr-2 text-right">Shared</th>
+                  <th className="py-2 pr-2 text-right">Variable</th>
+                  <th className="py-2 text-right">Total</th>
                 </tr>
               </thead>
               <tbody>
                 {(budgetResult.per_member_breakdown || []).map((row, idx) => (
                   <tr key={`${row.name}-${idx}`} className="border-b border-[#2A4356]/10 last:border-0">
-                    <td className="py-1.5 pr-2 font-medium">{row.name}</td>
-                    <td className="py-1.5 pr-2 text-[#2A4356]/70">{row.origin}</td>
-                    <td className="py-1.5 pr-2 text-right">INR {Number(row.shared_portion_inr || 0).toLocaleString("en-IN")}</td>
-                    <td className="py-1.5 pr-2 text-right">INR {Number(row.variable_portion_inr || 0).toLocaleString("en-IN")}</td>
-                    <td className="py-1.5 text-right font-semibold text-[#2E6F40]">
+                    <td className="py-2.5 pr-2 font-medium">{row.name}</td>
+                    <td className="py-2.5 pr-2 text-[#2A4356]/70">{row.origin}</td>
+                    <td className="py-2.5 pr-2 text-right">INR {Number(row.shared_portion_inr || 0).toLocaleString("en-IN")}</td>
+                    <td className="py-2.5 pr-2 text-right">INR {Number(row.variable_portion_inr || 0).toLocaleString("en-IN")}</td>
+                    <td className="py-2.5 text-right font-semibold text-[#2E6F40]">
                       INR {Number(row.total_per_person_inr || 0).toLocaleString("en-IN")}
                     </td>
                   </tr>
@@ -418,13 +491,18 @@ export default function BudgetSplitTab({
       )}
 
       {/* Expense Tracker & Settlement (F07) */}
-      <div className="space-y-4 rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Receipt className="h-4 w-4 text-[#D48822]" />
-            <h3 className="text-sm font-semibold uppercase tracking-wide">
-              Quick Expense Split & Settle
-            </h3>
+      <div className="space-y-4 rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2">
+              <Receipt className="h-5 w-5 text-[#D48822]" />
+              <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+                Expense Split &amp; Settlement
+              </h3>
+            </div>
+            <p className="mt-0.5 text-xs text-[#2A4356]/70">
+              Log shared trip payments and view simplified balances across your room.
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs text-[#2A4356]/70">Room Code:</span>
@@ -559,9 +637,9 @@ export default function BudgetSplitTab({
               No expenses logged for {roomCode} yet.
             </div>
           ) : (
-            <div className="divide-y divide-[#2A4356]/10 rounded-lg border border-[#2A4356]/10">
+            <div className="divide-y divide-[#2A4356]/10 rounded-xl border border-[#2A4356]/10">
               {expenses.map((exp) => (
-                <div key={exp.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                <div key={exp.id} className="flex items-center justify-between gap-2 px-3.5 py-3 text-xs">
                   <div>
                     <span className="font-semibold text-[#2A4356]">{exp.paid_by}</span>{" "}
                     <span className="rounded bg-[#2A4356]/10 px-1.5 py-0.5 text-[10px] font-medium">

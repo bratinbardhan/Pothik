@@ -242,12 +242,17 @@ export default function ExploreTab({
       />
 
       {/* Vibe Intake Panel */}
-      <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm">
-        <div className="mb-2 flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[#D48822]" />
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-[#2A4356]">
-            Natural-Language Vibe Planner
-          </h2>
+      <div className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs">
+        <div className="mb-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-[#D48822]" />
+            <h2 className="text-lg font-bold tracking-tight text-[#2A4356]">
+              Natural-Language Vibe Planner
+            </h2>
+          </div>
+          <p className="mt-0.5 text-xs text-[#2A4356]/70">
+            Describe your ideal mountain escape, group size, and budget in plain English.
+          </p>
         </div>
 
         <form onSubmit={handleVibeSubmit} className="space-y-3">
@@ -300,13 +305,18 @@ export default function ExploreTab({
       {/* Budget-First Control Bar */}
       <form
         onSubmit={handleBudgetSubmit}
-        className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-sm"
+        className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 shadow-xs"
       >
-        <div className="mb-3 flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 text-[#D48822]" />
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-[#2A4356]">
-            Budget-First Controls
-          </h3>
+        <div className="mb-3.5">
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal className="h-5 w-5 text-[#D48822]" />
+            <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+              Budget-First Trip Controls
+            </h3>
+          </div>
+          <p className="mt-0.5 text-xs text-[#2A4356]/70">
+            Tune headcount, days, origin, and dining preferences to compare tailored hill spots.
+          </p>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -419,12 +429,17 @@ export default function ExploreTab({
 
       {/* 3+ Destination Options */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-[#2A4356]">
-            Recommended Options ({normalizedOptions.length})
-          </h3>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+              Recommended Destinations ({normalizedOptions.length})
+            </h3>
+            <p className="mt-0.5 text-xs text-[#2A4356]/70">
+              Select a destination below to update routes, stays, and group cost splits.
+            </p>
+          </div>
           {selectedOption && (
-            <span className="text-xs font-medium text-[#2E6F40]">
+            <span className="rounded-full bg-[#2E6F40]/10 px-3 py-1 text-xs font-semibold text-[#2E6F40]">
               Active: {selectedOption.destination_name || selectedOption.name}
             </span>
           )}
