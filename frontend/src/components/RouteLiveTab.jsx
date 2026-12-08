@@ -539,8 +539,8 @@ export default function RouteLiveTab({
       )}
 
       {/* Section 1: 2-Column Route & Quick Itinerary Grid */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Panel: Route Overview, Live Map, Route Facts & Corridor Switcher */}
+      <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        {/* Left Panel: Route Overview, Live Map & Route Facts */}
         <div className="lg:col-span-7 rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -609,126 +609,17 @@ export default function RouteLiveTab({
               <div className={`mt-1 text-xs font-bold ${riskToneClass}`}>{riskLabel}</div>
             </div>
           </div>
-
-          {/* Compact Corridor Switcher & Landslide Detour Cards */}
-          <div className="mt-4 space-y-2.5">
-            <div className="flex items-center justify-between text-xs font-bold text-[#2A4356]/80">
-              <span>Corridors &amp; Landslide Detours</span>
-              <span className="text-[11px] font-medium text-[#2A4356]/60">
-                Click any corridor or line on map to switch
-              </span>
-            </div>
-
-            {routes.map((r) => {
-              const isSelected = r.id === resolvedActiveRouteId && !r.blocked;
-              const isHighRisk = String(r.landslide_risk).toLowerCase().includes("high");
-              return (
-                <div
-                  key={r.id}
-                  onClick={() => {
-                    if (!r.blocked) selectRouteId?.(r.id);
-                  }}
-                  className={`rounded-xl p-3.5 transition ${
-                    r.blocked
-                      ? "border border-[#C0392B]/40 bg-[#C0392B]/5"
-                      : isSelected
-                      ? "pothik-editorial-card border-[#2E6F40] ring-1 ring-[#2E6F40]/45 cursor-pointer"
-                      : "pothik-editorial-card cursor-pointer"
-                  }`}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="font-display text-xs sm:text-sm font-bold text-[#2A4356]">{r.name}</h4>
-                        {r.blocked ? (
-                          <span className="rounded-full bg-[#C0392B] px-2 py-0.5 text-[10px] font-semibold text-white">
-                            Blocked / Landslide
-                          </span>
-                        ) : isSelected ? (
-                          <span className="rounded-full bg-[#2E6F40] px-2 py-0.5 text-[10px] font-semibold text-[#FDFBF7]">
-                            Active Route
-                          </span>
-                        ) : r.is_recommended ? (
-                          <span className="rounded-full bg-[#2E6F40]/15 px-2 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
-                            Recommended Open
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-[#2A4356]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2A4356]">
-                            Alternate
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1 text-[11px] text-[#2A4356]/75">
-                        {r.distance_km} km · ~{r.duration_min} min · {r.slope_grade} · Risk:{" "}
-                        <span className={isHighRisk ? "font-semibold text-[#C0392B]" : "font-semibold text-[#2E6F40]"}>
-                          {r.landslide_risk}
-                        </span>
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {!r.blocked && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            selectRouteId?.(r.id);
-                          }}
-                          className={`pothik-btn-crafted inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer ${
-                            isSelected
-                              ? "bg-[#2E6F40] text-[#FDFBF7]"
-                              : "bg-[#2A4356] text-[#FDFBF7] hover:bg-[#1f3342]"
-                          }`}
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>{isSelected ? "Active" : "Use Route"}</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleToggleBlock(r.id);
-                        }}
-                        className="pothik-btn-crafted inline-flex items-center gap-1 rounded-lg border border-[#C0392B]/35 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#C0392B] hover:bg-[#C0392B]/10 cursor-pointer"
-                      >
-                        <Ban className="h-3.5 w-3.5" />
-                        <span>{r.blocked ? "Reopen" : "Simulate Block / Landslide"}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {r.vehicle_note && (
-                    <p className="mt-1.5 text-[11px] text-[#2A4356]/80">{r.vehicle_note}</p>
-                  )}
-
-                  {Array.isArray(r.highlights) && r.highlights.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {r.highlights.map((h) => (
-                        <span
-                          key={h}
-                          className="rounded-md border border-[#2A4356]/12 bg-[#F6F1E7] px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
-                        >
-                          {h}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
         </div>
 
-        {/* Right Panel: En-Route Stoppages & Mid-Trip Live Re-Planner */}
-        <div className="lg:col-span-5 flex flex-col justify-between gap-5 rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
-          <div className="space-y-4">
+        {/* Right Panel: Stacked Stoppages + Mid-Trip Live Re-Planner */}
+        <div className="lg:col-span-5 space-y-5">
+          {/* Card 1: En-route stoppages & Quick Tea/Meal Halts */}
+          <div className="space-y-4 rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
             <div>
               <div className="flex items-center gap-2">
                 <MapPin className="h-5 w-5 text-[#D48822]" />
                 <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
-                  En-route stoppages &amp; mid-trip changes
+                  En-route stoppages &amp; Quick Tea/Meal Halts
                 </h3>
               </div>
               <p className="mt-0.5 text-xs text-[#2A4356]/70">
@@ -791,8 +682,8 @@ export default function RouteLiveTab({
             )}
           </div>
 
-          {/* Compact Mid-Trip Live Re-Planner Card */}
-          <div className="rounded-2xl border border-[#2A4356]/14 bg-[#F6F1E7] p-4">
+          {/* Card 2: Compact Mid-Trip Live Re-Planner */}
+          <div className="rounded-2xl border border-[#2A4356]/14 bg-[#F6F1E7] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 text-[#D48822]" />
@@ -881,6 +772,122 @@ export default function RouteLiveTab({
               </div>
             )}
           </div>
+        </div>
+      </section>
+
+      {/* Full-Width Section: Corridors & Landslide Detours (3-Column Grid) */}
+      <section className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Route className="h-5 w-5 text-[#D48822]" />
+            <h3 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#2A4356]">
+              Corridors &amp; Landslide Detours
+            </h3>
+          </div>
+          <span className="text-[11px] font-medium text-[#2A4356]/60">
+            Click any corridor or line on map to switch
+          </span>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {routes.map((r) => {
+            const isSelected = r.id === resolvedActiveRouteId && !r.blocked;
+            const isHighRisk = String(r.landslide_risk).toLowerCase().includes("high");
+            return (
+              <div
+                key={r.id}
+                onClick={() => {
+                  if (!r.blocked) selectRouteId?.(r.id);
+                }}
+                className={`flex flex-col justify-between gap-3 rounded-xl p-4 transition ${
+                  r.blocked
+                    ? "border border-[#C0392B]/40 bg-[#C0392B]/5"
+                    : isSelected
+                    ? "pothik-editorial-card border-[#2E6F40] ring-1 ring-[#2E6F40]/45 cursor-pointer"
+                    : "pothik-editorial-card cursor-pointer"
+                }`}
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="font-display text-xs sm:text-sm font-bold text-[#2A4356]">{r.name}</h4>
+                    {r.blocked ? (
+                      <span className="rounded-full bg-[#C0392B] px-2 py-0.5 text-[10px] font-semibold text-white">
+                        Blocked / Landslide
+                      </span>
+                    ) : isSelected ? (
+                      <span className="rounded-full bg-[#2E6F40] px-2 py-0.5 text-[10px] font-semibold text-[#FDFBF7]">
+                        Active Route
+                      </span>
+                    ) : r.is_recommended ? (
+                      <span className="rounded-full bg-[#2E6F40]/15 px-2 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
+                        Recommended Open
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-[#2A4356]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2A4356]">
+                        Alternate
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="mt-1.5 text-[11px] text-[#2A4356]/75">
+                    {r.distance_km} km · ~{r.duration_min} min · {r.slope_grade} · Risk:{" "}
+                    <span className={isHighRisk ? "font-semibold text-[#C0392B]" : "font-semibold text-[#2E6F40]"}>
+                      {r.landslide_risk}
+                    </span>
+                  </p>
+
+                  {r.vehicle_note && (
+                    <p className="mt-2 text-[11px] leading-relaxed text-[#2A4356]/80">{r.vehicle_note}</p>
+                  )}
+
+                  {Array.isArray(r.highlights) && r.highlights.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {r.highlights.map((h) => (
+                        <span
+                          key={h}
+                          className="rounded-md border border-[#2A4356]/12 bg-[#F6F1E7] px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
+                        >
+                          {h}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-[#2A4356]/10 pt-2.5">
+                  {!r.blocked && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        selectRouteId?.(r.id);
+                      }}
+                      className={`pothik-btn-crafted inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer ${
+                        isSelected
+                          ? "bg-[#2E6F40] text-[#FDFBF7]"
+                          : "bg-[#2A4356] text-[#FDFBF7] hover:bg-[#1f3342]"
+                      }`}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>{isSelected ? "Active" : "Use Route"}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleBlock(r.id);
+                    }}
+                    className="pothik-btn-crafted inline-flex items-center gap-1 rounded-lg border border-[#C0392B]/35 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#C0392B] hover:bg-[#C0392B]/10 cursor-pointer"
+                  >
+                    <Ban className="h-3.5 w-3.5" />
+                    <span>{r.blocked ? "Reopen" : "Simulate Block / Landslide"}</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
