@@ -4,7 +4,8 @@ from pathlib import Path
 import io
 import json
 import sqlite3
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from typing import Optional
+from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from db import init_db, get_connection
@@ -26,7 +27,10 @@ from schemas import (
     MeetupRequest,
     ItineraryLogisticsRequest,
     PdfExportRequest,
+    SignupRequest,
+    LoginRequest,
 )
+from auth_engine import ensure_auth_tables, signup_user, login_user, get_user_by_token, logout_token
 from planner_engine import parse_vibe_prompt, generate_trip_options
 from budget_engine import calculate_group_budget, settle_expenses
 from trending_engine import get_trending_picks, record_selection, ensure_plan_selections_table
@@ -60,6 +64,7 @@ SEED_PATH = BASE_DIR / "data" / "north_bengal_seed.json"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    ensure_auth_tables()
     ensure_plan_selections_table()
     ensure_crew_tables()
     ensure_sos_table()
@@ -142,6 +147,50 @@ def get_transport():
 @app.get("/api/emergency-directory")
 def emergency_directory():
     return {"contacts": EMERGENCY_DIRECTORY}
+
+
+def _extract_bearer(authorization: Optional[str]) -> str:
+    if not authorization:
+        return ""
+    parts = authorization.strip().split(" ", 1)
+    if len(parts) == 2 and parts[0].lower() == "bearer":
+        return parts[1].strip()
+    return authorization.strip()
+
+
+@app.post("/api/auth/signup")
+def auth_signup(req: SignupRequest):
+    try:
+        return signup_user(
+            name=req.name,
+            email=req.email,
+            password=req.password,
+            home_city=req.home_city,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/auth/login")
+def auth_login(req: LoginRequest):
+    try:
+        return login_user(email=req.email, password=req.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail=str(exc))
+
+
+@app.get("/api/auth/me")
+def auth_me(authorization: Optional[str] = Header(default=None)):
+    user = get_user_by_token(_extract_bearer(authorization))
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    return {"user": user}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(authorization: Optional[str] = Header(default=None)):
+    logout_token(_extract_bearer(authorization))
+    return {"logged_out": True}
 
 
 @app.post("/api/plan/vibe")

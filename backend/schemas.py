@@ -170,3 +170,15 @@ class PdfExportRequest(BaseModel):
     checklist: List[Dict[str, Any]] = []
     weather: Dict[str, Any] = {}
     budget: Dict[str, Any] = {}
+
+
+class SignupRequest(BaseModel):
+    name: str
+    email: str
+    password: str
+    home_city: str = "Siliguri"
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str

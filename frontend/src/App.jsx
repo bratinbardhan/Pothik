@@ -161,7 +161,7 @@ const GANGTOK_DEMO_OPTION = {
 const DARJEELING_DEMO_MEMBERS = [
   { name: 'Bratin', origin: 'Siliguri' },
   { name: 'Rohan', origin: 'Bagdogra' },
-  { name: 'Ananya', origin: 'NJP' },
+  { name: 'Kabir', origin: 'NJP' },
 ];
 
 function resizeMemberList(prevMembers, targetCount, defaultOrigin = 'Siliguri') {
