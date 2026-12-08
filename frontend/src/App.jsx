@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import ExploreTab from './components/ExploreTab';
+import BudgetSplitTab from './components/BudgetSplitTab';
 import {
   AlertTriangle,
   Compass,
@@ -113,14 +115,31 @@ function createPinIcon(isSelected) {
   });
 }
 
-function MapFlyController({ selected }) {
+function MapFlyController({ selected, mapFocus }) {
   const map = useMap();
   useEffect(() => {
-    if (selected?.lat && selected?.lng) {
-      map.flyTo([selected.lat, selected.lng], 11, { duration: 0.7 });
+    const target = mapFocus?.lat != null && mapFocus?.lng != null ? mapFocus : selected;
+    if (target?.lat != null && target?.lng != null) {
+      map.flyTo([target.lat, target.lng], 11, { duration: 0.7 });
     }
-  }, [selected, map]);
+  }, [selected, mapFocus, map]);
   return null;
+}
+
+function resizeMemberList(prevMembers, targetCount, defaultOrigin = 'Siliguri') {
+  const safeCount = Math.max(1, Math.min(20, Number(targetCount) || 1));
+  if (prevMembers.length === safeCount) return prevMembers;
+  if (prevMembers.length > safeCount) {
+    return prevMembers.slice(0, safeCount);
+  }
+  const next = [...prevMembers];
+  while (next.length < safeCount) {
+    next.push({
+      name: `Friend ${next.length}`,
+      origin: defaultOrigin || 'Siliguri',
+    });
+  }
+  return next;
 }
 
 export default function App() {
@@ -129,6 +148,16 @@ export default function App() {
   const [selectedDest, setSelectedDest] = useState(null);
   const [apiStatus, setApiStatus] = useState('connecting');
   const [activeDrawer, setActiveDrawer] = useState(null);
+
+  const [tripOptions, setTripOptions] = useState([]);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [tripDays, setTripDays] = useState(3);
+  const [members, setMembers] = useState([
+    { name: 'You', origin: 'Siliguri' },
+    { name: 'Friend 1', origin: 'Siliguri' },
+  ]);
+  const [activeRoomCode, setActiveRoomCode] = useState('LOCAL-DRAFT');
+  const [mapFocus, setMapFocus] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -167,6 +196,53 @@ export default function App() {
     () => CORE_TABS.find((tab) => tab.id === activeTab) || CORE_TABS[0],
     [activeTab]
   );
+
+  function handleOptionsGenerated(options, meta) {
+    setTripOptions(Array.isArray(options) ? options : []);
+    if (meta?.days) {
+      setTripDays(Math.max(1, Number(meta.days) || 1));
+    }
+    if (meta?.travelers) {
+      setMembers((prev) => resizeMemberList(prev, meta.travelers, meta.origin || 'Siliguri'));
+    }
+  }
+
+  function handleSelectOption(opt, meta) {
+    setSelectedOption(opt);
+    if (meta?.days) {
+      setTripDays(Math.max(1, Number(meta.days) || 1));
+    }
+    if (meta?.travelers) {
+      setMembers((prev) => resizeMemberList(prev, meta.travelers, meta.origin || 'Siliguri'));
+    }
+    const lat = Number(opt?.lat);
+    const lng = Number(opt?.lng);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      const matched = destinations.find(
+        (d) =>
+          d.id === opt.destination_id ||
+          String(d.name || '').toLowerCase() === String(opt.destination_name || '').toLowerCase()
+      );
+      if (matched) {
+        setSelectedDest(matched);
+      } else {
+        setSelectedDest({
+          id: opt.destination_id || opt._key,
+          name: opt.destination_name || 'Selected Destination',
+          region: opt.region || 'North Bengal / Sikkim',
+          lat,
+          lng,
+          elevation_m: opt.elevation_m || 0,
+          best_months: opt.best_months || 'Oct-May',
+          min_budget_per_day_inr: opt.per_person_inr || 1500,
+          permit_required: Boolean(opt.permit_required),
+          permit_notes: opt.permit_notes || opt.permit_note || '',
+          summary: opt.why_chosen || '',
+        });
+      }
+      setMapFocus({ lat, lng });
+    }
+  }
 
   return (
     <div className="min-h-screen bg-[#FDFBF7] text-[#2A4356] flex flex-col">
@@ -263,8 +339,40 @@ export default function App() {
             </p>
           </div>
 
-          {/* Selected Destination Highlight */}
-          {selectedDest && (
+          {/* Tab Content */}
+          {activeTab === 'explore' && (
+            <ExploreTab
+              tripOptions={tripOptions}
+              selectedOption={selectedOption}
+              onOptionsGenerated={handleOptionsGenerated}
+              onSelectOption={handleSelectOption}
+              initialDays={tripDays}
+              initialTravelers={members.length}
+              roomCode={activeRoomCode}
+            />
+          )}
+
+          {activeTab === 'routes' && (
+            <div className="rounded-xl border border-[#2A4356]/15 bg-white p-4 shadow-xs text-xs text-[#2A4356]/80">
+              Adaptive 3-route hill corridor comparison, en-route stops, stays, and live weather will load here in Phase 3.
+              {selectedOption ? ` Currently focused on ${selectedOption.destination_name}.` : ''}
+            </div>
+          )}
+
+          {activeTab === 'budget' && (
+            <BudgetSplitTab
+              selectedOption={selectedOption}
+              members={members}
+              onMembersChange={setMembers}
+              days={tripDays}
+              onDaysChange={setTripDays}
+              roomCode={activeRoomCode}
+              onRoomCodeChange={setActiveRoomCode}
+            />
+          )}
+
+          {/* Selected Destination Highlight & Regional Hubs (Explore & Routes) */}
+          {activeTab !== 'budget' && selectedDest && (
             <div className="bg-[#2A4356] text-[#FDFBF7] rounded-xl p-4 shadow-xs">
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -301,56 +409,60 @@ export default function App() {
             </div>
           )}
 
-          {/* Destinations List */}
-          <div className="bg-white border border-[#2A4356]/15 rounded-xl p-4 shadow-xs flex-1">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#2A4356]">
-                Regional Hubs ({destinations.length})
-              </h2>
-              <span className="text-xs text-[#2A4356]/65">
-                Click a hub to focus map
-              </span>
-            </div>
+          {activeTab !== 'budget' && (
+            <div className="bg-white border border-[#2A4356]/15 rounded-xl p-4 shadow-xs flex-1">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-[#2A4356]">
+                  Regional Hubs ({destinations.length})
+                </h2>
+                <span className="text-xs text-[#2A4356]/65">
+                  Click a hub to focus map
+                </span>
+              </div>
 
-            <div className="space-y-2">
-              {destinations.map((dest) => {
-                const isSelected = selectedDest?.id === dest.id;
-                return (
-                  <button
-                    key={dest.id}
-                    type="button"
-                    onClick={() => setSelectedDest(dest)}
-                    className={`w-full text-left p-3 rounded-lg border transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#FDFBF7] border-[#D48822] ring-1 ring-[#D48822]'
-                        : 'bg-[#FDFBF7]/50 border-[#2A4356]/10 hover:border-[#2A4356]/30'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <MapPin
-                          className={`w-4 h-4 shrink-0 ${
-                            isSelected ? 'text-[#D48822]' : 'text-[#2A4356]'
-                          }`}
-                        />
-                        <span className="font-semibold text-sm text-[#2A4356]">
-                          {dest.name}
+              <div className="space-y-2">
+                {destinations.map((dest) => {
+                  const isSelected = selectedDest?.id === dest.id;
+                  return (
+                    <button
+                      key={dest.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDest(dest);
+                        setMapFocus({ lat: dest.lat, lng: dest.lng });
+                      }}
+                      className={`w-full text-left p-3 rounded-lg border transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#FDFBF7] border-[#D48822] ring-1 ring-[#D48822]'
+                          : 'bg-[#FDFBF7]/50 border-[#2A4356]/10 hover:border-[#2A4356]/30'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <MapPin
+                            className={`w-4 h-4 shrink-0 ${
+                              isSelected ? 'text-[#D48822]' : 'text-[#2A4356]'
+                            }`}
+                          />
+                          <span className="font-semibold text-sm text-[#2A4356]">
+                            {dest.name}
+                          </span>
+                        </div>
+                        <span className="text-xs font-medium text-[#2E6F40]">
+                          INR {dest.min_budget_per_day_inr}/day
                         </span>
                       </div>
-                      <span className="text-xs font-medium text-[#2E6F40]">
-                        INR {dest.min_budget_per_day_inr}/day
-                      </span>
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#2A4356]/70 pl-6">
-                      <span>{dest.region}</span>
-                      <span>Elev: {dest.elevation_m}m</span>
-                      <span>Weekend: {dest.weekend_rush}</span>
-                    </div>
-                  </button>
-                );
-              })}
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#2A4356]/70 pl-6">
+                        <span>{dest.region}</span>
+                        <span>Elev: {dest.elevation_m}m</span>
+                        <span>Weekend: {dest.weekend_rush}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
         {/* Right Panel: Interactive Leaflet Map */}
@@ -384,7 +496,7 @@ export default function App() {
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-            <MapFlyController selected={selectedDest} />
+            <MapFlyController selected={selectedDest} mapFocus={mapFocus} />
             {destinations.map((dest) => (
               <Marker
                 key={dest.id}

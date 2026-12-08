@@ -1,0 +1,88 @@
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+
+async function requestJson(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+  } catch (err) {
+    throw new Error(`Cannot reach Pothik backend at ${API_BASE}. Make sure FastAPI is running.`);
+  }
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok) {
+    const detail = data?.detail || data?.message || `Request failed (${response.status})`;
+    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+  }
+
+  return data;
+}
+
+export function planByVibe(prompt) {
+  return requestJson("/api/plan/vibe", {
+    method: "POST",
+    body: JSON.stringify({ prompt }),
+  });
+}
+
+export function planByBudget(payload) {
+  return requestJson("/api/plan/budget-options", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function recalculateBudget(payload) {
+  return requestJson("/api/budget/recalculate", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function listExpenses(roomCode) {
+  return requestJson(`/api/expenses/${encodeURIComponent(roomCode)}`);
+}
+
+export function addExpense(payload) {
+  return requestJson("/api/expenses", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteExpense(expenseId) {
+  return requestJson(`/api/expenses/${encodeURIComponent(expenseId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function getSettlement(roomCode, memberNames = []) {
+  const query = memberNames
+    .map((m) => (typeof m === "string" ? m.trim() : (m?.name || "").trim()))
+    .filter(Boolean)
+    .join(",");
+  const suffix = query ? `?members=${encodeURIComponent(query)}` : "";
+  return requestJson(`/api/expenses/${encodeURIComponent(roomCode)}/settlement${suffix}`);
+}
+
+export function getTrendingPicks(origin = "Siliguri") {
+  return requestJson(`/api/trending-picks?origin=${encodeURIComponent(origin || "Siliguri")}`);
+}
+
+export function recordTrendingPick(payload) {
+  return requestJson("/api/trending-picks/record", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

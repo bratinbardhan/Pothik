@@ -46,5 +46,13 @@ def init_db() -> None:
             note TEXT DEFAULT 'Emergency SOS triggered',
             created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS plan_selections (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            destination_id TEXT NOT NULL,
+            destination_name TEXT NOT NULL,
+            origin TEXT DEFAULT 'Siliguri',
+            room_code TEXT DEFAULT 'LOCAL-DRAFT',
+            created_at TEXT NOT NULL
+        );
         """)
         conn.commit()

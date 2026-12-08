@@ -42,3 +42,52 @@ class CorridorItem(BaseModel):
     duration_min_approx: int
     routes: List[CorridorOption]
     en_route_stops: List[EnRouteStop]
+
+
+class VibePlanRequest(BaseModel):
+    prompt: str
+    origin: Optional[str] = "Siliguri"
+    days: Optional[int] = 2
+    travelers: Optional[int] = 2
+    budget_inr: Optional[int] = 8000
+    age_group: Optional[str] = "Youth"
+    food_pref: Optional[str] = "All"
+
+
+class BudgetOptionsRequest(BaseModel):
+    budget_inr: int = 8000
+    travelers: int = 2
+    days: int = 2
+    age_group: str = "Youth"
+    origin: str = "Siliguri"
+    food_pref: str = "All"
+    vibe: str = "Balanced"
+
+
+class GroupMemberInput(BaseModel):
+    name: str
+    origin: str = "Siliguri"
+
+
+class BudgetRecalculateRequest(BaseModel):
+    members: List[GroupMemberInput]
+    days: int = 2
+    base_daily_stay_inr: int = 1800
+    base_daily_food_per_person_inr: int = 600
+    base_daily_transport_inr: int = 2400
+    base_activities_per_person_inr: int = 350
+
+
+class ExpenseCreateRequest(BaseModel):
+    room_code: str = "LOCAL-DRAFT"
+    paid_by: str
+    category: str = "General"
+    amount: float
+    note: str = ""
+
+
+class TrendingPickRecordRequest(BaseModel):
+    destination_id: str = ""
+    destination_name: str
+    origin: str = "Siliguri"
+    room_code: str = "LOCAL-DRAFT"

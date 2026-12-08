@@ -1,9 +1,22 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 import json
+import sqlite3
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from db import init_db
+from db import init_db, get_connection
+from schemas import (
+    VibePlanRequest,
+    BudgetOptionsRequest,
+    GroupMemberInput,
+    BudgetRecalculateRequest,
+    ExpenseCreateRequest,
+    TrendingPickRecordRequest,
+)
+from planner_engine import parse_vibe_prompt, generate_trip_options
+from budget_engine import calculate_group_budget, settle_expenses
+from trending_engine import get_trending_picks, record_selection, ensure_plan_selections_table
 
 BASE_DIR = Path(__file__).resolve().parent
 SEED_PATH = BASE_DIR / "data" / "north_bengal_seed.json"
@@ -11,6 +24,7 @@ SEED_PATH = BASE_DIR / "data" / "north_bengal_seed.json"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    ensure_plan_selections_table()
     yield
 
 app = FastAPI(title="Pothik API", version="0.1.0", lifespan=lifespan)
@@ -63,6 +77,147 @@ def get_emergency_directory():
         "emergency_directory": data.get("emergency_directory", {}),
         "essentials_pois": data.get("essentials_pois", []),
     }
+
+
+@app.post("/api/plan/vibe")
+def plan_from_vibe(req: VibePlanRequest):
+    parsed = parse_vibe_prompt(
+        req.prompt,
+        {
+            "origin": req.origin,
+            "days": req.days,
+            "travelers": req.travelers,
+            "budget_inr": req.budget_inr,
+            "age_group": req.age_group,
+            "food_pref": req.food_pref,
+        },
+    )
+    options = generate_trip_options(
+        budget_inr=parsed["budget_inr"],
+        travelers=parsed["travelers"],
+        days=parsed["days"],
+        age_group=parsed["age_group"],
+        origin=parsed["origin"],
+        food_pref=parsed["food_pref"],
+        vibe=parsed["vibe"],
+        seed=load_seed(),
+    )
+    return {"parsed_intent": parsed, "options": options}
+
+
+@app.post("/api/plan/budget-options")
+def plan_from_budget(req: BudgetOptionsRequest):
+    options = generate_trip_options(
+        budget_inr=req.budget_inr,
+        travelers=req.travelers,
+        days=req.days,
+        age_group=req.age_group,
+        origin=req.origin,
+        food_pref=req.food_pref,
+        vibe=req.vibe,
+        seed=load_seed(),
+    )
+    return {"query": req.model_dump(), "options": options}
+
+
+@app.post("/api/budget/recalculate")
+def recalculate_budget(req: BudgetRecalculateRequest):
+    return calculate_group_budget(
+        members=[m.model_dump() for m in req.members],
+        days=req.days,
+        base_daily_stay_inr=req.base_daily_stay_inr,
+        base_daily_food_per_person_inr=req.base_daily_food_per_person_inr,
+        base_daily_transport_inr=req.base_daily_transport_inr,
+        base_activities_per_person_inr=req.base_activities_per_person_inr,
+    )
+
+
+@app.post("/api/expenses")
+def add_expense(req: ExpenseCreateRequest):
+    if req.amount <= 0:
+        raise HTTPException(status_code=400, detail="Expense amount must be greater than zero.")
+    payer = req.paid_by.strip()
+    if not payer:
+        raise HTTPException(status_code=400, detail="Payer name is required.")
+    now = datetime.now(timezone.utc).isoformat()
+    conn = get_connection()
+    try:
+        conn.row_factory = sqlite3.Row
+        cur = conn.execute(
+            "INSERT INTO expenses (room_code, paid_by, category, amount, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (req.room_code.strip() or "LOCAL-DRAFT", payer, req.category.strip() or "General", float(req.amount), req.note.strip(), now),
+        )
+        conn.commit()
+        new_id = cur.lastrowid
+    finally:
+        conn.close()
+    return {
+        "id": new_id,
+        "room_code": req.room_code.strip() or "LOCAL-DRAFT",
+        "paid_by": payer,
+        "category": req.category.strip() or "General",
+        "amount": float(req.amount),
+        "note": req.note.strip(),
+        "created_at": now,
+    }
+
+
+@app.get("/api/expenses/{room_code}")
+def list_expenses(room_code: str):
+    conn = get_connection()
+    try:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT id, room_code, paid_by, category, amount, note, created_at FROM expenses WHERE room_code = ? ORDER BY id DESC",
+            (room_code,),
+        ).fetchall()
+    finally:
+        conn.close()
+    return {"expenses": [dict(r) for r in rows]}
+
+
+@app.delete("/api/expenses/{expense_id}")
+def delete_expense(expense_id: int):
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"deleted": True, "id": expense_id}
+
+
+@app.get("/api/expenses/{room_code}/settlement")
+def get_expense_settlement(room_code: str, members: str = ""):
+    conn = get_connection()
+    try:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT id, room_code, paid_by, category, amount, note, created_at FROM expenses WHERE room_code = ?",
+            (room_code,),
+        ).fetchall()
+    finally:
+        conn.close()
+    member_list = [m.strip() for m in members.split(",") if m.strip()]
+    return settle_expenses([dict(r) for r in rows], member_list)
+
+
+@app.get("/api/trending-picks")
+def trending_picks(origin: str = "Siliguri"):
+    return get_trending_picks(origin=origin)
+
+
+@app.post("/api/trending-picks/record")
+def record_trending_pick_endpoint(req: TrendingPickRecordRequest):
+    if not req.destination_name.strip():
+        raise HTTPException(status_code=400, detail="destination_name is required.")
+    return record_selection(
+        destination_id=req.destination_id,
+        destination_name=req.destination_name,
+        origin=req.origin,
+        room_code=req.room_code,
+    )
+
 
 if __name__ == "__main__":
     import uvicorn

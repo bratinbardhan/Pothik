@@ -74,3 +74,4 @@ Aligned strictly with the competition brief (`Python`, `Maps API`, `LLM API`, `W
 
 ### Module 6: Judge & Prompt-Engineering Edge
 * **F20. Explainable AI "Why This Plan?" Drawer:** Collapsible reasoning panel explaining how budget, headcount, age group, crowd rush, and terrain shaped the recommendations.
+* **F21. Hot Picks & Nearby Travel Pulse:** Live SQLite-backed (`plan_selections`) regional ranking with origin-proximity and rush-window filters plus one-click Plan This Spot map/budget sync.
