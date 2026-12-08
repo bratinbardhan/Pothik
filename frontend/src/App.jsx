@@ -4,7 +4,10 @@ import RouteLiveTab from './components/RouteLiveTab';
 import BudgetSplitTab from './components/BudgetSplitTab';
 import CrewPackTab from './components/CrewPackTab';
 import PothikMap from './components/PothikMap';
+import ErrorBoundary from './components/ErrorBoundary';
+import { checkBackendHealth } from './api';
 import {
+  Activity,
   AlertTriangle,
   Backpack,
   Compass,
@@ -13,6 +16,7 @@ import {
   MapPin,
   Mountain,
   Navigation,
+  Play,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -110,6 +114,42 @@ const CORE_TABS = [
   },
 ];
 
+const DARJEELING_DEMO_OPTION = {
+  destination_name: 'Darjeeling',
+  region: 'Darjeeling Hills',
+  elevation_m: 2042,
+  rush_level: 'Moderate',
+  lat: 27.041,
+  lng: 88.2663,
+  estimated_total_inr: 11400,
+  per_person_inr: 3800,
+  base_daily_stay_inr: 1800,
+  base_daily_food_per_person_inr: 600,
+  base_daily_transport_inr: 2400,
+  base_activities_per_person_inr: 300,
+};
+
+const GANGTOK_DEMO_OPTION = {
+  destination_name: 'Gangtok',
+  region: 'East Sikkim',
+  elevation_m: 1650,
+  rush_level: 'High',
+  lat: 27.3314,
+  lng: 88.6138,
+  estimated_total_inr: 18500,
+  per_person_inr: 4625,
+  base_daily_stay_inr: 2200,
+  base_daily_food_per_person_inr: 650,
+  base_daily_transport_inr: 3200,
+  base_activities_per_person_inr: 400,
+};
+
+const DARJEELING_DEMO_MEMBERS = [
+  { name: 'Bratin', origin: 'Siliguri' },
+  { name: 'Rohan', origin: 'Bagdogra' },
+  { name: 'Ananya', origin: 'NJP' },
+];
+
 function resizeMemberList(prevMembers, targetCount, defaultOrigin = 'Siliguri') {
   const safeCount = Math.max(1, Math.min(20, Number(targetCount) || 1));
   if (prevMembers.length === safeCount) return prevMembers;
@@ -131,6 +171,7 @@ export default function App() {
   const [destinations, setDestinations] = useState([]);
   const [selectedDest, setSelectedDest] = useState(null);
   const [apiStatus, setApiStatus] = useState('connecting');
+  const [apiHealth, setApiHealth] = useState({ status: 'checking', seedCount: 0 });
   const [activeDrawer, setActiveDrawer] = useState(null);
 
   const [tripOptions, setTripOptions] = useState([]);
@@ -173,6 +214,32 @@ export default function App() {
     }
 
     loadDestinations();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function pollHealth() {
+      try {
+        const data = await checkBackendHealth();
+        if (!cancelled) {
+          const isOk = data?.status === 'ok';
+          setApiHealth({
+            status: isOk ? 'ready' : 'offline',
+            seedCount: Number(data?.seed_destinations || 0),
+          });
+        }
+      } catch {
+        if (!cancelled) {
+          setApiHealth({ status: 'offline', seedCount: 0 });
+        }
+      }
+    }
+
+    pollHealth();
     return () => {
       cancelled = true;
     };
@@ -230,6 +297,27 @@ export default function App() {
     }
   }
 
+  function applyDemoPreset(presetKey) {
+    if (presetKey === 'darjeeling-split') {
+      setTripDays(3);
+      setMembers(DARJEELING_DEMO_MEMBERS);
+      handleSelectOption(DARJEELING_DEMO_OPTION);
+      setActiveTab('budget');
+      return;
+    }
+    if (presetKey === 'gangtok-detour') {
+      setTripDays(4);
+      handleSelectOption(GANGTOK_DEMO_OPTION);
+      setActiveTab('routes');
+      return;
+    }
+    if (presetKey === 'sikkim-crew') {
+      setTripDays(4);
+      handleSelectOption(GANGTOK_DEMO_OPTION);
+      setActiveTab('crew');
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#FDFBF7] text-[#2A4356] flex flex-col">
       {/* Sticky Top Navigation */}
@@ -241,8 +329,34 @@ export default function App() {
               <Mountain className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-lg font-bold tracking-tight leading-none">
-                Pothik
+              <div className="flex items-center gap-2">
+                <span className="text-lg font-bold tracking-tight leading-none">
+                  Pothik
+                </span>
+                <span
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#1F3342] text-[#FDFBF7] border border-[#FDFBF7]/15"
+                  title="Backend API Health"
+                >
+                  <Activity className="w-3 h-3 text-[#D48822]" />
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      apiHealth.status === 'ready'
+                        ? 'bg-[#2E6F40]'
+                        : apiHealth.status === 'offline'
+                          ? 'bg-[#C0392B]'
+                          : 'bg-[#D48822]'
+                    }`}
+                  />
+                  <span>
+                    {apiHealth.status === 'ready'
+                      ? apiHealth.seedCount > 0
+                        ? `API Ready (${apiHealth.seedCount})`
+                        : 'API Ready'
+                      : apiHealth.status === 'offline'
+                        ? 'API Offline'
+                        : 'Checking API'}
+                  </span>
+                </span>
               </div>
               <div className="text-xs text-[#FDFBF7]/80 mt-0.5">
                 Adaptive Hill &amp; Local Travel Companion
@@ -303,8 +417,42 @@ export default function App() {
         </div>
       </header>
 
+      {/* Quick Demo Presets Strip */}
+      <div className="bg-[#FDFBF7] border-b border-[#2A4356]/15">
+        <div className="max-w-[1600px] mx-auto px-4 py-2 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#2A4356]/70 mr-1">
+            Quick Demo Presets
+          </span>
+          <button
+            type="button"
+            onClick={() => applyDemoPreset('darjeeling-split')}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-[#2A4356]/20 text-[#2A4356] hover:border-[#D48822] hover:bg-[#D48822]/10 transition-colors cursor-pointer"
+          >
+            <Play className="w-3 h-3 text-[#D48822]" />
+            <span>Darjeeling 3-Friend Split</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => applyDemoPreset('gangtok-detour')}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-[#2A4356]/20 text-[#2A4356] hover:border-[#D48822] hover:bg-[#D48822]/10 transition-colors cursor-pointer"
+          >
+            <Play className="w-3 h-3 text-[#D48822]" />
+            <span>Gangtok NH10 Detour</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => applyDemoPreset('sikkim-crew')}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-[#2A4356]/20 text-[#2A4356] hover:border-[#D48822] hover:bg-[#D48822]/10 transition-colors cursor-pointer"
+          >
+            <Play className="w-3 h-3 text-[#D48822]" />
+            <span>Sikkim Permit &amp; Crew Pack</span>
+          </button>
+        </div>
+      </div>
+
       {/* Main Split Workspace */}
-      <main className="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 p-4">
+      <ErrorBoundary>
+        <main className="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 p-4">
         {/* Left Panel: Active Step + Destinations List */}
         <section className="lg:col-span-5 flex flex-col gap-4 lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto pr-0.5">
           {/* Active Step Summary Card */}
@@ -508,6 +656,7 @@ export default function App() {
           />
         </section>
       </main>
+      </ErrorBoundary>
 
       {/* Utility Drawer / Modal */}
       {activeDrawer && (

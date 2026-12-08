@@ -136,3 +136,7 @@ export function updateRoomChecklist(roomCode, checklist) {
     body: JSON.stringify({ checklist }),
   });
 }
+
+export function checkBackendHealth() {
+  return requestJson("/api/health");
+}

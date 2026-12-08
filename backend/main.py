@@ -69,7 +69,32 @@ def load_seed() -> dict:
 
 @app.get("/api/health")
 def health_check():
-    return {"status": "ok", "app": "Pothik", "seed_exists": SEED_PATH.exists()}
+    seed_path = Path(__file__).resolve().parent / "data" / "north_bengal_seed.json"
+    seed_count = 0
+    if seed_path.exists():
+        try:
+            seed_data = json.loads(seed_path.read_text(encoding="utf-8"))
+            seed_count = len(seed_data.get("destinations", []))
+        except Exception:
+            seed_count = 0
+
+    tables = []
+    conn = get_connection()
+    try:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+        ).fetchall()
+        tables = [str(r["name"]) for r in rows]
+    finally:
+        conn.close()
+
+    return {
+        "status": "ok",
+        "service": "pothik-api",
+        "seed_destinations": seed_count,
+        "tables": tables,
+    }
 
 @app.get("/api/destinations")
 def get_destinations():
