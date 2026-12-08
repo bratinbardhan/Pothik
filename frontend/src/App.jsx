@@ -11,6 +11,7 @@ import AuthModal from './components/AuthModal';
 import HeroLanding from './components/HeroLanding';
 import CherryBlossomBg from './components/CherryBlossomBg';
 import MountainFooter from './components/MountainFooter';
+import NerWaveDivider from './components/NerWaveDivider';
 import { DesktopSidebarNav, MobileBottomNav } from './components/WorkspaceNav';
 import { FairMeetupModal, SosEmergencyModal } from './components/DockedUtilities';
 import { usePreferences } from './context/PreferencesContext';
@@ -1113,7 +1114,7 @@ export default function App() {
         onOpenSos={() => setSosOpen(true)}
       />
 
-      <div className="ner-weave-strip" aria-hidden="true" />
+      <NerWaveDivider />
 
       {/* Live SOS Broadcast Banner */}
       {activeSos && (
@@ -1160,7 +1161,7 @@ export default function App() {
       <ErrorBoundary>
         <main
           id="planner-section"
-          className="mx-auto flex w-full max-w-7xl flex-1 items-start gap-6 px-4 py-8 sm:px-6 lg:px-8 scroll-mt-6"
+          className="mx-auto -mt-2 flex w-full max-w-7xl flex-1 items-start gap-6 px-4 pt-4 pb-10 sm:px-6 lg:px-8 scroll-mt-6"
         >
           <DesktopSidebarNav
             activeTab={activeTab}
