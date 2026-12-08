@@ -20,6 +20,9 @@ import {
   Droplets,
   Banknote,
   FileDown,
+  MapPin,
+  Navigation,
+  Clock,
 } from "lucide-react";
 import {
   generateSmartChecklist,
@@ -58,6 +61,9 @@ export default function CrewPackTab({
   itineraryDetails = null,
   budgetResult = null,
   roomSyncTick = 0,
+  connectedPeers = 1,
+  meetupResult = null,
+  onOpenMeetup,
   onChecklistSynced,
   onRoomSynced,
 }) {
@@ -582,7 +588,11 @@ export default function CrewPackTab({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2E6F40]/12 px-2.5 py-0.5 text-xs font-bold text-[#2E6F40]">
+              <span className="h-2 w-2 rounded-full bg-[#2E6F40]" />
+              Room ({connectedPeers} live)
+            </span>
             <span className="rounded-full bg-[#2A4356]/10 px-3 py-1 text-xs font-bold text-[#2A4356]">
               {roomInfo?.room_code || roomCode}
             </span>
@@ -654,6 +664,78 @@ export default function CrewPackTab({
           <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#C0392B]/30 bg-[#C0392B]/10 px-3 py-2 text-xs text-[#C0392B]">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Fair Meet-Up & Group Rally Hub */}
+      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-5 w-5 shrink-0 text-[#D48822]" />
+              <h3 className="text-lg font-bold tracking-tight text-[#2A4356]">
+                Fair Meet-Up &amp; Rally Point
+              </h3>
+            </div>
+            <p className="mt-0.5 text-xs text-[#2A4356]/70">
+              Friends starting from different towns (Bagdogra, NJP, Siliguri, Kurseong)? Compute the fairest hangout cafe or shared hill-trip pickup hub by real road travel time.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenMeetup}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#D48822] px-4 py-2.5 text-xs font-bold text-[#FDFBF7] shadow-sm transition hover:bg-[#b97319]"
+          >
+            <Navigation className="h-3.5 w-3.5" />
+            {meetupResult?.recommended ? "Recalculate Fair Meet-Up" : "Open Fair Meet-Up Solver"}
+          </button>
+        </div>
+
+        {meetupResult?.recommended && (
+          <div className="mt-4 rounded-xl border border-[#2E6F40]/20 bg-[#2E6F40]/8 p-4 text-xs">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-[#2E6F40]">
+                  Recommended Rally Hub
+                </div>
+                <div className="mt-0.5 text-sm font-bold text-[#2A4356]">
+                  {meetupResult.recommended.name}
+                </div>
+                {meetupResult.recommended.area && (
+                  <div className="text-[11px] text-[#2A4356]/75">
+                    {meetupResult.recommended.area}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-right">
+                <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#2A4356] shadow-sm">
+                  Avg {meetupResult.recommended.avg_eta_min} min
+                </span>
+                <span className="rounded-full bg-[#2E6F40] px-2.5 py-1 text-[11px] font-bold text-[#FDFBF7]">
+                  Spread: {meetupResult.recommended.eta_spread_min} min
+                </span>
+              </div>
+            </div>
+
+            {Array.isArray(meetupResult.recommended.per_friend) &&
+              meetupResult.recommended.per_friend.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {meetupResult.recommended.per_friend.map((pf, idx) => (
+                    <span
+                      key={`${pf.name || "friend"}-${idx}`}
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#2A4356]/15 bg-white px-2.5 py-1 text-[11px] text-[#2A4356]"
+                    >
+                      <Clock className="h-3 w-3 shrink-0 text-[#D48822]" />
+                      <span className="font-semibold">{pf.name}</span>
+                      {pf.location ? ` (${pf.location})` : ""}: {pf.eta_min} min
+                      {pf.approx_km != null ? ` (${pf.approx_km} km)` : ""}
+                    </span>
+                  ))}
+                </div>
+              )}
           </div>
         )}
       </div>
