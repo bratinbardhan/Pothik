@@ -140,3 +140,24 @@ export function updateRoomChecklist(roomCode, checklist) {
 export function checkBackendHealth() {
   return requestJson("/api/health");
 }
+
+export function getEmergencyDirectory() {
+  return requestJson("/api/emergency-directory");
+}
+
+export function getNearbySafety(lat = 26.7271, lng = 88.3953) {
+  return requestJson(`/api/nearby-safety?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
+}
+
+export function solveFairMeetup(payload) {
+  return requestJson("/api/meetup", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getRoomWebSocketUrl(roomCode = "LOCAL-DRAFT") {
+  const wsBase = API_BASE.replace(/^http/i, "ws");
+  const cleanRoom = encodeURIComponent((roomCode || "LOCAL-DRAFT").trim().toUpperCase() || "LOCAL-DRAFT");
+  return `${wsBase}/ws/rooms/${cleanRoom}`;
+}

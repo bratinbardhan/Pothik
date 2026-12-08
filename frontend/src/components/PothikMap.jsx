@@ -17,6 +17,14 @@ function createPinIcon(isSelected) {
   });
 }
 
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function MapOverlayController({
   routes = [],
   activeRouteId = "",
@@ -24,9 +32,12 @@ function MapOverlayController({
   selectedOption = null,
   selectedDest = null,
   mapFocus = null,
+  meetupResult = null,
+  activeSos = null,
 }) {
   const map = useMap();
   const polylineGroupRef = useRef(null);
+  const overlayLayerRef = useRef(null);
 
   useEffect(() => {
     if (!polylineGroupRef.current) {
@@ -124,14 +135,101 @@ function MapOverlayController({
   }, [routes, activeRouteId, options, selectedOption, selectedDest, mapFocus, map]);
 
   useEffect(() => {
+    if (!overlayLayerRef.current) {
+      overlayLayerRef.current = L.layerGroup().addTo(map);
+    }
     return () => {
       if (polylineGroupRef.current) {
         polylineGroupRef.current.clearLayers();
         polylineGroupRef.current.remove();
         polylineGroupRef.current = null;
       }
+      if (overlayLayerRef.current) {
+        overlayLayerRef.current.clearLayers();
+        overlayLayerRef.current.remove();
+        overlayLayerRef.current = null;
+      }
     };
   }, [map]);
+
+  useEffect(() => {
+    if (!overlayLayerRef.current) {
+      overlayLayerRef.current = L.layerGroup().addTo(map);
+    }
+    const layer = overlayLayerRef.current;
+    layer.clearLayers();
+
+    if (meetupResult) {
+      const boundsPts = [];
+      (meetupResult.origins || []).forEach((orig) => {
+        const lat = Number(orig?.lat);
+        const lng = Number(orig?.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+        boundsPts.push([lat, lng]);
+        L.circleMarker([lat, lng], {
+          radius: 7,
+          color: "#FDFBF7",
+          weight: 2,
+          fillColor: "#2A4356",
+          fillOpacity: 0.95,
+        })
+          .bindPopup(
+            `<strong>${escapeHtml(orig.name || "Friend")}</strong><br/>Origin: ${escapeHtml(orig.location || "")}`
+          )
+          .addTo(layer);
+      });
+
+      const rec = meetupResult.recommended;
+      if (rec && Number.isFinite(Number(rec.lat)) && Number.isFinite(Number(rec.lng))) {
+        const rLat = Number(rec.lat);
+        const rLng = Number(rec.lng);
+        boundsPts.push([rLat, rLng]);
+        const recMarker = L.circleMarker([rLat, rLng], {
+          radius: 11,
+          color: "#FDFBF7",
+          weight: 3,
+          fillColor: "#D48822",
+          fillOpacity: 0.98,
+        })
+          .bindPopup(
+            `<strong>Fairest Meet-Up: ${escapeHtml(rec.name)}</strong><br/>Avg ETA: ${escapeHtml(rec.avg_eta_min)} min (Spread: ${escapeHtml(rec.eta_spread_min)} min)`
+          )
+          .addTo(layer);
+        recMarker.openPopup();
+      }
+
+      if (boundsPts.length >= 2 && !activeSos) {
+        const bounds = L.latLngBounds(boundsPts);
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [45, 45], maxZoom: 12 });
+        }
+      }
+    }
+
+    if (activeSos && Number.isFinite(Number(activeSos.lat)) && Number.isFinite(Number(activeSos.lng))) {
+      const sLat = Number(activeSos.lat);
+      const sLng = Number(activeSos.lng);
+      L.circleMarker([sLat, sLng], {
+        radius: 18,
+        color: "#C0392B",
+        weight: 2,
+        fillColor: "#C0392B",
+        fillOpacity: 0.22,
+      }).addTo(layer);
+
+      const sosPin = L.circleMarker([sLat, sLng], {
+        radius: 10,
+        color: "#FDFBF7",
+        weight: 2.5,
+        fillColor: "#C0392B",
+        fillOpacity: 1,
+      })
+        .bindPopup(`SOS: ${escapeHtml(activeSos.member_name)} (${activeSos.lat}, ${activeSos.lng})`)
+        .addTo(layer);
+      sosPin.openPopup();
+      map.flyTo([sLat, sLng], 13, { duration: 0.7 });
+    }
+  }, [meetupResult, activeSos, map]);
 
   return null;
 }
@@ -146,6 +244,8 @@ export default function PothikMap({
   onSelectOption,
   routes = [],
   activeRouteId = "",
+  meetupResult = null,
+  activeSos = null,
 }) {
   const destIds = new Set((destinations || []).map((d) => String(d.id || "").toLowerCase()));
   const extraOptions = (Array.isArray(options) ? options : []).filter((opt) => {
@@ -173,6 +273,8 @@ export default function PothikMap({
         selectedOption={selectedOption}
         selectedDest={selectedDest}
         mapFocus={mapFocus}
+        meetupResult={meetupResult}
+        activeSos={activeSos}
       />
       {destinations.map((dest) => (
         <Marker

@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import ExploreTab from './components/ExploreTab';
 import RouteLiveTab from './components/RouteLiveTab';
 import BudgetSplitTab from './components/BudgetSplitTab';
 import CrewPackTab from './components/CrewPackTab';
 import PothikMap from './components/PothikMap';
 import ErrorBoundary from './components/ErrorBoundary';
-import { checkBackendHealth } from './api';
+import { FairMeetupModal, SosEmergencyModal } from './components/DockedUtilities';
+import { checkBackendHealth, getRoomWebSocketUrl } from './api';
 import {
   Activity,
   AlertTriangle,
@@ -17,13 +18,12 @@ import {
   Mountain,
   Navigation,
   Play,
+  Radio,
   ShieldAlert,
-  ShieldCheck,
   Users,
   Wallet,
   Wifi,
   WifiOff,
-  X,
 } from 'lucide-react';
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000';
@@ -172,7 +172,11 @@ export default function App() {
   const [selectedDest, setSelectedDest] = useState(null);
   const [apiStatus, setApiStatus] = useState('connecting');
   const [apiHealth, setApiHealth] = useState({ status: 'checking', seedCount: 0 });
-  const [activeDrawer, setActiveDrawer] = useState(null);
+  const [meetupOpen, setMeetupOpen] = useState(false);
+  const [sosOpen, setSosOpen] = useState(false);
+  const [meetupResult, setMeetupResult] = useState(null);
+  const [activeSos, setActiveSos] = useState(null);
+  const [connectedPeers, setConnectedPeers] = useState(1);
 
   const [tripOptions, setTripOptions] = useState([]);
   const [selectedOption, setSelectedOption] = useState(null);
@@ -185,6 +189,9 @@ export default function App() {
   const [mapFocus, setMapFocus] = useState(null);
   const [routePlan, setRoutePlan] = useState(null);
   const [activeRouteId, setActiveRouteId] = useState('');
+
+  const wsRef = useRef(null);
+  const isRemoteSyncRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -244,6 +251,103 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    const wsUrl = getRoomWebSocketUrl(activeRoomCode);
+    let ws;
+    try {
+      ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
+    } catch {
+      return undefined;
+    }
+
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        if (msg?.type === 'ROOM_PRESENCE') {
+          setConnectedPeers(Math.max(1, Number(msg.connected_peers || 1)));
+          return;
+        }
+        if (msg?.type === 'ROOM_STATE_SYNC') {
+          isRemoteSyncRef.current = true;
+          if (Array.isArray(msg.members) && msg.members.length > 0) {
+            setMembers(msg.members);
+          }
+          if (msg.tripDays) {
+            setTripDays(Math.max(1, Number(msg.tripDays) || 1));
+          }
+          if (msg.selectedOption) {
+            setSelectedOption(msg.selectedOption);
+          }
+          setTimeout(() => {
+            isRemoteSyncRef.current = false;
+          }, 0);
+          return;
+        }
+        if (msg?.type === 'SOS_TRIGGERED') {
+          setActiveSos(msg);
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              const ctx = new AudioCtx();
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(880, ctx.currentTime);
+              gain.gain.setValueAtTime(0.08, ctx.currentTime);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start();
+              osc.stop(ctx.currentTime + 0.18);
+            }
+          } catch {
+            // ignore audio playback restrictions
+          }
+          return;
+        }
+        if (msg?.type === 'SOS_RESOLVED') {
+          setActiveSos(null);
+        }
+      } catch {
+        // ignore malformed frames
+      }
+    };
+
+    ws.onclose = () => {
+      if (wsRef.current === ws) {
+        wsRef.current = null;
+      }
+    };
+
+    return () => {
+      try {
+        ws.close();
+      } catch {
+        // ignore close errors
+      }
+      if (wsRef.current === ws) {
+        wsRef.current = null;
+      }
+    };
+  }, [activeRoomCode]);
+
+  useEffect(() => {
+    if (wsRef.current?.readyState === WebSocket.OPEN && !isRemoteSyncRef.current) {
+      try {
+        wsRef.current.send(
+          JSON.stringify({
+            type: 'ROOM_STATE_SYNC',
+            members,
+            tripDays,
+            selectedOption,
+          })
+        );
+      } catch {
+        // ignore send errors
+      }
+    }
+  }, [members, tripDays, selectedOption]);
 
   const currentTabMeta = useMemo(
     () => CORE_TABS.find((tab) => tab.id === activeTab) || CORE_TABS[0],
@@ -391,15 +495,15 @@ export default function App() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setActiveDrawer('room')}
+              onClick={() => setActiveTab('crew')}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-[#1F3342] hover:bg-[#35536A] text-[#FDFBF7] border border-[#FDFBF7]/15 transition-colors cursor-pointer"
             >
               <Users className="w-4 h-4 text-[#D48822]" />
-              <span>Group Room</span>
+              <span>Room ({connectedPeers})</span>
             </button>
             <button
               type="button"
-              onClick={() => setActiveDrawer('meetup')}
+              onClick={() => setMeetupOpen(true)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-[#1F3342] hover:bg-[#35536A] text-[#FDFBF7] border border-[#FDFBF7]/15 transition-colors cursor-pointer"
             >
               <Navigation className="w-4 h-4 text-[#D48822]" />
@@ -407,8 +511,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveDrawer('sos')}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-[#C0392B] hover:bg-[#A93226] text-[#FDFBF7] shadow-sm transition-colors cursor-pointer"
+              onClick={() => setSosOpen(true)}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-[#C0392B] hover:bg-[#A93226] text-[#FDFBF7] shadow-sm transition-colors cursor-pointer ${
+                activeSos ? 'animate-pulse ring-2 ring-[#FDFBF7]/70' : ''
+              }`}
             >
               <ShieldAlert className="w-4 h-4" />
               <span>SOS</span>
@@ -416,6 +522,37 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {/* Live SOS Broadcast Banner */}
+      {activeSos && (
+        <div className="bg-[#C0392B] text-[#FDFBF7] border-b border-[#922B21]">
+          <div className="max-w-[1600px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 font-semibold">
+              <Radio className="w-4 h-4 animate-pulse shrink-0" />
+              <span>
+                LIVE SOS ALERT: {activeSos.member_name || 'Crew Member'} at {activeSos.lat}, {activeSos.lng}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <a
+                href={`https://maps.google.com/?q=${activeSos.lat},${activeSos.lng}`}
+                target="_blank"
+                rel="noreferrer"
+                className="px-2.5 py-1 rounded bg-[#FDFBF7]/15 hover:bg-[#FDFBF7]/25 font-semibold underline"
+              >
+                Open in Google Maps
+              </a>
+              <button
+                type="button"
+                onClick={() => setSosOpen(true)}
+                className="px-3 py-1 rounded bg-[#FDFBF7] text-[#C0392B] font-bold hover:bg-[#FDFBF7]/90 cursor-pointer"
+              >
+                Open SOS
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quick Demo Presets Strip */}
       <div className="bg-[#FDFBF7] border-b border-[#2A4356]/15">
@@ -653,83 +790,44 @@ export default function App() {
             onSelectOption={handleSelectOption}
             routes={routePlan?.routes || []}
             activeRouteId={activeRouteId}
+            meetupResult={meetupResult}
+            activeSos={activeSos}
           />
         </section>
       </main>
       </ErrorBoundary>
 
-      {/* Utility Drawer / Modal */}
-      {activeDrawer && (
-        <div className="fixed inset-0 z-40 bg-[#2A4356]/50 flex items-center justify-center p-4">
-          <div className="bg-[#FDFBF7] border border-[#2A4356]/20 rounded-xl max-w-md w-full p-5 shadow-xl">
-            <div className="flex items-center justify-between pb-3 border-b border-[#2A4356]/15">
-              <div className="flex items-center gap-2 font-bold text-[#2A4356]">
-                {activeDrawer === 'sos' ? (
-                  <>
-                    <ShieldAlert className="w-5 h-5 text-[#C0392B]" />
-                    <span>Emergency SOS &amp; Essentials</span>
-                  </>
-                ) : activeDrawer === 'room' ? (
-                  <>
-                    <Users className="w-5 h-5 text-[#D48822]" />
-                    <span>Group Trip Room Sync</span>
-                  </>
-                ) : (
-                  <>
-                    <Navigation className="w-5 h-5 text-[#D48822]" />
-                    <span>Fair Meet-Up Midpoint Solver</span>
-                  </>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveDrawer(null)}
-                className="p-1 rounded-md hover:bg-[#2A4356]/10 cursor-pointer"
-                aria-label="Close panel"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="py-4 text-sm text-[#2A4356]/85 space-y-2">
-              {activeDrawer === 'sos' && (
-                <>
-                  <p>
-                    One-tap live GPS broadcast and regional emergency directory
-                    (112, 100, 102, 1363) will activate here in Phase 4.
-                  </p>
-                  <div className="p-3 rounded-lg bg-[#C0392B]/10 border border-[#C0392B]/30 text-xs text-[#C0392B] font-medium flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 shrink-0" />
-                    <span>Emergency helplines ready via /api/emergency-directory</span>
-                  </div>
-                </>
-              )}
-              {activeDrawer === 'room' && (
-                <p>
-                  Create or join a 6-character WebSocket room code to sync
-                  itineraries, routes, and live expenses across all friends&apos;
-                  phones in Phase 4.
-                </p>
-              )}
-              {activeDrawer === 'meetup' && (
-                <p>
-                  Enter multiple starting towns to compute the fairest road-time
-                  hangout or Trip Rally Hub via OpenRouteService Matrix API in
-                  Phase 4.
-                </p>
-              )}
-            </div>
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setActiveDrawer(null)}
-                className="px-4 py-1.5 rounded-lg bg-[#2A4356] text-[#FDFBF7] text-xs font-semibold cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <FairMeetupModal
+        open={meetupOpen}
+        onClose={() => setMeetupOpen(false)}
+        members={members}
+        onMeetupComputed={(res) => setMeetupResult(res)}
+      />
+
+      <SosEmergencyModal
+        open={sosOpen}
+        onClose={() => setSosOpen(false)}
+        roomCode={activeRoomCode}
+        memberName={members[0]?.name || 'You'}
+        activeSos={activeSos}
+        defaultCoords={{
+          lat: Number(selectedOption?.lat || selectedDest?.lat || 26.7271),
+          lng: Number(selectedOption?.lng || selectedDest?.lng || 88.3953),
+        }}
+        onBroadcastSos={(payload) => {
+          const nextSos = { ...payload, room_code: activeRoomCode };
+          setActiveSos(nextSos);
+          if (wsRef.current?.readyState === WebSocket.OPEN) {
+            wsRef.current.send(JSON.stringify({ type: 'SOS_TRIGGERED', ...payload }));
+          }
+        }}
+        onResolveSos={() => {
+          setActiveSos(null);
+          if (wsRef.current?.readyState === WebSocket.OPEN) {
+            wsRef.current.send(JSON.stringify({ type: 'SOS_RESOLVED' }));
+          }
+        }}
+      />
     </div>
   );
 }
