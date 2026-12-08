@@ -1,279 +1,235 @@
 import React, { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 
-function createPinIcon(isSelected) {
-  const fill = isSelected ? "#D48822" : "#2A4356";
-  const ring = isSelected ? "#FDFBF7" : "#D48822";
-  const size = isSelected ? 22 : 16;
+const DEFAULT_CENTER = [26.92, 88.38];
 
-  return L.divIcon({
-    className: "pothik-custom-pin",
-    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${fill};border:3px solid ${ring};box-shadow:0 2px 6px rgba(42,67,86,0.45);"></div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
-  });
+function isValidCoord(lat, lng) {
+  return Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
 }
 
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function toValidLatLng(pair) {
-  if (!Array.isArray(pair) || pair.length < 2) return null;
-  const lat = Number(pair[0]);
-  const lng = Number(pair[1]);
-  return Number.isFinite(lat) && Number.isFinite(lng) ? [lat, lng] : null;
-}
-
-function MapOverlayController({
-  routes = [],
-  activeRouteId = "",
+export default function PothikMap({
   options = [],
   selectedOption = null,
-  selectedDest = null,
-  mapFocus = null,
+  onSelectOption,
+  routes = [],
+  activeRouteId = "",
+  onSelectRouteId,
+  enroutePins = [],
   meetupResult = null,
   activeSos = null,
-  enroutePins = [],
 }) {
-  const map = useMap();
-  const polylineGroupRef = useRef(null);
-  const enrouteGroupRef = useRef(null);
-  const meetupGroupRef = useRef(null);
-  const sosGroupRef = useRef(null);
+  const containerRef = useRef(null);
+  const mapRef = useRef(null);
+  const markerLayerRef = useRef(null);
+  const routeLayerRef = useRef(null);
+  const overlayLayerRef = useRef(null);
 
   useEffect(() => {
-    if (!polylineGroupRef.current) {
-      polylineGroupRef.current = L.layerGroup().addTo(map);
-    }
-    if (!enrouteGroupRef.current) {
-      enrouteGroupRef.current = L.layerGroup().addTo(map);
-    }
-    if (!meetupGroupRef.current) {
-      meetupGroupRef.current = L.layerGroup().addTo(map);
-    }
-    if (!sosGroupRef.current) {
-      sosGroupRef.current = L.layerGroup().addTo(map);
-    }
+    if (!containerRef.current || mapRef.current) return;
+    const map = L.map(containerRef.current, {
+      center: DEFAULT_CENTER,
+      zoom: 9,
+      zoomControl: true,
+    });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 18,
+    }).addTo(map);
+
+    routeLayerRef.current = L.layerGroup().addTo(map);
+    markerLayerRef.current = L.layerGroup().addTo(map);
+    overlayLayerRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+
     return () => {
-      [polylineGroupRef, enrouteGroupRef, meetupGroupRef, sosGroupRef].forEach((ref) => {
-        if (ref.current) {
-          ref.current.clearLayers();
-          ref.current.remove();
-          ref.current = null;
-        }
-      });
+      map.remove();
+      mapRef.current = null;
+      routeLayerRef.current = null;
+      markerLayerRef.current = null;
+      overlayLayerRef.current = null;
     };
-  }, [map]);
+  }, []);
 
   useEffect(() => {
-    if (!polylineGroupRef.current) {
-      polylineGroupRef.current = L.layerGroup().addTo(map);
-    }
-    const group = polylineGroupRef.current;
-    group.clearLayers();
+    const map = mapRef.current;
+    const layer = routeLayerRef.current;
+    if (!map || !layer) return;
 
-    const validRoutes = Array.isArray(routes)
-      ? routes
-          .map((r) => ({
-            ...r,
-            coordinates: Array.isArray(r?.coordinates)
-              ? r.coordinates.map(toValidLatLng).filter(Boolean)
-              : [],
-          }))
-          .filter((r) => r.coordinates.length >= 2)
-      : [];
-
-    if (validRoutes.length > 0) {
-      const activeRoute =
-        validRoutes.find((r) => r.id === activeRouteId && !r.blocked) ||
-        validRoutes.find((r) => r.is_recommended && !r.blocked) ||
-        validRoutes.find((r) => !r.blocked) ||
-        validRoutes[0];
-
-      // Render non-active and blocked routes first, then active route on top
-      const ordered = [...validRoutes].sort((a, b) => {
-        const aActive = activeRoute && a.id === activeRoute.id && !a.blocked ? 1 : 0;
-        const bActive = activeRoute && b.id === activeRoute.id && !b.blocked ? 1 : 0;
-        return aActive - bActive;
-      });
-
-      ordered.forEach((route) => {
-        const isActive = activeRoute && route.id === activeRoute.id && !route.blocked;
-        let style;
-        if (route.blocked) {
-          style = {
-            color: "#C0392B",
-            weight: 3,
-            opacity: 0.65,
-            dashArray: "8 6",
-          };
-        } else if (isActive) {
-          style = {
-            color: "#2E6F40",
-            weight: 5,
-            opacity: 0.95,
-          };
-        } else {
-          style = {
-            color: "#2A4356",
-            weight: 3,
-            opacity: 0.6,
-            dashArray: "6 6",
-          };
-        }
-
-        const polyline = L.polyline(route.coordinates, style);
-        const statusTag = route.blocked ? "Blocked" : isActive ? "Active" : "Alternate";
-        polyline.bindTooltip(
-          `${escapeHtml(route.name)} (${escapeHtml(route.distance_km)} km, ~${escapeHtml(route.duration_min)} min) [${statusTag}]`,
-          { sticky: true }
-        );
-        polyline.addTo(group);
-      });
-
-      if (activeRoute?.coordinates?.length >= 2) {
-        const bounds = L.latLngBounds(activeRoute.coordinates);
-        if (bounds.isValid()) {
-          map.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
-        }
-      }
-      return;
-    }
-
-    const focusLat = Number(mapFocus?.lat);
-    const focusLng = Number(mapFocus?.lng);
-    if (Number.isFinite(focusLat) && Number.isFinite(focusLng)) {
-      map.flyTo([focusLat, focusLng], 11, { duration: 0.7 });
-      return;
-    }
-
-    const optLat = Number(selectedOption?.lat);
-    const optLng = Number(selectedOption?.lng);
-    if (Number.isFinite(optLat) && Number.isFinite(optLng)) {
-      map.flyTo([optLat, optLng], 11, { duration: 0.7 });
-      return;
-    }
-
-    const optionPoints = (Array.isArray(options) ? options : [])
-      .filter((opt) => Number.isFinite(Number(opt?.lat)) && Number.isFinite(Number(opt?.lng)))
-      .map((opt) => [Number(opt.lat), Number(opt.lng)]);
-
-    if (optionPoints.length > 0) {
-      const bounds = L.latLngBounds(optionPoints);
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 11 });
-      }
-      return;
-    }
-
-    const destLat = Number(selectedDest?.lat);
-    const destLng = Number(selectedDest?.lng);
-    if (Number.isFinite(destLat) && Number.isFinite(destLng)) {
-      map.flyTo([destLat, destLng], 11, { duration: 0.7 });
-    }
-  }, [routes, activeRouteId, options, selectedOption, selectedDest, mapFocus, map]);
-
-  useEffect(() => {
-    if (!enrouteGroupRef.current) {
-      enrouteGroupRef.current = L.layerGroup().addTo(map);
-    }
-    const layer = enrouteGroupRef.current;
     layer.clearLayers();
-
-    (Array.isArray(enroutePins) ? enroutePins : []).forEach((pin) => {
-      const lat = Number(pin?.lat);
-      const lng = Number(pin?.lng);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-      L.circleMarker([lat, lng], {
-        radius: 6,
-        color: "#FDFBF7",
-        weight: 2,
-        fillColor: "#D48822",
-        fillOpacity: 0.95,
-      })
-        .bindPopup(
-          `<strong>${escapeHtml(pin.name || "En-Route Stop")}</strong>` +
-            (pin.type ? `<br/><em>${escapeHtml(pin.type)}</em>` : "") +
-            (pin.note ? `<br/>${escapeHtml(pin.note)}` : "")
-        )
-        .addTo(layer);
-    });
-  }, [enroutePins, map]);
-
-  useEffect(() => {
-    if (!meetupGroupRef.current) {
-      meetupGroupRef.current = L.layerGroup().addTo(map);
-    }
-    const layer = meetupGroupRef.current;
-    layer.clearLayers();
-
-    if (!meetupResult) return;
-
     const boundsPts = [];
-    (meetupResult.origins || []).forEach((orig) => {
-      const lat = Number(orig?.lat);
-      const lng = Number(orig?.lng);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-      boundsPts.push([lat, lng]);
-      L.circleMarker([lat, lng], {
-        radius: 7,
-        color: "#FDFBF7",
-        weight: 2,
-        fillColor: "#2A4356",
-        fillOpacity: 0.95,
-      })
-        .bindPopup(
-          `<strong>${escapeHtml(orig.name || "Friend")}</strong><br/>Origin: ${escapeHtml(orig.location || "")}`
-        )
-        .addTo(layer);
+
+    const ordered = [...(routes || [])].sort((a, b) => {
+      const aActive = a.id === activeRouteId && !a.blocked ? 1 : 0;
+      const bActive = b.id === activeRouteId && !b.blocked ? 1 : 0;
+      return aActive - bActive;
     });
 
-    const rec = meetupResult.recommended;
-    if (rec && Number.isFinite(Number(rec.lat)) && Number.isFinite(Number(rec.lng))) {
-      const rLat = Number(rec.lat);
-      const rLng = Number(rec.lng);
-      boundsPts.push([rLat, rLng]);
-      const recMarker = L.circleMarker([rLat, rLng], {
-        radius: 11,
-        color: "#FDFBF7",
-        weight: 3,
-        fillColor: "#D48822",
-        fillOpacity: 0.98,
-      })
-        .bindPopup(
-          `<strong>Fairest Meet-Up: ${escapeHtml(rec.name)}</strong><br/>Avg ETA: ${escapeHtml(rec.avg_eta_min)} min (Spread: ${escapeHtml(rec.eta_spread_min)} min)`
-        )
-        .addTo(layer);
-      recMarker.openPopup();
-    }
+    ordered.forEach((route) => {
+      const pts = (route.coordinates || [])
+        .filter((pt) => Array.isArray(pt) && pt.length >= 2 && isValidCoord(pt[0], pt[1]))
+        .map((pt) => [Number(pt[0]), Number(pt[1])]);
+
+      if (pts.length < 2) return;
+      pts.forEach((pt) => boundsPts.push(pt));
+
+      const isBlocked = Boolean(route.blocked);
+      const isActive =
+        !isBlocked && (route.id === activeRouteId || (!activeRouteId && route.is_recommended));
+
+      const style = isBlocked
+        ? { color: "#C0392B", weight: 3.5, opacity: 0.75, dashArray: "6 6" }
+        : isActive
+        ? { color: "#2E6F40", weight: 5, opacity: 0.95 }
+        : { color: "#2A4356", weight: 3.5, opacity: 0.65, dashArray: "8 7" };
+
+      const poly = L.polyline(pts, style).addTo(layer);
+      poly.bindTooltip(
+        `<strong>${route.name}</strong><br/>${route.distance_km} km · ~${route.duration_min} min${
+          isBlocked ? " · Blocked" : isActive ? " · Active Route" : " · Click to switch"
+        }`,
+        { sticky: true }
+      );
+
+      if (!isBlocked && onSelectRouteId) {
+        poly.on("click", () => onSelectRouteId(route.id));
+      }
+
+      if (isActive) {
+        const startPt = pts[0];
+        const endPt = pts[pts.length - 1];
+        L.circleMarker(startPt, {
+          radius: 7,
+          color: "#FFFFFF",
+          weight: 2.5,
+          fillColor: "#2A4356",
+          fillOpacity: 1,
+        })
+          .bindPopup("<strong>Starting Point</strong>")
+          .addTo(layer);
+
+        L.circleMarker(endPt, {
+          radius: 8.5,
+          color: "#FFFFFF",
+          weight: 2.5,
+          fillColor: "#2E6F40",
+          fillOpacity: 1,
+        })
+          .bindPopup(`<strong>Destination</strong><br/>${route.name}`)
+          .addTo(layer);
+      }
+    });
+
+    (enroutePins || []).forEach((pin) => {
+      if (isValidCoord(pin.lat, pin.lng)) {
+        boundsPts.push([Number(pin.lat), Number(pin.lng)]);
+      }
+    });
 
     if (boundsPts.length >= 2 && !activeSos) {
-      const bounds = L.latLngBounds(boundsPts);
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [45, 45], maxZoom: 12 });
-      }
+      map.fitBounds(L.latLngBounds(boundsPts), { padding: [38, 38], maxZoom: 12 });
     }
-  }, [meetupResult, activeSos, map]);
+  }, [routes, activeRouteId, enroutePins, activeSos, onSelectRouteId]);
 
   useEffect(() => {
-    if (!sosGroupRef.current) {
-      sosGroupRef.current = L.layerGroup().addTo(map);
+    const map = mapRef.current;
+    const layer = markerLayerRef.current;
+    if (!map || !layer) return;
+
+    layer.clearLayers();
+    const validOpts = (options || []).filter((opt) => isValidCoord(opt.lat, opt.lng));
+    const hasRoutes = Array.isArray(routes) && routes.length > 0;
+
+    validOpts.forEach((opt) => {
+      const isSelected =
+        selectedOption &&
+        selectedOption.destination_name?.toLowerCase() === opt.destination_name?.toLowerCase();
+
+      const marker = L.circleMarker([Number(opt.lat), Number(opt.lng)], {
+        radius: isSelected ? 9 : 6.5,
+        color: "#FFFFFF",
+        weight: 2,
+        fillColor: isSelected ? "#D48822" : "#2A4356",
+        fillOpacity: isSelected ? 0.95 : 0.72,
+      }).addTo(layer);
+
+      const estText = opt.per_person_inr
+        ? `INR ${Number(opt.per_person_inr).toLocaleString("en-IN")} / person`
+        : opt.region || "Regional destination";
+
+      marker.bindPopup(`<strong>${opt.destination_name}</strong><br/>${estText}`);
+      if (onSelectOption) {
+        marker.on("click", () => onSelectOption(opt));
+      }
+    });
+
+    if (!hasRoutes && selectedOption && isValidCoord(selectedOption.lat, selectedOption.lng) && !activeSos) {
+      map.flyTo([Number(selectedOption.lat), Number(selectedOption.lng)], 11, { duration: 0.6 });
     }
-    const layer = sosGroupRef.current;
+  }, [options, selectedOption, routes, activeSos, onSelectOption]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = overlayLayerRef.current;
+    if (!map || !layer) return;
+
     layer.clearLayers();
 
-    if (activeSos && Number.isFinite(Number(activeSos.lat)) && Number.isFinite(Number(activeSos.lng))) {
-      const sLat = Number(activeSos.lat);
-      const sLng = Number(activeSos.lng);
-      L.circleMarker([sLat, sLng], {
+    (enroutePins || []).forEach((pin) => {
+      if (!isValidCoord(pin.lat, pin.lng)) return;
+      L.circleMarker([Number(pin.lat), Number(pin.lng)], {
+        radius: 6.5,
+        color: "#FFFFFF",
+        weight: 2,
+        fillColor: "#D48822",
+        fillOpacity: 0.95,
+      })
+        .bindPopup(
+          `<strong>${pin.name}</strong><br/><em>${pin.type || "En-Route Stoppage"}</em><br/>${pin.note || ""}`
+        )
+        .addTo(layer);
+    });
+
+    if (meetupResult) {
+      const meetupBounds = [];
+      (meetupResult.origins || []).forEach((orig) => {
+        if (!isValidCoord(orig.lat, orig.lng)) return;
+        const pt = [Number(orig.lat), Number(orig.lng)];
+        meetupBounds.push(pt);
+        L.circleMarker(pt, {
+          radius: 7,
+          color: "#FFFFFF",
+          weight: 2,
+          fillColor: "#2A4356",
+          fillOpacity: 0.9,
+        })
+          .bindPopup(`<strong>${orig.name}</strong><br/>From ${orig.location}`)
+          .addTo(layer);
+      });
+
+      const rec = meetupResult.recommended;
+      if (rec && isValidCoord(rec.lat, rec.lng)) {
+        const recPt = [Number(rec.lat), Number(rec.lng)];
+        meetupBounds.push(recPt);
+        L.circleMarker(recPt, {
+          radius: 10.5,
+          color: "#FFFFFF",
+          weight: 2.5,
+          fillColor: "#D48822",
+          fillOpacity: 1,
+        })
+          .bindPopup(`<strong>Fair Midpoint: ${rec.name}</strong><br/>Avg ${rec.avg_eta_min} min`)
+          .addTo(layer)
+          .openPopup();
+      }
+      if (meetupBounds.length >= 2 && !activeSos) {
+        map.fitBounds(L.latLngBounds(meetupBounds), { padding: [45, 45], maxZoom: 13 });
+      }
+    }
+
+    if (activeSos && isValidCoord(activeSos.lat, activeSos.lng)) {
+      const sosPt = [Number(activeSos.lat), Number(activeSos.lng)];
+      L.circleMarker(sosPt, {
         radius: 18,
         color: "#C0392B",
         weight: 2,
@@ -281,116 +237,60 @@ function MapOverlayController({
         fillOpacity: 0.22,
       }).addTo(layer);
 
-      const sosPin = L.circleMarker([sLat, sLng], {
-        radius: 10,
-        color: "#FDFBF7",
+      L.circleMarker(sosPt, {
+        radius: 9.5,
+        color: "#FFFFFF",
         weight: 2.5,
         fillColor: "#C0392B",
         fillOpacity: 1,
       })
-        .bindPopup(`SOS: ${escapeHtml(activeSos.member_name)} (${escapeHtml(sLat)}, ${escapeHtml(sLng)})`)
-        .addTo(layer);
-      sosPin.openPopup();
-      map.flyTo([sLat, sLng], 13, { duration: 0.7 });
+        .bindPopup(
+          `<strong>LIVE SOS: ${activeSos.member_name}</strong><br/>${activeSos.lat}, ${activeSos.lng}`
+        )
+        .addTo(layer)
+        .openPopup();
+
+      map.flyTo(sosPt, 13, { duration: 0.7 });
     }
-  }, [activeSos, map]);
+  }, [enroutePins, meetupResult, activeSos]);
 
-  return null;
-}
-
-export default function PothikMap({
-  destinations = [],
-  selectedDest = null,
-  onSelectDest,
-  mapFocus = null,
-  options = [],
-  selectedOption = null,
-  onSelectOption,
-  routes = [],
-  activeRouteId = "",
-  meetupResult = null,
-  activeSos = null,
-  enroutePins = [],
-}) {
-  const destIds = new Set((destinations || []).map((d) => String(d.id || "").toLowerCase()));
-  const extraOptions = (Array.isArray(options) ? options : []).filter((opt) => {
-    const lat = Number(opt?.lat);
-    const lng = Number(opt?.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
-    const optId = String(opt?.destination_id || "").toLowerCase();
-    return !optId || !destIds.has(optId);
-  });
+  const activeRoute =
+    (routes || []).find((r) => r.id === activeRouteId && !r.blocked) ||
+    (routes || []).find((r) => r.is_recommended) ||
+    null;
 
   return (
-    <MapContainer
-      center={[26.85, 88.35]}
-      zoom={9}
-      className="w-full h-full min-h-[420px]"
-    >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      <MapOverlayController
-        routes={routes}
-        activeRouteId={activeRouteId}
-        options={options}
-        selectedOption={selectedOption}
-        selectedDest={selectedDest}
-        mapFocus={mapFocus}
-        meetupResult={meetupResult}
-        activeSos={activeSos}
-        enroutePins={enroutePins}
-      />
-      {(Array.isArray(destinations) ? destinations : [])
-        .filter((dest) => Number.isFinite(Number(dest?.lat)) && Number.isFinite(Number(dest?.lng)))
-        .map((dest) => (
-        <Marker
-          key={dest.id}
-          position={[Number(dest.lat), Number(dest.lng)]}
-          icon={createPinIcon(selectedDest?.id === dest.id)}
-          eventHandlers={{
-            click: () => onSelectDest?.(dest),
-          }}
-        >
-          <Popup>
-            <div className="text-[#2A4356] min-w-[180px]">
-              <div className="font-bold text-sm">{dest.name}</div>
-              <div className="text-xs text-[#2A4356]/75">
-                {dest.region} | {dest.elevation_m} m
-              </div>
-              <div className="text-xs mt-1">{dest.summary}</div>
-              <div className="text-xs font-semibold text-[#2E6F40] mt-1">
-                Min Budget: INR {dest.min_budget_per_day_inr}/day
-              </div>
-            </div>
-          </Popup>
-        </Marker>
-      ))}
-      {extraOptions.map((opt) => {
-        const key = opt._key || opt.destination_id || opt.destination_name;
-        const isSel = selectedOption && (selectedOption._key === opt._key || selectedOption.destination_name === opt.destination_name);
-        return (
-          <Marker
-            key={key}
-            position={[Number(opt.lat), Number(opt.lng)]}
-            icon={createPinIcon(Boolean(isSel))}
-            eventHandlers={{
-              click: () => onSelectOption?.(opt),
-            }}
-          >
-            <Popup>
-              <div className="text-[#2A4356] min-w-[180px]">
-                <div className="font-bold text-sm">{opt.destination_name}</div>
-                <div className="text-xs text-[#2A4356]/75">{opt.region}</div>
-                <div className="text-xs font-semibold text-[#2E6F40] mt-1">
-                  Est: INR {opt.per_person_inr}/person
-                </div>
-              </div>
-            </Popup>
-          </Marker>
-        );
-      })}
-    </MapContainer>
+    <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[#2A4356]/15 bg-[#EAF0EC] shadow-sm">
+      <div ref={containerRef} className="h-full min-h-[420px] w-full z-0" />
+
+      {activeRoute && (
+        <div className="pointer-events-none absolute left-3 top-3 z-[400] max-w-[82%] rounded-xl border border-[#2A4356]/15 bg-white/95 px-3 py-2 text-xs text-[#2A4356] shadow-md backdrop-blur-xs">
+          <div className="font-bold text-[#2A4356]">{activeRoute.name}</div>
+          <div className="text-[11px] text-[#2A4356]/70">
+            {activeRoute.distance_km} km · ~{activeRoute.duration_min} min ·{" "}
+            {Math.max(0, (routes || []).length - 1)} alternate routes · {(enroutePins || []).length} stoppages
+          </div>
+        </div>
+      )}
+
+      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[#2A4356]/15 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-[#2A4356] shadow-sm backdrop-blur-xs">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-1.5 w-4 rounded-full bg-[#2E6F40]" />
+          Active Route
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-0.5 w-4 border-t-2 border-dashed border-[#2A4356]" />
+          Alternate
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#D48822]" />
+          Stoppages
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#C0392B]" />
+          Blocked / SOS
+        </span>
+      </div>
+    </div>
   );
 }

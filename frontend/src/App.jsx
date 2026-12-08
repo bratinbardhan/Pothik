@@ -13,10 +13,12 @@ import {
   checkBackendHealth,
   getCurrentUser,
   getDestinations,
+  getItineraryDetails,
   getRoomWebSocketUrl,
   logoutUser,
   planByBudget,
   planByVibe,
+  planCorridorRoutes,
 } from './api';
 import {
   AlertTriangle,
@@ -221,7 +223,31 @@ export default function App() {
   const [connectedPeers, setConnectedPeers] = useState(1);
 
   const [tripOptions, setTripOptions] = useState([]);
-  const [selectedOption, setSelectedOption] = useState(() => readOfflineCache().selectedOption ?? null);
+  const [selectedOption, setSelectedOption] = useState(
+    () =>
+      readOfflineCache().selectedOption ?? {
+        destination_id: 'darjeeling',
+        destination_name: 'Darjeeling',
+        region: 'Darjeeling Hills',
+        elevation_m: 2042,
+        rush_level: 'Moderate',
+        lat: 27.041,
+        lng: 88.2663,
+        estimated_total_inr: 11400,
+        per_person_inr: 3800,
+        within_budget: true,
+        fit_badge: 'Starter Plan',
+        why_chosen:
+          'Classic Himalayan escape from Siliguri with balanced stay, shared cab, and tea-estate stops.',
+        permit_required: false,
+        permit_note:
+          'Standard government ID sufficient for Darjeeling town; carry voter ID or passport if crossing toward Sikkim.',
+        base_daily_stay_inr: 1800,
+        base_daily_food_per_person_inr: 600,
+        base_daily_transport_inr: 2400,
+        base_activities_per_person_inr: 300,
+      }
+  );
   const [tripDays, setTripDays] = useState(() => {
     const d = Number(readOfflineCache().tripDays);
     return Number.isFinite(d) && d >= 1 ? d : 3;
@@ -243,13 +269,15 @@ export default function App() {
     return typeof c === 'string' && c.trim() ? c.trim().toUpperCase() : 'LOCAL-DRAFT';
   });
   const [, setOfflineCached] = useState(false);
-  const [mapFocus, setMapFocus] = useState(null);
+  const [, setMapFocus] = useState(null);
   const [routePlan, setRoutePlan] = useState(() => readOfflineCache().routePlan ?? null);
   const [activeRouteId, setActiveRouteId] = useState(() => {
     const r = readOfflineCache().activeRouteId;
     return typeof r === 'string' ? r : '';
   });
-  const [enroutePins, setEnroutePins] = useState([]);
+  const [enroutePins, setEnroutePins] = useState(
+    () => readOfflineCache().itineraryDetails?.enroute_pins ?? []
+  );
   const [itineraryDetails, setItineraryDetails] = useState(() => readOfflineCache().itineraryDetails ?? null);
   const [budgetResult, setBudgetResult] = useState(null);
   const [roomSyncTick, setRoomSyncTick] = useState(0);
@@ -273,7 +301,17 @@ export default function App() {
           : FALLBACK_DESTINATIONS;
         if (!cancelled) {
           setDestinations(list);
-          setSelectedDest((prev) => prev || list[0] || null);
+          setSelectedDest((prev) => {
+            if (prev) return prev;
+            const targetName = String(
+              selectedOption?.destination_name || 'Darjeeling'
+            ).toLowerCase();
+            return (
+              list.find((d) => String(d.name || '').toLowerCase() === targetName) ||
+              list[0] ||
+              null
+            );
+          });
           setApiStatus('connected');
         }
       } catch {
@@ -360,6 +398,53 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    const destinationName = selectedOption?.destination_name || 'Darjeeling';
+    const originName = activeOrigin || 'Siliguri';
+    const safeDays = Math.max(1, Number(tripDays) || 3);
+    const safeBudget = Math.max(1000, Number(selectedOption?.estimated_total_inr) || 12000);
+    let cancelled = false;
+
+    async function syncCorridorAndStops() {
+      const [routesRes, detailsRes] = await Promise.allSettled([
+        planCorridorRoutes({
+          origin: originName,
+          destination: destinationName,
+          blocked_corridor_id: null,
+        }),
+        getItineraryDetails({
+          origin: originName,
+          destination: destinationName,
+          days: safeDays,
+          budget_inr: safeBudget,
+          food_pref: 'All',
+          stay_and_dine_only: false,
+        }),
+      ]);
+
+      if (cancelled) return;
+
+      if (routesRes.status === 'fulfilled' && routesRes.value) {
+        setRoutePlan(routesRes.value);
+        if (routesRes.value.active_route_id) {
+          setActiveRouteId(routesRes.value.active_route_id);
+        } else if (Array.isArray(routesRes.value.routes) && routesRes.value.routes[0]?.id) {
+          setActiveRouteId(routesRes.value.routes[0].id);
+        }
+      }
+
+      if (detailsRes.status === 'fulfilled' && detailsRes.value) {
+        setItineraryDetails(detailsRes.value);
+        setEnroutePins(detailsRes.value.enroute_pins || []);
+      }
+    }
+
+    syncCorridorAndStops();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeOrigin, selectedOption?.destination_name, tripDays]);
 
   useEffect(() => {
     const wsUrl = getRoomWebSocketUrl(activeRoomCode);
@@ -594,18 +679,33 @@ export default function App() {
 
   function handleFocusRegionalHub(dest) {
     if (!dest) return;
-    clearStaleRouteStateIfDestChanged(dest.name);
-    if (
-      selectedOption &&
-      String(selectedOption.destination_name || '').trim().toLowerCase() !==
-        String(dest.name || '').trim().toLowerCase()
-    ) {
-      setSelectedOption(null);
-    }
-    setSelectedDest(dest);
-    if (Number.isFinite(Number(dest.lat)) && Number.isFinite(Number(dest.lng))) {
-      setMapFocus({ lat: Number(dest.lat), lng: Number(dest.lng) });
-    }
+    const pax = Math.max(1, members.length || 2);
+    const dailyBase = Math.max(1200, Number(dest.min_budget_per_day_inr || 1500));
+    const hubOption = normalizeHeroOption(
+      {
+        destination_id: dest.id,
+        destination_name: dest.name,
+        region: dest.region,
+        elevation_m: dest.elevation_m,
+        lat: dest.lat,
+        lng: dest.lng,
+        best_months: dest.best_months,
+        permit_required: dest.permit_required,
+        permit_notes: dest.permit_notes,
+        estimated_total_inr: dailyBase * tripDays * pax,
+        per_person_inr: dailyBase * tripDays,
+        within_budget: true,
+        why_chosen: dest.summary || '',
+        cost_inputs: {
+          base_daily_stay_inr: Math.max(1200, Math.round(dailyBase * 0.9)),
+          base_daily_food_per_person_inr: 600,
+          base_daily_transport_inr: pax === 1 ? 900 : pax <= 4 ? 2400 : 3200,
+          base_activities_per_person_inr: 300,
+        },
+      },
+      0
+    );
+    handleSelectOption(hubOption);
   }
 
   function handleAuthSuccess(data) {
@@ -919,9 +1019,9 @@ export default function App() {
         )}
 
         {/* Main Split Workspace */}
-        <main id="workspace" className="flex-1 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 px-4 py-5 sm:px-6 lg:px-8">
+        <main id="workspace" className="flex-1 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 px-4 py-5 sm:px-6 lg:px-8 items-start">
         {/* Left Panel: Active Step + Destinations List */}
-        <section className="lg:col-span-5 flex flex-col gap-4 lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto pr-0.5">
+        <section className="lg:col-span-5 flex flex-col gap-4">
           {/* Active Step Summary Card */}
           <div className="bg-white border border-[#2A4356]/15 rounded-xl p-4 shadow-xs">
             <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -1124,20 +1224,17 @@ export default function App() {
         </section>
 
         {/* Right Panel: Interactive Leaflet Map */}
-        <section className="lg:col-span-7 relative rounded-xl overflow-hidden border border-[#2A4356]/20 shadow-sm min-h-[420px] lg:h-[calc(100vh-88px)] bg-[#E8ECEF]">
+        <section className="lg:col-span-7 relative min-h-[420px] lg:sticky lg:top-20 lg:h-[calc(100vh-6.5rem)]">
           <PothikMap
-            destinations={destinations}
-            selectedDest={selectedDest}
-            onSelectDest={handleFocusRegionalHub}
-            mapFocus={mapFocus}
             options={tripOptions}
             selectedOption={selectedOption}
             onSelectOption={handleSelectOption}
             routes={routePlan?.routes || []}
             activeRouteId={activeRouteId}
+            onSelectRouteId={setActiveRouteId}
+            enroutePins={enroutePins}
             meetupResult={meetupResult}
             activeSos={activeSos}
-            enroutePins={enroutePins}
           />
         </section>
       </main>
