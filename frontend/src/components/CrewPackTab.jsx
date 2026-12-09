@@ -584,7 +584,7 @@ export default function CrewPackTab({
               </h2>
             </div>
             <p className="mt-0.5 text-xs text-[#2A4356]/70">
-              Create a shared trip room for <span className="font-semibold text-[#2A4356]">{destination}</span> so friends can join by code and sync packing and splits.
+              Start a room code for <span className="font-semibold text-[#2A4356]">{destination}</span> so friends can sync packing and expenses.
             </p>
           </div>
 
@@ -679,7 +679,7 @@ export default function CrewPackTab({
               </h3>
             </div>
             <p className="mt-0.5 text-xs text-[#2A4356]/70">
-              Friends starting from different towns (Bagdogra, NJP, Siliguri, Kurseong)? Compute the fairest hangout cafe or shared hill-trip pickup hub by real road travel time.
+              Starting from different towns? Find the fairest pickup hub by drive time.
             </p>
           </div>
 
@@ -750,7 +750,7 @@ export default function CrewPackTab({
             </h3>
           </div>
           <p className="mt-0.5 text-xs text-[#2A4356]/70">
-            Mountain temperature outlook, rain probabilities, cash buffer, and sunrise clarity.
+            Local temps, rain chances, cash to carry, and morning view clarity.
           </p>
         </div>
 
@@ -809,7 +809,19 @@ export default function CrewPackTab({
                       : "Morning Scenic Window"}
                     : {weatherData.golden_window.best_hours}
                   </span>
-                  <span className="rounded-full bg-[#2E6F40] px-2 py-0.5 text-[10px] font-semibold text-[#FDFBF7]">
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                      String(weatherData.golden_window.visibility_outlook || "")
+                        .toLowerCase()
+                        .includes("high")
+                        ? "border-emerald-200 bg-emerald-50 text-[#2E6F40]"
+                        : String(weatherData.golden_window.visibility_outlook || "")
+                            .toLowerCase()
+                            .includes("cloud")
+                        ? "border-rose-200 bg-rose-50 text-[#C0392B]"
+                        : "border-amber-200 bg-amber-50 text-[#9A5B0E]"
+                    }`}
+                  >
                     {weatherData.golden_window.visibility_outlook}
                   </span>
                 </div>
@@ -842,7 +854,7 @@ export default function CrewPackTab({
             </h3>
           </div>
           <p className="mt-0.5 text-xs text-[#2A4356]/70">
-            Required mountain permits, non-Aadhaar ID checks, and border handoff notes.
+            Checkpost papers, valid ID rules, and state cab handoffs.
           </p>
         </div>
         <div className="space-y-2">
@@ -867,7 +879,7 @@ export default function CrewPackTab({
               </h3>
             </div>
             <p className="mt-0.5 text-xs text-[#2A4356]/70">
-              Tailored layers and essentials tuned to season, altitude, and traveler comfort.
+              Layers and gear matched to season, elevation, and your group.
             </p>
           </div>
 
@@ -933,10 +945,12 @@ export default function CrewPackTab({
                 </div>
               </div>
               <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
                   item.priority === "Mandatory"
-                    ? "bg-[#C0392B]/15 text-[#C0392B]"
-                    : "bg-[#D48822]/15 text-[#2A4356]"
+                    ? "border-rose-200 bg-rose-50 text-[#C0392B]"
+                    : item.priority === "Custom"
+                    ? "border-emerald-200 bg-emerald-50 text-[#2E6F40]"
+                    : "border-amber-200 bg-amber-50 text-[#9A5B0E]"
                 }`}
               >
                 {item.priority}
@@ -981,7 +995,7 @@ export default function CrewPackTab({
               </h3>
             </div>
             <p className="mt-0.5 text-xs text-[#2A4356]/70">
-              Export your corridor, permits, checklist, crew roster, and settlement summary for dead-zone hill stretches.
+              Save your route, permits, checklist, and crew splits before heading into weak-signal hills.
             </p>
           </div>
 

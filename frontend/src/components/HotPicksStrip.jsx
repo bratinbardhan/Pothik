@@ -12,6 +12,7 @@ import {
 import { getTrendingPicks, recordTrendingPick } from "../api";
 import { usePreferences } from "../context/PreferencesContext";
 import { getPlacePhotoMeta } from "../data/placePhotos";
+import { RushBadge } from "./SemanticBadges";
 
 const FILTER_PILLS = [
   { id: "ALL", label: "All" },
@@ -271,7 +272,7 @@ export default function HotPicksStrip({
             </h2>
           </div>
           <p className="mt-0.5 text-xs text-[#2A4356]/70">
-            Curated North Bengal, Dooars, and Sikkim getaways ranked by recent traveler demand and hill road conditions.
+            Popular weekend runs from {origin} right now.
           </p>
         </div>
         <span className="rounded-full border border-[#2A4356]/15 bg-[#F6F1E7] px-3 py-1 text-xs font-semibold text-[#2A4356]/80">
@@ -303,7 +304,7 @@ export default function HotPicksStrip({
       {loading && (
         <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#F6F1E7] p-4 text-xs text-[#2A4356]/70">
           <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#D48822]" />
-          <span>Loading trending North Bengal and Sikkim spots...</span>
+          <span>Finding popular spots near {origin}...</span>
         </div>
       )}
 
@@ -316,7 +317,7 @@ export default function HotPicksStrip({
 
       {!loading && !error && filteredPicks.length === 0 && (
         <div className="mt-4 rounded-xl border border-dashed border-[#2A4356]/20 bg-[#F6F1E7] p-6 text-center text-xs text-[#2A4356]/70">
-          No destinations matched this filter yet. Switch back to All to see every regional pick.
+          Nothing under this filter yet. Tap All to see every spot.
         </div>
       )}
 
@@ -327,7 +328,6 @@ export default function HotPicksStrip({
             const isSelected =
               selectedDestinationName &&
               selectedDestinationName.toLowerCase() === pick.destination_name.toLowerCase();
-            const isHighRush = String(pick.rush_level || "").toLowerCase().includes("high");
             const theme = getSpotTheme(pick);
             const imgFailed = Boolean(failedImages[keyId]);
 
@@ -429,15 +429,7 @@ export default function HotPicksStrip({
                         <Users className="h-3.5 w-3.5 text-[#D48822]" />
                         {pick.active_plans_count} active plans
                       </span>
-                      <span
-                        className={
-                          isHighRush
-                            ? "font-semibold text-[#C0392B]"
-                            : "font-semibold text-[#2E6F40]"
-                        }
-                      >
-                        Rush: {pick.rush_level}
-                      </span>
+                      <RushBadge level={pick.rush_level} />
                     </div>
                   </div>
                 </div>
@@ -446,7 +438,7 @@ export default function HotPicksStrip({
                 <div className="border-t border-[#2A4356]/12 bg-[#FAF6EE] px-4 py-3.5">
                   <div className="mb-2.5 flex items-baseline justify-between gap-2">
                     <span className="text-xs font-medium text-[#2A4356]/65">
-                      Est. daily pace
+                      Est. daily spend
                     </span>
                     <div className="text-right">
                       <span className="font-display text-lg font-bold text-[#2A4356]">

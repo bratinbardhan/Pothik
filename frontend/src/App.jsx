@@ -14,6 +14,7 @@ import MountainFooter from './components/MountainFooter';
 import NerWaveDivider from './components/NerWaveDivider';
 import { DesktopSidebarNav, MobileBottomNav } from './components/WorkspaceNav';
 import { FairMeetupModal, SosEmergencyModal } from './components/DockedUtilities';
+import { RushBadge } from './components/SemanticBadges';
 import { usePreferences } from './context/PreferencesContext';
 import {
   checkBackendHealth,
@@ -128,7 +129,7 @@ const CORE_TABS = [
     icon: Compass,
     title: 'Discover Hill Hubs & Vibe Matches',
     description:
-      'Explore curated North Bengal, Dooars, and Sikkim escapes matched to budget, group size, and travel style.',
+      'Handpicked hill towns and forest stays around Siliguri, sized to your budget.',
   },
   {
     id: 'route',
@@ -136,7 +137,7 @@ const CORE_TABS = [
     icon: MapIcon,
     title: 'Journey Routes, Live Map & Day Plan',
     description:
-      'Compare main hill highways with vetted bypass corridors, en-route stoppages, verified stays, and day logistics.',
+      'Compare main hill highways with landslide bypasses, roadside halts, stays, and daily plans.',
   },
   {
     id: 'budget',
@@ -144,7 +145,7 @@ const CORE_TABS = [
     icon: Wallet,
     title: 'Group Budget Planner & Fair Expense Split',
     description:
-      'Balance shared cab and room costs against per-person meals, track group payments, and settle up cleanly.',
+      'Balance shared cabs and rooms against meals, then split group bills evenly.',
   },
   {
     id: 'crew',
@@ -152,7 +153,7 @@ const CORE_TABS = [
     icon: Backpack,
     title: 'Shared Trip Room, Weather & Offline Brief',
     description:
-      'Sync your group room across devices, check Sikkim and Bengal permits, review weather windows, and export your Trip Pass.',
+      'Sync one room code across phones, check Bengal and Sikkim permits, and save your Trip Pass.',
   },
 ];
 
@@ -203,7 +204,7 @@ function normalizeHeroOption(raw, idx = 0, ctx = {}) {
     within_budget: raw?.within_budget !== false,
     estimated_total_inr: Number.isFinite(Number(estimatedTotalRaw)) ? Number(estimatedTotalRaw) : 0,
     per_person_inr: Number.isFinite(Number(perPersonRaw)) ? Number(perPersonRaw) : 0,
-    why_chosen: whyText || 'Matched to your budget, duration, and North Bengal/Sikkim corridor.',
+    why_chosen: whyText || 'Sized well for your budget, trip length, and hill drive.',
     permit_note:
       raw?.permit_note ||
       raw?.border_note ||
@@ -275,7 +276,7 @@ export default function App() {
         within_budget: true,
         fit_badge: 'Starter Plan',
         why_chosen:
-          'Classic Himalayan escape from Siliguri with balanced stay, shared cab, and tea-estate stops.',
+          'Classic Siliguri weekend run with cozy stays, shared rides, and tea-estate stops.',
         permit_required: false,
         permit_note:
           'Standard government ID sufficient for Darjeeling town; carry voter ID or passport if crossing toward Sikkim.',
@@ -1344,7 +1345,7 @@ export default function App() {
                       Regional Hubs Directory ({destinations.length})
                     </h2>
                     <p className="text-xs text-[#2A4356]/70">
-                      Click any hub to open its live routes, stoppages, stays, and day itinerary.
+                      Tap any town to load its hill routes, stays, and daily plan.
                     </p>
                   </div>
                 </div>
@@ -1376,10 +1377,13 @@ export default function App() {
                             {formatMoney(dest.min_budget_per_day_inr)}/day
                           </span>
                         </div>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pl-6 text-xs text-[#2A4356]/70">
-                          <span>{dest.region}</span>
-                          <span>{dest.elevation_m} m</span>
-                          <span>Weekend: {dest.weekend_rush}</span>
+                        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 pl-6 text-xs text-[#2A4356]/70">
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                            <span>{dest.region}</span>
+                            <span>·</span>
+                            <span>{dest.elevation_m} m</span>
+                          </div>
+                          <RushBadge level={dest.weekend_rush} />
                         </div>
                       </button>
                     );

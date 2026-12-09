@@ -10,9 +10,15 @@ import {
   RefreshCw,
   ChevronRight,
   ArrowRight,
+  Leaf,
+  Mountain,
+  Flame,
+  Scale,
+  Trees,
 } from "lucide-react";
 import { planByVibe, planByBudget } from "../api";
 import HotPicksStrip from "./HotPicksStrip";
+import { DietBadge, RushBadge } from "./SemanticBadges";
 import { usePreferences } from "../context/PreferencesContext";
 import { getPlacePhotoMeta } from "../data/placePhotos";
 
@@ -66,7 +72,67 @@ const STARTER_PROMPTS = [
 const ORIGINS = ["Siliguri", "Bagdogra", "NJP", "Darjeeling", "Kalimpong", "Gangtok"];
 const AGE_GROUPS = ["Youth", "Family", "Seniors", "Mixed"];
 const FOOD_PREFS = ["All", "Veg", "Non-Veg", "Local"];
-const VIBES = ["Balanced", "Relaxed Local", "Scenic", "Offbeat", "Nature & Wildlife", "Adventure"];
+const VIBE_OPTIONS = [
+  {
+    value: "Balanced",
+    label: "Balanced",
+    icon: Scale,
+    activeClass: "border-[#2A4356] bg-[#2A4356] text-white",
+    pillClass: "border-slate-200 bg-slate-50 text-[#2A4356] hover:border-[#2A4356]/40",
+  },
+  {
+    value: "Relaxed Local",
+    label: "Calm",
+    icon: Leaf,
+    activeClass: "border-[#2E6F40] bg-[#2E6F40] text-white",
+    pillClass: "border-emerald-200 bg-emerald-50 text-[#2E6F40] hover:border-[#2E6F40]/45",
+  },
+  {
+    value: "Scenic",
+    label: "Scenic",
+    icon: Mountain,
+    activeClass: "border-sky-700 bg-sky-700 text-white",
+    pillClass: "border-sky-200 bg-sky-50 text-sky-800 hover:border-sky-400",
+  },
+  {
+    value: "Adventure",
+    label: "Adventure",
+    icon: Flame,
+    activeClass: "border-[#C0392B] bg-[#C0392B] text-white",
+    pillClass: "border-rose-200 bg-rose-50 text-[#C0392B] hover:border-[#C0392B]/45",
+  },
+  {
+    value: "Nature & Wildlife",
+    label: "Wildlife",
+    icon: Trees,
+    activeClass: "border-teal-700 bg-teal-700 text-white",
+    pillClass: "border-teal-200 bg-teal-50 text-teal-800 hover:border-teal-400",
+  },
+  {
+    value: "Offbeat",
+    label: "Offbeat",
+    icon: Sparkles,
+    activeClass: "border-[#D48822] bg-[#D48822] text-white",
+    pillClass: "border-amber-200 bg-amber-50 text-[#9A5B0E] hover:border-[#D48822]/50",
+  },
+];
+const VIBES = VIBE_OPTIONS.map((v) => v.value);
+
+function humanizeWhyChosen(opt, formatMoney) {
+  const raw = String(opt?.why_chosen || "").trim();
+  const lower = raw.toLowerCase();
+  if (!raw || lower.includes("matched to your budget, duration")) {
+    return "Sized well for your budget, days, and hill route.";
+  }
+  if (lower.includes("matched for ") && lower.includes("economics")) {
+    const perPerson = Number(opt?.per_person_inr || 0);
+    const fitText = opt?.within_budget ? "comfortably inside budget" : "slightly above target budget";
+    return perPerson > 0
+      ? `Good group fit — about ${formatMoney(perPerson)} per person, ${fitText}.`
+      : `Good group fit, ${fitText}.`;
+  }
+  return raw;
+}
 
 function normalizeOption(raw, idx) {
   const lat = Number(raw?.lat ?? raw?.latitude ?? raw?.coordinates?.lat ?? raw?.coords?.[0]);
@@ -100,7 +166,7 @@ function normalizeOption(raw, idx) {
     within_budget: raw?.within_budget !== false,
     estimated_total_inr: Number.isFinite(totalCost) ? totalCost : 0,
     per_person_inr: Number.isFinite(perPerson) ? perPerson : 0,
-    why_chosen: whyText || "Matched to your budget, duration, and North Bengal/Sikkim corridor.",
+    why_chosen: whyText || "Sized well for your budget, days, and hill route.",
     permit_note:
       raw?.permit_note ||
       raw?.border_note ||
@@ -178,7 +244,7 @@ export default function ExploreTab({
     if (e) e.preventDefault();
     const cleaned = prompt.trim();
     if (!cleaned) {
-      setError("Describe your trip idea first, or click one of the starter prompts.");
+      setError("Write a quick trip idea above, or pick one of the examples below.");
       return;
     }
     setLoading(true);
@@ -199,7 +265,13 @@ export default function ExploreTab({
       }
       if (intent.age_group && AGE_GROUPS.includes(intent.age_group)) setAgeGroup(intent.age_group);
       if (intent.food_pref && FOOD_PREFS.includes(intent.food_pref)) setFoodPref(intent.food_pref);
-      if (intent.vibe && VIBES.includes(intent.vibe)) setVibe(intent.vibe);
+      if (intent.vibe) {
+        if (String(intent.vibe).toLowerCase() === "calm") {
+          setVibe("Relaxed Local");
+        } else if (VIBES.includes(intent.vibe)) {
+          setVibe(intent.vibe);
+        }
+      }
 
       setParsedSummary(intent);
       const normalized = (data?.options || []).map(normalizeOption);
@@ -324,11 +396,11 @@ export default function ExploreTab({
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-[#D48822]" />
             <h2 className="font-display text-xl font-bold tracking-tight text-[#2A4356]">
-              Natural-Language Vibe Planner
+              Plan by Trip Vibe
             </h2>
           </div>
           <p className="mt-1 text-xs sm:text-sm text-[#2A4356]/70">
-            Describe your ideal mountain escape, group size, and budget in plain English.
+            Type your trip in plain words — days, friends, budget, and mood.
           </p>
         </div>
 
@@ -356,7 +428,7 @@ export default function ExploreTab({
 
           <div className="flex items-center justify-between gap-3 pt-1">
             <span className="text-xs text-[#2A4356]/70">
-              Grounded in North Bengal, Dooars, and Sikkim corridors.
+              Covers Darjeeling, Dooars, Kalimpong, and Sikkim routes.
             </span>
             <button
               type="submit"
@@ -388,15 +460,15 @@ export default function ExploreTab({
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="h-5 w-5 text-[#D48822]" />
             <h3 className="font-display text-xl font-bold tracking-tight text-[#2A4356]">
-              Budget-First Trip Controls
+              Tune Your Budget &amp; Group
             </h3>
           </div>
           <p className="mt-1 text-xs sm:text-sm text-[#2A4356]/70">
-            Tune headcount, days, origin, and dining preferences to compare tailored hill spots.
+            Adjust travelers, days, starting point, food, and vibe to compare spots.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <label className="text-xs font-medium text-[#2A4356]/80">
             Budget ({currency})
             <input
@@ -453,7 +525,7 @@ export default function ExploreTab({
             </select>
           </label>
 
-          <label className="text-xs font-medium text-[#2A4356]/80">
+          <label className="col-span-2 text-xs font-medium text-[#2A4356]/80 sm:col-span-1">
             Age Group
             <select
               value={ageGroup}
@@ -465,34 +537,55 @@ export default function ExploreTab({
               ))}
             </select>
           </label>
+        </div>
 
-          <label className="text-xs font-medium text-[#2A4356]/80">
-            Food Pref
-            <select
-              value={foodPref}
-              onChange={(e) => setFoodPref(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
-            >
+        <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[#2A4356]/10 pt-4 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-4">
+            <span className="mb-1.5 block text-xs font-medium text-[#2A4356]/80">
+              Food Preference
+            </span>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Food preference">
               {FOOD_PREFS.map((f) => (
-                <option key={f} value={f}>{f}</option>
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setFoodPref(f)}
+                  aria-pressed={foodPref === f}
+                  className="rounded-full transition-transform duration-150 hover:scale-[1.03] cursor-pointer focus:outline-none"
+                >
+                  <DietBadge tag={f} active={foodPref === f} />
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
+          </div>
 
-          <label className="text-xs font-medium text-[#2A4356]/80">
-            Vibe
-            <select
-              value={vibe}
-              onChange={(e) => setVibe(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
-            >
-              {VIBES.map((v) => (
-                <option key={v} value={v}>{v}</option>
-              ))}
-            </select>
-          </label>
+          <div className="lg:col-span-6">
+            <span className="mb-1.5 block text-xs font-medium text-[#2A4356]/80">
+              Travel Vibe
+            </span>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Travel vibe">
+              {VIBE_OPTIONS.map((vOpt) => {
+                const VibeIcon = vOpt.icon;
+                const isActive = vibe === vOpt.value;
+                return (
+                  <button
+                    key={vOpt.value}
+                    type="button"
+                    onClick={() => setVibe(vOpt.value)}
+                    aria-pressed={isActive}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                      isActive ? vOpt.activeClass : vOpt.pillClass
+                    }`}
+                  >
+                    <VibeIcon className="h-3 w-3 shrink-0" />
+                    <span>{vOpt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-          <div className="flex items-end">
+          <div className="lg:col-span-2">
             <button
               type="submit"
               disabled={loading}
@@ -519,7 +612,7 @@ export default function ExploreTab({
               Recommended Destinations ({normalizedOptions.length})
             </h3>
             <p className="mt-0.5 text-xs sm:text-sm text-[#2A4356]/70">
-              Select a destination below to open routes, verified stays, and group cost splits.
+              Pick a place below to check routes, stays, and cost splits.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -548,14 +641,13 @@ export default function ExploreTab({
               </span>
               <div className="min-w-0 flex-1">
                 <span className="block text-[11px] font-semibold text-[#9A5E14]">
-                  Field Note · Why This Plan
+                  Why This Pick Fits
                 </span>
                 <p className="truncate text-[#2A4356]/90">
                   <span className="font-display font-bold text-[#2A4356]">
                     {selectedOption.destination_name || selectedOption.name || "Active Plan"}:
                   </span>{" "}
-                  {selectedOption.why_chosen ||
-                    "Matched to your budget, pacing, and North Bengal / Sikkim hill corridor."}
+                  {humanizeWhyChosen(selectedOption, formatMoney)}
                 </p>
               </div>
             </div>
@@ -572,7 +664,7 @@ export default function ExploreTab({
 
         {normalizedOptions.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#2A4356]/20 bg-[#F6F1E7]/70 p-8 text-center text-xs sm:text-sm text-[#2A4356]/70">
-            Enter a natural-language prompt or click Generate Options to compare at least 3 North Bengal, Dooars, or Sikkim destinations.
+            Enter a trip idea above or hit Generate Options to compare three hill destinations.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">
@@ -580,7 +672,6 @@ export default function ExploreTab({
               const isSelected =
                 selectedOption &&
                 (selectedOption.destination_name === opt.destination_name || selectedOption._key === opt._key);
-              const isHighRush = String(opt.rush_level).toLowerCase().includes("high");
               const photoMeta = getPlacePhotoMeta(opt.destination_name);
               const thumbFailed = Boolean(failedThumbs[opt._key]);
 
@@ -642,13 +733,13 @@ export default function ExploreTab({
                                 </span>
                               )}
                             </div>
-                            <p className="mt-1 text-xs sm:text-sm text-[#2A4356]/70">
-                              {opt.region}
-                              {opt.elevation_m ? ` · ${opt.elevation_m} m` : ""} · Rush:{" "}
-                              <span className={isHighRush ? "font-semibold text-[#C0392B]" : "font-semibold text-[#2E6F40]"}>
-                                {opt.rush_level}
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs sm:text-sm text-[#2A4356]/70">
+                              <span>
+                                {opt.region}
+                                {opt.elevation_m ? ` · ${opt.elevation_m} m` : ""}
                               </span>
-                            </p>
+                              <RushBadge level={opt.rush_level} />
+                            </div>
                           </div>
 
                           <div className="text-right">
@@ -664,8 +755,7 @@ export default function ExploreTab({
                         </div>
 
                         <p className="mt-3.5 rounded-xl border border-[#2A4356]/10 bg-[#FAF6EE] p-3.5 text-xs sm:text-sm leading-relaxed text-[#2A4356]/85">
-                          <span className="font-semibold text-[#2A4356]">Why this spot fits: </span>
-                          {opt.why_chosen}
+                          {humanizeWhyChosen(opt, formatMoney)}
                         </p>
 
                         {opt.permit_note && (

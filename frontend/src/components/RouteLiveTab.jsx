@@ -17,8 +17,14 @@ import {
   Wallet,
   ArrowRight,
   Compass,
+  Binoculars,
+  Leaf,
+  Landmark,
+  Shield,
+  Trees,
 } from "lucide-react";
 import PothikMap from "./PothikMap";
+import { DietBadge, RushBadge, RiskBadge } from "./SemanticBadges";
 import { planCorridorRoutes, getEnrouteHub, replanMidTrip, getItineraryDetails } from "../api";
 import { usePreferences } from "../context/PreferencesContext";
 
@@ -50,6 +56,75 @@ const STAY_GRADIENTS = [
   "bg-gradient-to-br from-[#1E3342] via-[#2A4356] to-[#245937]",
   "bg-gradient-to-br from-[#223B4B] via-[#2A4356] to-[#2E6F40]",
 ];
+
+function getStoppageMeta(rawType) {
+  const key = String(rawType || "").toLowerCase();
+  if (key.includes("view") || key.includes("peak")) {
+    return {
+      icon: Binoculars,
+      pillClass: "border-sky-200 bg-sky-50 text-sky-800",
+    };
+  }
+  if (key.includes("tea") || key.includes("garden") || key.includes("cafe") || key.includes("picnic")) {
+    return {
+      icon: Leaf,
+      pillClass: "border-emerald-200 bg-emerald-50 text-[#2E6F40]",
+    };
+  }
+  if (key.includes("heritage") || key.includes("landmark") || key.includes("temple")) {
+    return {
+      icon: Landmark,
+      pillClass: "border-amber-200 bg-amber-50 text-[#9A5B0E]",
+    };
+  }
+  if (key.includes("checkpost") || key.includes("border") || key.includes("permit")) {
+    return {
+      icon: Shield,
+      pillClass: "border-rose-200 bg-rose-50 text-[#C0392B]",
+    };
+  }
+  if (key.includes("water") || key.includes("nature") || key.includes("fall")) {
+    return {
+      icon: Trees,
+      pillClass: "border-teal-200 bg-teal-50 text-teal-800",
+    };
+  }
+  if (key.includes("snack") || key.includes("food") || key.includes("atm")) {
+    return {
+      icon: Utensils,
+      pillClass: "border-amber-200 bg-amber-50 text-[#9A5B0E]",
+    };
+  }
+  return {
+    icon: MapPin,
+    pillClass: "border-[#2A4356]/15 bg-[#F4EFE4] text-[#2A4356]",
+  };
+}
+
+function humanizeStayNote(rawNote, stayAmt = 0, hasCombo = false) {
+  const trimmed = String(rawNote || "").trim();
+  const lower = trimmed.toLowerCase();
+  if (!trimmed || lower === "verified regional partner listing.") {
+    return "Local favorite with warm meals on site.";
+  }
+  if (lower.includes("combined stay & kitchen facility from regional seed")) {
+    return "Cozy rooms with hot home-cooked meals on site.";
+  }
+  if (lower.includes("local specialty dining stop from regional seed")) {
+    return "Local favorite for hot plates, momos, and hill tea.";
+  }
+  if (lower.includes("verified regional stay listing")) {
+    return "Warm mountain stay close to the main bazaar.";
+  }
+  if (lower.includes("from regional seed")) {
+    return hasCombo
+      ? "Local favorite with warm meals on site."
+      : stayAmt > 0
+      ? "Warm mountain stay close to the main bazaar."
+      : "Local favorite for hot plates and hill tea.";
+  }
+  return trimmed;
+}
 
 function formatFareBand(rawFare, formatMoney) {
   const text = String(rawFare || "");
@@ -368,11 +443,6 @@ export default function RouteLiveTab({
       : "Hill SUV / Reserved Sumo";
 
   const riskLabel = activeRoute?.landslide_risk || "Low";
-  const riskToneClass = String(riskLabel).toLowerCase().includes("high")
-    ? "text-[#C0392B]"
-    : String(riskLabel).toLowerCase().includes("moderate")
-    ? "text-[#D48822]"
-    : "text-[#2E6F40]";
 
   const cabStands =
     Array.isArray(hub?.cab_stands) && hub.cab_stands.length > 0
@@ -409,7 +479,7 @@ export default function RouteLiveTab({
               Your journey at a glance
             </h2>
             <p className="mt-1 text-sm text-[#2A4356]/75">
-              {localOrigin} to {debouncedDest} · {safeDays}-day hill corridor plan
+              {localOrigin} to {debouncedDest} · {safeDays}-day road plan
             </p>
           </div>
 
@@ -549,7 +619,7 @@ export default function RouteLiveTab({
                 <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">Route overview</h3>
               </div>
               <p className="mt-0.5 text-xs text-[#2A4356]/70">
-                {localOrigin} to {debouncedDest} · road journey &amp; stoppages
+                {localOrigin} to {debouncedDest} · road route &amp; halts
               </p>
             </div>
             {activeRoute && (
@@ -606,7 +676,9 @@ export default function RouteLiveTab({
               <div className="text-[11px] font-semibold text-[#2A4356]/60">
                 Landslide risk
               </div>
-              <div className={`font-display mt-1 text-xs sm:text-sm font-bold ${riskToneClass}`}>{riskLabel}</div>
+              <div className="mt-1.5">
+                <RiskBadge level={riskLabel} />
+              </div>
             </div>
           </div>
         </div>
@@ -619,43 +691,50 @@ export default function RouteLiveTab({
               <div className="flex items-center gap-2">
                 <MapPin className="h-5 w-5 text-[#D48822]" />
                 <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
-                  En-route stoppages &amp; Quick Tea/Meal Halts
+                  Roadside Halts &amp; Tea Stops
                 </h3>
               </div>
               <p className="mt-0.5 text-xs text-[#2A4356]/70">
-                Mapped viewpoints, tea estates, and border checkposts along your climb.
+                Scenic bends, tea lounges, and border gates along your climb.
               </p>
             </div>
 
             {resolvedPins.length > 0 ? (
               <div className="space-y-2.5">
-                {resolvedPins.map((pin, idx) => (
-                  <div
-                    key={`${pin.name}-${idx}`}
-                    className="rounded-xl border border-[#2A4356]/12 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40 hover:bg-white"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D48822] text-[10px] font-bold text-[#FDFBF7]">
-                          {idx + 1}
+                {resolvedPins.map((pin, idx) => {
+                  const stopMeta = getStoppageMeta(pin.type);
+                  const StopIcon = stopMeta.icon;
+                  return (
+                    <div
+                      key={`${pin.name}-${idx}`}
+                      className="rounded-xl border border-[#2A4356]/12 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40 hover:bg-white"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D48822] text-[10px] font-bold text-[#FDFBF7]">
+                            {idx + 1}
+                          </span>
+                          <span className="font-display text-xs font-bold text-[#2A4356]">{pin.name}</span>
+                        </div>
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${stopMeta.pillClass}`}
+                        >
+                          <StopIcon className="h-3 w-3 shrink-0" />
+                          <span>{pin.type || "Stoppage"}</span>
                         </span>
-                        <span className="font-display text-xs font-bold text-[#2A4356]">{pin.name}</span>
                       </div>
-                      <span className="shrink-0 rounded-full bg-[#2E6F40]/12 px-2 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
-                        {pin.type || "Stoppage"}
-                      </span>
+                      {pin.note && (
+                        <p className="mt-1.5 pl-7 text-[11px] leading-relaxed text-[#2A4356]/80">
+                          {pin.note}
+                        </p>
+                      )}
                     </div>
-                    {pin.note && (
-                      <p className="mt-1.5 pl-7 text-[11px] leading-relaxed text-[#2A4356]/80">
-                        {pin.note}
-                      </p>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-[#2A4356]/20 bg-[#F6F1E7]/70 p-4 text-xs text-[#2A4356]/70">
-                Stoppages load automatically once the corridor path is ready.
+                Halts appear once your road corridor loads.
               </div>
             )}
 
@@ -697,7 +776,7 @@ export default function RouteLiveTab({
             </div>
 
             <p className="mt-1 text-[11px] text-[#2A4356]/75">
-              Adjust remaining days smoothly if weather, roadblocks, or group plans shift mid-trip.
+              Weather turn, road slide, or crew size shift? Rework the rest of your days.
             </p>
 
             <form onSubmit={handleReplan} className="mt-3 space-y-2.5">
@@ -785,14 +864,13 @@ export default function RouteLiveTab({
             </h3>
           </div>
           <span className="text-[11px] font-medium text-[#2A4356]/60">
-            Click any corridor or line on map to switch
+            Pick a route card or tap a line on the map
           </span>
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
           {routes.map((r) => {
             const isSelected = r.id === resolvedActiveRouteId && !r.blocked;
-            const isHighRisk = String(r.landslide_risk).toLowerCase().includes("high");
             return (
               <div
                 key={r.id}
@@ -829,12 +907,12 @@ export default function RouteLiveTab({
                     )}
                   </div>
 
-                  <p className="mt-1.5 text-[11px] text-[#2A4356]/75">
-                    {r.distance_km} km · ~{r.duration_min} min · {r.slope_grade} · Risk:{" "}
-                    <span className={isHighRisk ? "font-semibold text-[#C0392B]" : "font-semibold text-[#2E6F40]"}>
-                      {r.landslide_risk}
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[#2A4356]/75">
+                    <span>
+                      {r.distance_km} km · ~{r.duration_min} min · {r.slope_grade}
                     </span>
-                  </p>
+                    <RiskBadge level={r.landslide_risk} />
+                  </div>
 
                   {r.vehicle_note && (
                     <p className="mt-2 text-[11px] leading-relaxed text-[#2A4356]/80">{r.vehicle_note}</p>
@@ -845,7 +923,7 @@ export default function RouteLiveTab({
                       {r.highlights.map((h) => (
                         <span
                           key={h}
-                          className="rounded-md border border-[#2A4356]/12 bg-[#F6F1E7] px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
+                          className="rounded-full border border-amber-200/80 bg-[#FAF4E8] px-2.5 py-0.5 text-[10px] font-semibold text-[#7A4A0B]"
                         >
                           {h}
                         </span>
@@ -902,7 +980,7 @@ export default function RouteLiveTab({
               </h3>
             </div>
             <p className="mt-0.5 text-xs text-[#2A4356]/70">
-              Filter individual days or lock completed days before running mid-trip changes.
+              Check one day at a time, or lock finished days before you replan.
             </p>
           </div>
 
@@ -949,13 +1027,6 @@ export default function RouteLiveTab({
               )
               .map((dp, idx) => {
                 const isLocked = Boolean(lockedDays[dp.day]);
-                const rush = String(dp.rush_level || "Moderate");
-                const rushClass =
-                  rush.toLowerCase() === "low"
-                    ? "bg-[#2E6F40]/12 text-[#2E6F40]"
-                    : rush.toLowerCase() === "peak"
-                    ? "bg-[#C0392B]/12 text-[#C0392B]"
-                    : "bg-[#D48822]/20 text-[#2A4356]";
                 const dayLabel = `Day ${String(dp.day).padStart(2, "0")}`;
                 const badgeColor = isLocked
                   ? "bg-[#D48822]"
@@ -983,9 +1054,7 @@ export default function RouteLiveTab({
                             {dp.best_hours}
                           </span>
                         </div>
-                        <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${rushClass}`}>
-                          {rush} Rush
-                        </span>
+                        <RushBadge level={dp.rush_level} />
                       </div>
 
                       <h4 className="font-display mt-3 text-base sm:text-lg font-bold tracking-tight text-[#2A4356]">
@@ -1014,8 +1083,8 @@ export default function RouteLiveTab({
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2A4356]/12 bg-[#FAF6EE] px-5 py-3 text-xs">
                       <span className="font-medium text-[#2A4356]/70">
                         {isLocked
-                          ? "Completed & preserved in re-planning"
-                          : `${(dp.stops || []).length} curated stops`}
+                          ? "Done and locked"
+                          : `${(dp.stops || []).length} stops`}
                       </span>
 
                       <label
@@ -1058,24 +1127,21 @@ export default function RouteLiveTab({
                 </h3>
               </div>
               <p className="mt-0.5 text-xs text-[#2A4356]/70">
-                Vetted homestays, mountain lodges, and local kitchens filtered by dietary choice.
+                Homestays, mountain lodges, and warm local kitchens.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#2A4356]/14 bg-[#FAF6EE] p-1">
+              <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#2A4356]/14 bg-[#FAF6EE] p-1">
                 {DIET_FILTERS.map((diet) => (
                   <button
                     key={diet}
                     type="button"
                     onClick={() => setDietFilter(diet)}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold transition-all duration-200 cursor-pointer ${
-                      dietFilter === diet
-                        ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
-                        : "text-[#2A4356]/80 hover:bg-white hover:text-[#2A4356]"
-                    }`}
+                    aria-pressed={dietFilter === diet}
+                    className="rounded-full transition-transform duration-150 hover:scale-[1.03] cursor-pointer focus:outline-none"
                   >
-                    {diet}
+                    <DietBadge tag={diet} active={dietFilter === diet} />
                   </button>
                 ))}
               </div>
@@ -1161,29 +1227,32 @@ export default function RouteLiveTab({
                           )}
                         </div>
 
-                        <p className="mt-2.5 leading-relaxed text-[#2A4356]/80">{item.note}</p>
+                        <p className="mt-2.5 leading-relaxed text-[#2A4356]/80">
+                          {humanizeStayNote(item.note, stayAmt, item.has_stay_and_dine)}
+                        </p>
 
                         <div className="mt-3 flex flex-wrap gap-1.5">
                           {(item.diet_tags || []).map((tag) => (
-                            <span
-                              key={tag}
-                              className="rounded-lg border border-[#2A4356]/12 bg-[#FAF6EE] px-2 py-0.5 text-[10px] font-medium text-[#2A4356]/80"
-                            >
-                              {tag}
-                            </span>
+                            <DietBadge key={tag} tag={tag} />
                           ))}
                         </div>
                       </div>
 
                       <div className="flex items-center justify-between gap-2 border-t border-[#2A4356]/12 bg-[#FAF6EE] px-5 py-3">
                         {item.has_stay_and_dine ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2E6F40] px-3 py-1 text-[10px] font-bold text-[#FDFBF7]">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E6F40]/25 bg-[#2E6F40] px-3 py-1 text-[11px] font-bold text-[#FDFBF7]">
+                            <BedDouble className="h-3.5 w-3.5" />
                             <Utensils className="h-3 w-3" />
                             <span>Stay + Dine Combo</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#2A4356]/15 bg-white px-3 py-1 text-[10px] font-semibold text-[#2A4356]/80">
-                            Verified Local Spot
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2A4356]/15 bg-white px-3 py-1 text-[11px] font-semibold text-[#2A4356]/80">
+                            {stayAmt > 0 ? (
+                              <BedDouble className="h-3.5 w-3.5 text-[#D48822]" />
+                            ) : (
+                              <Utensils className="h-3.5 w-3.5 text-[#D48822]" />
+                            )}
+                            <span>{stayAmt > 0 ? "Quiet Hill Stay" : "Local Kitchen"}</span>
                           </span>
                         )}
                       </div>
@@ -1194,7 +1263,7 @@ export default function RouteLiveTab({
             </div>
           ) : (
             <div className="mt-4 rounded-xl border border-dashed border-[#2A4356]/20 bg-[#F6F1E7]/70 p-5 text-xs text-[#2A4356]/70">
-              No stays matched this diet filter. Switch back to All to inspect every verified option.
+              No places match this diet filter. Tap All to see every stay and kitchen.
             </div>
           )}
         </div>
@@ -1210,11 +1279,11 @@ export default function RouteLiveTab({
                 </h3>
               </div>
               <p className="mt-0.5 text-xs text-[#2A4356]/70">
-                Indicative shared seat and reserved vehicle {currency} fare bands around {debouncedDest}.
+                Typical shared jeep seat and private cab rates around {debouncedDest}.
               </p>
             </div>
             <span className="rounded-full border border-[#2A4356]/14 bg-[#F6F1E7] px-3 py-1 text-[11px] font-semibold text-[#2A4356]/80">
-              Indicative {currency} Fares
+              {currency} Fare Guide
             </span>
           </div>
 

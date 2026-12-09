@@ -21,11 +21,21 @@ import { usePreferences } from "../context/PreferencesContext";
 
 const EXPENSE_CATEGORIES = ["Transport", "Stay", "Food", "Tickets", "Medical / Buffer", "Other"];
 
+function getExpenseCategoryBadgeClass(cat) {
+  const key = String(cat || "").toLowerCase();
+  if (key.includes("transport")) return "border-amber-200 bg-amber-50 text-[#9A5B0E]";
+  if (key.includes("stay")) return "border-emerald-200 bg-emerald-50 text-[#2E6F40]";
+  if (key.includes("food")) return "border-sky-200 bg-sky-50 text-sky-800";
+  if (key.includes("ticket")) return "border-purple-200 bg-purple-50 text-purple-800";
+  if (key.includes("medical") || key.includes("buffer")) return "border-rose-200 bg-rose-50 text-[#C0392B]";
+  return "border-[#2A4356]/15 bg-[#F4EFE4] text-[#2A4356]";
+}
+
 const CATEGORY_META = [
   {
     key: "transport",
-    label: "1. Transport (Transfers & Hill Sightseeing)",
-    desc: "Round-trip corridor transfer + local sightseeing cab / SUV",
+    label: "1. Transport (Cabs & Sightseeing)",
+    desc: "Pickup, drop, and local hill sightseeing cab or shared Sumo",
     min: 1500,
     max: 45000,
     step: 500,
@@ -35,8 +45,8 @@ const CATEGORY_META = [
   },
   {
     key: "accommodation",
-    label: "2. Accommodation (Rooms / Homestays)",
-    desc: "Shared rooms, hill homestays, or eco-resorts across trip nights",
+    label: "2. Stays (Rooms & Homestays)",
+    desc: "Shared hotel rooms, homestays, or forest lodges per night",
     min: 0,
     max: 60000,
     step: 500,
@@ -46,8 +56,8 @@ const CATEGORY_META = [
   },
   {
     key: "food",
-    label: "3. Food & Local Cafes",
-    desc: "Daily meals, momos, thukpa, tea halts, and group dining",
+    label: "3. Food & Tea Halts",
+    desc: "Daily meals, hot momos, thukpa, and roadside tea breaks",
     min: 1000,
     max: 50000,
     step: 500,
@@ -57,8 +67,8 @@ const CATEGORY_META = [
   },
   {
     key: "activities",
-    label: "4. Entry Tickets & Activities",
-    desc: "Viewpoints, zoo, tea estate tours, ropeway, or forest permits",
+    label: "4. Tickets & Entry Fees",
+    desc: "Viewpoints, ropeway, tea gardens, and forest safari passes",
     min: 500,
     max: 20000,
     step: 250,
@@ -68,8 +78,8 @@ const CATEGORY_META = [
   },
   {
     key: "buffer",
-    label: "5. Buffer / Medical / Shopping",
-    desc: "Tea & woollens, tips, pharmacy backup, and weak-UPI cash margin",
+    label: "5. Cash Buffer & Extras",
+    desc: "Souvenirs, tea packs, pharmacy basics, and cash for weak-signal zones",
     min: 500,
     max: 25000,
     step: 500,
@@ -116,13 +126,13 @@ function buildTierModels(pax, days) {
   return {
     budget: {
       label: "Budget Tier",
-      description: `Homestays, hill-appropriate group transport, everyday local dining & essentials (${safePax} pax, ${safeDays} days).`,
+      description: `Homestays, shared rides or compact cabs, and everyday local food (${safePax} pax, ${safeDays} days).`,
       defaults: budgetDefaults,
       ranges: Object.fromEntries(Object.entries(budgetDefaults).map(([k, v]) => [k, makeRange(v)])),
     },
     midrange: {
       label: "Mid-Range Tier",
-      description: `Comfort resorts/hotels, reserved SUV/MUV, fuller cafe dining & extra safety buffer (${safePax} pax, ${safeDays} days).`,
+      description: `Comfort hotels, private SUV, cafe meals, and extra cash buffer (${safePax} pax, ${safeDays} days).`,
       defaults: midDefaults,
       ranges: Object.fromEntries(Object.entries(midDefaults).map(([k, v]) => [k, makeRange(v)])),
     },
@@ -305,10 +315,10 @@ export default function BudgetSplitTab({
             {pax} {pax === 1 ? "Traveler" : "Travelers"} · {safeDays} {safeDays === 1 ? "Day" : "Days"} · {destination}
           </span>
           <h2 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#2A4356] sm:text-3xl">
-            Interactive Group Trip Budget Calculator
+            Trip Budget &amp; Split
           </h2>
           <p className="mt-1.5 max-w-3xl text-sm text-[#2A4356]/75">
-            Toggle between Budget and Mid-Range tiers, drag any category slider, or click a row in the reference table to fine-tune your trip spend.
+            Switch between Budget and Mid-Range, slide any cost, or tap a table row to match.
           </p>
         </div>
 
@@ -345,7 +355,7 @@ export default function BudgetSplitTab({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2A4356]/10 pb-4">
             <div>
               <h3 className="font-display text-lg font-bold text-[#2A4356]">
-                Customize Category Expenses (Total for {pax} Pax)
+                Adjust Spend Breakdown ({pax} Pax)
               </h3>
               <p className="mt-0.5 text-xs text-[#2A4356]/65">{activeTier.description}</p>
             </div>
@@ -372,8 +382,9 @@ export default function BudgetSplitTab({
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <label
                       htmlFor={`slider-${cat.key}`}
-                      className="text-sm font-semibold text-[#2A4356]"
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-[#2A4356]"
                     >
+                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${cat.dotColor}`} />
                       {cat.label}
                     </label>
                     <span className="font-display rounded-md bg-[#2E6F40]/12 px-2.5 py-0.5 text-sm font-bold text-[#2E6F40]">
@@ -482,7 +493,7 @@ export default function BudgetSplitTab({
                 Reference Tier Ranges ({pax} Pax, {safeDays} Days)
               </h3>
               <p className="text-xs text-[#2A4356]/65">
-                Click any row to apply its active tier midpoint to the slider
+                Tap a row to set its mid-point on the slider
               </p>
             </div>
             <div className="overflow-x-auto">
@@ -549,7 +560,7 @@ export default function BudgetSplitTab({
             </h3>
           </div>
           <p className="mt-1 text-xs text-[#2A4356]/65">
-            Adding or removing friends immediately recalculates room count, vehicle tier, and per-person split.
+            Add or remove friends to update rooms, cab size, and everyone&apos;s share.
           </p>
 
           <div className="mt-4 space-y-2">
@@ -606,7 +617,7 @@ export default function BudgetSplitTab({
             <div className="flex items-center gap-2">
               <Receipt className="h-4 w-4 text-[#D48822]" />
               <h3 className="font-display text-lg font-bold text-[#2A4356]">
-                In-Trip Expense Split &amp; Settle
+                Shared Expenses &amp; Settle Up
               </h3>
             </div>
             <span className="rounded-full bg-[#2A4356]/8 px-2.5 py-0.5 text-xs font-semibold text-[#2A4356]">
@@ -688,7 +699,7 @@ export default function BudgetSplitTab({
                   ))}
                 </div>
               ) : (
-                <p className="mt-1.5 text-[#2A4356]/70">All logged expenses are settled evenly.</p>
+                <p className="mt-1.5 text-[#2A4356]/70">Everyone is squared up.</p>
               )}
             </div>
           )}
@@ -700,10 +711,16 @@ export default function BudgetSplitTab({
                   key={ex.id}
                   className="flex items-center justify-between rounded-xl border border-[#2A4356]/10 bg-[#FAF6EE] px-3 py-2 text-xs transition-all duration-200 hover:border-[#D48822]/40 hover:bg-white"
                 >
-                  <div>
-                    <span className="font-semibold text-[#2A4356]">{ex.paid_by}</span> ·{" "}
-                    <span>{ex.category}</span>
-                    {ex.note ? <span className="text-[#2A4356]/60"> — {ex.note}</span> : null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-[#2A4356]">{ex.paid_by}</span>
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${getExpenseCategoryBadgeClass(
+                        ex.category
+                      )}`}
+                    >
+                      {ex.category}
+                    </span>
+                    {ex.note ? <span className="text-[#2A4356]/60">— {ex.note}</span> : null}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-display font-bold text-[#2A4356]">{formatMoney(ex.amount)}</span>
