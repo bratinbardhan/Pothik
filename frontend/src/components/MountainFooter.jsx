@@ -1,6 +1,191 @@
 import React from "react";
 import { Mountain, PhoneCall, Compass, ShieldAlert, Eye } from "lucide-react";
 
+const WB_HERITAGE_ITEMS = [
+  {
+    title: "Darjeeling Himalayan Railway",
+    subtitle: "UNESCO Toy Train · Est. 1881",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path
+          d="M3 21.5H25"
+          stroke="#FDFBF7"
+          strokeOpacity="0.45"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M5 17.5V12H10.5V9.5H15V12H20.5L22.5 14.5V17.5H5Z"
+          stroke="#FDFBF7"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M18.5 12V8.5M17 8.5H20"
+          stroke="#D48822"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M19 6.2C20 4.8 21.8 4.8 23 3.8"
+          stroke="#D48822"
+          strokeOpacity="0.8"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <circle cx="8.5" cy="19.5" r="1.8" stroke="#D48822" strokeWidth="1.5" />
+        <circle cx="14.2" cy="19.5" r="1.8" stroke="#D48822" strokeWidth="1.5" />
+        <circle cx="19.8" cy="19.8" r="1.4" stroke="#D48822" strokeWidth="1.5" />
+      </svg>
+    ),
+  },
+  {
+    title: "Royal Bengal Tiger & Dooars",
+    subtitle: "Gorumara, Jaldapara & Sundarbans",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <circle
+          cx="14"
+          cy="14"
+          r="10.5"
+          stroke="#FDFBF7"
+          strokeOpacity="0.28"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M9.5 18.2C9.5 15.6 11.4 13.8 14 13.8C16.6 13.8 18.5 15.6 18.5 18.2C18.5 19.9 16.9 20.8 14 20.8C11.1 20.8 9.5 19.9 9.5 18.2Z"
+          stroke="#FDFBF7"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <ellipse
+          cx="8"
+          cy="12.5"
+          rx="1.2"
+          ry="1.7"
+          transform="rotate(-18 8 12.5)"
+          stroke="#D48822"
+          strokeWidth="1.5"
+        />
+        <ellipse
+          cx="11.8"
+          cy="9.8"
+          rx="1.2"
+          ry="1.8"
+          transform="rotate(-6 11.8 9.8)"
+          stroke="#D48822"
+          strokeWidth="1.5"
+        />
+        <ellipse
+          cx="16.2"
+          cy="9.8"
+          rx="1.2"
+          ry="1.8"
+          transform="rotate(6 16.2 9.8)"
+          stroke="#D48822"
+          strokeWidth="1.5"
+        />
+        <ellipse
+          cx="20"
+          cy="12.5"
+          rx="1.2"
+          ry="1.7"
+          transform="rotate(18 20 12.5)"
+          stroke="#D48822"
+          strokeWidth="1.5"
+        />
+      </svg>
+    ),
+  },
+  {
+    title: "Darjeeling Tea Estates",
+    subtitle: "First-Flush Hill Gardens",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path
+          d="M14 23C14 17 14 11 14 5.5"
+          stroke="#D48822"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M14 5.5C12.3 7.8 12.3 10.2 14 11.8C15.7 10.2 15.7 7.8 14 5.5Z"
+          stroke="#D48822"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M14 18.5C9.5 18 6 15 5.5 10.5C9.5 10.5 13 13.5 14 18.5Z"
+          stroke="#FDFBF7"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M14 18.5L9 13.6"
+          stroke="#FDFBF7"
+          strokeOpacity="0.45"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M14 16C18.5 15.5 22 12.5 22.5 8C18.5 8 15 11 14 16Z"
+          stroke="#FDFBF7"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M14 16L19 11.1"
+          stroke="#FDFBF7"
+          strokeOpacity="0.45"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      </svg>
+    ),
+  },
+  {
+    title: "Teesta & Coronation Bridge",
+    subtitle: "Sevoke Gateway · 1941",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path
+          d="M3 11.5H25"
+          stroke="#FDFBF7"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M5.5 11.5V19.5M22.5 11.5V19.5"
+          stroke="#FDFBF7"
+          strokeOpacity="0.7"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M5.5 19.5Q14 6 22.5 19.5"
+          stroke="#D48822"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M9.5 11.5V14.6M14 11.5V12.8M18.5 11.5V14.6"
+          stroke="#FDFBF7"
+          strokeOpacity="0.5"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M3 22C7 20.8 10.5 23.2 14 22C17.5 20.8 21 23.2 25 22"
+          stroke="#D48822"
+          strokeOpacity="0.75"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      </svg>
+    ),
+  },
+];
+
 export default function MountainFooter({
   onSelectTab,
   onOpenMeetup,
@@ -9,198 +194,158 @@ export default function MountainFooter({
 }) {
   return (
     <footer className="relative mt-20 text-[#FDFBF7]">
-      {/* Panoramic West Bengal Heritage Mountain Skyline (Tea Gardens + Toy Train + Teesta Arch + Royal Bengal Tiger) */}
+      {/* Layered Himalayan Mountain Silhouette */}
       <div className="pointer-events-none relative -mb-px w-full overflow-hidden leading-none">
         <svg
-          viewBox="0 0 1440 210"
+          viewBox="0 0 1440 180"
           preserveAspectRatio="none"
-          className="block h-32 w-full sm:h-44"
+          className="block h-24 w-full sm:h-36"
           aria-hidden="true"
         >
           <defs>
-            <linearGradient id="wbDawnSky" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#D48822" stopOpacity="0.28" />
-              <stop offset="50%" stopColor="#2E6F40" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#2A4356" stopOpacity="0.34" />
+            <linearGradient id="pothikDawnRidge" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#D48822" stopOpacity="0.32" />
+              <stop offset="50%" stopColor="#2E6F40" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#2A4356" stopOpacity="0.35" />
             </linearGradient>
           </defs>
 
-          {/* Far Kanchenjunga Snow Range */}
+          {/* Far Snow / Mist Ridge */}
           <path
-            d="M0,150 L130,88 L260,126 L430,42 L590,114 L745,28 L915,104 L1115,48 L1295,106 L1440,66 L1440,210 L0,210 Z"
-            fill="url(#wbDawnSky)"
+            d="M0,130 L120,76 L260,114 L420,46 L590,104 L760,34 L940,98 L1130,42 L1300,92 L1440,56 L1440,180 L0,180 Z"
+            fill="url(#pothikDawnRidge)"
           />
 
-          {/* Golden Sunrise Rim on Kanchenjunga Peaks */}
+          {/* Mid Tea-Garden & Pine Foothill Ridge */}
           <path
-            d="M430,42 L475,62 L512,56 M745,28 L792,50 L828,43"
-            stroke="#D48822"
-            strokeOpacity="0.65"
-            strokeWidth="2.2"
-            fill="none"
-          />
-
-          {/* Mid Darjeeling Tea-Garden Terraced Foothills */}
-          <path
-            d="M0,164 C160,118 320,148 490,110 C670,70 840,144 1040,112 C1210,84 1340,126 1440,114 L1440,210 L0,210 Z"
+            d="M0,148 L170,96 L330,132 L510,72 L690,126 L880,68 L1080,118 L1260,78 L1440,115 L1440,180 L0,180 Z"
             fill="#2E6F40"
-            fillOpacity="0.6"
+            fillOpacity="0.55"
           />
-
-          {/* Curved Tea-Terrace Contour Lines on Left Slope */}
-          <path
-            d="M28,176 C135,146 250,162 365,140 M14,192 C145,164 265,178 395,156"
-            stroke="#FDFBF7"
-            strokeOpacity="0.24"
-            strokeWidth="1.6"
-            fill="none"
-          />
-
-          {/* Darjeeling Himalayan Toy Train Climbing Along the Mid Ridge */}
-          <g transform="translate(525, 92) rotate(-5)">
-            {/* Steam Puffs */}
-            <circle cx="112" cy="-6" r="5" fill="#FDFBF7" fillOpacity="0.55" />
-            <circle cx="101" cy="-12" r="7" fill="#FDFBF7" fillOpacity="0.4" />
-            <circle cx="88" cy="-16" r="8.5" fill="#FDFBF7" fillOpacity="0.26" />
-            {/* Narrow-Gauge Rail Line */}
-            <path d="M-24,25 L155,25" stroke="#D48822" strokeOpacity="0.7" strokeWidth="2" />
-            {/* Heritage Blue Coaches */}
-            <rect x="0" y="7" width="38" height="15" rx="2.5" fill="#2A4356" stroke="#D48822" strokeWidth="1.2" />
-            <rect x="5" y="10" width="7" height="5" rx="1" fill="#FDFBF7" fillOpacity="0.85" />
-            <rect x="15.5" y="10" width="7" height="5" rx="1" fill="#FDFBF7" fillOpacity="0.85" />
-            <rect x="26" y="10" width="7" height="5" rx="1" fill="#FDFBF7" fillOpacity="0.85" />
-            <rect x="43" y="7" width="38" height="15" rx="2.5" fill="#2A4356" stroke="#D48822" strokeWidth="1.2" />
-            <rect x="48" y="10" width="7" height="5" rx="1" fill="#FDFBF7" fillOpacity="0.85" />
-            <rect x="58.5" y="10" width="7" height="5" rx="1" fill="#FDFBF7" fillOpacity="0.85" />
-            <rect x="69" y="10" width="7" height="5" rx="1" fill="#FDFBF7" fillOpacity="0.85" />
-            {/* Steam Locomotive */}
-            <rect x="86" y="8" width="32" height="14" rx="2" fill="#1B3040" stroke="#D48822" strokeWidth="1.2" />
-            <rect x="88" y="3" width="12" height="8" rx="1.5" fill="#2A4356" />
-            <rect x="108" y="1" width="5" height="8" rx="1" fill="#D48822" />
-            <circle cx="93" cy="23" r="3" fill="#D48822" />
-            <circle cx="104" cy="23" r="3" fill="#D48822" />
-            <circle cx="114" cy="23" r="3" fill="#D48822" />
-          </g>
-
-          {/* Coronation / Teesta Arch Bridge Silhouette in Valley */}
-          <g transform="translate(830, 134)" opacity="0.72">
-            <path d="M0,18 L120,18" stroke="#FDFBF7" strokeWidth="2.4" />
-            <path d="M12,42 Q60,-6 108,42" stroke="#D48822" strokeWidth="2.6" fill="none" />
-            <path d="M32,18 L32,30 M48,18 L48,22 M72,18 L72,22 M88,18 L88,30" stroke="#FDFBF7" strokeWidth="1.4" />
-          </g>
 
           {/* Foreground Brahmaputra Slate Mountain Range */}
           <path
-            d="M0,178 L155,134 L315,164 L495,120 L670,158 L860,118 L1045,152 L1225,118 L1375,146 L1440,136 L1440,210 L0,210 Z"
+            d="M0,158 L140,118 L295,146 L480,96 L655,140 L840,90 L1025,136 L1215,102 L1370,134 L1440,120 L1440,180 L0,180 Z"
             fill="#2A4356"
           />
 
-          {/* Royal Bengal Tiger Prowling on Dooars Forest Ridge (Right) */}
-          <g transform="translate(1155, 86) scale(1.05)">
-            <path
-              d="M12,32 C18,24 28,22 39,23 C48,23 55,18 64,19 C70,20 74,23 79,23 C83,23 86,26 84,29 C81,31 76,30 73,32 L72,42 L66,42 L66,34 C59,34 52,35 46,34 L44,42 L38,42 L39,34 C32,34 26,33 21,34 L18,42 L12,42 L14,34 C7,35 2,38 -4,35 C-10,32 -12,26 -8,22 C-5,20 -3,23 -4,26 C-5,29 0,31 6,30 Z"
-              fill="#D48822"
-              fillOpacity="0.92"
-            />
-            <path
-              d="M32,24 L30,32 M41,23 L39,33 M50,22 L48,32 M59,21 L58,29"
-              stroke="#2A4356"
-              strokeWidth="2.1"
-              strokeLinecap="round"
-            />
-          </g>
+          {/* Subtle Golden Horizon Highlight */}
+          <path
+            d="M420,46 L465,62 L495,55"
+            stroke="#D48822"
+            strokeOpacity="0.6"
+            strokeWidth="2"
+            fill="none"
+          />
+          <path
+            d="M760,34 L805,52 L835,44"
+            stroke="#D48822"
+            strokeOpacity="0.6"
+            strokeWidth="2"
+            fill="none"
+          />
         </svg>
       </div>
 
       {/* Main Footer Body */}
       <div className="bg-[#2A4356]">
-        {/* West Bengal Heritage Strip */}
-        <div className="border-y border-white/10 bg-[#223747]/80">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs sm:px-6">
-            <span className="font-display text-sm font-bold text-[#D48822]">
-              Heritage of West Bengal &amp; the Eastern Himalayas
-            </span>
-            <div className="flex flex-wrap items-center gap-4 text-[11px] font-medium text-[#FDFBF7]/85">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#D48822]" />
-                Darjeeling Himalayan Toy Train
+        {/* NER Geometric Weave Accent Bar */}
+        <div className="ner-weave-strip opacity-85" aria-hidden="true" />
+
+        {/* Museum-Editorial West Bengal & Eastern Himalayas Heritage Strip */}
+        <div className="border-y border-white/10">
+          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+            <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-display text-sm font-semibold tracking-tight text-[#FDFBF7]">
+                West Bengal &amp; Eastern Himalayas Heritage
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#D48822]" />
-                Royal Bengal Tiger &amp; Dooars
+              <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#D48822]/85">
+                Living Landmarks
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#2E6F40]" />
-                Darjeeling Tea Gardens
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#FDFBF7]/75" />
-                Teesta Coronation Bridge
-              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {WB_HERITAGE_ITEMS.map((item) => (
+                <div
+                  key={item.title}
+                  className="flex items-center gap-3 rounded-xl border border-white/10 px-3.5 py-2.5 transition-colors duration-200 hover:border-[#D48822]/45"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.02]">
+                    {item.icon}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold text-[#FDFBF7]">
+                      {item.title}
+                    </div>
+                    <div className="truncate text-[11px] text-[#FDFBF7]/65">
+                      {item.subtitle}
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-            {/* Brand & Story */}
+            {/* Brand & Regional Heritage */}
             <div className="md:col-span-5">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 border border-white/15">
                   <Mountain className="h-5 w-5 text-[#D48822]" />
                 </span>
                 <div>
-                  <div className="font-display text-xl font-bold tracking-tight text-white">
+                  <div className="text-xl font-extrabold tracking-tight text-white">
                     pothik<span className="text-[#D48822]">.</span>
                   </div>
                   <div className="text-xs text-[#FDFBF7]/70">
-                    Local Hill &amp; Regional Travel Companion
+                    Adaptive Hill &amp; Local Travel Companion
                   </div>
                 </div>
               </div>
-              <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#FDFBF7]/78">
-                Built from Siliguri for travelers exploring Darjeeling tea hills, Dooars forests, Kalimpong ridges, and Sikkim passes—with transparent group budgets, alternate hill routes, and live safety tools.
+              <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#FDFBF7]/80">
+                Crafted for North Bengal, Dooars, Sikkim, and Northeast India corridors—combining landslide-aware hill routes, transparent group budgets, local care guides, and multi-device crew safety.
               </p>
             </div>
 
             {/* Quick Navigation */}
             <div className="md:col-span-4">
-              <h3 className="font-display text-sm font-bold text-[#D48822]">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#D48822]">
                 Explore Pothik
               </h3>
-              <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs text-[#FDFBF7]/85">
+              <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-[#FDFBF7]/85">
                 <button
                   type="button"
                   onClick={() => onSelectTab?.("explore")}
-                  className="text-left transition hover:text-[#D48822]"
+                  className="text-left hover:text-[#D48822] transition"
                 >
                   Discover &amp; Hot Picks
                 </button>
                 <button
                   type="button"
                   onClick={() => onSelectTab?.("route")}
-                  className="text-left transition hover:text-[#D48822]"
+                  className="text-left hover:text-[#D48822] transition"
                 >
                   Routes &amp; Hill Map
                 </button>
                 <button
                   type="button"
                   onClick={() => onSelectTab?.("budget")}
-                  className="text-left transition hover:text-[#D48822]"
+                  className="text-left hover:text-[#D48822] transition"
                 >
                   Budget Calculator
                 </button>
                 <button
                   type="button"
                   onClick={() => onSelectTab?.("crew")}
-                  className="text-left transition hover:text-[#D48822]"
+                  className="text-left hover:text-[#D48822] transition"
                 >
                   Crew, Pack &amp; Care
                 </button>
                 <button
                   type="button"
                   onClick={onOpenMeetup}
-                  className="inline-flex items-center gap-1 text-left transition hover:text-[#D48822]"
+                  className="inline-flex items-center gap-1 text-left hover:text-[#D48822] transition"
                 >
                   <Compass className="h-3.5 w-3.5 text-[#D48822]" />
                   Fair Meet-Up
@@ -208,7 +353,7 @@ export default function MountainFooter({
                 <button
                   type="button"
                   onClick={onOpenAccessibility}
-                  className="inline-flex items-center gap-1 text-left transition hover:text-[#D48822]"
+                  className="inline-flex items-center gap-1 text-left hover:text-[#D48822] transition"
                 >
                   <Eye className="h-3.5 w-3.5 text-[#D48822]" />
                   Accessibility
@@ -216,23 +361,23 @@ export default function MountainFooter({
               </div>
             </div>
 
-            {/* Emergency Help */}
+            {/* Regional Emergency Quick Strip */}
             <div className="md:col-span-3">
-              <h3 className="font-display text-sm font-bold text-[#D48822]">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#D48822]">
                 Hill Safety &amp; Help
               </h3>
-              <div className="mt-3 space-y-2.5 text-xs">
+              <div className="mt-3 space-y-2 text-xs">
                 <div className="flex flex-wrap gap-2">
                   <a
                     href="tel:112"
-                    className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 font-semibold text-white transition hover:bg-white/20"
+                    className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 font-semibold text-white hover:bg-white/20"
                   >
                     <PhoneCall className="h-3 w-3 text-[#D48822]" />
                     Emergency 112
                   </a>
                   <a
                     href="tel:1363"
-                    className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 font-semibold text-white transition hover:bg-white/20"
+                    className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 font-semibold text-white hover:bg-white/20"
                   >
                     <PhoneCall className="h-3 w-3 text-[#D48822]" />
                     Tourist 1363
@@ -241,7 +386,7 @@ export default function MountainFooter({
                 <button
                   type="button"
                   onClick={onOpenSos}
-                  className="pothik-sos-btn inline-flex items-center gap-1.5 rounded-full bg-[#C0392B] px-3.5 py-1.5 font-bold text-white hover:bg-[#a33024]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#C0392B] px-3 py-1.5 font-bold text-white hover:bg-[#a33024] transition"
                 >
                   <ShieldAlert className="h-3.5 w-3.5" />
                   Open SOS &amp; Hospitals
@@ -250,12 +395,12 @@ export default function MountainFooter({
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-white/12 pt-5 text-[11px] text-[#FDFBF7]/65 sm:flex-row">
+          <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-white/15 pt-5 text-[11px] text-[#FDFBF7]/65 sm:flex-row">
             <span>
-              Pothik · Crafted by Team CHRONEMICS&apos; in Siliguri, West Bengal
+              Pothik · Built by Team CHRONEMICS&apos; for North Bengal, Dooars, Sikkim &amp; NER travelers
             </span>
             <span>
-              Fares and converted rates are planning estimates; confirm live hill road status before departure.
+              Indicative fares &amp; converted currencies are estimates; confirm live hill road conditions before departure.
             </span>
           </div>
         </div>

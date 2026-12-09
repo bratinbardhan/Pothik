@@ -268,43 +268,20 @@ h3,
   letter-spacing: -0.02em;
 }
 
-/* Tactile Editorial Primary Button with Subtle Shimmer Hover */
+/* Tactile Editorial Primary Button with Refined Elevation */
 .pothik-btn-primary {
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.22s ease,
-    background-color 0.22s ease;
-  box-shadow: 0 4px 14px rgba(42, 67, 86, 0.14);
-}
-
-.pothik-btn-primary::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.24) 48%,
-    transparent 76%
-  );
-  transform: translateX(-120%);
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  box-shadow: 0 3px 10px rgba(42, 67, 86, 0.12);
 }
 
 .pothik-btn-primary:hover {
   transform: translateY(-1.5px);
-  box-shadow: 0 10px 22px rgba(42, 67, 86, 0.2);
-}
-
-.pothik-btn-primary:hover::after {
-  transform: translateX(120%);
+  box-shadow: 0 8px 18px rgba(42, 67, 86, 0.18);
 }
 
 .pothik-btn-primary:active {
   transform: translateY(0);
-  box-shadow: 0 2px 8px rgba(42, 67, 86, 0.14);
+  box-shadow: 0 2px 6px rgba(42, 67, 86, 0.12);
 }
 
 /* Tactile Secondary / Parchment Button */
@@ -419,7 +396,7 @@ h3,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pothik-btn-primary::after,
+  .pothik-btn-primary,
   .pothik-kpi-card::after,
   .pothik-modal-enter,
   .pothik-sos-active,
