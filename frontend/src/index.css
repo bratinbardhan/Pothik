@@ -318,20 +318,20 @@ h3,
   opacity: 0.95;
 }
 
-/* Smooth Modal & Card Stagger Entrances */
-@keyframes pothik-modal-pop {
+/* Restrained Editorial Sheet Reveal */
+@keyframes pothik-sheet-in {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.975);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .pothik-modal-enter {
-  animation: pothik-modal-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pothik-sheet-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes pothik-leaf-breathe {

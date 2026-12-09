@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   LogIn,
   UserPlus,
-  Mountain,
 } from "lucide-react";
 import { loginUser, signupUser } from "../api";
 
@@ -29,6 +28,11 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
   }, [open, initialMode]);
 
   if (!open) return null;
+
+  function switchMode(nextMode) {
+    setMode(nextMode);
+    setError("");
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -51,121 +55,108 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C2D3A]/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#182632]/50 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Pothik Account Access"
     >
-      <div className="pothik-modal-enter w-full max-w-md overflow-hidden rounded-[24px] border border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] shadow-[0_24px_60px_rgba(20,35,48,0.28)]">
-        {/* Crafted Himalayan Pass Header */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-[#2A4356] via-[#22394A] to-[#1C382B] px-6 pt-6 pb-8 text-[#FDFBF7]">
-          <svg
-            viewBox="0 0 420 70"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full opacity-25"
-            aria-hidden="true"
-          >
-            <path
-              d="M0,70 L65,28 L135,54 L220,16 L305,48 L375,22 L420,42 L420,70 Z"
-              fill="#FDFBF7"
-            />
-          </svg>
+      <div className="pothik-modal-enter w-full max-w-md overflow-hidden rounded-2xl border border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] shadow-[0_24px_54px_rgba(24,38,50,0.22)]">
+        <div className="h-[3px] w-full bg-[#2A4356]" aria-hidden="true" />
 
-          <div className="relative z-10 flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/12 border border-white/15">
-                <Mountain className="h-4 w-4 text-[#D48822]" />
-              </span>
-              <span className="text-xs font-semibold tracking-wide text-[#F5EFE4]/85">
-                Pothik Traveler Pass
-              </span>
-            </div>
+        {/* Sunlit Editorial Header */}
+        <div className="border-b border-[#2A4356]/10 px-6 pt-6 pb-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-display text-sm font-bold tracking-tight text-[#2A4356]">
+              pothik<span className="text-[#D48822]">.</span>
+            </span>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close sign in dialog"
-              className="rounded-full bg-white/10 p-1.5 text-white/80 transition hover:bg-white/20 hover:text-white"
+              className="rounded-lg p-1.5 text-[#2A4356]/55 transition-colors hover:bg-[#2A4356]/8 hover:text-[#2A4356] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <h2 className="font-display relative z-10 mt-4 text-2xl font-bold leading-tight text-white">
-            {mode === "signup" ? "Begin your trail journal" : "Welcome back to the hills"}
+          <h2 className="font-display mt-2 text-2xl font-bold leading-tight text-[#2A4356]">
+            {mode === "signup" ? "Create an account" : "Sign in"}
           </h2>
-          <p className="relative z-10 mt-1.5 text-xs leading-relaxed text-[#FDFBF7]/75">
+          <p className="mt-1 text-xs text-[#2A4356]/65">
             {mode === "signup"
-              ? "Save itineraries, sync group splits, and share live rooms across devices."
-              : "Sign in to pick up your saved routes, crew rooms, and trip budgets."}
+              ? "Save routes, crew rooms, and trip budgets across devices."
+              : "Pick up your saved routes, crew rooms, and trip budgets."}
           </p>
         </div>
 
         {/* Form Body */}
-        <div className="px-6 py-5">
-          {/* Smooth Single-Modal Mode Switcher */}
-          <div className="grid grid-cols-2 rounded-full border border-[#2A4356]/12 bg-[#F4EFE4] p-1 text-xs font-bold">
+        <div className="px-6 pt-4 pb-6">
+          {/* Underline Tab Switcher */}
+          <div className="flex items-center gap-6 border-b border-[#2A4356]/10 text-xs font-semibold">
             <button
               type="button"
-              onClick={() => {
-                setMode("login");
-                setError("");
-              }}
-              className={`rounded-full py-2 transition-all duration-200 ${
+              onClick={() => switchMode("login")}
+              className={`-mb-px border-b-2 pb-2.5 transition-colors duration-150 cursor-pointer ${
                 mode === "login"
-                  ? "bg-white text-[#2A4356] shadow-sm"
-                  : "text-[#2A4356]/65 hover:text-[#2A4356]"
+                  ? "border-[#2A4356] text-[#2A4356]"
+                  : "border-transparent text-[#2A4356]/55 hover:text-[#2A4356]"
               }`}
             >
-              Sign In
+              Sign in
             </button>
             <button
               type="button"
-              onClick={() => {
-                setMode("signup");
-                setError("");
-              }}
-              className={`rounded-full py-2 transition-all duration-200 ${
+              onClick={() => switchMode("signup")}
+              className={`-mb-px border-b-2 pb-2.5 transition-colors duration-150 cursor-pointer ${
                 mode === "signup"
-                  ? "bg-white text-[#2A4356] shadow-sm"
-                  : "text-[#2A4356]/65 hover:text-[#2A4356]"
+                  ? "border-[#2A4356] text-[#2A4356]"
+                  : "border-transparent text-[#2A4356]/55 hover:text-[#2A4356]"
               }`}
             >
-              Create Account
+              Create account
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             {mode === "signup" && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#2A4356]/80">
+                  <label
+                    htmlFor="pothik-auth-name"
+                    className="mb-1.5 block text-xs font-semibold text-[#2A4356]/85"
+                  >
                     Full name
                   </label>
                   <div className="relative">
-                    <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#2A4356]/45" />
+                    <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#2A4356]/45" />
                     <input
+                      id="pothik-auth-name"
                       type="text"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Aarav Sen"
-                      className="w-full rounded-xl border border-[#2A4356]/15 bg-[#FAF7F0] py-2 pl-9 pr-3 text-sm transition focus:border-[#D48822] focus:bg-white focus:outline-none"
+                      className="w-full rounded-xl border border-[#2A4356]/18 bg-white py-2.5 pl-9 pr-3 text-sm text-[#2A4356] transition-colors focus:border-[#2A4356] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#2A4356]/80">
+                  <label
+                    htmlFor="pothik-auth-city"
+                    className="mb-1.5 block text-xs font-semibold text-[#2A4356]/85"
+                  >
                     Home city
                   </label>
                   <div className="relative">
-                    <MapPin className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#2A4356]/45" />
+                    <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#2A4356]/45" />
                     <input
+                      id="pothik-auth-city"
                       type="text"
                       value={homeCity}
                       onChange={(e) => setHomeCity(e.target.value)}
                       placeholder="Siliguri"
-                      className="w-full rounded-xl border border-[#2A4356]/15 bg-[#FAF7F0] py-2 pl-9 pr-3 text-sm transition focus:border-[#D48822] focus:bg-white focus:outline-none"
+                      className="w-full rounded-xl border border-[#2A4356]/18 bg-white py-2.5 pl-9 pr-3 text-sm text-[#2A4356] transition-colors focus:border-[#2A4356] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -173,42 +164,50 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
             )}
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#2A4356]/80">
+              <label
+                htmlFor="pothik-auth-email"
+                className="mb-1.5 block text-xs font-semibold text-[#2A4356]/85"
+              >
                 Email address
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#2A4356]/45" />
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#2A4356]/45" />
                 <input
+                  id="pothik-auth-email"
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-xl border border-[#2A4356]/15 bg-[#FAF7F0] py-2 pl-9 pr-3 text-sm transition focus:border-[#D48822] focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#2A4356]/18 bg-white py-2.5 pl-9 pr-3 text-sm text-[#2A4356] transition-colors focus:border-[#2A4356] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#2A4356]/80">
+              <label
+                htmlFor="pothik-auth-password"
+                className="mb-1.5 block text-xs font-semibold text-[#2A4356]/85"
+              >
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#2A4356]/45" />
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#2A4356]/45" />
                 <input
+                  id="pothik-auth-password"
                   type="password"
                   required
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 6 characters"
-                  className="w-full rounded-xl border border-[#2A4356]/15 bg-[#FAF7F0] py-2 pl-9 pr-3 text-sm transition focus:border-[#D48822] focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#2A4356]/18 bg-white py-2.5 pl-9 pr-3 text-sm text-[#2A4356] transition-colors focus:border-[#2A4356] focus:outline-none"
                 />
               </div>
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 rounded-xl border border-[#C0392B]/25 bg-[#C0392B]/10 p-3 text-xs font-medium text-[#C0392B]">
+              <div className="flex items-center gap-2 rounded-xl border border-[#C0392B]/25 bg-[#C0392B]/8 px-3.5 py-2.5 text-xs font-medium text-[#C0392B]">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -217,16 +216,27 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
             <button
               type="submit"
               disabled={loading}
-              className="pothik-btn-primary mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#235631] disabled:opacity-60"
+              className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2.5 text-sm font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#1e3242] disabled:opacity-60 cursor-pointer"
             >
               {mode === "signup" ? <UserPlus className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
               {loading
                 ? "Please wait..."
                 : mode === "signup"
-                ? "Create Traveler Account"
-                : "Sign In to Pothik"}
+                ? "Create account"
+                : "Sign in"}
             </button>
           </form>
+
+          <p className="mt-5 border-t border-[#2A4356]/10 pt-4 text-center text-xs text-[#2A4356]/65">
+            {mode === "signup" ? "Already have an account?" : "New to Pothik?"}
+            <button
+              type="button"
+              onClick={() => switchMode(mode === "signup" ? "login" : "signup")}
+              className="ml-1.5 font-semibold text-[#2A4356] underline underline-offset-4 transition-colors hover:text-[#D48822] cursor-pointer"
+            >
+              {mode === "signup" ? "Sign in" : "Create an account"}
+            </button>
+          </p>
         </div>
       </div>
     </div>
