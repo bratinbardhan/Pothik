@@ -18,7 +18,7 @@ import {
 import { usePreferences } from "../context/PreferencesContext";
 
 const HERO_IMAGE =
-  "https://commons.wikimedia.org/wiki/Special:FilePath/Kanchenjunga_range_from_tea_gardens_of_darjeeling.jpg?width=1600";
+  "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1800&q=85";
 
 const ORIGINS = ["Siliguri", "Bagdogra", "NJP", "Darjeeling", "Kalimpong", "Gangtok"];
 
@@ -47,8 +47,6 @@ export default function HeroLanding({
     formatMoney,
     convertInrToDisplay,
     convertFromDisplayToInr,
-    highContrast,
-    reduceMotion,
   } = usePreferences();
 
   const [formOrigin, setFormOrigin] = useState(origin);
@@ -116,178 +114,149 @@ export default function HeroLanding({
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-4 pb-6 sm:px-6 lg:px-8">
-      {/* NER Nature-Crafted Top Header Bar */}
-      <header className="relative mb-5 overflow-hidden rounded-2xl border border-[#2A4356]/12 bg-gradient-to-r from-[#FFFFFF]/95 via-[#FCF9F2]/95 to-[#F5EFE4]/95 px-4 py-3 shadow-[0_6px_24px_rgba(42,67,86,0.06)] backdrop-blur-md">
-        {/* Subtle top sunrise accent hairline */}
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#2E6F40]/70 via-[#D48822]/85 to-[#2A4356]/70"
-          aria-hidden="true"
-        />
-
-        {/* Delicate Darjeeling Tea-Leaf & Mist Corner Filigree */}
-        {!highContrast && (
-          <>
-            <svg
-              width="74"
-              height="44"
-              viewBox="0 0 74 44"
-              className={`pointer-events-none absolute -left-1 -top-1 opacity-25 ${
-                reduceMotion ? "" : "header-leaf-sway"
-              }`}
-              aria-hidden="true"
-            >
+      {/* Clean Open Top Navigation Bar (Restored from 3703abc — no boxy card background) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+        <a href="#top" className="group flex items-center gap-2.5 text-[#2A4356]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#2A4356]/12 bg-[#F4EFE4] shadow-sm transition-transform duration-300 group-hover:scale-105">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
-                d="M0,4 C18,6 32,16 46,32"
-                fill="none"
-                stroke="#2E6F40"
+                d="M3 17L9.5 7.5L14 13.5L16.8 10L21 17H3Z"
+                stroke="#2A4356"
                 strokeWidth="1.8"
-                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="#2E6F40"
+                fillOpacity="0.16"
               />
-              <path d="M18,12 C28,5 38,8 30,18 C25,18 20,16 18,12 Z" fill="#2E6F40" />
-              <path d="M31,20 C24,29 14,30 19,20 C23,18 28,18 31,20 Z" fill="#D48822" />
-              <circle cx="48" cy="34" r="2.6" fill="#EFA1B3" />
-            </svg>
-
-            <svg
-              width="120"
-              height="38"
-              viewBox="0 0 120 38"
-              className="pointer-events-none absolute right-2 bottom-0 hidden opacity-15 sm:block"
-              aria-hidden="true"
-            >
               <path
-                d="M0,38 L24,18 L46,31 L74,9 L98,27 L120,16 L120,38 Z"
-                fill="#2A4356"
+                d="M9.5 7.5L11.6 10.6L9.5 11.4L7.4 10.6L9.5 7.5Z"
+                fill="#D48822"
               />
             </svg>
-          </>
-        )}
+          </span>
+          <span className="font-display text-2xl font-bold tracking-tight text-[#2A4356]">
+            pothik<span className="text-[#D48822]">.</span>
+          </span>
+        </a>
 
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-          {/* Brand Crest */}
-          <a href="#top" className="group flex items-center gap-3 text-[#2A4356]">
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#2A4356] to-[#1D3140] text-[#FDFBF7] shadow-sm transition-transform duration-300 group-hover:scale-105">
-              <Mountain className="h-5 w-5 text-[#D48822]" />
-              <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#2E6F40]" />
-            </span>
-            <div>
-              <span className="font-display block text-xl font-bold leading-none tracking-tight text-[#2A4356]">
-                pothik<span className="text-[#D48822]">.</span>
-              </span>
-              <span className="mt-0.5 block text-[11px] font-medium text-[#2E6F40]">
-                North Bengal · Dooars · Sikkim
-              </span>
-            </div>
+        <div className="flex flex-wrap items-center gap-2.5 text-sm">
+          <a
+            href="#planner-section"
+            className="hidden md:inline-block px-2 py-1 text-xs font-semibold text-[#2A4356]/75 transition hover:text-[#2A4356]"
+          >
+            Discover
+          </a>
+          <a
+            href="#planner-section"
+            className="hidden md:inline-block px-2 py-1 text-xs font-semibold text-[#2A4356]/75 transition hover:text-[#2A4356]"
+          >
+            Plan
           </a>
 
-          {/* Clean Grouped Controls: Currency+Accessibility Capsule, Single Sign-In Button, SOS */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center rounded-full border border-[#2A4356]/15 bg-[#F5EFE4]/90 p-1 shadow-inner">
-              <label className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-[#2A4356] hover:bg-white/70 transition">
-                <Globe className="h-3.5 w-3.5 text-[#2E6F40]" />
-                <select
-                  aria-label="Display currency"
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="cursor-pointer bg-transparent text-xs font-bold text-[#2A4356] focus:outline-none"
-                >
-                  {currencyOptions.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <span className="mx-0.5 h-4 w-px bg-[#2A4356]/15" aria-hidden="true" />
-
-              <button
-                type="button"
-                onClick={onOpenAccessibility}
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[#2A4356] transition hover:bg-white hover:text-[#2E6F40]"
+          {/* Sleek Currency + Accessibility Capsule */}
+          <div className="inline-flex items-center rounded-full border border-[#2A4356]/12 bg-[#F4EFE4]/90 px-1.5 py-1">
+            <label className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-[#2A4356] transition hover:bg-white/75">
+              <Globe className="h-3.5 w-3.5 text-[#2E6F40]" />
+              <select
+                aria-label="Display currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="cursor-pointer bg-transparent text-xs font-bold text-[#2A4356] focus:outline-none"
               >
-                <Eye className="h-3.5 w-3.5 text-[#D48822]" />
-                <span className="hidden sm:inline">Accessibility</span>
-              </button>
-            </div>
+                {currencyOptions.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-            {/* Single Account / Sign-In Button (AuthModal switches between Login & Sign Up inside) */}
-            {authUser ? (
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#2A4356]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#2A4356] shadow-sm">
-                <User className="h-3.5 w-3.5 text-[#D48822]" />
-                <span>{authUser.name}</span>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  title="Sign Out"
-                  className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#F5EFE4] px-2 py-0.5 text-[11px] font-semibold text-[#2A4356] transition hover:bg-[#C0392B]/15 hover:text-[#C0392B]"
-                >
-                  <LogOut className="h-3 w-3" />
-                  <span className="hidden sm:inline">Exit</span>
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onOpenAuth?.("login")}
-                className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-full bg-[#2A4356] px-4 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1e3242]"
-              >
-                <UserCircle2 className="h-4 w-4 text-[#D48822]" />
-                Sign In
-              </button>
-            )}
+            <span className="mx-0.5 h-3.5 w-px bg-[#2A4356]/15" aria-hidden="true" />
 
-            {/* Refined Alpine Safety SOS Trigger */}
             <button
               type="button"
-              onClick={onOpenSos}
-              className={`pothik-btn-primary inline-flex items-center gap-1.5 rounded-full bg-[#C0392B] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#a33024] ${
-                activeSos ? "animate-pulse ring-2 ring-[#C0392B]/40" : ""
-              }`}
+              onClick={onOpenAccessibility}
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[#2A4356] transition hover:bg-white hover:text-[#2E6F40]"
             >
-              <ShieldAlert className="h-3.5 w-3.5" />
-              {activeSos ? "SOS Active" : "SOS"}
+              <Eye className="h-3.5 w-3.5 text-[#D48822]" />
+              <span className="hidden sm:inline">Accessibility</span>
             </button>
           </div>
-        </div>
-      </header>
 
-      {/* Atmospheric Himalayan Tea-Garden Hero Banner */}
+          {/* Single Polished Sign In / Account Button */}
+          {authUser ? (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#2A4356]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#2A4356] shadow-sm transition hover:border-[#D48822]/50">
+              <User className="h-3.5 w-3.5 text-[#D48822]" />
+              <span>{authUser.name}</span>
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Sign Out"
+                className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#F4EFE4] px-2 py-0.5 text-[11px] font-semibold text-[#2A4356] transition hover:bg-[#C0392B]/15 hover:text-[#C0392B]"
+              >
+                <LogOut className="h-3 w-3" />
+                <span className="hidden sm:inline">Exit</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onOpenAuth?.("login")}
+              className="pothik-btn-primary group inline-flex items-center gap-1.5 rounded-full bg-[#2A4356] px-4 py-2 text-xs font-bold text-[#FDFBF7] hover:bg-[#1e3242]"
+            >
+              <UserCircle2 className="h-4 w-4 text-[#D48822] transition-transform duration-300 group-hover:scale-110" />
+              <span>Sign In</span>
+            </button>
+          )}
+
+          {/* Animated SOS Button */}
+          <button
+            type="button"
+            onClick={onOpenSos}
+            className={`pothik-sos-btn group inline-flex items-center gap-1.5 rounded-full bg-[#C0392B] px-4 py-2 text-xs font-bold text-white hover:bg-[#a33024] ${
+              activeSos ? "pothik-sos-active" : ""
+            }`}
+          >
+            <ShieldAlert className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
+            <span>{activeSos ? "SOS Active" : "SOS"}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Restored Himalayan Stupa & Snow Peaks Hero Banner */}
       <section
         id="top"
-        className="relative overflow-hidden rounded-[28px] bg-[#2A4356] px-6 py-11 text-[#FDFBF7] shadow-[0_18px_45px_rgba(42,67,86,0.18)] sm:px-11 sm:py-16"
+        className="relative overflow-hidden rounded-[28px] bg-[#2A4356] px-6 py-11 text-[#FDFBF7] shadow-[0_18px_45px_rgba(42,67,86,0.16)] sm:px-11 sm:py-16"
         style={{
-          backgroundImage: `linear-gradient(100deg, rgba(22,38,51,0.92) 0%, rgba(28,50,65,0.68) 54%, rgba(28,50,65,0.28) 100%), url('${HERO_IMAGE}')`,
+          backgroundImage: `linear-gradient(95deg, rgba(16,36,44,0.88) 0%, rgba(16,36,44,0.58) 54%, rgba(16,36,44,0.22) 100%), url('${HERO_IMAGE}')`,
           backgroundSize: "cover",
-          backgroundPosition: "center 42%",
+          backgroundPosition: "center 46%",
         }}
       >
         <div className="relative z-10 max-w-2xl pb-6">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-medium text-[#F5EFE4] backdrop-blur-sm">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D48822]" />
-            Your Northeast &amp; Himalayan Travel Companion
-          </span>
-          <h1 className="font-display mt-4 text-3xl font-bold leading-[1.06] tracking-tight text-white sm:text-5xl">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F5EFE4]/85">
+            Your Local Travel Companion
+          </p>
+          <h1 className="font-display mt-3 text-3xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl">
             The hills are calling.
             <br />
             Let&apos;s plan your escape.
           </h1>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#FDFBF7]/85 sm:text-base">
-            Craft budget-aware, landslide-resilient journeys from the plains of Siliguri to the tea gardens of Darjeeling, forests of Dooars, and mountain passes of Sikkim.
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#FDFBF7]/88 sm:text-base">
+            Build a budget-aware, landslide-resilient trip from Siliguri to the tea gardens, valleys, and Himalayan viewpoints of North Bengal, Dooars, and Sikkim.
           </p>
 
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/20">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/14 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/22">
               <Mountain className="h-3.5 w-3.5 text-[#D48822]" />
-              Himalayan vistas
+              Himalayan getaway
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/20">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/14 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/22">
               <Car className="h-3.5 w-3.5 text-[#D48822]" />
-              3 vetted hill corridors
+              Scenic road journey
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/20">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/14 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/22">
               <Compass className="h-3.5 w-3.5 text-[#D48822]" />
-              Live group sync &amp; care
+              Flexible group plan
             </span>
           </div>
         </div>
@@ -371,7 +340,6 @@ export default function HeroLanding({
           </div>
         </form>
 
-        {/* Natural-Language Vibe Prompt Bar */}
         <form
           onSubmit={handleVibeSubmit}
           className="mt-3.5 flex flex-col gap-2 border-t border-[#2A4356]/10 pt-3.5 sm:flex-row sm:items-center"
@@ -396,7 +364,7 @@ export default function HeroLanding({
         </form>
       </div>
 
-      {/* 4 Clean Borderless-Left Editorial Journey KPI Cards */}
+      {/* Keep the New Borderless Editorial KPI Cards */}
       <div className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <div className="pothik-kpi-card group rounded-2xl p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
