@@ -2,13 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Compass,
   Sparkles,
-  MapPin,
   SlidersHorizontal,
-  CheckCircle2,
   AlertTriangle,
-  Navigation,
   RefreshCw,
-  ChevronRight,
   ArrowRight,
   Leaf,
   Mountain,
@@ -39,31 +35,15 @@ function OptionThumbBackdrop({ theme = "tea", gradientId }) {
         </linearGradient>
       </defs>
       <rect width="220" height="180" fill={`url(#${gradientId})`} />
-      <circle cx="176" cy="40" r="18" fill="#D48822" fillOpacity="0.24" />
-      <path d="M0,125 L52,66 L104,108 L158,54 L220,98 L220,180 L0,180 Z" fill="#172A38" fillOpacity="0.68" />
-      <path d="M0,136 Q60,112 120,132 T220,122 L220,180 L0,180 Z" fill="#2E6F40" fillOpacity="0.78" />
+      <circle cx="176" cy="40" r="18" fill="#D48822" fillOpacity="0.22" />
+      <path d="M0,125 L52,66 L104,108 L158,54 L220,98 L220,180 L0,180 Z" fill="#172A38" fillOpacity="0.65" />
       <path d="M0,152 Q85,134 165,154 T220,144 L220,180 L0,180 Z" fill="#1B462A" />
     </svg>
   );
 }
 
-function TeaCompassMotif({ className = "h-5 w-5" }) {
-  return (
-    <svg viewBox="0 0 28 28" aria-hidden="true" className={className}>
-      {/* Compass ring */}
-      <circle cx="14" cy="14" r="11" fill="none" stroke="#2A4356" strokeWidth="1.6" strokeOpacity="0.35" />
-      {/* Compass needle */}
-      <path d="M14,5 L16.5,12.5 L14,15 L11.5,12.5 Z" fill="#D48822" />
-      <path d="M14,23 L16.5,15.5 L14,13 L11.5,15.5 Z" fill="#2A4356" fillOpacity="0.6" />
-      {/* Darjeeling tea leaf sprig */}
-      <path d="M6,22 C8,15 13,12 19,14 C15,19 10,22 6,22 Z" fill="#2E6F40" />
-      <path d="M8,21 C11,17 14,15 17.5,14.5" stroke="#FDFBF7" strokeWidth="1.1" fill="none" />
-    </svg>
-  );
-}
-
 const STARTER_PROMPTS = [
-  "I want to go somewhere nearby with my 2 friends for 3 days under 12000",
+  "Somewhere nearby with 2 friends for 3 days under 12000",
   "Calm 2-day hill escape from Siliguri for seniors under 10000",
   "4-day scenic Sikkim and Kalimpong trip for 4 friends under 24000",
   "Weekend Dooars forest and tea garden trip for 3 people under 9000",
@@ -73,65 +53,78 @@ const ORIGINS = ["Siliguri", "Bagdogra", "NJP", "Darjeeling", "Kalimpong", "Gang
 const AGE_GROUPS = ["Youth", "Family", "Seniors", "Mixed"];
 const FOOD_PREFS = ["All", "Veg", "Non-Veg", "Local"];
 const VIBE_OPTIONS = [
-  {
-    value: "Balanced",
-    label: "Balanced",
-    icon: Scale,
-    activeClass: "border-[#2A4356] bg-[#2A4356] text-white",
-    pillClass: "border-slate-200 bg-slate-50 text-[#2A4356] hover:border-[#2A4356]/40",
-  },
-  {
-    value: "Relaxed Local",
-    label: "Calm",
-    icon: Leaf,
-    activeClass: "border-[#2E6F40] bg-[#2E6F40] text-white",
-    pillClass: "border-emerald-200 bg-emerald-50 text-[#2E6F40] hover:border-[#2E6F40]/45",
-  },
-  {
-    value: "Scenic",
-    label: "Scenic",
-    icon: Mountain,
-    activeClass: "border-sky-700 bg-sky-700 text-white",
-    pillClass: "border-sky-200 bg-sky-50 text-sky-800 hover:border-sky-400",
-  },
-  {
-    value: "Adventure",
-    label: "Adventure",
-    icon: Flame,
-    activeClass: "border-[#C0392B] bg-[#C0392B] text-white",
-    pillClass: "border-rose-200 bg-rose-50 text-[#C0392B] hover:border-[#C0392B]/45",
-  },
-  {
-    value: "Nature & Wildlife",
-    label: "Wildlife",
-    icon: Trees,
-    activeClass: "border-teal-700 bg-teal-700 text-white",
-    pillClass: "border-teal-200 bg-teal-50 text-teal-800 hover:border-teal-400",
-  },
-  {
-    value: "Offbeat",
-    label: "Offbeat",
-    icon: Sparkles,
-    activeClass: "border-[#D48822] bg-[#D48822] text-white",
-    pillClass: "border-amber-200 bg-amber-50 text-[#9A5B0E] hover:border-[#D48822]/50",
-  },
+  { value: "Balanced", label: "Balanced", icon: Scale },
+  { value: "Relaxed Local", label: "Calm", icon: Leaf },
+  { value: "Scenic", label: "Scenic", icon: Mountain },
+  { value: "Adventure", label: "Adventure", icon: Flame },
+  { value: "Nature & Wildlife", label: "Wildlife", icon: Trees },
+  { value: "Offbeat", label: "Offbeat", icon: Sparkles },
 ];
 const VIBES = VIBE_OPTIONS.map((v) => v.value);
+
+const REGIONAL_TAGS = {
+  darjeeling: "Darjeeling Tea Estates",
+  kurseong: "Kurseong Tea Slopes",
+  mirik: "Mirik Lake & Pines",
+  kalimpong: "Kalimpong Ridge",
+  gangtok: "Sikkim Ridge",
+  pelling: "Kanchenjunga View",
+  lataguri: "Dooars Forest",
+  dooars: "Dooars Forest",
+  lava: "Neora Pine Mist",
+  siliguri: "Teesta Foothills",
+  bagdogra: "Foothill Tea Estates",
+};
+
+function getRegionalTag(name = "", fallback = "North Bengal") {
+  const lower = String(name || "").toLowerCase();
+  for (const [token, label] of Object.entries(REGIONAL_TAGS)) {
+    if (lower.includes(token)) return label;
+  }
+  return fallback;
+}
 
 function humanizeWhyChosen(opt, formatMoney) {
   const raw = String(opt?.why_chosen || "").trim();
   const lower = raw.toLowerCase();
-  if (!raw || lower.includes("matched to your budget, duration")) {
-    return "Sized well for your budget, days, and hill route.";
-  }
-  if (lower.includes("matched for ") && lower.includes("economics")) {
-    const perPerson = Number(opt?.per_person_inr || 0);
-    const fitText = opt?.within_budget ? "comfortably inside budget" : "slightly above target budget";
+  const perPerson = Number(opt?.per_person_inr || 0);
+  const fitText = opt?.within_budget ? "comfortably inside budget" : "slightly above target budget";
+
+  if (!raw || lower.includes("matched to your budget, duration") || lower.includes("grounded")) {
     return perPerson > 0
-      ? `Good group fit — about ${formatMoney(perPerson)} per person, ${fitText}.`
+      ? `Works out to roughly ${formatMoney(perPerson)} per traveler, ${fitText}.`
+      : "Fits your days, group size, and mountain road time cleanly.";
+  }
+  if (lower.includes("matched for ") || lower.includes("economics")) {
+    return perPerson > 0
+      ? `Good group fit — around ${formatMoney(perPerson)} per traveler, ${fitText}.`
       : `Good group fit, ${fitText}.`;
   }
   return raw;
+}
+
+function cleanAiNote(note) {
+  const text = String(note || "").trim();
+  if (!text) return "";
+  const lower = text.toLowerCase();
+  if (
+    lower.includes("heuristics") ||
+    lower.includes("natural-language") ||
+    lower.includes("deterministic") ||
+    lower.includes("parser")
+  ) {
+    return "";
+  }
+  return text;
+}
+
+function resolveRushLevel(raw) {
+  if (raw?.rush_level) return raw.rush_level;
+  const summary = String(raw?.rush_summary || "");
+  if (summary.includes("Weekend:")) {
+    return summary.split("Weekend:")[1].trim();
+  }
+  return summary || raw?.crowd_level || "Moderate";
 }
 
 function normalizeOption(raw, idx) {
@@ -156,7 +149,7 @@ function normalizeOption(raw, idx) {
     destination_name: raw?.destination_name || raw?.name || raw?.destination || `Option ${idx + 1}`,
     region: raw?.region || raw?.corridor || "North Bengal / Sikkim",
     elevation_m: raw?.elevation_m ?? raw?.elevation ?? null,
-    rush_level: raw?.rush_level || raw?.rush_summary || raw?.crowd_level || "Moderate",
+    rush_level: resolveRushLevel(raw),
     fit_badge:
       raw?.fit_label ||
       raw?.budget_status ||
@@ -166,7 +159,7 @@ function normalizeOption(raw, idx) {
     within_budget: raw?.within_budget !== false,
     estimated_total_inr: Number.isFinite(totalCost) ? totalCost : 0,
     per_person_inr: Number.isFinite(perPerson) ? perPerson : 0,
-    why_chosen: whyText || "Sized well for your budget, days, and hill route.",
+    why_chosen: whyText || "Fits your days, group budget, and hill drive cleanly.",
     permit_note:
       raw?.permit_note ||
       raw?.border_note ||
@@ -244,7 +237,7 @@ export default function ExploreTab({
     if (e) e.preventDefault();
     const cleaned = prompt.trim();
     if (!cleaned) {
-      setError("Write a quick trip idea above, or pick one of the examples below.");
+      setError("Write a quick trip idea above, or click one of the starter notes.");
       return;
     }
     setLoading(true);
@@ -288,7 +281,7 @@ export default function ExploreTab({
         });
       }
     } catch (err) {
-      setError(err.message || "Failed to generate trip options.");
+      setError(err.message || "Could not build trip options right now.");
     } finally {
       setLoading(false);
     }
@@ -329,13 +322,16 @@ export default function ExploreTab({
         });
       }
     } catch (err) {
-      setError(err.message || "Failed to generate budget-first options.");
+      setError(err.message || "Could not build options for this budget.");
     } finally {
       setLoading(false);
     }
   }
 
   const normalizedOptions = (tripOptions || []).map(normalizeOption);
+  const perTravelerEstInr = Math.round(
+    (Number(budgetInr) || 12000) / Math.max(1, Number(travelers) || 1)
+  );
 
   function handlePickHotSpot(pick) {
     const safeDays = Math.max(1, Number(days) || 1);
@@ -381,6 +377,8 @@ export default function ExploreTab({
     });
   }
 
+  const cleanedSummaryNote = cleanAiNote(parsedSummary?.ai_note);
+
   return (
     <div className="space-y-6 text-[#2A4356]">
       <HotPicksStrip
@@ -390,301 +388,308 @@ export default function ExploreTab({
         onPlanSpot={handlePickHotSpot}
       />
 
-      {/* Vibe Intake Panel */}
-      <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
-        <div className="mb-3.5">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-[#D48822]" />
-            <h2 className="font-display text-xl font-bold tracking-tight text-[#2A4356]">
-              Plan by Trip Vibe
-            </h2>
-          </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#2A4356]/70">
-            Type your trip in plain words — days, friends, budget, and mood.
-          </p>
-        </div>
-
-        <form onSubmit={handleVibeSubmit} className="space-y-3">
-          <textarea
-            rows={2}
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Example: I want to go somewhere nearby with my 2 friends for 3 days under 12000..."
-            className="w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3.5 py-2.5 text-sm text-[#2A4356] placeholder-[#2A4356]/45 focus:border-[#D48822] focus:outline-none"
-          />
-
-          <div className="flex flex-wrap gap-1.5">
-            {STARTER_PROMPTS.map((chip) => (
-              <button
-                key={chip}
-                type="button"
-                onClick={() => setPrompt(chip)}
-                className="pothik-btn-soft rounded-full px-3 py-1.5 text-xs font-medium text-[#2A4356] cursor-pointer"
-              >
-                {chip}
-              </button>
-            ))}
+      {/* Unified White Editorial Planning Sheet Divided by Subtle Hairlines */}
+      <div className="divide-y divide-[#2A4356]/10 rounded-xl border border-[#2A4356]/12 bg-white">
+        {/* Top Section: Describe Trip Vibe */}
+        <div className="p-5 sm:p-6">
+          <div className="mb-3.5">
+            <div className="flex items-center gap-2">
+              <Compass className="h-4 w-4 text-[#D48822]" />
+              <h2 className="font-display text-xl font-bold tracking-tight text-[#2A4356]">
+                Plan by Trip Vibe
+              </h2>
+            </div>
+            <p className="mt-1 text-xs sm:text-sm text-[#2A4356]/70">
+              Write your trip in plain words — days, friends, budget, and pace.
+            </p>
           </div>
 
-          <div className="flex items-center justify-between gap-3 pt-1">
-            <span className="text-xs text-[#2A4356]/70">
-              Covers Darjeeling, Dooars, Kalimpong, and Sikkim routes.
-            </span>
-            <button
-              type="submit"
-              disabled={loading}
-              className="pothik-btn-primary inline-flex items-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2 text-xs font-semibold text-[#FDFBF7] hover:bg-[#1f3342] disabled:opacity-60 cursor-pointer"
-            >
-              {loading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Compass className="h-3.5 w-3.5 text-[#D48822]" />}
-              {loading ? "Planning..." : "Plan Trip"}
-            </button>
-          </div>
-        </form>
-
-        {parsedSummary && (
-          <div className="mt-4 rounded-xl border border-[#2E6F40]/25 bg-[#F6F1E7] px-3.5 py-2.5 text-xs text-[#2A4356]">
-            <span className="font-semibold text-[#2E6F40]">Trip Summary: </span>
-            {parsedSummary.travelers} travelers, {parsedSummary.days} days from {parsedSummary.origin}, budget{" "}
-            {formatMoney(parsedSummary.budget_inr || 0)}, vibe: {parsedSummary.vibe}.
-            {parsedSummary.ai_note ? ` ${parsedSummary.ai_note}` : ""}
-          </div>
-        )}
-      </div>
-
-      {/* Budget-First Control Bar */}
-      <form
-        onSubmit={handleBudgetSubmit}
-        className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]"
-      >
-        <div className="mb-4">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-5 w-5 text-[#D48822]" />
-            <h3 className="font-display text-xl font-bold tracking-tight text-[#2A4356]">
-              Tune Your Budget &amp; Group
-            </h3>
-          </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#2A4356]/70">
-            Adjust travelers, days, starting point, food, and vibe to compare spots.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <label className="text-xs font-medium text-[#2A4356]/80">
-            Budget ({currency})
-            <input
-              type="number"
-              min={currency === "INR" || currency === "JPY" ? 1000 : 1}
-              step={1}
-              value={displayBudget}
-              onChange={(e) => {
-                const val = e.target.value;
-                setDisplayBudget(val);
-                const num = Number(val);
-                if (Number.isFinite(num) && num > 0) {
-                  setBudgetInr(convertFromDisplayToInr(num));
-                }
-              }}
-              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
+          <form onSubmit={handleVibeSubmit} className="space-y-3">
+            <textarea
+              rows={2}
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="Example: 3 friends from Siliguri for 3 days under 12000, quiet tea garden stay..."
+              className="w-full rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3.5 py-2.5 text-sm text-[#2A4356] placeholder-[#2A4356]/45 transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
             />
-          </label>
 
-          <label className="text-xs font-medium text-[#2A4356]/80">
-            Days
-            <input
-              type="number"
-              min={1}
-              max={14}
-              value={days}
-              onChange={(e) => setDays(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
-            />
-          </label>
-
-          <label className="text-xs font-medium text-[#2A4356]/80">
-            Travelers
-            <input
-              type="number"
-              min={1}
-              max={20}
-              value={travelers}
-              onChange={(e) => setTravelers(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
-            />
-          </label>
-
-          <label className="text-xs font-medium text-[#2A4356]/80">
-            Origin
-            <select
-              value={origin}
-              onChange={(e) => setOrigin(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
-            >
-              {ORIGINS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="col-span-2 text-xs font-medium text-[#2A4356]/80 sm:col-span-1">
-            Age Group
-            <select
-              value={ageGroup}
-              onChange={(e) => setAgeGroup(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm text-[#2A4356]"
-            >
-              {AGE_GROUPS.map((g) => (
-                <option key={g} value={g}>{g}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[#2A4356]/10 pt-4 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-4">
-            <span className="mb-1.5 block text-xs font-medium text-[#2A4356]/80">
-              Food Preference
-            </span>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Food preference">
-              {FOOD_PREFS.map((f) => (
+            <div className="flex flex-wrap gap-1.5">
+              {STARTER_PROMPTS.map((chip) => (
                 <button
-                  key={f}
+                  key={chip}
                   type="button"
-                  onClick={() => setFoodPref(f)}
-                  aria-pressed={foodPref === f}
-                  className="rounded-full transition-transform duration-150 hover:scale-[1.03] cursor-pointer focus:outline-none"
+                  onClick={() => setPrompt(chip)}
+                  className="rounded-md border border-[#2A4356]/12 bg-[#F7F3EA] px-2.5 py-1 text-xs font-medium text-[#2A4356]/85 transition-colors duration-200 hover:border-[#2A4356]/30 hover:bg-white cursor-pointer"
                 >
-                  <DietBadge tag={f} active={foodPref === f} />
+                  {chip}
                 </button>
               ))}
             </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <span className="text-xs text-[#2A4356]/65">
+                Covers Darjeeling, Kurseong, Kalimpong, Dooars, and Sikkim roads.
+              </span>
+              <button
+                type="submit"
+                disabled={loading}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#2A4356] px-4 py-2 text-xs font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#1e3242] disabled:opacity-60 cursor-pointer"
+              >
+                {loading ? (
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Compass className="h-3.5 w-3.5 text-[#D48822]" />
+                )}
+                <span>{loading ? "Planning..." : "Plan Trip"}</span>
+              </button>
+            </div>
+          </form>
+
+          {parsedSummary && (
+            <div className="mt-4 rounded-r-lg border-l-2 border-[#2E6F40] bg-[#F7F3EA]/70 py-2.5 pl-3.5 pr-3 text-xs text-[#2A4356] tabular-nums">
+              <span className="font-semibold text-[#2E6F40]">Noted: </span>
+              {parsedSummary.travelers} travelers · {parsedSummary.days} days from{" "}
+              {parsedSummary.origin} · {formatMoney(parsedSummary.budget_inr || 0)} total ·{" "}
+              {parsedSummary.vibe} pace
+              {cleanedSummaryNote ? ` — ${cleanedSummaryNote}` : "."}
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Section: Group Size, Budget & Preferences */}
+        <form onSubmit={handleBudgetSubmit} className="p-5 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="h-4 w-4 text-[#D48822]" />
+                <h3 className="font-display text-xl font-bold tracking-tight text-[#2A4356]">
+                  Set Budget &amp; Group Details
+                </h3>
+              </div>
+              <p className="mt-0.5 text-xs sm:text-sm text-[#2A4356]/70">
+                Fine-tune group size, starting town, food preference, and trip mood.
+              </p>
+            </div>
+            <span className="text-xs font-medium text-[#2A4356]/65 tabular-nums">
+              Budget per traveler: ~{formatMoney(perTravelerEstInr)}
+            </span>
           </div>
 
-          <div className="lg:col-span-6">
-            <span className="mb-1.5 block text-xs font-medium text-[#2A4356]/80">
-              Travel Vibe
-            </span>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Travel vibe">
-              {VIBE_OPTIONS.map((vOpt) => {
-                const VibeIcon = vOpt.icon;
-                const isActive = vibe === vOpt.value;
-                return (
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-5">
+            <label className="text-xs font-medium text-[#2A4356]/80">
+              Group budget ({currency})
+              <input
+                type="number"
+                min={currency === "INR" || currency === "JPY" ? 1000 : 1}
+                step={1}
+                value={displayBudget}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDisplayBudget(val);
+                  const num = Number(val);
+                  if (Number.isFinite(num) && num > 0) {
+                    setBudgetInr(convertFromDisplayToInr(num));
+                  }
+                }}
+                className="mt-1 w-full rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3 py-2 text-sm text-[#2A4356] tabular-nums transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
+              />
+            </label>
+
+            <label className="text-xs font-medium text-[#2A4356]/80">
+              Days
+              <input
+                type="number"
+                min={1}
+                max={14}
+                value={days}
+                onChange={(e) => setDays(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3 py-2 text-sm text-[#2A4356] tabular-nums transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
+              />
+            </label>
+
+            <label className="text-xs font-medium text-[#2A4356]/80">
+              Travelers
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={travelers}
+                onChange={(e) => setTravelers(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3 py-2 text-sm text-[#2A4356] tabular-nums transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
+              />
+            </label>
+
+            <label className="text-xs font-medium text-[#2A4356]/80">
+              Starting town
+              <select
+                value={origin}
+                onChange={(e) => setOrigin(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3 py-2 text-sm text-[#2A4356] transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
+              >
+                {ORIGINS.map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="col-span-2 text-xs font-medium text-[#2A4356]/80 sm:col-span-1">
+              Group type
+              <select
+                value={ageGroup}
+                onChange={(e) => setAgeGroup(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3 py-2 text-sm text-[#2A4356] transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
+              >
+                {AGE_GROUPS.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[#2A4356]/10 pt-4 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-4">
+              <span className="mb-1.5 block text-xs font-medium text-[#2A4356]/80">
+                Food preference
+              </span>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Food preference">
+                {FOOD_PREFS.map((f) => (
                   <button
-                    key={vOpt.value}
+                    key={f}
                     type="button"
-                    onClick={() => setVibe(vOpt.value)}
-                    aria-pressed={isActive}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                      isActive ? vOpt.activeClass : vOpt.pillClass
-                    }`}
+                    onClick={() => setFoodPref(f)}
+                    aria-pressed={foodPref === f}
+                    className="rounded-md cursor-pointer focus:outline-none"
                   >
-                    <VibeIcon className="h-3 w-3 shrink-0" />
-                    <span>{vOpt.label}</span>
+                    <DietBadge tag={f} active={foodPref === f} />
                   </button>
-                );
-              })}
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <span className="mb-1.5 block text-xs font-medium text-[#2A4356]/80">
+                Trip mood
+              </span>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Travel vibe">
+                {VIBE_OPTIONS.map((vOpt) => {
+                  const VibeIcon = vOpt.icon;
+                  const isActive = vibe === vOpt.value;
+                  return (
+                    <button
+                      key={vOpt.value}
+                      type="button"
+                      onClick={() => setVibe(vOpt.value)}
+                      aria-pressed={isActive}
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors duration-200 cursor-pointer ${
+                        isActive
+                          ? "border-[#2A4356] bg-[#2A4356] font-semibold text-white"
+                          : "border-[#2A4356]/15 bg-white font-medium text-[#2A4356]/80 hover:border-[#2A4356]/30 hover:bg-[#F7F3EA]"
+                      }`}
+                    >
+                      <VibeIcon
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          isActive ? "text-[#D48822]" : "text-[#2A4356]/60"
+                        }`}
+                      />
+                      <span>{vOpt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="lg:col-span-2">
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-lg bg-[#D48822] px-3.5 py-2.5 text-xs font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#b8731a] disabled:opacity-60 cursor-pointer"
+              >
+                {loading ? "Finding..." : "Generate Options"}
+              </button>
             </div>
           </div>
-
-          <div className="lg:col-span-2">
-            <button
-              type="submit"
-              disabled={loading}
-              className="pothik-btn-primary w-full rounded-xl bg-[#D48822] px-3.5 py-2.5 text-xs font-semibold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
-            >
-              {loading ? "Loading..." : "Generate Options"}
-            </button>
-          </div>
-        </div>
-      </form>
+        </form>
+      </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-[#C0392B]/30 bg-[#C0392B]/10 p-3.5 text-xs text-[#C0392B]">
+        <div className="flex items-start gap-2 rounded-lg border border-[#C0392B]/30 bg-[#C0392B]/5 p-3.5 text-xs text-[#C0392B]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* 3+ Destination Options */}
+      {/* Pick a Hill Town + Quiet Margin Note */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <h3 className="font-display text-xl font-bold tracking-tight text-[#2A4356]">
-              Recommended Destinations ({normalizedOptions.length})
+              Pick a hill town ({normalizedOptions.length})
             </h3>
             <p className="mt-0.5 text-xs sm:text-sm text-[#2A4356]/70">
-              Pick a place below to check routes, stays, and cost splits.
+              Select a town to inspect its road corridors, homestays, and per-person split.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {selectedOption && (
-              <span className="rounded-full border border-[#2E6F40]/20 bg-[#E9F3EC] px-3 py-1 text-xs font-semibold text-[#2E6F40]">
-                Active: {selectedOption.destination_name || selectedOption.name}
-              </span>
-            )}
+          {!selectedOption && (
             <button
               type="button"
               onClick={onOpenExplain}
-              className="pothik-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-[#2A4356] cursor-pointer"
+              className="text-xs font-semibold text-[#2A4356] underline decoration-[#D48822] underline-offset-4 transition-colors duration-200 hover:text-[#D48822] cursor-pointer"
             >
-              <TeaCompassMotif className="h-4 w-4 shrink-0" />
               Why This Plan?
-              <ChevronRight className="h-3.5 w-3.5 text-[#2A4356]/55" />
             </button>
-          </div>
+          )}
         </div>
 
+        {/* Quiet Margin Note for "Why This Plan?" */}
         {selectedOption && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D48822]/35 bg-[#FAF6EE] px-4 py-3 text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#D48822]/30 bg-white/85 shadow-2xs">
-                <TeaCompassMotif className="h-5 w-5" />
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-r-xl border-l-2 border-[#D48822] bg-[#FAF6EE]/70 py-3 pl-4 pr-4 text-xs">
+            <div className="min-w-0 flex-1 leading-relaxed text-[#2A4356]/85">
+              <span className="font-semibold text-[#9A5B0E]">Why This Plan: </span>
+              <span className="font-display font-bold text-[#2A4356]">
+                {selectedOption.destination_name || selectedOption.name || "Active town"}
               </span>
-              <div className="min-w-0 flex-1">
-                <span className="block text-[11px] font-semibold text-[#9A5E14]">
-                  Why This Pick Fits
-                </span>
-                <p className="truncate text-[#2A4356]/90">
-                  <span className="font-display font-bold text-[#2A4356]">
-                    {selectedOption.destination_name || selectedOption.name || "Active Plan"}:
-                  </span>{" "}
-                  {humanizeWhyChosen(selectedOption, formatMoney)}
-                </p>
-              </div>
+              <span> — {humanizeWhyChosen(selectedOption, formatMoney)}</span>
             </div>
             <button
               type="button"
               onClick={onOpenExplain}
-              className="pothik-btn-soft inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold text-[#2A4356] cursor-pointer"
+              className="shrink-0 text-xs font-semibold text-[#2A4356] underline decoration-[#D48822] underline-offset-4 transition-colors duration-200 hover:text-[#D48822] cursor-pointer"
             >
-              See full breakdown
-              <ChevronRight className="h-3.5 w-3.5 text-[#D48822]" />
+              Inspect full breakdown
             </button>
           </div>
         )}
 
         {normalizedOptions.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#2A4356]/20 bg-[#F6F1E7]/70 p-8 text-center text-xs sm:text-sm text-[#2A4356]/70">
-            Enter a trip idea above or hit Generate Options to compare three hill destinations.
+          <div className="rounded-xl border border-dashed border-[#2A4356]/20 bg-[#F7F3EA]/70 p-8 text-center text-xs sm:text-sm text-[#2A4356]/70">
+            Write a trip note above or click Generate Options to compare hill towns from {origin}.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">
             {normalizedOptions.map((opt, idx) => {
               const isSelected =
                 selectedOption &&
-                (selectedOption.destination_name === opt.destination_name || selectedOption._key === opt._key);
+                (selectedOption.destination_name === opt.destination_name ||
+                  selectedOption._key === opt._key);
               const photoMeta = getPlacePhotoMeta(opt.destination_name);
               const thumbFailed = Boolean(failedThumbs[opt._key]);
+              const regionalTag = getRegionalTag(opt.destination_name, photoMeta.motif);
 
               return (
                 <article
                   key={opt._key}
-                  className={`pothik-editorial-card group/card overflow-hidden rounded-2xl ${
-                    isSelected ? "border-[#D48822] ring-2 ring-[#D48822]/45" : ""
+                  className={`group/card overflow-hidden rounded-xl border bg-white transition-colors duration-200 ${
+                    isSelected
+                      ? "border-[#D48822] ring-1 ring-[#D48822]/40"
+                      : "border-[#2A4356]/12 hover:border-[#2A4356]/30"
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row">
-                    {/* Compact Regional Photo Thumbnail Strip */}
-                    <div className="relative h-32 w-full shrink-0 overflow-hidden bg-[#1D3242] sm:h-auto sm:w-48">
+                    <div className="relative h-36 w-full shrink-0 overflow-hidden bg-[#1D3242] sm:h-auto sm:w-48">
                       <OptionThumbBackdrop
                         theme={photoMeta.theme}
                         gradientId={`opt-thumb-${idx}`}
@@ -698,75 +703,80 @@ export default function ExploreTab({
                           onError={() =>
                             setFailedThumbs((prev) => ({ ...prev, [opt._key]: true }))
                           }
-                          className="relative z-10 h-full w-full object-cover transition-transform duration-700 ease-out group-hover/card:scale-105"
+                          className="relative z-10 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
                         />
                       )}
                       <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#162736]/65 via-transparent to-transparent" />
-                      <span className="absolute bottom-2.5 left-2.5 z-20 rounded-full border border-white/25 bg-[#182A38]/75 px-2.5 py-0.5 text-[10px] font-semibold text-[#FDFBF7] backdrop-blur-sm">
-                        {photoMeta.motif}
+                      <span className="absolute bottom-2.5 left-2.5 z-20 rounded-md bg-[#182A38]/75 px-2 py-0.5 text-[11px] font-medium text-[#FDFBF7] backdrop-blur-xs">
+                        {regionalTag}
                       </span>
                     </div>
 
-                    {/* Card Editorial Details */}
-                    <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                    <div className="flex flex-1 flex-col justify-between p-5">
                       <div>
-                        <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex flex-wrap items-baseline justify-between gap-3">
                           <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <MapPin className="h-4 w-4 shrink-0 text-[#D48822]" />
+                            <div className="flex flex-wrap items-baseline gap-2.5">
                               <h4 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
                                 {opt.destination_name}
                               </h4>
                               <span
-                                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                  opt.within_budget
-                                    ? "bg-[#2E6F40]/12 text-[#2E6F40]"
-                                    : "bg-[#C0392B]/12 text-[#C0392B]"
+                                className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                                  opt.within_budget ? "text-[#2E6F40]" : "text-[#C0392B]"
                                 }`}
                               >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    opt.within_budget ? "bg-[#2E6F40]" : "bg-[#C0392B]"
+                                  }`}
+                                  aria-hidden="true"
+                                />
                                 {opt.fit_badge}
                               </span>
                               {isSelected && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[#D48822]/15 px-2.5 py-0.5 text-xs font-semibold text-[#2A4356]">
-                                  <CheckCircle2 className="h-3.5 w-3.5 text-[#2E6F40]" />
-                                  Selected
+                                <span className="text-xs font-semibold text-[#D48822]">
+                                  · Active
                                 </span>
                               )}
                             </div>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs sm:text-sm text-[#2A4356]/70">
+
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#2A4356]/65 tabular-nums">
                               <span>
                                 {opt.region}
-                                {opt.elevation_m ? ` · ${opt.elevation_m} m` : ""}
+                                {opt.elevation_m
+                                  ? ` · ${Number(opt.elevation_m).toLocaleString("en-IN")} m`
+                                  : ""}
                               </span>
+                              <span aria-hidden="true">·</span>
                               <RushBadge level={opt.rush_level} />
                             </div>
                           </div>
 
-                          <div className="text-right">
+                          <div className="text-right tabular-nums">
                             <div className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
                               {formatMoney(opt.estimated_total_inr)} total
                             </div>
                             {opt.per_person_inr > 0 && (
-                              <div className="font-display text-xs font-bold text-[#2E6F40]">
-                                {formatMoney(opt.per_person_inr)} / person
+                              <div className="text-xs font-medium text-[#2E6F40]">
+                                {formatMoney(opt.per_person_inr)} / traveler
                               </div>
                             )}
                           </div>
                         </div>
 
-                        <p className="mt-3.5 rounded-xl border border-[#2A4356]/10 bg-[#FAF6EE] p-3.5 text-xs sm:text-sm leading-relaxed text-[#2A4356]/85">
+                        <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[#2A4356]/80">
                           {humanizeWhyChosen(opt, formatMoney)}
                         </p>
 
                         {opt.permit_note && (
-                          <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#C0392B]/20 bg-[#C0392B]/8 px-3 py-2 text-xs text-[#C0392B]">
+                          <div className="mt-3 flex items-center gap-2 border-l-2 border-[#C0392B] pl-3 py-0.5 text-xs text-[#C0392B]">
                             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                             <span>{opt.permit_note}</span>
                           </div>
                         )}
                       </div>
 
-                      <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#2A4356]/10 pt-3.5">
+                      <div className="mt-4 flex items-center justify-end border-t border-[#2A4356]/10 pt-3">
                         <button
                           type="button"
                           onClick={() => {
@@ -781,11 +791,10 @@ export default function ExploreTab({
                               onSelectOption?.(opt, meta);
                             }
                           }}
-                          className="pothik-btn-primary group inline-flex items-center gap-1.5 rounded-xl bg-[#2E6F40] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#235631] cursor-pointer"
+                          className="group inline-flex items-center gap-1.5 rounded-lg bg-[#2A4356] px-4 py-2 text-xs font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#1e3242] cursor-pointer"
                         >
-                          <Navigation className="h-3.5 w-3.5 text-white" />
-                          <span>Plan This Spot</span>
-                          <ArrowRight className="h-3.5 w-3.5 text-white transition-transform duration-200 group-hover:translate-x-0.5" />
+                          <span>Plan this trip</span>
+                          <ArrowRight className="h-3.5 w-3.5 text-[#D48822] transition-transform duration-200 group-hover:translate-x-0.5" />
                         </button>
                       </div>
                     </div>

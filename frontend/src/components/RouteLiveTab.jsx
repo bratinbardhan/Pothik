@@ -7,21 +7,14 @@ import {
   Utensils,
   BedDouble,
   Car,
-  Sparkles,
   CheckCircle2,
   Ban,
   Clock,
   Calendar,
   Lock,
-  MapPin,
   Wallet,
   ArrowRight,
   Compass,
-  Binoculars,
-  Leaf,
-  Landmark,
-  Shield,
-  Trees,
 } from "lucide-react";
 import PothikMap from "./PothikMap";
 import { DietBadge, RushBadge, RiskBadge } from "./SemanticBadges";
@@ -49,79 +42,16 @@ const DISRUPTIONS = [
   "Extend Stay",
 ];
 
-const DAY_BADGE_COLORS = ["bg-[#2E6F40]", "bg-[#D48822]", "bg-[#2A4356]"];
-const STOP_DOT_COLORS = ["bg-[#2E6F40]", "bg-[#D48822]", "bg-[#2A4356]"];
-const STAY_GRADIENTS = [
-  "bg-gradient-to-br from-[#2A4356] via-[#213B47] to-[#2E6F40]",
-  "bg-gradient-to-br from-[#1E3342] via-[#2A4356] to-[#245937]",
-  "bg-gradient-to-br from-[#223B4B] via-[#2A4356] to-[#2E6F40]",
-];
-
-function getStoppageMeta(rawType) {
-  const key = String(rawType || "").toLowerCase();
-  if (key.includes("view") || key.includes("peak")) {
-    return {
-      icon: Binoculars,
-      pillClass: "border-sky-200 bg-sky-50 text-sky-800",
-    };
-  }
-  if (key.includes("tea") || key.includes("garden") || key.includes("cafe") || key.includes("picnic")) {
-    return {
-      icon: Leaf,
-      pillClass: "border-emerald-200 bg-emerald-50 text-[#2E6F40]",
-    };
-  }
-  if (key.includes("heritage") || key.includes("landmark") || key.includes("temple")) {
-    return {
-      icon: Landmark,
-      pillClass: "border-amber-200 bg-amber-50 text-[#9A5B0E]",
-    };
-  }
-  if (key.includes("checkpost") || key.includes("border") || key.includes("permit")) {
-    return {
-      icon: Shield,
-      pillClass: "border-rose-200 bg-rose-50 text-[#C0392B]",
-    };
-  }
-  if (key.includes("water") || key.includes("nature") || key.includes("fall")) {
-    return {
-      icon: Trees,
-      pillClass: "border-teal-200 bg-teal-50 text-teal-800",
-    };
-  }
-  if (key.includes("snack") || key.includes("food") || key.includes("atm")) {
-    return {
-      icon: Utensils,
-      pillClass: "border-amber-200 bg-amber-50 text-[#9A5B0E]",
-    };
-  }
-  return {
-    icon: MapPin,
-    pillClass: "border-[#2A4356]/15 bg-[#F4EFE4] text-[#2A4356]",
-  };
-}
-
 function humanizeStayNote(rawNote, stayAmt = 0, hasCombo = false) {
   const trimmed = String(rawNote || "").trim();
   const lower = trimmed.toLowerCase();
-  if (!trimmed || lower === "verified regional partner listing.") {
-    return "Local favorite with warm meals on site.";
-  }
-  if (lower.includes("combined stay & kitchen facility from regional seed")) {
-    return "Cozy rooms with hot home-cooked meals on site.";
-  }
-  if (lower.includes("local specialty dining stop from regional seed")) {
-    return "Local favorite for hot plates, momos, and hill tea.";
-  }
-  if (lower.includes("verified regional stay listing")) {
-    return "Warm mountain stay close to the main bazaar.";
-  }
-  if (lower.includes("from regional seed")) {
+  if (!trimmed || lower.includes("verified regional") || lower.includes("from regional seed")) {
+    if (lower.includes("dining stop") || (!hasCombo && stayAmt <= 0)) {
+      return "Local kitchen known for hot plates, momos, and fresh hill tea.";
+    }
     return hasCombo
-      ? "Local favorite with warm meals on site."
-      : stayAmt > 0
-      ? "Warm mountain stay close to the main bazaar."
-      : "Local favorite for hot plates and hill tea.";
+      ? "Homestay rooms with hot home-cooked meals on site."
+      : "Warm mountain stay close to the main bazaar.";
   }
   return trimmed;
 }
@@ -468,17 +398,17 @@ export default function RouteLiveTab({
   return (
     <div className="space-y-6 text-[#2A4356]">
       {/* Section Header: Your journey at a glance */}
-      <section className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 sm:p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
+      <section className="rounded-xl border border-[#2A4356]/12 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D48822]">
-              <Compass className="h-4 w-4" />
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9A5B0E]">
+              <Compass className="h-3.5 w-3.5 text-[#D48822]" />
               <span>Hill Corridor &amp; Itinerary</span>
             </div>
             <h2 className="font-display mt-1 text-xl sm:text-2xl font-bold tracking-tight text-[#2A4356]">
               Your journey at a glance
             </h2>
-            <p className="mt-1 text-sm text-[#2A4356]/75">
+            <p className="mt-1 text-sm text-[#2A4356]/70 tabular-nums">
               {localOrigin} to {debouncedDest} · {safeDays}-day road plan
             </p>
           </div>
@@ -486,7 +416,7 @@ export default function RouteLiveTab({
           <button
             type="button"
             onClick={() => onGoToTab?.("budget")}
-            className="pothik-btn-primary group inline-flex items-center gap-2 rounded-xl bg-[#2A4356] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#FDFBF7] hover:bg-[#1f3342] cursor-pointer"
+            className="group inline-flex items-center gap-2 rounded-lg bg-[#2A4356] px-4 py-2 text-xs sm:text-sm font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#1e3242] cursor-pointer"
           >
             <Wallet className="h-4 w-4 text-[#D48822]" />
             <span>Jump to Budget &amp; Split</span>
@@ -496,15 +426,15 @@ export default function RouteLiveTab({
 
         {/* Inline Corridor Origin / Destination Selector */}
         <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#2A4356]/10 pt-4 sm:grid-cols-12 sm:items-end">
-          <label className="sm:col-span-4 text-xs font-semibold text-[#2A4356]/80">
-            Origin Hub
+          <label className="sm:col-span-4 text-xs font-medium text-[#2A4356]/80">
+            Starting hub
             <select
               value={localOrigin}
               onChange={(e) => {
                 setBlockedId(null);
                 setLocalOrigin(e.target.value);
               }}
-              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm font-medium text-[#2A4356] focus:border-[#D48822] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3 py-2 text-sm font-medium text-[#2A4356] transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
             >
               {ORIGINS.map((o) => (
                 <option key={o} value={o}>
@@ -514,14 +444,14 @@ export default function RouteLiveTab({
             </select>
           </label>
 
-          <label className="sm:col-span-5 text-xs font-semibold text-[#2A4356]/80">
+          <label className="sm:col-span-5 text-xs font-medium text-[#2A4356]/80">
             Destination
             <input
               type="text"
               list="pothik-hubs"
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-[#FDFBF7] px-3 py-2 text-sm font-medium text-[#2A4356] focus:border-[#D48822] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3 py-2 text-sm font-medium text-[#2A4356] transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
             />
             <datalist id="pothik-hubs">
               {HUB_SUGGESTIONS.map((hubName) => (
@@ -537,7 +467,7 @@ export default function RouteLiveTab({
                 fetchCorridors(localOrigin, destination.trim() || debouncedDest, blockedId)
               }
               disabled={loadingRoutes}
-              className="pothik-btn-soft inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#2A4356] disabled:opacity-60 cursor-pointer"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#2A4356]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#2A4356] transition-colors duration-200 hover:border-[#2A4356]/30 hover:bg-[#F7F3EA] disabled:opacity-60 cursor-pointer"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 text-[#D48822] ${loadingRoutes ? "animate-spin" : ""}`}
@@ -548,12 +478,12 @@ export default function RouteLiveTab({
         </div>
 
         {routePlan?.detour_notice && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C0392B]/30 bg-[#C0392B]/10 px-3.5 py-2.5 text-xs text-[#C0392B]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-r-lg border-l-2 border-[#C0392B] bg-[#C0392B]/[0.05] px-3.5 py-2.5 text-xs text-[#C0392B] tabular-nums">
             <span className="font-semibold">{routePlan.detour_notice}</span>
             <button
               type="button"
               onClick={handleClearBlock}
-              className="pothik-btn-primary shrink-0 rounded-lg bg-[#C0392B] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#a33024] cursor-pointer"
+              className="shrink-0 rounded-md bg-[#C0392B] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors duration-200 hover:bg-[#a33024] cursor-pointer"
             >
               Clear Block
             </button>
@@ -561,14 +491,14 @@ export default function RouteLiveTab({
         )}
 
         {routeError && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#C0392B]/30 bg-[#C0392B]/10 p-3 text-xs text-[#C0392B]">
+          <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#C0392B]/25 bg-[#C0392B]/5 p-3 text-xs text-[#C0392B]">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{routeError}</span>
           </div>
         )}
       </section>
 
-      {/* Regional Safety Alerts Strip (F14 & F15) */}
+      {/* Regional Safety Alerts Strip */}
       {hasAlerts && (
         <section
           className={`grid grid-cols-1 gap-4 ${
@@ -578,8 +508,8 @@ export default function RouteLiveTab({
           }`}
         >
           {details?.wb_sk_alert?.active && (
-            <div className="rounded-2xl border border-[#C0392B]/25 bg-[#F6F1E7] p-4 text-xs shadow-sm">
-              <div className="flex items-center gap-2 font-bold text-[#C0392B]">
+            <div className="rounded-xl border border-[#C0392B]/25 bg-[#F7F3EA] p-4 text-xs">
+              <div className="flex items-center gap-2 font-semibold text-[#C0392B]">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-[#C0392B]" />
                 <span>{details.wb_sk_alert.title}</span>
               </div>
@@ -590,13 +520,13 @@ export default function RouteLiveTab({
           )}
 
           {details?.return_buffer_alert?.active && (
-            <div className="rounded-2xl border border-[#D48822]/35 bg-[#F6F1E7] p-4 text-xs shadow-sm">
+            <div className="rounded-xl border border-[#D48822]/30 bg-[#F7F3EA] p-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-bold text-[#2A4356]">
+                <div className="flex items-center gap-2 font-semibold text-[#2A4356]">
                   <Clock className="h-4 w-4 shrink-0 text-[#D48822]" />
                   <span>{details.return_buffer_alert.title}</span>
                 </div>
-                <span className="rounded-full bg-[#D48822] px-2.5 py-0.5 text-[10px] font-bold text-[#FDFBF7]">
+                <span className="text-[11px] font-semibold text-[#9A5B0E] tabular-nums">
                   +{details.return_buffer_alert.recommended_buffer_min} min buffer
                 </span>
               </div>
@@ -610,20 +540,22 @@ export default function RouteLiveTab({
 
       {/* Section 1: 2-Column Route & Quick Itinerary Grid */}
       <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* Left Panel: Route Overview, Live Map & Route Facts */}
-        <div className="lg:col-span-7 rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
-          <div className="flex flex-wrap items-start justify-between gap-2">
+        {/* Left Panel: Route Overview, Live Map & Hairline Route Facts */}
+        <div className="lg:col-span-7 rounded-xl border border-[#2A4356]/12 bg-white p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <Route className="h-5 w-5 text-[#D48822]" />
-                <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">Route overview</h3>
+                <Route className="h-4 w-4 text-[#D48822]" />
+                <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
+                  Route overview
+                </h3>
               </div>
-              <p className="mt-0.5 text-xs text-[#2A4356]/70">
-                {localOrigin} to {debouncedDest} · road route &amp; halts
+              <p className="mt-0.5 text-xs text-[#2A4356]/65">
+                {localOrigin} to {debouncedDest} · road alignment &amp; roadside halts
               </p>
             </div>
             {activeRoute && (
-              <span className="rounded-full border border-[#2E6F40]/20 bg-[#E9F3EC] px-3 py-1 text-xs font-semibold text-[#2E6F40]">
+              <span className="text-xs font-semibold text-[#2E6F40] tabular-nums">
                 {activeRoute.distance_km} km · ~{activeRoute.duration_min} min
               </span>
             )}
@@ -643,37 +575,37 @@ export default function RouteLiveTab({
             />
           </div>
 
-          {/* Route Facts Row */}
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-[#2A4356]/12 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40">
-              <div className="text-[11px] font-semibold text-[#2A4356]/60">
-                Suggested road corridor
+          {/* Clean Hairline-Divided Route Facts Strip */}
+          <div className="mt-4 grid grid-cols-2 divide-y divide-[#2A4356]/10 rounded-lg border border-[#2A4356]/10 bg-[#F7F3EA]/65 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="p-3">
+              <div className="text-[11px] font-medium text-[#2A4356]/60">
+                Active corridor
               </div>
               <div className="font-display mt-1 text-xs sm:text-sm font-bold leading-snug text-[#2A4356]">
-                {activeRoute?.name || `${localOrigin} - ${debouncedDest} Corridor`}
+                {activeRoute?.name || `${localOrigin} – ${debouncedDest}`}
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#2A4356]/12 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40">
-              <div className="text-[11px] font-semibold text-[#2A4356]/60">
-                Travel mode
+            <div className="p-3">
+              <div className="text-[11px] font-medium text-[#2A4356]/60">
+                Suggested vehicle
               </div>
               <div className="font-display mt-1 text-xs sm:text-sm font-bold leading-snug text-[#2A4356]">
                 {travelModeLabel}
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#2A4356]/12 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40">
-              <div className="text-[11px] font-semibold text-[#2A4356]/60">
-                Stoppages mapped
+            <div className="p-3">
+              <div className="text-[11px] font-medium text-[#2A4356]/60">
+                Halts along way
               </div>
-              <div className="font-display mt-1 text-xs sm:text-sm font-bold text-[#2A4356]">
+              <div className="font-display mt-1 text-xs sm:text-sm font-bold text-[#2A4356] tabular-nums">
                 {resolvedPins.length} {resolvedPins.length === 1 ? "halt" : "halts"}
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#2A4356]/12 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40">
-              <div className="text-[11px] font-semibold text-[#2A4356]/60">
+            <div className="p-3">
+              <div className="text-[11px] font-medium text-[#2A4356]/60">
                 Landslide risk
               </div>
               <div className="mt-1.5">
@@ -685,73 +617,62 @@ export default function RouteLiveTab({
 
         {/* Right Panel: Stacked Stoppages + Mid-Trip Live Re-Planner */}
         <div className="lg:col-span-5 space-y-5">
-          {/* Card 1: En-route stoppages & Quick Tea/Meal Halts */}
-          <div className="space-y-4 rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
-            <div>
-              <div className="flex items-center gap-2">
-                <MapPin className="h-5 w-5 text-[#D48822]" />
-                <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
-                  Roadside Halts &amp; Tea Stops
-                </h3>
-              </div>
-              <p className="mt-0.5 text-xs text-[#2A4356]/70">
-                Scenic bends, tea lounges, and border gates along your climb.
+          {/* Card 1: Roadside Halts & Tea Stops */}
+          <div className="rounded-xl border border-[#2A4356]/12 bg-white p-5">
+            <div className="pb-3 border-b border-[#2A4356]/10">
+              <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
+                Roadside Halts &amp; Tea Stops
+              </h3>
+              <p className="mt-0.5 text-xs text-[#2A4356]/65">
+                Scenic bends, momo stalls, and checkposts along your climb.
               </p>
             </div>
 
             {resolvedPins.length > 0 ? (
-              <div className="space-y-2.5">
-                {resolvedPins.map((pin, idx) => {
-                  const stopMeta = getStoppageMeta(pin.type);
-                  const StopIcon = stopMeta.icon;
-                  return (
-                    <div
-                      key={`${pin.name}-${idx}`}
-                      className="rounded-xl border border-[#2A4356]/12 bg-[#FAF6EE] p-3 transition-all duration-200 hover:border-[#D48822]/40 hover:bg-white"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D48822] text-[10px] font-bold text-[#FDFBF7]">
-                            {idx + 1}
-                          </span>
-                          <span className="font-display text-xs font-bold text-[#2A4356]">{pin.name}</span>
-                        </div>
-                        <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${stopMeta.pillClass}`}
-                        >
-                          <StopIcon className="h-3 w-3 shrink-0" />
-                          <span>{pin.type || "Stoppage"}</span>
+              <div className="divide-y divide-[#2A4356]/10">
+                {resolvedPins.map((pin, idx) => (
+                  <div key={`${pin.name}-${idx}`} className="py-3 first:pt-3 last:pb-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="text-[11px] font-bold text-[#D48822] tabular-nums">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <span className="font-display text-sm font-bold text-[#2A4356]">
+                          {pin.name}
                         </span>
                       </div>
-                      {pin.note && (
-                        <p className="mt-1.5 pl-7 text-[11px] leading-relaxed text-[#2A4356]/80">
-                          {pin.note}
-                        </p>
-                      )}
+                      <span className="shrink-0 text-[11px] font-medium text-[#2A4356]/55">
+                        {pin.type || "Stop"}
+                      </span>
                     </div>
-                  );
-                })}
+                    {pin.note && (
+                      <p className="mt-1 pl-6 text-xs leading-relaxed text-[#2A4356]/75">
+                        {pin.note}
+                      </p>
+                    )}
+                  </div>
+                ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-[#2A4356]/20 bg-[#F6F1E7]/70 p-4 text-xs text-[#2A4356]/70">
-                Halts appear once your road corridor loads.
+              <div className="mt-3 rounded-lg border border-dashed border-[#2A4356]/20 bg-[#F7F3EA]/70 p-4 text-xs text-[#2A4356]/70">
+                Halts load automatically once a road corridor is chosen.
               </div>
             )}
 
             {Array.isArray(hub?.food_stops) && hub.food_stops.length > 0 && (
-              <div className="rounded-xl border border-[#2A4356]/12 bg-[#F6F1E7] p-3.5">
-                <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#2A4356]">
+              <div className="mt-4 border-t border-[#2A4356]/10 pt-3.5">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#2A4356]">
                   <Utensils className="h-3.5 w-3.5 text-[#D48822]" />
                   <span>Quick Tea &amp; Meal Halts</span>
                 </div>
-                <div className="space-y-2">
+                <div className="divide-y divide-[#2A4356]/10">
                   {hub.food_stops.slice(0, 2).map((f) => (
-                    <div key={f.name} className="flex items-start justify-between gap-2 text-[11px]">
+                    <div key={f.name} className="flex items-start justify-between gap-2 py-2 text-xs">
                       <div>
                         <div className="font-semibold text-[#2A4356]">{f.name}</div>
                         <div className="text-[#2A4356]/70">{f.note}</div>
                       </div>
-                      <span className="shrink-0 font-bold text-[#2E6F40]">
+                      <span className="shrink-0 font-semibold text-[#2E6F40] tabular-nums">
                         ~{formatMoney(f.avg_cost_inr)}
                       </span>
                     </div>
@@ -762,31 +683,30 @@ export default function RouteLiveTab({
           </div>
 
           {/* Card 2: Compact Mid-Trip Live Re-Planner */}
-          <div className="rounded-2xl border border-[#2A4356]/14 bg-[#FAF6EE] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-[#D48822]" />
-                <h4 className="font-display text-base font-bold text-[#2A4356]">Mid-Trip Live Re-Planner</h4>
-              </div>
-              <span className="rounded-full bg-[#2E6F40]/12 px-2.5 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
+          <div className="rounded-xl border border-[#2A4356]/12 bg-[#F7F3EA] p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h4 className="font-display text-base font-bold text-[#2A4356]">
+                Mid-Trip Live Re-Planner
+              </h4>
+              <span className="text-[11px] font-semibold text-[#2E6F40] tabular-nums">
                 {lockedDayNumbers.length > 0
-                  ? `Preserved: Day ${lockedDayNumbers.join(", ")} · ${remainingDays}d left`
+                  ? `Kept: Day ${lockedDayNumbers.join(", ")} · ${remainingDays}d left`
                   : `${remainingDays} active day(s)`}
               </span>
             </div>
 
-            <p className="mt-1 text-[11px] text-[#2A4356]/75">
-              Weather turn, road slide, or crew size shift? Rework the rest of your days.
+            <p className="mt-1 text-xs text-[#2A4356]/75">
+              Weather turn, road slide, or crew size shift? Rework your remaining days.
             </p>
 
             <form onSubmit={handleReplan} className="mt-3 space-y-2.5">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <label className="sm:col-span-2 text-[11px] font-semibold text-[#2A4356]/80">
-                  Disruption / Change
+                <label className="sm:col-span-2 text-xs font-medium text-[#2A4356]/80">
+                  What changed
                   <select
                     value={disruption}
                     onChange={(e) => setDisruption(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-white px-2.5 py-2 text-xs font-medium text-[#2A4356] focus:border-[#D48822] focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-[#2A4356]/15 bg-white px-2.5 py-2 text-xs font-medium text-[#2A4356] focus:border-[#D48822] focus:outline-none"
                   >
                     {DISRUPTIONS.map((d) => (
                       <option key={d} value={d}>
@@ -796,15 +716,15 @@ export default function RouteLiveTab({
                   </select>
                 </label>
 
-                <label className="text-[11px] font-semibold text-[#2A4356]/80">
-                  Days Left
+                <label className="text-xs font-medium text-[#2A4356]/80">
+                  Days left
                   <input
                     type="number"
                     min={1}
                     max={14}
                     value={remainingDays}
                     onChange={(e) => setRemainingDays(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#2A4356]/20 bg-white px-2.5 py-2 text-xs font-medium text-[#2A4356] focus:border-[#D48822] focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-[#2A4356]/15 bg-white px-2.5 py-2 text-xs font-medium text-[#2A4356] tabular-nums focus:border-[#D48822] focus:outline-none"
                   />
                 </label>
               </div>
@@ -812,32 +732,32 @@ export default function RouteLiveTab({
               <button
                 type="submit"
                 disabled={replanning}
-                className="pothik-btn-primary w-full rounded-xl bg-[#D48822] px-3.5 py-2.5 text-xs font-bold text-[#FDFBF7] hover:bg-[#b97319] disabled:opacity-60 cursor-pointer"
+                className="w-full rounded-lg bg-[#D48822] px-3.5 py-2 text-xs font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#b8731a] disabled:opacity-60 cursor-pointer"
               >
                 {replanning ? "Recalculating Plan..." : "Recalculate Remaining Plan"}
               </button>
             </form>
 
             {replanError && (
-              <div className="mt-2.5 rounded-xl border border-[#C0392B]/25 bg-[#C0392B]/10 p-2.5 text-[11px] text-[#C0392B]">
+              <div className="mt-2.5 rounded-lg border border-[#C0392B]/25 bg-white p-2.5 text-xs text-[#C0392B]">
                 {replanError}
               </div>
             )}
 
             {replanResult && (
-              <div className="mt-3 rounded-xl border border-[#2E6F40]/25 bg-white p-3 text-xs">
+              <div className="mt-3 rounded-r-lg border-l-2 border-[#2E6F40] bg-white p-3.5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <span className="inline-flex items-center gap-1.5 font-bold text-[#2E6F40]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#2E6F40]">
                     <ShieldCheck className="h-4 w-4 shrink-0" />
                     <span>{replanResult.action_title}</span>
                   </span>
-                  <span className="text-[11px] font-semibold text-[#2A4356]">
+                  <span className="text-[11px] font-semibold text-[#2A4356] tabular-nums">
                     +{replanResult.added_buffer_min} min ·{" "}
                     {Number(replanResult.estimated_cost_delta_inr || 0) >= 0 ? "+" : "-"}
                     {formatMoney(Math.abs(Number(replanResult.estimated_cost_delta_inr || 0)))}
                   </span>
                 </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-[#2A4356]/85">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#2A4356]/80">
                   {replanResult.summary}
                 </p>
                 <ul className="mt-2 space-y-1 text-[11px] text-[#2A4356]/80">
@@ -855,16 +775,18 @@ export default function RouteLiveTab({
       </section>
 
       {/* Full-Width Section: Corridors & Landslide Detours (3-Column Grid) */}
-      <section className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Route className="h-5 w-5 text-[#D48822]" />
-            <h3 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#2A4356]">
+      <section className="rounded-xl border border-[#2A4356]/12 bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
               Corridors &amp; Landslide Detours
             </h3>
+            <p className="mt-0.5 text-xs text-[#2A4356]/65">
+              Compare primary hill highways and bypasses, or test a road closure.
+            </p>
           </div>
-          <span className="text-[11px] font-medium text-[#2A4356]/60">
-            Pick a route card or tap a line on the map
+          <span className="text-xs font-medium text-[#2A4356]/55">
+            Click any card or line on the map
           </span>
         </div>
 
@@ -877,78 +799,83 @@ export default function RouteLiveTab({
                 onClick={() => {
                   if (!r.blocked) selectRouteId?.(r.id);
                 }}
-                className={`flex flex-col justify-between gap-3 rounded-xl p-4 transition ${
+                className={`flex flex-col justify-between gap-3 rounded-xl border p-4 transition-colors duration-200 ${
                   r.blocked
-                    ? "border border-[#C0392B]/40 bg-[#C0392B]/5"
+                    ? "border-[#C0392B]/35 bg-[#C0392B]/[0.03]"
                     : isSelected
-                    ? "pothik-editorial-card border-[#2E6F40] ring-1 ring-[#2E6F40]/45 cursor-pointer"
-                    : "pothik-editorial-card cursor-pointer"
+                    ? "border-[#2E6F40] bg-white ring-1 ring-[#2E6F40]/30 cursor-pointer"
+                    : "border-[#2A4356]/12 bg-white hover:border-[#2A4356]/30 cursor-pointer"
                 }`}
               >
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="font-display text-sm sm:text-base font-bold leading-snug text-[#2A4356]">{r.name}</h4>
+                  {/* Single Clear Status Indicator */}
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
                     {r.blocked ? (
-                      <span className="rounded-full bg-[#C0392B] px-2 py-0.5 text-[10px] font-semibold text-white">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#C0392B]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#C0392B]" aria-hidden="true" />
                         Blocked / Landslide
                       </span>
                     ) : isSelected ? (
-                      <span className="rounded-full bg-[#2E6F40] px-2 py-0.5 text-[10px] font-semibold text-[#FDFBF7]">
-                        Active Route
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#2E6F40]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#2E6F40]" aria-hidden="true" />
+                        Selected Route
                       </span>
                     ) : r.is_recommended ? (
-                      <span className="rounded-full bg-[#2E6F40]/15 px-2 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
-                        Recommended Open
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#9A5B0E]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#D48822]" aria-hidden="true" />
+                        Recommended
                       </span>
                     ) : (
-                      <span className="rounded-full bg-[#2A4356]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2A4356]">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#2A4356]/60">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#2A4356]/35" aria-hidden="true" />
                         Alternate
                       </span>
                     )}
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[#2A4356]/75">
-                    <span>
-                      {r.distance_km} km · ~{r.duration_min} min · {r.slope_grade}
-                    </span>
                     <RiskBadge level={r.landslide_risk} />
                   </div>
 
+                  <h4 className="font-display text-base font-bold leading-snug text-[#2A4356]">
+                    {r.name}
+                  </h4>
+
+                  <p className="mt-1 text-xs font-medium text-[#2A4356]/70 tabular-nums">
+                    {r.distance_km} km · ~{r.duration_min} min · {r.slope_grade}
+                  </p>
+
                   {r.vehicle_note && (
-                    <p className="mt-2 text-[11px] leading-relaxed text-[#2A4356]/80">{r.vehicle_note}</p>
+                    <p className="mt-2.5 text-xs leading-relaxed text-[#2A4356]/80">
+                      {r.vehicle_note}
+                    </p>
                   )}
 
                   {Array.isArray(r.highlights) && r.highlights.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {r.highlights.map((h) => (
-                        <span
-                          key={h}
-                          className="rounded-full border border-amber-200/80 bg-[#FAF4E8] px-2.5 py-0.5 text-[10px] font-semibold text-[#7A4A0B]"
-                        >
-                          {h}
-                        </span>
-                      ))}
-                    </div>
+                    <p className="mt-2 text-[11px] text-[#2A4356]/60">
+                      Via: {r.highlights.join(" · ")}
+                    </p>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 border-t border-[#2A4356]/10 pt-3">
-                  {!r.blocked && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        selectRouteId?.(r.id);
-                      }}
-                      className={`pothik-btn-primary inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-semibold cursor-pointer ${
-                        isSelected
-                          ? "bg-[#2E6F40] text-[#FDFBF7] hover:bg-[#235631]"
-                          : "bg-[#2A4356] text-[#FDFBF7] hover:bg-[#1f3342]"
-                      }`}
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>{isSelected ? "Active" : "Use Route"}</span>
-                    </button>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2A4356]/10 pt-3">
+                  {!r.blocked ? (
+                    isSelected ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2E6F40]">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>On your map</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          selectRouteId?.(r.id);
+                        }}
+                        className="rounded-lg bg-[#2A4356] px-3 py-1.5 text-[11px] font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#1e3242] cursor-pointer"
+                      >
+                        Use Route
+                      </button>
+                    )
+                  ) : (
+                    <span />
                   )}
 
                   <button
@@ -957,10 +884,10 @@ export default function RouteLiveTab({
                       e.stopPropagation();
                       handleToggleBlock(r.id);
                     }}
-                    className="pothik-btn-soft inline-flex items-center gap-1 rounded-xl border-[#C0392B]/30 px-3 py-1.5 text-[11px] font-semibold text-[#C0392B] hover:border-[#C0392B]/60 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#C0392B]/25 px-2.5 py-1.5 text-[11px] font-semibold text-[#C0392B] transition-colors duration-200 hover:border-[#C0392B]/50 hover:bg-[#C0392B]/[0.05] cursor-pointer"
                   >
                     <Ban className="h-3.5 w-3.5" />
-                    <span>{r.blocked ? "Reopen" : "Simulate Block / Landslide"}</span>
+                    <span>{r.blocked ? "Reopen" : "Simulate Block"}</span>
                   </button>
                 </div>
               </div>
@@ -969,31 +896,31 @@ export default function RouteLiveTab({
         </div>
       </section>
 
-      {/* Section 2: 5-Day Guide Style Sightseeing Itinerary (F05, F11) */}
-      <section className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 sm:p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+      {/* Section 2: Day-by-Day Sightseeing Itinerary */}
+      <section className="rounded-xl border border-[#2A4356]/12 bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#2A4356]/10 pb-0">
+          <div className="pb-3.5">
             <div className="flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-[#D48822]" />
+              <Calendar className="h-4 w-4 text-[#D48822]" />
               <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#2A4356]">
                 Day-by-Day Sightseeing Itinerary
               </h3>
             </div>
-            <p className="mt-0.5 text-xs text-[#2A4356]/70">
-              Check one day at a time, or lock finished days before you replan.
+            <p className="mt-0.5 text-xs text-[#2A4356]/65">
+              Focus on one day at a time, or lock finished days before replanning.
             </p>
           </div>
 
-          {/* Segmented Day Filter Pills */}
+          {/* Clean Underline Day Tabs */}
           {Array.isArray(details?.day_plans) && details.day_plans.length > 0 && (
-            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#2A4356]/14 bg-[#FAF6EE] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
+            <div className="flex flex-wrap items-center gap-4">
               <button
                 type="button"
                 onClick={() => setSelectedDayFilter("ALL")}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 cursor-pointer ${
+                className={`-mb-px border-b-2 pb-3 text-xs transition-colors duration-200 cursor-pointer ${
                   selectedDayFilter === "ALL"
-                    ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
-                    : "text-[#2A4356]/80 hover:bg-white hover:text-[#2A4356]"
+                    ? "border-[#D48822] font-semibold text-[#2A4356]"
+                    : "border-transparent font-medium text-[#2A4356]/60 hover:text-[#2A4356]"
                 }`}
               >
                 All Days
@@ -1005,10 +932,10 @@ export default function RouteLiveTab({
                     key={`filter-${dp.day}`}
                     type="button"
                     onClick={() => setSelectedDayFilter(dp.day)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 cursor-pointer ${
+                    className={`-mb-px border-b-2 pb-3 text-xs tabular-nums transition-colors duration-200 cursor-pointer ${
                       isActiveDay
-                        ? "bg-[#2A4356] text-[#FDFBF7] shadow-sm"
-                        : "text-[#2A4356]/80 hover:bg-white hover:text-[#2A4356]"
+                        ? "border-[#D48822] font-semibold text-[#2A4356]"
+                        : "border-transparent font-medium text-[#2A4356]/60 hover:text-[#2A4356]"
                     }`}
                   >
                     Day {dp.day}
@@ -1025,73 +952,64 @@ export default function RouteLiveTab({
               .filter(
                 (dp) => selectedDayFilter === "ALL" || Number(dp.day) === Number(selectedDayFilter)
               )
-              .map((dp, idx) => {
+              .map((dp) => {
                 const isLocked = Boolean(lockedDays[dp.day]);
                 const dayLabel = `Day ${String(dp.day).padStart(2, "0")}`;
-                const badgeColor = isLocked
-                  ? "bg-[#D48822]"
-                  : DAY_BADGE_COLORS[(Number(dp.day) - 1) % DAY_BADGE_COLORS.length];
 
                 return (
                   <article
                     key={dp.day}
-                    className={`pothik-editorial-card flex flex-col justify-between overflow-hidden rounded-2xl ${
+                    className={`flex flex-col justify-between overflow-hidden rounded-xl border bg-white transition-colors duration-200 ${
                       isLocked
-                        ? "border-[#2E6F40]/45 ring-1 ring-[#2E6F40]/25"
-                        : ""
+                        ? "border-[#2E6F40]/45"
+                        : "border-[#2A4356]/12 hover:border-[#2A4356]/30"
                     }`}
                   >
-                    <div className="p-5 pb-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`rounded-xl px-2.5 py-1 text-[11px] font-bold tracking-wide text-[#FDFBF7] ${badgeColor}`}
-                          >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2A4356]/10 bg-[#F7F3EA] px-5 py-3">
+                        <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                          <span className="font-display font-bold text-[#2A4356]">
                             {dayLabel}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#2A4356]/75">
-                            <Clock className="h-3.5 w-3.5 text-[#D48822]" />
-                            {dp.best_hours}
-                          </span>
+                          <span className="text-[#2A4356]/35">·</span>
+                          <span className="font-medium text-[#2A4356]/75">{dp.best_hours}</span>
                         </div>
                         <RushBadge level={dp.rush_level} />
                       </div>
 
-                      <h4 className="font-display mt-3 text-base sm:text-lg font-bold tracking-tight text-[#2A4356]">
-                        {dp.title}
-                      </h4>
+                      <div className="p-5">
+                        <h4 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#2A4356]">
+                          {dp.title}
+                        </h4>
 
-                      <ul className="mt-3.5 space-y-2.5 text-xs sm:text-sm text-[#2A4356]/85">
-                        {(dp.stops || []).map((st, sIdx) => {
-                          const dotColor = isLocked
-                            ? "bg-[#2E6F40]"
-                            : STOP_DOT_COLORS[(idx + sIdx) % STOP_DOT_COLORS.length];
-                          return (
+                        <ul className="mt-3 space-y-2 text-xs sm:text-sm text-[#2A4356]/85">
+                          {(dp.stops || []).map((st, sIdx) => (
                             <li key={sIdx} className="flex items-start gap-2.5">
                               <span
-                                className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dotColor}`}
+                                className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${
+                                  isLocked ? "bg-[#2E6F40]" : "bg-[#D48822]"
+                                }`}
+                                aria-hidden="true"
                               />
-                              <span className={isLocked ? "line-through opacity-65" : ""}>
+                              <span className={isLocked ? "line-through opacity-60" : ""}>
                                 {st}
                               </span>
                             </li>
-                          );
-                        })}
-                      </ul>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2A4356]/12 bg-[#FAF6EE] px-5 py-3 text-xs">
-                      <span className="font-medium text-[#2A4356]/70">
-                        {isLocked
-                          ? "Done and locked"
-                          : `${(dp.stops || []).length} stops`}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2A4356]/10 bg-[#F7F3EA]/55 px-5 py-3 text-xs">
+                      <span className="font-medium text-[#2A4356]/65 tabular-nums">
+                        {isLocked ? "Done and locked" : `${(dp.stops || []).length} stops`}
                       </span>
 
                       <label
-                        className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                        className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
                           isLocked
-                            ? "pothik-btn-primary bg-[#2E6F40] text-[#FDFBF7]"
-                            : "pothik-btn-soft text-[#2A4356]"
+                            ? "border-[#2E6F40] bg-[#2E6F40] text-white"
+                            : "border-[#2A4356]/15 bg-white text-[#2A4356] hover:border-[#2A4356]/30"
                         }`}
                       >
                         <input
@@ -1109,37 +1027,37 @@ export default function RouteLiveTab({
               })}
           </div>
         ) : (
-          <div className="mt-4 rounded-xl border border-dashed border-[#2A4356]/20 bg-[#F6F1E7]/70 p-5 text-xs text-[#2A4356]/70">
-            Building day-by-day hill schedule for {debouncedDest}...
+          <div className="mt-4 rounded-lg border border-dashed border-[#2A4356]/20 bg-[#F7F3EA]/70 p-5 text-xs text-[#2A4356]/70">
+            Loading daily stops for {debouncedDest}...
           </div>
         )}
       </section>
 
-      {/* Section 3: "Where to Stay & Dine" + Local Cabs (F12, F13) */}
+      {/* Section 3: Where to Stay & Dine + Local Cabs */}
       <section className="space-y-5">
-        <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 sm:p-6 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
+        <div className="rounded-xl border border-[#2A4356]/12 bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <BedDouble className="h-5 w-5 text-[#D48822]" />
+                <BedDouble className="h-4 w-4 text-[#D48822]" />
                 <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#2A4356]">
                   Where to Stay &amp; Dine ({details?.destination || debouncedDest})
                 </h3>
               </div>
-              <p className="mt-0.5 text-xs text-[#2A4356]/70">
-                Homestays, mountain lodges, and warm local kitchens.
+              <p className="mt-0.5 text-xs text-[#2A4356]/65">
+                Homestays, hill lodges, and local kitchens around town.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#2A4356]/14 bg-[#FAF6EE] p-1">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Diet filter">
                 {DIET_FILTERS.map((diet) => (
                   <button
                     key={diet}
                     type="button"
                     onClick={() => setDietFilter(diet)}
                     aria-pressed={dietFilter === diet}
-                    className="rounded-full transition-transform duration-150 hover:scale-[1.03] cursor-pointer focus:outline-none"
+                    className="rounded-md cursor-pointer focus:outline-none"
                   >
                     <DietBadge tag={diet} active={dietFilter === diet} />
                   </button>
@@ -1149,10 +1067,10 @@ export default function RouteLiveTab({
               <button
                 type="button"
                 onClick={() => setStayDineOnly((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-xs font-medium transition-colors duration-200 cursor-pointer ${
                   stayDineOnly
-                    ? "pothik-btn-primary bg-[#2E6F40] text-[#FDFBF7]"
-                    : "pothik-btn-soft text-[#2A4356]"
+                    ? "border-[#2E6F40] bg-[#2E6F40] text-white font-semibold"
+                    : "border-[#2A4356]/15 bg-white text-[#2A4356] hover:border-[#2A4356]/30 hover:bg-[#F7F3EA]"
                 }`}
               >
                 <Utensils className="h-3.5 w-3.5" />
@@ -1171,119 +1089,103 @@ export default function RouteLiveTab({
                   : stayAmt > 0
                   ? "Mountain Stay"
                   : "Local Dining";
-                const priceBadge =
+                const rateText =
                   stayAmt > 0
-                    ? `~${formatMoney(stayAmt)} / night`
-                    : `~${formatMoney(mealAmt)} / meal`;
-                const headerGradient = STAY_GRADIENTS[idx % STAY_GRADIENTS.length];
+                    ? `${formatMoney(stayAmt)} / night`
+                    : `${formatMoney(mealAmt)} / meal`;
 
                 return (
                   <article
                     key={`${item.name}-${idx}`}
-                    className="pothik-editorial-card flex flex-col overflow-hidden rounded-2xl"
+                    className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#2A4356]/12 bg-white transition-colors duration-200 hover:border-[#2A4356]/30"
                   >
-                    <div
-                      className={`relative h-36 overflow-hidden p-5 flex flex-col justify-between text-white ${headerGradient}`}
-                    >
-                      {/* Subtle Himalayan terrace silhouette watermark */}
-                      <svg
-                        viewBox="0 0 220 90"
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full opacity-15"
-                      >
-                        <path d="M0,75 L55,28 L105,64 L165,18 L220,58 L220,90 L0,90 Z" fill="#FDFBF7" />
-                      </svg>
-
-                      <div className="relative z-10 flex items-center justify-between gap-2">
-                        <span className="rounded-full border border-white/20 bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-                          {categoryLabel}
-                        </span>
-                        <span className="shrink-0 rounded-full bg-[#D48822] px-2.5 py-0.5 text-[11px] font-bold text-[#FDFBF7] shadow-sm">
-                          {priceBadge}
-                        </span>
-                      </div>
-
-                      <div className="relative z-10">
-                        <h4 className="font-display text-lg font-bold leading-snug text-white">
-                          {item.name}
-                        </h4>
-                        <p className="mt-0.5 text-[11px] text-white/80">
-                          {details?.destination || debouncedDest} Hill Belt
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-1 flex-col justify-between text-xs">
-                      <div className="p-5 pb-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-[#2A4356]">
-                            Avg Meal: ~<span className="font-display font-bold">{formatMoney(mealAmt)}</span>
+                    <div>
+                      {/* Warm Paper Header Bar */}
+                      <div className="border-b border-[#2A4356]/10 bg-[#F7F3EA] px-5 py-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2A4356]/60">
+                            {categoryLabel}
                           </span>
                           {item.within_budget && (
-                            <span className="rounded-full bg-[#2E6F40]/12 px-2.5 py-0.5 text-[10px] font-semibold text-[#2E6F40]">
-                              Within Budget
+                            <span className="text-[11px] font-semibold text-[#2E6F40]">
+                              Within budget
                             </span>
                           )}
                         </div>
+                        <div className="mt-1.5 flex items-baseline justify-between gap-3">
+                          <h4 className="font-display text-base sm:text-lg font-bold leading-snug text-[#2A4356]">
+                            {item.name}
+                          </h4>
+                          <span className="shrink-0 font-display text-sm font-bold text-[#2A4356] tabular-nums">
+                            {rateText}
+                          </span>
+                        </div>
+                      </div>
 
-                        <p className="mt-2.5 leading-relaxed text-[#2A4356]/80">
+                      {/* Clean White Body */}
+                      <div className="p-5 text-xs">
+                        <div className="font-medium text-[#2A4356]/75 tabular-nums">
+                          Avg meal: ~<span className="font-semibold text-[#2A4356]">{formatMoney(mealAmt)}</span>
+                        </div>
+
+                        <p className="mt-2 leading-relaxed text-[#2A4356]/80">
                           {humanizeStayNote(item.note, stayAmt, item.has_stay_and_dine)}
                         </p>
 
-                        <div className="mt-3 flex flex-wrap gap-1.5">
+                        <div className="mt-3.5 flex flex-wrap gap-1.5">
                           {(item.diet_tags || []).map((tag) => (
                             <DietBadge key={tag} tag={tag} />
                           ))}
                         </div>
                       </div>
+                    </div>
 
-                      <div className="flex items-center justify-between gap-2 border-t border-[#2A4356]/12 bg-[#FAF6EE] px-5 py-3">
-                        {item.has_stay_and_dine ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E6F40]/25 bg-[#2E6F40] px-3 py-1 text-[11px] font-bold text-[#FDFBF7]">
-                            <BedDouble className="h-3.5 w-3.5" />
-                            <Utensils className="h-3 w-3" />
-                            <span>Stay + Dine Combo</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2A4356]/15 bg-white px-3 py-1 text-[11px] font-semibold text-[#2A4356]/80">
-                            {stayAmt > 0 ? (
-                              <BedDouble className="h-3.5 w-3.5 text-[#D48822]" />
-                            ) : (
-                              <Utensils className="h-3.5 w-3.5 text-[#D48822]" />
-                            )}
-                            <span>{stayAmt > 0 ? "Quiet Hill Stay" : "Local Kitchen"}</span>
-                          </span>
-                        )}
-                      </div>
+                    {/* Hairline Footer */}
+                    <div className="flex items-center justify-between gap-2 border-t border-[#2A4356]/10 px-5 py-3 text-xs">
+                      {item.has_stay_and_dine ? (
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#2E6F40]">
+                          <BedDouble className="h-3.5 w-3.5" />
+                          <Utensils className="h-3 w-3" />
+                          <span>Stay + Dine available</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 font-medium text-[#2A4356]/75">
+                          {stayAmt > 0 ? (
+                            <BedDouble className="h-3.5 w-3.5 text-[#D48822]" />
+                          ) : (
+                            <Utensils className="h-3.5 w-3.5 text-[#D48822]" />
+                          )}
+                          <span>{stayAmt > 0 ? "Quiet Hill Stay" : "Local Kitchen"}</span>
+                        </span>
+                      )}
                     </div>
                   </article>
                 );
               })}
             </div>
           ) : (
-            <div className="mt-4 rounded-xl border border-dashed border-[#2A4356]/20 bg-[#F6F1E7]/70 p-5 text-xs text-[#2A4356]/70">
-              No places match this diet filter. Tap All to see every stay and kitchen.
+            <div className="mt-4 rounded-lg border border-dashed border-[#2A4356]/20 bg-[#F7F3EA]/70 p-5 text-xs text-[#2A4356]/70">
+              No places match this diet filter. Select All to show every stay and kitchen.
             </div>
           )}
         </div>
 
         {/* Compact Local Shared Sumo & Hill Cab Directory */}
-        <div className="rounded-2xl border border-[#2A4356]/14 bg-gradient-to-b from-white to-[#FCF9F2] p-5 shadow-[0_4px_16px_rgba(42,67,86,0.05)]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-xl border border-[#2A4356]/12 bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <Car className="h-5 w-5 text-[#D48822]" />
-                <h3 className="font-display text-base font-bold tracking-tight text-[#2A4356]">
+                <Car className="h-4 w-4 text-[#D48822]" />
+                <h3 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#2A4356]">
                   Local Shared Sumo &amp; Hill Cab Directory
                 </h3>
               </div>
-              <p className="mt-0.5 text-xs text-[#2A4356]/70">
-                Typical shared jeep seat and private cab rates around {debouncedDest}.
+              <p className="mt-0.5 text-xs text-[#2A4356]/65">
+                Typical shared jeep seat and private cab fares around {debouncedDest}.
               </p>
             </div>
-            <span className="rounded-full border border-[#2A4356]/14 bg-[#F6F1E7] px-3 py-1 text-[11px] font-semibold text-[#2A4356]/80">
-              {currency} Fare Guide
+            <span className="text-xs font-medium text-[#2A4356]/60">
+              Rates in {currency}
             </span>
           </div>
 
@@ -1291,15 +1193,15 @@ export default function RouteLiveTab({
             {cabStands.map((c) => (
               <div
                 key={c.stand}
-                className="pothik-editorial-card rounded-xl bg-[#FAF6EE] p-3.5 text-xs"
+                className="rounded-lg border border-[#2A4356]/12 bg-[#F7F3EA]/60 p-4 text-xs transition-colors duration-200 hover:border-[#2A4356]/30"
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-baseline justify-between gap-2">
                   <div className="font-display font-bold text-[#2A4356]">{c.stand}</div>
-                  <span className="shrink-0 rounded-full bg-[#2E6F40]/12 px-2 py-0.5 text-[10px] font-bold text-[#2E6F40]">
+                  <span className="shrink-0 font-semibold text-[#2E6F40] tabular-nums">
                     ~{formatFareBand(c.approx_fare_inr, formatMoney)}
                   </span>
                 </div>
-                <div className="mt-1 text-[11px] font-semibold text-[#D48822]">{c.mode}</div>
+                <div className="mt-1 text-[11px] font-semibold text-[#9A5B0E]">{c.mode}</div>
                 {c.note && (
                   <p className="mt-1.5 text-[11px] leading-relaxed text-[#2A4356]/80">{c.note}</p>
                 )}
