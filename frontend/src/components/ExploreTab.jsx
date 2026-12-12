@@ -20,6 +20,12 @@ import PothikSelect from "./PothikSelect";
 import { DietBadge, RushBadge } from "./SemanticBadges";
 import { usePreferences } from "../context/PreferencesContext";
 import { getPlacePhotoMeta } from "../data/placePhotos";
+import {
+  TopoContourCorner,
+  FieldCoordStamp,
+  BotanicalDivider,
+  getRegionalFieldNote,
+} from "./NatureAccents";
 
 function OptionThumbBackdrop({ theme = "tea", gradientId }) {
   const isForest = theme === "forest";
@@ -225,7 +231,8 @@ export default function ExploreTab({
   roomCode = "LOCAL-DRAFT",
   onOpenExplain,
 }) {
-  const { currency, formatMoney, convertInrToDisplay, convertFromDisplayToInr } = usePreferences();
+  const { currency, formatMoney, convertInrToDisplay, convertFromDisplayToInr, reduceMotion } =
+    usePreferences();
 
   const resolvedPropDays = Math.max(1, Number(propDays ?? initialDays) || 3);
   const resolvedPropTravelers = Math.max(1, Number(propTravelers ?? initialTravelers) || 2);
@@ -506,8 +513,8 @@ export default function ExploreTab({
         onPlanSpot={handlePickHotSpot}
       />
 
-      {/* Unified White Editorial Planning Sheet Divided by Subtle Hairlines */}
-      <div className="divide-y divide-[#162A2C]/10 overflow-visible rounded-xl border border-[#162A2C]/12 bg-white">
+      {/* Handmade Paper Planning Sheet Divided by Subtle Hairlines (overflow-visible for PothikSelect) */}
+      <div className="pothik-paper-panel divide-y divide-[#162A2C]/10 overflow-visible rounded-2xl">
         {/* Top Section: Describe Trip Vibe */}
         <div className="p-5 sm:p-6">
           <div className="mb-3.5">
@@ -528,7 +535,7 @@ export default function ExploreTab({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Example: 3 friends from Siliguri for 3 days under 12000, quiet tea garden stay..."
-              className="w-full rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3.5 py-2.5 text-sm text-[#162A2C] placeholder-[#162A2C]/45 transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-[#162A2C]/15 bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#162A2C] placeholder-[#162A2C]/45 transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
             />
 
             <div className="flex flex-wrap gap-1.5">
@@ -537,7 +544,7 @@ export default function ExploreTab({
                   key={chip}
                   type="button"
                   onClick={() => setPrompt(chip)}
-                  className="rounded-md border border-[#162A2C]/12 bg-[#F2EDE3] px-2.5 py-1 text-xs font-medium text-[#162A2C]/85 transition-colors duration-200 hover:border-[#162A2C]/30 hover:bg-white cursor-pointer"
+                  className="rounded-md border border-[#162A2C]/12 bg-white/85 px-2.5 py-1 text-xs font-medium text-[#162A2C]/85 transition-colors duration-200 hover:border-[#162A2C]/30 hover:bg-white cursor-pointer"
                 >
                   {chip}
                 </button>
@@ -564,7 +571,7 @@ export default function ExploreTab({
           </form>
 
           {parsedSummary && (
-            <div className="font-mono-num mt-4 rounded-lg border border-[#1F5E3B]/25 bg-[#F2EDE3]/70 px-3.5 py-2.5 text-xs text-[#162A2C]">
+            <div className="font-mono-num mt-4 rounded-lg border border-[#1F5E3B]/25 bg-white/80 px-3.5 py-2.5 text-xs text-[#162A2C]">
               <span className="font-sans font-semibold text-[#1F5E3B]">Matched for </span>
               {parsedSummary.travelers}{" "}
               {Number(parsedSummary.travelers) === 1 ? "traveler" : "travelers"} ·{" "}
@@ -747,7 +754,9 @@ export default function ExploreTab({
         </div>
       )}
 
-      {/* Pick a Hill Town + Quiet Margin Note */}
+      <BotanicalDivider label="Matched Hill Destinations" />
+
+      {/* Pick a Hill Town + Quiet Field Note */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
@@ -762,27 +771,29 @@ export default function ExploreTab({
             <button
               type="button"
               onClick={onOpenExplain}
-              className="text-xs font-semibold text-[#162A2C] underline decoration-[#C87D1E] underline-offset-4 transition-colors duration-200 hover:text-[#C87D1E] cursor-pointer"
+              className="pothik-link-underline text-xs font-semibold text-[#162A2C] transition-colors duration-200 hover:text-[#C87D1E] cursor-pointer"
             >
               Why This Plan?
             </button>
           )}
         </div>
 
-        {/* Quiet Margin Note for "Why This Plan?" */}
+        {/* Field Note for "Why This Plan?" */}
         {selectedOption && (
-          <div className="pothik-topo-surface flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C87D1E]/30 bg-[#F2EDE3] px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-r-xl border-l-2 border-[#C87D1E] bg-[#F2EDE3]/85 px-4 py-3 text-xs">
             <div className="min-w-0 flex-1 leading-relaxed text-[#162A2C]/85">
-              <span className="font-semibold text-[#9A5D12]">Why This Plan: </span>
-              <span className="font-display font-bold text-[#162A2C]">
-                {selectedOption.destination_name || selectedOption.name || "Active town"}
+              <span className="font-display-italic text-sm font-medium text-[#9A5D12]">
+                Field Note —{" "}
               </span>
-              <span> — {humanizeWhyChosen(selectedOption, formatMoney)}</span>
+              <span className="font-display font-bold text-[#162A2C]">
+                {selectedOption.destination_name || selectedOption.name || "Active town"}:
+              </span>{" "}
+              <span>{humanizeWhyChosen(selectedOption, formatMoney)}</span>
             </div>
             <button
               type="button"
               onClick={onOpenExplain}
-              className="shrink-0 text-xs font-semibold text-[#162A2C] underline decoration-[#C87D1E] underline-offset-4 transition-colors duration-200 hover:text-[#C87D1E] cursor-pointer"
+              className="pothik-link-underline shrink-0 text-xs font-semibold text-[#162A2C] transition-colors duration-200 hover:text-[#C87D1E] cursor-pointer"
             >
               Inspect full breakdown
             </button>
@@ -807,14 +818,13 @@ export default function ExploreTab({
               return (
                 <article
                   key={opt._key}
-                  className={`group/card overflow-hidden rounded-xl border bg-white transition-colors duration-200 ${
-                    isSelected
-                      ? "border-[#C87D1E] ring-1 ring-[#C87D1E]/40"
-                      : "border-[#162A2C]/12 hover:border-[#162A2C]/30"
+                  className={`pothik-plate group overflow-visible rounded-2xl ${
+                    isSelected ? "border-[#C87D1E] ring-1 ring-[#C87D1E]/40" : ""
                   }`}
                 >
-                  <div className="flex flex-col sm:flex-row">
-                    <div className="relative h-36 w-full shrink-0 overflow-hidden bg-[#162A2C] sm:h-auto sm:w-48">
+                  <TopoContourCorner />
+                  <div className="relative z-10 flex flex-col sm:flex-row">
+                    <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-t-2xl bg-[#162A2C] sm:h-auto sm:w-48 sm:rounded-l-2xl sm:rounded-tr-none">
                       <OptionThumbBackdrop
                         theme={photoMeta.theme}
                         gradientId={`opt-thumb-${idx}`}
@@ -828,7 +838,11 @@ export default function ExploreTab({
                           onError={() =>
                             setFailedThumbs((prev) => ({ ...prev, [opt._key]: true }))
                           }
-                          className="relative z-10 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
+                          className={`relative z-10 h-full w-full object-cover ${
+                            reduceMotion
+                              ? ""
+                              : "transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                          }`}
                         />
                       )}
                       <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#101E20]/65 via-transparent to-transparent" />
@@ -842,7 +856,7 @@ export default function ExploreTab({
                         <div className="flex flex-wrap items-baseline justify-between gap-3">
                           <div>
                             <div className="flex flex-wrap items-baseline gap-2.5">
-                              <h4 className="font-display text-lg font-bold tracking-tight text-[#162A2C]">
+                              <h4 className="font-display text-xl font-bold tracking-tight text-[#162A2C]">
                                 {opt.destination_name}
                               </h4>
                               <span
@@ -867,11 +881,16 @@ export default function ExploreTab({
 
                             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#162A2C]/65">
                               <span>{opt.region}</span>
-                              {opt.elevation_m ? (
-                                <span className="font-mono-num">
-                                  · {Number(opt.elevation_m).toLocaleString("en-IN")} m
-                                </span>
-                              ) : null}
+                              {(opt.lat !== null || opt.elevation_m) && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <FieldCoordStamp
+                                    lat={opt.lat}
+                                    lng={opt.lng}
+                                    elevationM={opt.elevation_m}
+                                  />
+                                </>
+                              )}
                               {opt.distance_km ? (
                                 <span className="font-mono-num">· {opt.distance_km} km</span>
                               ) : null}
@@ -897,6 +916,9 @@ export default function ExploreTab({
 
                         <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[#162A2C]/80">
                           {humanizeWhyChosen(opt, formatMoney)}
+                        </p>
+                        <p className="font-display-italic mt-1.5 text-xs text-[#1F5E3B]">
+                          {getRegionalFieldNote(opt.destination_name, "")}
                         </p>
 
                         {opt.permit_note && (
@@ -927,10 +949,10 @@ export default function ExploreTab({
                               onSelectOption?.(opt, meta);
                             }
                           }}
-                          className="pothik-btn-primary pothik-tactile-btn group inline-flex items-center gap-1.5 rounded-lg bg-[#162A2C] px-4 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] cursor-pointer"
+                          className="pothik-btn-primary pothik-tactile-btn group/btn inline-flex items-center gap-1.5 rounded-lg bg-[#162A2C] px-4 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] cursor-pointer"
                         >
                           <span>Plan this trip</span>
-                          <ArrowRight className="h-3.5 w-3.5 text-[#C87D1E] transition-transform duration-200 group-hover:translate-x-0.5" />
+                          <ArrowRight className="h-3.5 w-3.5 text-[#C87D1E] transition-transform duration-200 group-hover/btn:translate-x-0.5" />
                         </button>
                       </div>
                     </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
 import ExploreTab from './components/ExploreTab';
 import RouteLiveTab from './components/RouteLiveTab';
 import BudgetSplitTab from './components/BudgetSplitTab';
@@ -437,7 +437,15 @@ export default function App() {
     narrationEnabled,
     speakText,
     reduceMotion,
+    highContrast,
   } = usePreferences();
+
+  const { scrollYProgress } = useScroll();
+  const trailScaleX = useSpring(scrollYProgress, {
+    stiffness: 220,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   const wsRef = useRef(null);
   const lastRemoteSnapshotRef = useRef('');
@@ -1956,8 +1964,15 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
+      {!reduceMotion && !highContrast && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: trailScaleX }}
+          className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2.5px] origin-left bg-gradient-to-r from-[#1F5E3B] via-[#C87D1E] to-[#162A2C]"
+        />
+      )}
       <CherryBlossomBg />
-      <div className="relative z-10 min-h-screen flex flex-col bg-transparent text-[#162A2C] pb-20 lg:pb-0">
+      <div className="relative z-10 min-h-screen flex flex-col overflow-x-clip bg-transparent text-[#162A2C] pb-20 lg:pb-0">
       <HeroLanding
         origin={activeOrigin}
         destination={selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'}

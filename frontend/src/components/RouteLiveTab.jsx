@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import {
   Route,
   AlertTriangle,
@@ -29,6 +30,12 @@ import PothikSelect from "./PothikSelect";
 import { DietBadge, RushBadge, RiskBadge } from "./SemanticBadges";
 import { planCorridorRoutes, getEnrouteHub, replanMidTrip, getItineraryDetails } from "../api";
 import { usePreferences } from "../context/PreferencesContext";
+import {
+  TopoContourCorner,
+  TeaLeafCorner,
+  BotanicalDivider,
+  FieldCoordStamp,
+} from "./NatureAccents";
 
 const ORIGINS = ["Siliguri", "Bagdogra", "NJP", "Darjeeling", "Kalimpong", "Gangtok"];
 const HUB_SUGGESTIONS = [
@@ -606,7 +613,7 @@ export default function RouteLiveTab({
   return (
     <div className="space-y-6 text-[#162A2C]">
       {/* Section Header: Your journey at a glance */}
-      <section className="relative z-20 overflow-visible rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
+      <section className="relative z-20 overflow-visible rounded-2xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -745,7 +752,7 @@ export default function RouteLiveTab({
       {/* Section 1: 2-Column Route & Quick Itinerary Grid */}
       <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         {/* Left Panel: Route Overview, Live Map & Hairline Route Facts */}
-        <div className="lg:col-span-7 rounded-xl border border-[#162A2C]/12 bg-white p-5">
+        <div className="lg:col-span-7 rounded-2xl border border-[#162A2C]/12 bg-white p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
@@ -842,7 +849,7 @@ export default function RouteLiveTab({
         {/* Right Panel: Stacked Stoppages + Mid-Trip Live Re-Planner */}
         <div className="lg:col-span-5 space-y-5">
           {/* Card 1: Roadside Halts & Tea Stops */}
-          <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5">
+          <div className="pothik-plate rounded-2xl p-5">
             <div className="pb-3 border-b border-[#162A2C]/10">
               <h3 className="font-display text-lg font-bold tracking-tight text-[#162A2C]">
                 Roadside Halts &amp; Tea Stops
@@ -907,7 +914,7 @@ export default function RouteLiveTab({
           </div>
 
           {/* Card 2: Guided Mid-Trip Live Re-Planner */}
-          <div className="pothik-topo-surface overflow-visible rounded-xl border border-[#162A2C]/12 bg-[#F2EDE3] p-5">
+          <div className="pothik-paper-panel pothik-topo-surface overflow-visible rounded-2xl p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h4 className="font-display text-base font-bold text-[#162A2C]">
                 Mid-Trip Live Re-Planner
@@ -1077,8 +1084,10 @@ export default function RouteLiveTab({
         </div>
       </section>
 
+      <BotanicalDivider label="Hill Corridors" />
+
       {/* Full-Width Section: Corridors & Landslide Detours (3-Column Grid) */}
-      <section className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
+      <section className="rounded-2xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h3 className="font-display text-lg font-bold tracking-tight text-[#162A2C]">
@@ -1102,15 +1111,16 @@ export default function RouteLiveTab({
                 onClick={() => {
                   if (!r.blocked) selectRouteId?.(r.id);
                 }}
-                className={`flex flex-col justify-between gap-3 rounded-xl border p-4 transition-colors duration-200 ${
+                className={`pothik-plate group flex flex-col justify-between gap-3 rounded-2xl p-4 ${
                   r.blocked
-                    ? "border-[#B83227]/35 bg-[#B83227]/[0.03]"
+                    ? "border-[#B83227]/40 bg-[#B83227]/[0.03]"
                     : isSelected
-                    ? "border-[#1F5E3B] bg-white ring-1 ring-[#1F5E3B]/30 cursor-pointer"
-                    : "border-[#162A2C]/12 bg-white hover:border-[#162A2C]/30 cursor-pointer"
+                    ? "border-[#1F5E3B] ring-1 ring-[#1F5E3B]/35 cursor-pointer"
+                    : "cursor-pointer"
                 }`}
               >
-                <div>
+                <TopoContourCorner />
+                <div className="relative z-10">
                   {/* Single Clear Status Indicator */}
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     {r.blocked ? (
@@ -1158,7 +1168,7 @@ export default function RouteLiveTab({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#162A2C]/10 pt-3">
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-[#162A2C]/10 pt-3">
                   {!r.blocked ? (
                     isSelected ? (
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1F5E3B]">
@@ -1209,8 +1219,10 @@ export default function RouteLiveTab({
         />
       </div>
 
+      <BotanicalDivider label="Daily Trail" />
+
       {/* Section 2: Day-by-Day Sightseeing Itinerary */}
-      <section className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
+      <section className="rounded-2xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#162A2C]/10 pb-0">
           <div className="pb-3.5">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -1282,83 +1294,90 @@ export default function RouteLiveTab({
                 const dayLabel = `Day ${String(dp.day).padStart(2, "0")}`;
 
                 return (
-                  <article
+                  <motion.div
                     key={dp.day}
-                    className={`flex flex-col justify-between overflow-hidden rounded-xl border bg-white transition-colors duration-200 ${
-                      isLocked
-                        ? "border-[#1F5E3B]/45"
-                        : "border-[#162A2C]/12 hover:border-[#162A2C]/30"
-                    }`}
+                    initial={{ opacity: 0, y: 10 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: "some" }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    className="flex"
                   >
-                    <div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#162A2C]/10 bg-[#F2EDE3] px-5 py-3">
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-mono-num">
-                          <span className="font-bold text-[#162A2C]">
-                            {dayLabel}
-                          </span>
-                          <span className="text-[#162A2C]/35">·</span>
-                          <span className="font-medium text-[#162A2C]/75">{dp.best_hours}</span>
-                          {dp.adapted && (
-                            <span className="font-sans rounded bg-[#C87D1E]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#9A5D12]">
-                              Adapted
+                    <article
+                      className={`pothik-plate group flex w-full flex-col justify-between overflow-visible rounded-2xl ${
+                        isLocked ? "border-[#1F5E3B]/50 ring-1 ring-[#1F5E3B]/20" : ""
+                      }`}
+                    >
+                      <TopoContourCorner />
+                      <div className="relative z-10">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-[#162A2C]/10 bg-[#F2EDE3] px-5 py-3">
+                          <div className="flex flex-wrap items-center gap-2 text-xs font-mono-num">
+                            <span className="font-bold text-[#162A2C]">
+                              {dayLabel}
                             </span>
+                            <span className="text-[#162A2C]/35">·</span>
+                            <span className="font-medium text-[#162A2C]/75">{dp.best_hours}</span>
+                            {dp.adapted && (
+                              <span className="font-sans rounded bg-[#C87D1E]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#9A5D12]">
+                                Adapted
+                              </span>
+                            )}
+                          </div>
+                          <RushBadge level={dp.rush_level} />
+                        </div>
+
+                        <div className="p-5">
+                          <h4 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#162A2C]">
+                            {dp.title}
+                          </h4>
+
+                          <ul className="mt-3 space-y-2 text-xs sm:text-sm text-[#162A2C]/85">
+                            {(dp.stops || dp.activities || []).map((st, sIdx) => (
+                              <li key={sIdx} className="flex items-start gap-2.5">
+                                <span
+                                  className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${
+                                    isLocked ? "bg-[#1F5E3B]" : "bg-[#C87D1E]"
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                                <span className={isLocked ? "line-through opacity-60" : ""}>
+                                  {st}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+
+                          {dp.advisory && (
+                            <p className="mt-3 border-t border-[#162A2C]/10 pt-2.5 text-[11px] leading-relaxed text-[#1F5E3B]">
+                              {dp.advisory}
+                            </p>
                           )}
                         </div>
-                        <RushBadge level={dp.rush_level} />
                       </div>
 
-                      <div className="p-5">
-                        <h4 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#162A2C]">
-                          {dp.title}
-                        </h4>
+                      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-[#162A2C]/10 bg-[#F2EDE3]/55 px-5 py-3 text-xs">
+                        <span className="font-mono-num font-medium text-[#162A2C]/65">
+                          {isLocked ? "Done and locked" : `${(dp.stops || []).length} stops`}
+                        </span>
 
-                        <ul className="mt-3 space-y-2 text-xs sm:text-sm text-[#162A2C]/85">
-                          {(dp.stops || dp.activities || []).map((st, sIdx) => (
-                            <li key={sIdx} className="flex items-start gap-2.5">
-                              <span
-                                className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${
-                                  isLocked ? "bg-[#1F5E3B]" : "bg-[#C87D1E]"
-                                }`}
-                                aria-hidden="true"
-                              />
-                              <span className={isLocked ? "line-through opacity-60" : ""}>
-                                {st}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-
-                        {dp.advisory && (
-                          <p className="mt-3 border-t border-[#162A2C]/10 pt-2.5 text-[11px] leading-relaxed text-[#1F5E3B]">
-                            {dp.advisory}
-                          </p>
-                        )}
+                        <label
+                          className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
+                            isLocked
+                              ? "border-[#1F5E3B] bg-[#1F5E3B] text-white"
+                              : "border-[#162A2C]/15 bg-white text-[#162A2C] hover:border-[#162A2C]/30"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isLocked}
+                            onChange={() => toggleLockDay(dp.day)}
+                            className="h-3.5 w-3.5 accent-[#1F5E3B] cursor-pointer"
+                          />
+                          <span>{isLocked ? "Day Locked" : "Lock Completed Day"}</span>
+                          {isLocked && <Lock className="h-3.5 w-3.5" />}
+                        </label>
                       </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#162A2C]/10 bg-[#F2EDE3]/55 px-5 py-3 text-xs">
-                      <span className="font-mono-num font-medium text-[#162A2C]/65">
-                        {isLocked ? "Done and locked" : `${(dp.stops || []).length} stops`}
-                      </span>
-
-                      <label
-                        className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
-                          isLocked
-                            ? "border-[#1F5E3B] bg-[#1F5E3B] text-white"
-                            : "border-[#162A2C]/15 bg-white text-[#162A2C] hover:border-[#162A2C]/30"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isLocked}
-                          onChange={() => toggleLockDay(dp.day)}
-                          className="h-3.5 w-3.5 accent-[#1F5E3B] cursor-pointer"
-                        />
-                        <span>{isLocked ? "Day Locked" : "Lock Completed Day"}</span>
-                        {isLocked && <Lock className="h-3.5 w-3.5" />}
-                      </label>
-                    </div>
-                  </article>
+                    </article>
+                  </motion.div>
                 );
               })}
           </div>
@@ -1369,9 +1388,11 @@ export default function RouteLiveTab({
         )}
       </section>
 
+      <BotanicalDivider label="Local Stays & Kitchens" />
+
       {/* Section 3: Where to Stay & Dine + Local Cabs */}
       <section className="space-y-5">
-        <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
+        <div className="rounded-2xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
@@ -1443,105 +1464,116 @@ export default function RouteLiveTab({
                     : `${formatMoney(mealAmt)} / meal`;
 
                 return (
-                  <article
+                  <motion.div
                     key={`${item.name}-${idx}`}
-                    className={`flex flex-col justify-between overflow-hidden rounded-xl border bg-white transition-colors duration-200 ${
-                      isFocused
-                        ? "border-[#1F5E3B] ring-1 ring-[#1F5E3B]/40"
-                        : "border-[#162A2C]/12 hover:border-[#162A2C]/30"
-                    }`}
+                    initial={{ opacity: 0, y: 10 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: "some" }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    className="flex"
                   >
-                    <div>
-                      {/* Warm Paper Header Bar */}
-                      <div className="border-b border-[#162A2C]/10 bg-[#F2EDE3] px-5 py-4">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#162A2C]/60">
-                            {categoryLabel}
-                          </span>
-                          {item.within_budget && (
-                            <span className="text-[11px] font-semibold text-[#1F5E3B]">
-                              Within budget
+                    <article
+                      className={`pothik-plate group flex w-full flex-col justify-between overflow-visible rounded-2xl ${
+                        isFocused ? "border-[#1F5E3B] ring-1 ring-[#1F5E3B]/40" : ""
+                      }`}
+                    >
+                      <TeaLeafCorner position="bottom-right" />
+
+                      <div className="relative z-10">
+                        {/* Warm Paper Header Bar */}
+                        <div className="rounded-t-2xl border-b border-[#162A2C]/10 bg-[#F2EDE3] px-5 py-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#162A2C]/60">
+                              {categoryLabel}
                             </span>
-                          )}
+                            {item.within_budget && (
+                              <span className="text-[11px] font-semibold text-[#1F5E3B]">
+                                Within budget
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1.5 flex items-baseline justify-between gap-3">
+                            <h4 className="font-display text-base sm:text-lg font-bold leading-snug text-[#162A2C]">
+                              {item.name}
+                            </h4>
+                            <span className="font-mono-num shrink-0 text-sm font-semibold text-[#162A2C]">
+                              {rateText}
+                            </span>
+                          </div>
                         </div>
-                        <div className="mt-1.5 flex items-baseline justify-between gap-3">
-                          <h4 className="font-display text-base sm:text-lg font-bold leading-snug text-[#162A2C]">
-                            {item.name}
-                          </h4>
-                          <span className="font-mono-num shrink-0 text-sm font-semibold text-[#162A2C]">
-                            {rateText}
-                          </span>
+
+                        {/* Clean Ivory Body */}
+                        <div className="p-5 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="font-medium text-[#162A2C]/75">
+                              Avg meal:{" "}
+                              <span className="font-mono-num font-semibold text-[#162A2C]">
+                                ~{formatMoney(mealAmt)}
+                              </span>
+                            </div>
+                            <FieldCoordStamp lat={item.lat} lng={item.lng} />
+                          </div>
+
+                          <p className="mt-2 leading-relaxed text-[#162A2C]/80">
+                            {humanizeStayNote(item.note, stayAmt, item.has_stay_and_dine)}
+                          </p>
+
+                          <div className="mt-3.5 flex flex-wrap gap-1.5">
+                            {(item.diet_tags || []).map((tag) => (
+                              <DietBadge key={tag} tag={tag} />
+                            ))}
+                          </div>
                         </div>
                       </div>
 
-                      {/* Clean White Body */}
-                      <div className="p-5 text-xs">
-                        <div className="font-medium text-[#162A2C]/75">
-                          Avg meal:{" "}
-                          <span className="font-mono-num font-semibold text-[#162A2C]">
-                            ~{formatMoney(mealAmt)}
+                      {/* Hairline Footer */}
+                      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-[#162A2C]/10 px-5 py-3 text-xs">
+                        {item.has_stay_and_dine ? (
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#1F5E3B]">
+                            <BedDouble className="h-3.5 w-3.5" />
+                            <Utensils className="h-3 w-3" />
+                            <span>Stay + Dine</span>
                           </span>
-                        </div>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 font-medium text-[#162A2C]/75">
+                            {stayAmt > 0 ? (
+                              <BedDouble className="h-3.5 w-3.5 text-[#C87D1E]" />
+                            ) : (
+                              <Utensils className="h-3.5 w-3.5 text-[#C87D1E]" />
+                            )}
+                            <span>{stayAmt > 0 ? "Quiet Hill Stay" : "Local Kitchen"}</span>
+                          </span>
+                        )}
 
-                        <p className="mt-2 leading-relaxed text-[#162A2C]/80">
-                          {humanizeStayNote(item.note, stayAmt, item.has_stay_and_dine)}
-                        </p>
-
-                        <div className="mt-3.5 flex flex-wrap gap-1.5">
-                          {(item.diet_tags || []).map((tag) => (
-                            <DietBadge key={tag} tag={tag} />
-                          ))}
-                        </div>
+                        {hasPin && (
+                          <div className="flex items-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFocusedStay(item);
+                                document
+                                  .getElementById("route-map-container")
+                                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                              }}
+                              className="inline-flex items-center gap-1 rounded-md border border-[#1F5E3B]/30 bg-[#1F5E3B]/8 px-2.5 py-1 text-[11px] font-semibold text-[#1F5E3B] transition-colors hover:bg-[#1F5E3B] hover:text-white cursor-pointer"
+                            >
+                              <MapPin className="h-3 w-3" />
+                              <span>Show on Map</span>
+                            </button>
+                            <a
+                              href={`https://maps.google.com/?q=${Number(item.lat)},${Number(item.lng)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#162A2C] underline underline-offset-2 transition-colors hover:text-[#C87D1E]"
+                            >
+                              <span>Google Maps</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                        )}
                       </div>
-                    </div>
-
-                    {/* Hairline Footer */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#162A2C]/10 px-5 py-3 text-xs">
-                      {item.has_stay_and_dine ? (
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#1F5E3B]">
-                          <BedDouble className="h-3.5 w-3.5" />
-                          <Utensils className="h-3 w-3" />
-                          <span>Stay + Dine</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 font-medium text-[#162A2C]/75">
-                          {stayAmt > 0 ? (
-                            <BedDouble className="h-3.5 w-3.5 text-[#C87D1E]" />
-                          ) : (
-                            <Utensils className="h-3.5 w-3.5 text-[#C87D1E]" />
-                          )}
-                          <span>{stayAmt > 0 ? "Quiet Hill Stay" : "Local Kitchen"}</span>
-                        </span>
-                      )}
-
-                      {hasPin && (
-                        <div className="flex items-center gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFocusedStay(item);
-                              document
-                                .getElementById("route-map-container")
-                                ?.scrollIntoView({ behavior: "smooth", block: "center" });
-                            }}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#1F5E3B]/30 bg-[#1F5E3B]/8 px-2.5 py-1 text-[11px] font-semibold text-[#1F5E3B] transition-colors hover:bg-[#1F5E3B] hover:text-white cursor-pointer"
-                          >
-                            <MapPin className="h-3 w-3" />
-                            <span>Show on Map</span>
-                          </button>
-                          <a
-                            href={`https://maps.google.com/?q=${Number(item.lat)},${Number(item.lng)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#162A2C] underline underline-offset-2 transition-colors hover:text-[#C87D1E]"
-                          >
-                            <span>Google Maps</span>
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  </article>
+                    </article>
+                  </motion.div>
                 );
               })}
             </div>
@@ -1554,7 +1586,7 @@ export default function RouteLiveTab({
         </div>
 
         {/* Compact Local Shared Sumo & Hill Cab Directory */}
-        <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
+        <div className="pothik-paper-panel rounded-2xl p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
@@ -1576,7 +1608,7 @@ export default function RouteLiveTab({
             {cabStands.map((c) => (
               <div
                 key={c.stand}
-                className="rounded-lg border border-[#162A2C]/12 bg-[#F2EDE3]/60 p-4 text-xs transition-colors duration-200 hover:border-[#162A2C]/30"
+                className="pothik-plate rounded-xl p-4 text-xs"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="font-display font-bold text-[#162A2C]">{c.stand}</div>

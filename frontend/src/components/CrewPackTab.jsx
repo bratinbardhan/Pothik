@@ -40,6 +40,7 @@ import {
 import WellnessCareSection from "./WellnessCareSection";
 import PothikSelect from "./PothikSelect";
 import { usePreferences } from "../context/PreferencesContext";
+import { TopoContourCorner, TeaLeafCorner, BotanicalDivider } from "./NatureAccents";
 
 const SEASONS = ["Winter / Cool", "Spring / Clear", "Monsoon / Rain", "Autumn / Peak"];
 const AGE_GROUPS = ["Youth", "Family", "Seniors", "Mixed"];
@@ -981,288 +982,301 @@ export default function CrewPackTab({
 
   const outlookLower = String(weatherData?.golden_window?.visibility_outlook || "").toLowerCase();
   const outlookDotColor = outlookLower.includes("high")
-    ? "bg-[#1F5E3B]"
+    ? "bg-emerald-400"
     : outlookLower.includes("cloud")
-    ? "bg-[#B83227]"
-    : "bg-[#C87D1E]";
+    ? "bg-rose-400"
+    : "bg-[#E5B36A]";
 
   return (
     <div className="space-y-6 text-[#162A2C]">
       {/* Shared Trip Room Card */}
-      <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-[#C87D1E]" />
-              <h2 className="font-display text-xl font-bold tracking-tight text-[#162A2C]">
-                Shared Trip Room &amp; Crew Sync
-              </h2>
+      <div className="pothik-plate group rounded-2xl p-5 sm:p-6">
+        <TeaLeafCorner position="top-right" />
+        <div className="relative z-10">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 text-[#C87D1E]" />
+                <h2 className="font-display text-xl font-bold tracking-tight text-[#162A2C]">
+                  Shared Trip Room &amp; Crew Sync
+                </h2>
+              </div>
+              <p className="mt-0.5 text-xs text-[#162A2C]/70">
+                Share one room code for <span className="font-semibold text-[#162A2C]">{destination}</span> so friends see the same checklist and expenses.
+              </p>
             </div>
-            <p className="mt-0.5 text-xs text-[#162A2C]/70">
-              Share one room code for <span className="font-semibold text-[#162A2C]">{destination}</span> so friends see the same checklist and expenses.
-            </p>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="font-mono-num inline-flex items-center gap-1.5 text-xs font-medium text-[#1F5E3B]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#1F5E3B]" aria-hidden="true" />
+                {connectedPeers} live
+              </span>
+              <span className="font-mono-num rounded-md border border-[#162A2C]/15 bg-[#F2EDE3] px-2.5 py-1 text-xs font-bold text-[#162A2C]">
+                {roomInfo?.room_code || resolvedRoomCode}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                className="inline-flex items-center gap-1 rounded-md border border-[#162A2C]/15 bg-white px-2.5 py-1 text-xs font-medium text-[#162A2C] transition-colors duration-200 hover:border-[#162A2C]/30 hover:bg-[#F2EDE3] cursor-pointer"
+              >
+                {copied ? <Check className="h-3 w-3 text-[#1F5E3B]" /> : <Copy className="h-3 w-3" />}
+                <span>{copied ? "Copied" : "Copy"}</span>
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-mono-num inline-flex items-center gap-1.5 text-xs font-medium text-[#1F5E3B]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#1F5E3B]" aria-hidden="true" />
-              {connectedPeers} live
-            </span>
-            <span className="font-mono-num rounded-md border border-[#162A2C]/15 bg-[#F2EDE3] px-2.5 py-1 text-xs font-bold text-[#162A2C]">
-              {roomInfo?.room_code || resolvedRoomCode}
-            </span>
+          <div className="mt-3.5 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={handleCopyCode}
-              className="inline-flex items-center gap-1 rounded-md border border-[#162A2C]/15 bg-white px-2.5 py-1 text-xs font-medium text-[#162A2C] transition-colors duration-200 hover:border-[#162A2C]/30 hover:bg-[#F2EDE3] cursor-pointer"
+              disabled={loading}
+              onClick={handleCreateRoom}
+              className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-lg bg-[#162A2C] px-3.5 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] disabled:opacity-60 cursor-pointer"
             >
-              {copied ? <Check className="h-3 w-3 text-[#1F5E3B]" /> : <Copy className="h-3 w-3" />}
-              <span>{copied ? "Copied" : "Copy"}</span>
+              {loading ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Users className="h-3.5 w-3.5 text-[#C87D1E]" />
+              )}
+              <span>{isPersistedRoom ? "Create New Room Code" : "Create Shared Room"}</span>
             </button>
+
+            <span className="text-xs text-[#162A2C]/70">
+              Active crew: {members.map((m) => m.name).join(", ")}
+            </span>
           </div>
+
+          <form onSubmit={handleJoinRoom} className="mt-4 grid grid-cols-1 gap-2 border-t border-[#162A2C]/10 pt-4 sm:grid-cols-4">
+            <input
+              type="text"
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value)}
+              placeholder="Room code (e.g. DAR-4821)"
+              className="font-mono-num rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs uppercase transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
+            />
+            <input
+              type="text"
+              value={joinName}
+              onChange={(e) => setJoinName(e.target.value)}
+              placeholder="Your name (optional to view)"
+              className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
+            />
+            <input
+              type="text"
+              value={joinOrigin}
+              onChange={(e) => setJoinOrigin(e.target.value)}
+              placeholder="Starting town"
+              className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="pothik-btn-primary rounded-lg bg-[#C87D1E] px-3 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#AE6B17] disabled:opacity-60 cursor-pointer"
+            >
+              Join / Load Room
+            </button>
+          </form>
+
+          {statusMessage && (
+            <div className="mt-3 rounded-lg border border-[#1F5E3B]/25 bg-[#F2EDE3] px-3.5 py-2 text-xs font-medium text-[#1F5E3B]">
+              {statusMessage}
+            </div>
+          )}
+
+          {error && (
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#B83227]/25 bg-[#B83227]/5 px-3 py-2 text-xs text-[#B83227]">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
         </div>
-
-        <div className="mt-3.5 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={handleCreateRoom}
-            className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-lg bg-[#162A2C] px-3.5 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] disabled:opacity-60 cursor-pointer"
-          >
-            {loading ? (
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Users className="h-3.5 w-3.5 text-[#C87D1E]" />
-            )}
-            <span>{isPersistedRoom ? "Create New Room Code" : "Create Shared Room"}</span>
-          </button>
-
-          <span className="text-xs text-[#162A2C]/70">
-            Active crew: {members.map((m) => m.name).join(", ")}
-          </span>
-        </div>
-
-        <form onSubmit={handleJoinRoom} className="mt-4 grid grid-cols-1 gap-2 border-t border-[#162A2C]/10 pt-4 sm:grid-cols-4">
-          <input
-            type="text"
-            value={joinCode}
-            onChange={(e) => setJoinCode(e.target.value)}
-            placeholder="Room code (e.g. DAR-4821)"
-            className="font-mono-num rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs uppercase transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
-          />
-          <input
-            type="text"
-            value={joinName}
-            onChange={(e) => setJoinName(e.target.value)}
-            placeholder="Your name (optional to view)"
-            className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
-          />
-          <input
-            type="text"
-            value={joinOrigin}
-            onChange={(e) => setJoinOrigin(e.target.value)}
-            placeholder="Starting town"
-            className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={loading}
-            className="pothik-btn-primary rounded-lg bg-[#C87D1E] px-3 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#AE6B17] disabled:opacity-60 cursor-pointer"
-          >
-            Join / Load Room
-          </button>
-        </form>
-
-        {statusMessage && (
-          <div className="mt-3 rounded-lg border border-[#1F5E3B]/25 bg-[#F2EDE3] px-3.5 py-2 text-xs font-medium text-[#1F5E3B]">
-            {statusMessage}
-          </div>
-        )}
-
-        {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#B83227]/25 bg-[#B83227]/5 px-3 py-2 text-xs text-[#B83227]">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
       </div>
 
       {/* Fair Meet-Up & Group Rally Hub */}
-      <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
+      <div className="pothik-plate group rounded-2xl p-5 sm:p-6">
+        <TeaLeafCorner position="top-right" />
+        <div className="relative z-10">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 shrink-0 text-[#C87D1E]" />
+                <h3 className="font-display text-lg font-bold tracking-tight text-[#162A2C]">
+                  Fair Meet-Up &amp; Rally Point
+                </h3>
+              </div>
+              <p className="mt-0.5 text-xs text-[#162A2C]/70">
+                Find a fair midpoint for friends coming from different towns.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenMeetup}
+              className="pothik-btn-primary inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#C87D1E] px-4 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#AE6B17]"
+            >
+              <Navigation className="h-3.5 w-3.5" />
+              <span>{meetupResult?.recommended ? "Recalculate Fair Meet-Up" : "Open Fair Meet-Up Solver"}</span>
+            </button>
+          </div>
+
+          {meetupResult?.recommended && (
+            <div className="pothik-topo-surface mt-4 rounded-lg border border-[#1F5E3B]/25 bg-[#F2EDE3] p-4 text-xs">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-semibold text-[#1F5E3B]">
+                    Recommended Rally Hub
+                  </div>
+                  <div className="font-display mt-0.5 text-base font-bold text-[#162A2C]">
+                    {meetupResult.recommended.name}
+                  </div>
+                  {meetupResult.recommended.area && (
+                    <div className="text-xs text-[#162A2C]/70">
+                      {meetupResult.recommended.area}
+                    </div>
+                  )}
+                </div>
+
+                <div className="font-mono-num text-right text-xs font-semibold text-[#162A2C]">
+                  <span>Avg {meetupResult.recommended.avg_eta_min} min</span>
+                  <span className="mx-1.5 text-[#162A2C]/35">·</span>
+                  <span className="text-[#1F5E3B]">
+                    Spread {meetupResult.recommended.eta_spread_min} min
+                  </span>
+                </div>
+              </div>
+
+              {Array.isArray(meetupResult.recommended.per_friend) &&
+                meetupResult.recommended.per_friend.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-[#162A2C]/10 pt-3 text-xs text-[#162A2C]/85">
+                    {meetupResult.recommended.per_friend.map((pf, idx) => (
+                      <span key={`${pf.name || "friend"}-${idx}`} className="inline-flex items-center gap-1.5">
+                        <Clock className="h-3 w-3 shrink-0 text-[#C87D1E]" />
+                        <span className="font-semibold text-[#162A2C]">{pf.name}</span>
+                        {pf.location ? ` (${pf.location})` : ""}:{" "}
+                        <span className="font-mono-num font-semibold">{pf.eta_min} min</span>
+                        {pf.approx_km != null ? (
+                          <span className="font-mono-num text-[#162A2C]/70">({pf.approx_km} km)</span>
+                        ) : null}
+                      </span>
+                    ))}
+                  </div>
+                )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <BotanicalDivider label="Mountain Forecast & Permits" />
+
+      {/* Live Weather, Elevation & Golden Window (Deep Pine-Slate Ledger Card) */}
+      <div className="pothik-pine-ledger group rounded-2xl p-5 sm:p-6">
+        <TopoContourCorner tone="light" />
+        <div className="relative z-10">
+          <div>
             <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 shrink-0 text-[#C87D1E]" />
-              <h3 className="font-display text-lg font-bold tracking-tight text-[#162A2C]">
-                Fair Meet-Up &amp; Rally Point
+              <CloudSun className="h-4 w-4 text-[#C87D1E]" />
+              <h3 className="font-display text-lg font-bold tracking-tight text-[#FAF8F3]">
+                Live Weather, Elevation &amp; Golden Window
               </h3>
             </div>
-            <p className="mt-0.5 text-xs text-[#162A2C]/70">
-              Find a fair midpoint for friends coming from different towns.
+            <p className="mt-0.5 text-xs text-[#FAF8F3]/75">
+              Local temperatures, rain odds, cash to carry, and morning mountain visibility.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenMeetup}
-            className="pothik-btn-primary inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#C87D1E] px-4 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#AE6B17]"
-          >
-            <Navigation className="h-3.5 w-3.5" />
-            <span>{meetupResult?.recommended ? "Recalculate Fair Meet-Up" : "Open Fair Meet-Up Solver"}</span>
-          </button>
-        </div>
-
-        {meetupResult?.recommended && (
-          <div className="pothik-topo-surface mt-4 rounded-lg border border-[#1F5E3B]/25 bg-[#F2EDE3] p-4 text-xs">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <div className="text-[11px] font-semibold text-[#1F5E3B]">
-                  Recommended Rally Hub
-                </div>
-                <div className="font-display mt-0.5 text-base font-bold text-[#162A2C]">
-                  {meetupResult.recommended.name}
-                </div>
-                {meetupResult.recommended.area && (
-                  <div className="text-xs text-[#162A2C]/70">
-                    {meetupResult.recommended.area}
+          {weatherLoading && !weatherData ? (
+            <p className="mt-3 text-xs text-[#FAF8F3]/75">Checking mountain weather...</p>
+          ) : weatherData ? (
+            <div className="mt-4 space-y-4 text-xs">
+              {/* Hairline-Divided 4-Cell Weather Strip */}
+              <div className="grid grid-cols-2 divide-y divide-[#FAF8F3]/15 rounded-xl border border-[#FAF8F3]/15 bg-white/[0.06] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+                <div className="p-3.5">
+                  <div className="text-[11px] font-medium text-[#FAF8F3]/65">Condition</div>
+                  <div className="font-display mt-0.5 text-sm font-bold text-[#FAF8F3]">
+                    {weatherData.condition}
                   </div>
-                )}
+                  <div className="font-mono-num mt-0.5 text-xs text-[#FAF8F3]/80">
+                    {weatherData.min_temp_c}°C – {weatherData.max_temp_c}°C
+                  </div>
+                </div>
+
+                <div className="p-3.5">
+                  <div className="flex items-center gap-1 text-[11px] font-medium text-[#FAF8F3]/65">
+                    <Droplets className="h-3 w-3 text-[#E5B36A]" />
+                    <span>Rain &amp; Wind</span>
+                  </div>
+                  <div className="font-mono-num mt-0.5 text-sm font-bold text-[#FAF8F3]">
+                    {weatherData.rain_probability_pct}% rain
+                  </div>
+                  <div className="font-mono-num mt-0.5 flex items-center gap-1 text-xs text-[#FAF8F3]/80">
+                    <Wind className="h-3 w-3" />
+                    <span>{weatherData.wind_kmh} km/h</span>
+                  </div>
+                </div>
+
+                <div className="p-3.5">
+                  <div className="text-[11px] font-medium text-[#FAF8F3]/65">Elevation</div>
+                  <div className="font-mono-num mt-0.5 text-sm font-bold text-[#FAF8F3]">
+                    {Number(weatherData.elevation_m || 0).toLocaleString("en-IN")} m
+                  </div>
+                  <div className="mt-0.5 text-xs font-medium text-[#E5B36A]">
+                    {weatherData.destination}
+                  </div>
+                </div>
+
+                <div className="p-3.5">
+                  <div className="flex items-center gap-1 text-[11px] font-medium text-[#FAF8F3]/65">
+                    <Banknote className="h-3 w-3 text-[#C87D1E]" />
+                    <span>Cash Buffer</span>
+                  </div>
+                  <div className="font-mono-num mt-0.5 text-sm font-bold text-[#E5B36A]">
+                    {formatMoney(weatherData.recommended_cash_buffer_inr)}
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#FAF8F3]/75">per traveler</div>
+                </div>
               </div>
 
-              <div className="font-mono-num text-right text-xs font-semibold text-[#162A2C]">
-                <span>Avg {meetupResult.recommended.avg_eta_min} min</span>
-                <span className="mx-1.5 text-[#162A2C]/35">·</span>
-                <span className="text-[#1F5E3B]">
-                  Spread {meetupResult.recommended.eta_spread_min} min
-                </span>
-              </div>
-            </div>
-
-            {Array.isArray(meetupResult.recommended.per_friend) &&
-              meetupResult.recommended.per_friend.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-[#162A2C]/10 pt-3 text-xs text-[#162A2C]/85">
-                  {meetupResult.recommended.per_friend.map((pf, idx) => (
-                    <span key={`${pf.name || "friend"}-${idx}`} className="inline-flex items-center gap-1.5">
-                      <Clock className="h-3 w-3 shrink-0 text-[#C87D1E]" />
-                      <span className="font-semibold text-[#162A2C]">{pf.name}</span>
-                      {pf.location ? ` (${pf.location})` : ""}:{" "}
-                      <span className="font-mono-num font-semibold">{pf.eta_min} min</span>
-                      {pf.approx_km != null ? (
-                        <span className="font-mono-num text-[#162A2C]/70">({pf.approx_km} km)</span>
-                      ) : null}
+              {weatherData.golden_window && (
+                <div className="rounded-xl border border-[#C87D1E]/40 bg-[#C87D1E]/14 px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#FAF8F3]">
+                      <Sun className="h-4 w-4 text-[#E5B36A]" />
+                      <span>
+                        {weatherData.golden_window.has_kanchenjunga_view
+                          ? "Kanchenjunga Golden Window"
+                          : "Morning Scenic Window"}
+                        :{" "}
+                        <span className="font-mono-num text-[#E5B36A]">
+                          {weatherData.golden_window.best_hours}
+                        </span>
+                      </span>
                     </span>
-                  ))}
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FAF8F3]/90">
+                      <span className={`h-1.5 w-1.5 rounded-full ${outlookDotColor}`} aria-hidden="true" />
+                      {weatherData.golden_window.visibility_outlook}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-[#FAF8F3]/85">{weatherData.golden_window.tip}</p>
                 </div>
               )}
-          </div>
-        )}
-      </div>
 
-      {/* Live Weather, Elevation & Golden Window */}
-      <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <CloudSun className="h-4 w-4 text-[#C87D1E]" />
-            <h3 className="font-display text-lg font-bold tracking-tight text-[#162A2C]">
-              Live Weather, Elevation &amp; Golden Window
-            </h3>
-          </div>
-          <p className="mt-0.5 text-xs text-[#162A2C]/70">
-            Local temperatures, rain odds, cash to carry, and morning mountain visibility.
-          </p>
-        </div>
-
-        {weatherLoading && !weatherData ? (
-          <p className="mt-3 text-xs text-[#162A2C]/70">Checking mountain weather...</p>
-        ) : weatherData ? (
-          <div className="mt-4 space-y-4 text-xs">
-            {/* Hairline-Divided 4-Cell Weather Strip */}
-            <div className="grid grid-cols-2 divide-y divide-[#162A2C]/10 rounded-lg border border-[#162A2C]/10 bg-[#F2EDE3]/65 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-              <div className="p-3.5">
-                <div className="text-[11px] font-medium text-[#162A2C]/60">Condition</div>
-                <div className="font-display mt-0.5 text-sm font-bold text-[#162A2C]">
-                  {weatherData.condition}
-                </div>
-                <div className="font-mono-num mt-0.5 text-xs text-[#162A2C]/75">
-                  {weatherData.min_temp_c}°C – {weatherData.max_temp_c}°C
-                </div>
-              </div>
-
-              <div className="p-3.5">
-                <div className="flex items-center gap-1 text-[11px] font-medium text-[#162A2C]/60">
-                  <Droplets className="h-3 w-3 text-[#162A2C]" />
-                  <span>Rain &amp; Wind</span>
-                </div>
-                <div className="font-mono-num mt-0.5 text-sm font-bold text-[#162A2C]">
-                  {weatherData.rain_probability_pct}% rain
-                </div>
-                <div className="font-mono-num mt-0.5 flex items-center gap-1 text-xs text-[#162A2C]/75">
-                  <Wind className="h-3 w-3" />
-                  <span>{weatherData.wind_kmh} km/h</span>
-                </div>
-              </div>
-
-              <div className="p-3.5">
-                <div className="text-[11px] font-medium text-[#162A2C]/60">Elevation</div>
-                <div className="font-mono-num mt-0.5 text-sm font-bold text-[#162A2C]">
-                  {Number(weatherData.elevation_m || 0).toLocaleString("en-IN")} m
-                </div>
-                <div className="mt-0.5 text-xs font-medium text-[#1F5E3B]">
-                  {weatherData.destination}
-                </div>
-              </div>
-
-              <div className="p-3.5">
-                <div className="flex items-center gap-1 text-[11px] font-medium text-[#162A2C]/60">
-                  <Banknote className="h-3 w-3 text-[#1F5E3B]" />
-                  <span>Cash Buffer</span>
-                </div>
-                <div className="font-mono-num mt-0.5 text-sm font-bold text-[#1F5E3B]">
-                  {formatMoney(weatherData.recommended_cash_buffer_inr)}
-                </div>
-                <div className="mt-0.5 text-xs text-[#162A2C]/70">per traveler</div>
-              </div>
+              {Array.isArray(weatherData.packing_tips) && weatherData.packing_tips.length > 0 && (
+                <ul className="list-disc space-y-1 pl-4 text-xs text-[#FAF8F3]/80">
+                  {weatherData.packing_tips.map((tip, idx) => (
+                    <li key={idx}>{tip}</li>
+                  ))}
+                </ul>
+              )}
             </div>
-
-            {weatherData.golden_window && (
-              <div className="pothik-topo-surface rounded-lg border border-[#C87D1E]/25 bg-[#F2EDE3] px-4 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#162A2C]">
-                    <Sun className="h-4 w-4 text-[#C87D1E]" />
-                    <span>
-                      {weatherData.golden_window.has_kanchenjunga_view
-                        ? "Kanchenjunga Golden Window"
-                        : "Morning Scenic Window"}
-                      :{" "}
-                      <span className="font-mono-num">{weatherData.golden_window.best_hours}</span>
-                    </span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#162A2C]">
-                    <span className={`h-1.5 w-1.5 rounded-full ${outlookDotColor}`} aria-hidden="true" />
-                    {weatherData.golden_window.visibility_outlook}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-[#162A2C]/80">{weatherData.golden_window.tip}</p>
-              </div>
-            )}
-
-            {Array.isArray(weatherData.packing_tips) && weatherData.packing_tips.length > 0 && (
-              <ul className="list-disc space-y-1 pl-4 text-xs text-[#162A2C]/80">
-                {weatherData.packing_tips.map((tip, idx) => (
-                  <li key={idx}>{tip}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ) : (
-          <p className="mt-3 text-xs text-[#162A2C]/70">
-            Weather summary unavailable right now; packing list remains ready offline.
-          </p>
-        )}
+          ) : (
+            <p className="mt-3 text-xs text-[#FAF8F3]/75">
+              Weather summary unavailable right now; packing list remains ready offline.
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Permits & Checkpost Advisories */}
-      <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
+      <div className="pothik-plate rounded-2xl p-5 sm:p-6">
         <div className="mb-3.5">
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-[#B83227]" />
@@ -1288,8 +1302,10 @@ export default function CrewPackTab({
         </div>
       </div>
 
-      {/* Hill Packing Checklist */}
-      <div className="overflow-visible rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
+      <BotanicalDivider label="Gear & Offline Pass" />
+
+      {/* Hill Packing Checklist (overflow-visible for PothikSelect) */}
+      <div className="pothik-paper-panel overflow-visible rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -1358,7 +1374,7 @@ export default function CrewPackTab({
         </div>
 
         {Array.isArray(replanState?.packing_additions) && replanState.packing_additions.length > 0 && (
-          <div className="mt-3.5 rounded-lg border border-[#C87D1E]/35 bg-[#F2EDE3] px-3.5 py-2.5 text-xs">
+          <div className="mt-3.5 rounded-lg border border-[#C87D1E]/35 bg-white/75 px-3.5 py-2.5 text-xs">
             <span className="font-semibold text-[#9A5D12]">
               Added for {replanState.disruption || replanState.disruption_type || "Adapted Plan"}:
             </span>{" "}
@@ -1369,7 +1385,9 @@ export default function CrewPackTab({
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <BotanicalDivider className="my-4" />
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {checklist.map((item) => {
             const isReplanItem = Boolean(item.isReplanAddition || item.priority === "Adapted");
             const priorityColor =
@@ -1385,10 +1403,10 @@ export default function CrewPackTab({
                 onClick={() => handleToggleItem(item.id)}
                 className={`flex w-full items-start justify-between gap-2.5 rounded-lg border p-3 text-left text-xs transition-colors duration-200 cursor-pointer ${
                   item.checked
-                    ? "border-[#1F5E3B]/35 bg-[#1F5E3B]/[0.04]"
+                    ? "border-[#1F5E3B]/35 bg-[#1F5E3B]/[0.07]"
                     : isReplanItem
                     ? "border-[#C87D1E]/40 bg-[#FAF8F3] hover:border-[#C87D1E]"
-                    : "border-[#162A2C]/12 bg-white hover:border-[#162A2C]/30 hover:bg-[#F2EDE3]/50"
+                    : "border-[#162A2C]/12 bg-white/90 hover:border-[#162A2C]/30 hover:bg-white"
                 }`}
               >
                 <div className="flex min-w-0 items-start gap-2.5">
@@ -1424,7 +1442,7 @@ export default function CrewPackTab({
             value={customItem}
             onChange={(e) => setCustomItem(e.target.value)}
             placeholder="Add custom item (e.g. Tripod, Trekking pole)"
-            className="flex-1 rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
+            className="flex-1 rounded-lg border border-[#162A2C]/15 bg-[#FAF8F3] px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
           />
           <button
             type="submit"
@@ -1444,7 +1462,7 @@ export default function CrewPackTab({
       />
 
       {/* Offline & Printable Trip Brief */}
-      <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
+      <div className="pothik-paper-panel rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -1499,6 +1517,8 @@ export default function CrewPackTab({
           </div>
         </div>
 
+        <BotanicalDivider className="my-4" />
+
         {/* Live Sync Preview Strip */}
         {(() => {
           const previewRoute =
@@ -1517,7 +1537,7 @@ export default function CrewPackTab({
             currency !== "INR" ? `INR / ${currency}` : "INR",
           ].filter(Boolean);
           return (
-            <div className="font-mono-num mt-4 rounded-lg border border-[#162A2C]/10 bg-[#F2EDE3]/70 px-3.5 py-2 text-[11px] font-medium text-[#162A2C]/85">
+            <div className="font-mono-num rounded-lg border border-[#162A2C]/10 bg-white/75 px-3.5 py-2 text-[11px] font-medium text-[#162A2C]/85">
               Synced: {previewParts.join(" · ")}
             </div>
           );
@@ -1526,7 +1546,7 @@ export default function CrewPackTab({
         {(summaryCopied || pdfSuccess) && (
           <div
             role="status"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-[#1F5E3B]/25 bg-[#F2EDE3] px-3 py-1.5 text-xs font-medium text-[#1F5E3B]"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-[#1F5E3B]/25 bg-white px-3 py-1.5 text-xs font-medium text-[#1F5E3B]"
           >
             <Check className="h-3.5 w-3.5" />
             <span>{pdfSuccess || "Trip summary copied to clipboard."}</span>

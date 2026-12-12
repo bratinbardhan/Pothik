@@ -19,6 +19,7 @@ import {
 } from "../api";
 import { usePreferences } from "../context/PreferencesContext";
 import PothikSelect from "./PothikSelect";
+import { TopoContourCorner, BotanicalDivider } from "./NatureAccents";
 
 const EXPENSE_CATEGORIES = ["Transport", "Stay", "Food", "Tickets", "Medical / Buffer", "Other"];
 
@@ -565,7 +566,7 @@ export default function BudgetSplitTab({
       {/* Main 12-Col Calculator Grid */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         {/* Left: 5 Interactive Expense Sliders with Hairline Dividers */}
-        <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6 lg:col-span-7">
+        <div className="pothik-plate rounded-2xl p-5 sm:p-6 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#162A2C]/10 pb-4">
             <div>
               <h3 className="font-display text-lg font-bold text-[#162A2C]">
@@ -628,116 +629,119 @@ export default function BudgetSplitTab({
 
         {/* Right: Summary Card + Colorful 5-Segment Share Bar + Clickable Reference Table */}
         <div className="space-y-6 lg:col-span-5">
-          <div className="rounded-xl bg-[#162A2C] p-6 text-white">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-white/75">
-                Estimated Total (<span className="font-mono-num">{pax}</span> {pax === 1 ? "Person" : "People"})
-              </span>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#E5B36A]">
-                {activeTier.label}
-              </span>
-            </div>
-
-            <div className="mt-2.5 flex items-baseline gap-2">
-              <span className="font-mono-num text-3xl font-bold tracking-tight sm:text-4xl">
-                {formatMoney(totalCost)}
-              </span>
-              <span className="font-mono-num text-xs text-white/70">
-                for {pax} pax · {safeDays}d
-              </span>
-            </div>
-
-            <div className="mt-4 flex items-baseline justify-between border-t border-white/15 pt-4">
-              <span className="text-sm text-white/80">
-                Per traveler (<span className="font-mono-num">/ {pax}</span>)
-              </span>
-              <span className="font-mono-num text-xl font-bold text-[#E5B36A]">
-                {formatMoney(perPersonCost)}
-              </span>
-            </div>
-
-            <div className="font-mono-num mt-3 border-t border-white/15 pt-3 text-xs text-white/80">
-              {rooms} {rooms === 1 ? "room" : "rooms"} · {nights}{" "}
-              {nights === 1 ? "night" : "nights"} · {effectiveDistanceKm} km road route
-            </div>
-
-            {vehicleInfo?.vehicle_recommendation && (
-              <div className="mt-2.5 flex items-center gap-2 text-xs text-white/85">
-                <Car className="h-4 w-4 shrink-0 text-[#E5B36A]" />
-                <span>Vehicle fit: {vehicleInfo.vehicle_recommendation}</span>
+          <div className="pothik-pine-ledger group rounded-2xl p-6 text-[#FAF8F3]">
+            <TopoContourCorner tone="light" />
+            <div className="relative z-10">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#FAF8F3]/75">
+                  Estimated Total (<span className="font-mono-num">{pax}</span> {pax === 1 ? "Person" : "People"})
+                </span>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#E5B36A]">
+                  {activeTier.label}
+                </span>
               </div>
-            )}
 
-            <p className="mt-2 text-[11px] text-white/60">
-              Regional market estimate · drag sliders to adjust
-            </p>
+              <div className="mt-2.5 flex items-baseline gap-2">
+                <span className="font-mono-num text-3xl font-bold tracking-tight text-[#C87D1E] sm:text-4xl">
+                  {formatMoney(totalCost)}
+                </span>
+                <span className="font-mono-num text-xs text-[#FAF8F3]/70">
+                  for {pax} pax · {safeDays}d
+                </span>
+              </div>
 
-            {replanState?.budget_adjustment?.note && (
-              <div className="mt-3.5 rounded-lg border border-[#E5B36A]/35 bg-white/8 p-3 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-[#E5B36A]">
-                    Mid-Trip Re-Plan Adjustment
-                  </span>
-                  {Number(replanState.budget_adjustment.delta_inr || 0) !== 0 && (
-                    <span className="font-mono-num text-[11px] font-semibold text-white">
-                      {Number(replanState.budget_adjustment.delta_inr) >= 0 ? "+" : "-"}
-                      {formatMoney(Math.abs(Number(replanState.budget_adjustment.delta_inr)))}
+              <div className="mt-4 flex items-baseline justify-between border-t border-white/15 pt-4">
+                <span className="text-sm text-[#FAF8F3]/80">
+                  Per traveler (<span className="font-mono-num">/ {pax}</span>)
+                </span>
+                <span className="font-mono-num text-xl font-bold text-[#C87D1E]">
+                  {formatMoney(perPersonCost)}
+                </span>
+              </div>
+
+              <div className="font-mono-num mt-3 border-t border-white/15 pt-3 text-xs text-[#FAF8F3]/80">
+                {rooms} {rooms === 1 ? "room" : "rooms"} · {nights}{" "}
+                {nights === 1 ? "night" : "nights"} · {effectiveDistanceKm} km road route
+              </div>
+
+              {vehicleInfo?.vehicle_recommendation && (
+                <div className="mt-2.5 flex items-center gap-2 text-xs text-[#FAF8F3]/85">
+                  <Car className="h-4 w-4 shrink-0 text-[#E5B36A]" />
+                  <span>Vehicle fit: {vehicleInfo.vehicle_recommendation}</span>
+                </div>
+              )}
+
+              <p className="mt-2 text-[11px] text-[#FAF8F3]/60">
+                Regional market estimate · drag sliders to adjust
+              </p>
+
+              {replanState?.budget_adjustment?.note && (
+                <div className="mt-3.5 rounded-lg border border-[#E5B36A]/35 bg-white/8 p-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[#E5B36A]">
+                      Mid-Trip Re-Plan Adjustment
                     </span>
+                    {Number(replanState.budget_adjustment.delta_inr || 0) !== 0 && (
+                      <span className="font-mono-num text-[11px] font-semibold text-[#FAF8F3]">
+                        {Number(replanState.budget_adjustment.delta_inr) >= 0 ? "+" : "-"}
+                        {formatMoney(Math.abs(Number(replanState.budget_adjustment.delta_inr)))}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#FAF8F3]/85">
+                    {replanState.budget_adjustment.note}
+                  </p>
+                  {Number(replanState.budget_adjustment.delta_inr || 0) < 0 && (
+                    <button
+                      type="button"
+                      onClick={handleApplyReplanSavings}
+                      className="mt-2 inline-flex items-center gap-1 rounded-md border border-[#E5B36A]/50 bg-[#C87D1E]/25 px-2.5 py-1 text-[11px] font-semibold text-[#FAF8F3] transition-colors hover:bg-[#C87D1E]/40 cursor-pointer"
+                    >
+                      Apply Re-Plan Budget Savings (~20%)
+                    </button>
                   )}
                 </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-white/85">
-                  {replanState.budget_adjustment.note}
-                </p>
-                {Number(replanState.budget_adjustment.delta_inr || 0) < 0 && (
-                  <button
-                    type="button"
-                    onClick={handleApplyReplanSavings}
-                    className="mt-2 inline-flex items-center gap-1 rounded-md border border-[#E5B36A]/50 bg-[#C87D1E]/25 px-2.5 py-1 text-[11px] font-semibold text-[#FAF8F3] transition-colors hover:bg-[#C87D1E]/40 cursor-pointer"
-                  >
-                    Apply Re-Plan Budget Savings (~20%)
-                  </button>
-                )}
-              </div>
-            )}
+              )}
 
-            {/* 5-Segment Cost Breakdown Share Bar */}
-            <div className="mt-5 border-t border-white/15 pt-4">
-              <p className="mb-2 text-xs font-medium text-white/80">Cost Breakdown Share</p>
-              <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/15">
-                {CATEGORY_META.map((cat) => {
-                  const pct =
-                    totalCost > 0
-                      ? Math.max(2, ((Number(amounts[cat.key]) || 0) / totalCost) * 100)
-                      : 20;
-                  return (
-                    <div
-                      key={cat.key}
-                      className={`${cat.barColor} transition-all duration-300`}
-                      style={{ width: `${pct.toFixed(1)}%` }}
-                      title={`${cat.shortLabel}: ${pct.toFixed(0)}%`}
-                    />
-                  );
-                })}
-              </div>
-              <div className="font-mono-num mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-white/85">
-                {CATEGORY_META.map((cat) => {
-                  const pct =
-                    totalCost > 0
-                      ? Math.round(((Number(amounts[cat.key]) || 0) / totalCost) * 100)
-                      : 20;
-                  return (
-                    <span key={cat.key} className="inline-flex items-center gap-1.5">
-                      <span className={`h-2 w-2 rounded-full ${cat.dotColor}`} />
-                      {cat.shortLabel} ({pct}%)
-                    </span>
-                  );
-                })}
+              {/* 5-Segment Cost Breakdown Share Bar */}
+              <div className="mt-5 border-t border-white/15 pt-4">
+                <p className="mb-2 text-xs font-medium text-[#FAF8F3]/80">Cost Breakdown Share</p>
+                <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/15">
+                  {CATEGORY_META.map((cat) => {
+                    const pct =
+                      totalCost > 0
+                        ? Math.max(2, ((Number(amounts[cat.key]) || 0) / totalCost) * 100)
+                        : 20;
+                    return (
+                      <div
+                        key={cat.key}
+                        className={`${cat.barColor} transition-all duration-300`}
+                        style={{ width: `${pct.toFixed(1)}%` }}
+                        title={`${cat.shortLabel}: ${pct.toFixed(0)}%`}
+                      />
+                    );
+                  })}
+                </div>
+                <div className="font-mono-num mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-[#FAF8F3]/85">
+                  {CATEGORY_META.map((cat) => {
+                    const pct =
+                      totalCost > 0
+                        ? Math.round(((Number(amounts[cat.key]) || 0) / totalCost) * 100)
+                        : 20;
+                    return (
+                      <span key={cat.key} className="inline-flex items-center gap-1.5">
+                        <span className={`h-2 w-2 rounded-full ${cat.dotColor}`} />
+                        {cat.shortLabel} ({pct}%)
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
 
           {/* Clickable Reference Tier Ranges Table */}
-          <div className="overflow-hidden rounded-xl border border-[#162A2C]/12 bg-white">
+          <div className="pothik-plate overflow-hidden rounded-2xl">
             <div className="border-b border-[#162A2C]/10 bg-[#F2EDE3] px-5 py-3.5">
               <h3 className="font-display text-base font-bold text-[#162A2C]">
                 Reference Tier Ranges (<span className="font-mono-num">{pax} Pax, {safeDays} Days</span>)
@@ -801,10 +805,12 @@ export default function BudgetSplitTab({
         </div>
       </div>
 
+      <BotanicalDivider label="Group Roster & Shared Ledger" />
+
       {/* Group Roster + Expense Split & Settle Ledger */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Crew Roster (5 cols) */}
-        <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6 lg:col-span-5">
+        <div className="pothik-plate rounded-2xl p-5 sm:p-6 lg:col-span-5">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-[#C87D1E]" />
             <h3 className="font-display text-lg font-bold text-[#162A2C]">
@@ -866,8 +872,8 @@ export default function BudgetSplitTab({
           </form>
         </div>
 
-        {/* Expense Split & Settle Ledger (7 cols) */}
-        <div className="overflow-visible rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6 lg:col-span-7">
+        {/* Expense Split & Settle Ledger (7 cols, overflow-visible for PothikSelect) */}
+        <div className="pothik-paper-panel overflow-visible rounded-2xl p-5 sm:p-6 lg:col-span-7">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
@@ -940,68 +946,72 @@ export default function BudgetSplitTab({
             </div>
           )}
 
-          {settlement && (
-            <div className="pothik-topo-surface mt-4 rounded-lg border border-[#1F5E3B]/25 bg-[#F2EDE3] p-3.5 text-xs">
-              <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 font-semibold text-[#1F5E3B]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Wallet className="h-4 w-4" />
-                  Total Logged: {formatMoney(settlement.total_spent_inr)}
-                </span>
-                <span>Equal Share: {formatMoney(settlement.equal_share_inr)} / pax</span>
-              </div>
-              {settlement.settlements?.length > 0 ? (
-                <div className="mt-2 space-y-1">
-                  {settlement.settlements.map((s, idx) => (
-                    <div key={idx} className="flex items-center gap-1.5 text-[#162A2C]">
-                      <ArrowRightLeft className="h-3.5 w-3.5 text-[#C87D1E]" />
-                      <strong>{s.from}</strong> pays <strong>{s.to}</strong>{" "}
-                      <span className="font-mono-num font-bold text-[#1F5E3B]">
-                        {formatMoney(s.amount_inr)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-1.5 text-[#162A2C]/70">Everyone is squared up.</p>
-              )}
-            </div>
-          )}
-
-          {expenses.length > 0 && (
-            <div className="mt-4 max-h-52 divide-y divide-[#162A2C]/10 overflow-y-auto border-t border-[#162A2C]/10">
-              {expenses.map((ex) => {
-                const accent = getCategoryAccent(ex.category);
-                return (
-                  <div
-                    key={ex.id}
-                    className="flex items-center justify-between gap-2 py-2.5 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <span className="font-semibold text-[#162A2C]">{ex.paid_by}</span>
-                      <span className={`inline-flex items-center gap-1.5 font-medium ${accent.text}`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${accent.dot}`} aria-hidden="true" />
-                        {ex.category}
-                      </span>
-                      {ex.note ? (
-                        <span className="truncate text-[#162A2C]/60">— {ex.note}</span>
-                      ) : null}
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="font-mono-num font-bold text-[#162A2C]">
-                        {formatMoney(ex.amount)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteExpense(ex.id)}
-                        aria-label="Delete expense"
-                        className="rounded-md p-1 text-[#B83227] transition-colors duration-200 hover:bg-[#B83227]/10 cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+          {(settlement || expenses.length > 0) && (
+            <div className="mt-4 divide-y divide-[#162A2C]/10 border-t border-[#162A2C]/10">
+              {settlement && (
+                <div className="py-3.5 text-xs">
+                  <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 font-semibold text-[#1F5E3B]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Wallet className="h-4 w-4" />
+                      Total Logged: {formatMoney(settlement.total_spent_inr)}
+                    </span>
+                    <span>Equal Share: {formatMoney(settlement.equal_share_inr)} / pax</span>
                   </div>
-                );
-              })}
+                  {settlement.settlements?.length > 0 ? (
+                    <div className="mt-2 space-y-1">
+                      {settlement.settlements.map((s, idx) => (
+                        <div key={idx} className="flex items-center gap-1.5 text-[#162A2C]">
+                          <ArrowRightLeft className="h-3.5 w-3.5 text-[#C87D1E]" />
+                          <strong>{s.from}</strong> pays <strong>{s.to}</strong>{" "}
+                          <span className="font-mono-num font-bold text-[#1F5E3B]">
+                            {formatMoney(s.amount_inr)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1.5 text-[#162A2C]/70">Everyone is squared up.</p>
+                  )}
+                </div>
+              )}
+
+              {expenses.length > 0 && (
+                <div className="max-h-52 divide-y divide-[#162A2C]/10 overflow-y-auto pt-1">
+                  {expenses.map((ex) => {
+                    const accent = getCategoryAccent(ex.category);
+                    return (
+                      <div
+                        key={ex.id}
+                        className="flex items-center justify-between gap-2 py-2.5 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <span className="font-semibold text-[#162A2C]">{ex.paid_by}</span>
+                          <span className={`inline-flex items-center gap-1.5 font-medium ${accent.text}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${accent.dot}`} aria-hidden="true" />
+                            {ex.category}
+                          </span>
+                          {ex.note ? (
+                            <span className="truncate text-[#162A2C]/60">— {ex.note}</span>
+                          ) : null}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="font-mono-num font-bold text-[#162A2C]">
+                            {formatMoney(ex.amount)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteExpense(ex.id)}
+                            aria-label="Delete expense"
+                            className="rounded-md p-1 text-[#B83227] transition-colors duration-200 hover:bg-[#B83227]/10 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

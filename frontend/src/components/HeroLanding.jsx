@@ -24,6 +24,7 @@ import { searchLocations } from "../api";
 import LiveLocationBar from "./LiveLocationBar";
 import ProfileMenu from "./ProfileMenu";
 import PothikSelect from "./PothikSelect";
+import { TopoContourCorner } from "./NatureAccents";
 
 const CURRENCY_NAMES = {
   INR: "Indian Rupee",
@@ -891,70 +892,86 @@ export default function HeroLanding({
       {/* Borderless Editorial KPI Cards */}
       <div className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <div className="pothik-kpi-card group rounded-2xl p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#162A2C]/60">Route distance</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1F5E3B]/10 text-[#1F5E3B] transition-transform duration-300 group-hover:scale-110">
-              <Route className="h-4 w-4" />
-            </span>
+          <TopoContourCorner />
+          <div className="relative z-10">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#162A2C]/60">Route distance</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1F5E3B]/10 text-[#1F5E3B] transition-transform duration-300 group-hover:scale-110">
+                <Route className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="font-mono-num mt-2.5 text-xl font-bold text-[#162A2C] sm:text-2xl">
+              {activeRoute ? `${activeRoute.distance_km} km` : "65–75 km"}
+            </p>
+            <p className="mt-1 text-xs font-medium text-[#1F5E3B]">
+              {routePlan?.routes?.length ? (
+                <>
+                  <span className="font-mono-num">{routePlan.routes.length}</span> hill corridors mapped
+                </>
+              ) : (
+                "Scenic mountain ascent"
+              )}
+            </p>
           </div>
-          <p className="font-mono-num mt-2.5 text-xl font-bold text-[#162A2C] sm:text-2xl">
-            {activeRoute ? `${activeRoute.distance_km} km` : "65–75 km"}
-          </p>
-          <p className="mt-1 text-xs font-medium text-[#1F5E3B]">
-            {routePlan?.routes?.length
-              ? `${routePlan.routes.length} hill corridors mapped`
-              : "Scenic mountain ascent"}
-          </p>
         </div>
 
         <div className="pothik-kpi-card group rounded-2xl p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#162A2C]/60">Road journey</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#C87D1E]/12 text-[#C87D1E] transition-transform duration-300 group-hover:scale-110">
-              <Clock className="h-4 w-4" />
-            </span>
+          <TopoContourCorner />
+          <div className="relative z-10">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#162A2C]/60">Road journey</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#C87D1E]/12 text-[#C87D1E] transition-transform duration-300 group-hover:scale-110">
+                <Clock className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="font-mono-num mt-2.5 text-xl font-bold text-[#162A2C] sm:text-2xl">
+              {activeRoute
+                ? `${(activeRoute.duration_min / 60).toFixed(1)} hrs`
+                : "2.5–4 hrs"}
+            </p>
+            <p className="mt-1 truncate text-xs font-medium text-[#1F5E3B]">
+              {activeRoute ? activeRoute.name.split(" via ")[0] : "Traffic and mist vary"}
+            </p>
           </div>
-          <p className="font-mono-num mt-2.5 text-xl font-bold text-[#162A2C] sm:text-2xl">
-            {activeRoute
-              ? `${(activeRoute.duration_min / 60).toFixed(1)} hrs`
-              : "2.5–4 hrs"}
-          </p>
-          <p className="mt-1 truncate text-xs font-medium text-[#1F5E3B]">
-            {activeRoute ? activeRoute.name.split(" via ")[0] : "Traffic and mist vary"}
-          </p>
         </div>
 
         <div className="pothik-kpi-card group rounded-2xl p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#162A2C]/60">Estimated budget</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#162A2C]/10 text-[#162A2C] transition-transform duration-300 group-hover:scale-110">
-              <Wallet className="h-4 w-4" />
-            </span>
+          <TopoContourCorner />
+          <div className="relative z-10">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#162A2C]/60">Estimated budget</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#162A2C]/10 text-[#162A2C] transition-transform duration-300 group-hover:scale-110">
+                <Wallet className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="font-mono-num mt-2.5 text-xl font-bold text-[#162A2C] sm:text-2xl">
+              {formatMoney(estPerPerson)}
+              <span className="font-sans text-xs font-semibold text-[#162A2C]/55"> / pax</span>
+            </p>
+            <p className="mt-1 text-xs font-medium text-[#1F5E3B]">
+              <span className="font-mono-num">{days}</span>{" "}
+              {Number(days) === 1 ? "day" : "days"} · editable split
+            </p>
           </div>
-          <p className="font-mono-num mt-2.5 text-xl font-bold text-[#162A2C] sm:text-2xl">
-            {formatMoney(estPerPerson)}
-            <span className="font-sans text-xs font-semibold text-[#162A2C]/55"> / pax</span>
-          </p>
-          <p className="mt-1 text-xs font-medium text-[#1F5E3B]">
-            <span className="font-mono-num">{days}</span>{" "}
-            {Number(days) === 1 ? "day" : "days"} · editable split
-          </p>
         </div>
 
         <div className="pothik-kpi-card group rounded-2xl p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#162A2C]/60">Selected town</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1F5E3B]/10 text-[#1F5E3B] transition-transform duration-300 group-hover:scale-110">
-              <Compass className="h-4 w-4" />
-            </span>
+          <TopoContourCorner />
+          <div className="relative z-10">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#162A2C]/60">Selected town</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1F5E3B]/10 text-[#1F5E3B] transition-transform duration-300 group-hover:scale-110">
+                <Compass className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="font-display mt-2.5 truncate text-xl font-bold text-[#162A2C] sm:text-2xl">
+              {selectedOption?.destination_name || formDest || "Darjeeling"}
+            </p>
+            <p className="mt-1 text-xs font-medium text-[#1F5E3B]">
+              <span className="font-mono-num">{formTravelers}</span>{" "}
+              {formTravelers === 1 ? "traveler" : "travelers"} · hill-safe pacing
+            </p>
           </div>
-          <p className="font-display mt-2.5 truncate text-xl font-bold text-[#162A2C] sm:text-2xl">
-            {selectedOption?.destination_name || formDest || "Darjeeling"}
-          </p>
-          <p className="mt-1 text-xs font-medium text-[#1F5E3B]">
-            <span className="font-mono-num">{formTravelers}</span>{" "}
-            {formTravelers === 1 ? "traveler" : "travelers"} · hill-safe pacing
-          </p>
         </div>
       </div>
     </div>

@@ -166,7 +166,13 @@ export function DesktopSidebarNav({
           </div>
 
           {/* 4 Main Step Tabs */}
-          <nav className="flex flex-col gap-2">
+          <nav className="relative flex flex-col gap-2">
+            {!collapsed && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-8 left-[32px] top-8 z-0 w-px bg-gradient-to-b from-[#1F5E3B]/25 via-[#C87D1E]/35 to-[#162A2C]/20"
+              />
+            )}
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -178,7 +184,7 @@ export function DesktopSidebarNav({
                   onClick={() => onSelectTab?.(item.id)}
                   aria-current={isActive ? "page" : undefined}
                   title={collapsed ? `${item.step} ${item.label}` : undefined}
-                  className={`group relative flex items-center rounded-2xl border transition-all cursor-pointer ${
+                  className={`group relative z-10 flex items-center rounded-2xl border transition-all cursor-pointer ${
                     collapsed
                       ? "flex-col justify-center gap-1 px-2 py-3.5"
                       : "gap-3.5 px-3.5 py-3.5 text-left"
@@ -240,7 +246,7 @@ export function DesktopSidebarNav({
 
         {/* Bottom Regional Trail Badge */}
         {!collapsed ? (
-          <div className="mt-6 rounded-2xl border border-[#1F5E3B]/20 bg-[#1F5E3B]/8 p-3.5">
+          <div className="mt-6 rounded-2xl border border-[#162A2C]/14 bg-[#F2EDE3]/90 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#1F5E3B]">
@@ -260,6 +266,14 @@ export function DesktopSidebarNav({
             <p className="mt-1.5 text-[11px] leading-relaxed text-[#162A2C]/70">
               Tailored for Siliguri, Darjeeling tea estates, Dooars sanctuaries, and Sikkim passes.
             </p>
+            <div className="mt-2.5 flex items-center justify-between border-t border-[#162A2C]/10 pt-2">
+              <span className="font-mono-num text-[10px] font-medium tracking-tight text-[#162A2C]/65">
+                26.73°N · 88.40°E
+              </span>
+              <span className="font-mono-num text-[10px] font-semibold text-[#1F5E3B]">
+                122m–2,100m
+              </span>
+            </div>
           </div>
         ) : (
           <div className="mt-6 flex justify-center pb-1" aria-hidden="true">
