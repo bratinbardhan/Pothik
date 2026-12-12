@@ -27,6 +27,17 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
     }
   }, [open, initialMode]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    function handleKeyDown(e) {
+      if (e.key === "Escape") {
+        onClose?.();
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   function switchMode(nextMode) {
@@ -36,18 +47,43 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setLoading(true);
     setError("");
+    const cleanName = name.trim();
+    const cleanCity = homeCity.trim() || "Siliguri";
+    const cleanEmail = email.trim();
+
+    if (mode === "signup" && !cleanName) {
+      setError("Please enter your full name.");
+      return;
+    }
+    if (!cleanEmail) {
+      setError("Please enter your email address.");
+      return;
+    }
+
+    setLoading(true);
     try {
       const data =
         mode === "signup"
-          ? await signupUser({ name, email, password, home_city: homeCity })
-          : await loginUser({ email, password });
+          ? await signupUser({
+              name: cleanName,
+              email: cleanEmail,
+              password,
+              home_city: cleanCity,
+            })
+          : await loginUser({ email: cleanEmail, password });
+      if (!data?.token || !data?.user) {
+        throw new Error("Could not complete sign in. Please try again.");
+      }
       onAuthSuccess?.(data);
       setPassword("");
       onClose?.();
     } catch (err) {
-      setError(err.message || "Authentication failed. Please check your details.");
+      const msg =
+        typeof err?.message === "string" && err.message.trim()
+          ? err.message
+          : "Authentication failed. Please check your details.";
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -59,6 +95,11 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
       role="dialog"
       aria-modal="true"
       aria-label="Pothik Account Access"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose?.();
+        }
+      }}
     >
       <div className="pothik-modal-enter w-full max-w-md overflow-hidden rounded-2xl border border-[#2A4356]/15 bg-[#FDFBF7] text-[#2A4356] shadow-[0_24px_54px_rgba(24,38,50,0.22)]">
         <div className="h-[3px] w-full bg-[#2A4356]" aria-hidden="true" />
@@ -134,7 +175,10 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
                       type="text"
                       required
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        if (error) setError("");
+                      }}
                       placeholder="Aarav Sen"
                       className="w-full rounded-xl border border-[#2A4356]/18 bg-white py-2.5 pl-9 pr-3 text-sm text-[#2A4356] transition-colors focus:border-[#2A4356] focus:outline-none"
                     />
@@ -154,7 +198,10 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
                       id="pothik-auth-city"
                       type="text"
                       value={homeCity}
-                      onChange={(e) => setHomeCity(e.target.value)}
+                      onChange={(e) => {
+                        setHomeCity(e.target.value);
+                        if (error) setError("");
+                      }}
                       placeholder="Siliguri"
                       className="w-full rounded-xl border border-[#2A4356]/18 bg-white py-2.5 pl-9 pr-3 text-sm text-[#2A4356] transition-colors focus:border-[#2A4356] focus:outline-none"
                     />
@@ -177,7 +224,10 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (error) setError("");
+                  }}
                   placeholder="you@example.com"
                   className="w-full rounded-xl border border-[#2A4356]/18 bg-white py-2.5 pl-9 pr-3 text-sm text-[#2A4356] transition-colors focus:border-[#2A4356] focus:outline-none"
                 />
@@ -199,7 +249,10 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
                   required
                   minLength={6}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError("");
+                  }}
                   placeholder="At least 6 characters"
                   className="w-full rounded-xl border border-[#2A4356]/18 bg-white py-2.5 pl-9 pr-3 text-sm text-[#2A4356] transition-colors focus:border-[#2A4356] focus:outline-none"
                 />

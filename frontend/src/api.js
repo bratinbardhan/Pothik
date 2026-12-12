@@ -29,10 +29,14 @@ async function requestJson(path, options = {}) {
   return data;
 }
 
-export function planByVibe(prompt) {
+export function planByVibe(promptOrPayload) {
+  const payload =
+    typeof promptOrPayload === "string"
+      ? { prompt: promptOrPayload }
+      : { ...(promptOrPayload || {}) };
   return requestJson("/api/plan/vibe", {
     method: "POST",
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify(payload),
   });
 }
 
@@ -76,8 +80,49 @@ export function getSettlement(roomCode, memberNames = []) {
   return requestJson(`/api/expenses/${encodeURIComponent(roomCode)}/settlement${suffix}`);
 }
 
-export function getTrendingPicks(origin = "Siliguri") {
-  return requestJson(`/api/trending-picks?origin=${encodeURIComponent(origin || "Siliguri")}`);
+export function getTrendingPicks(origin = "Siliguri", lat = null, lng = null) {
+  const params = new URLSearchParams({
+    origin: origin || "Siliguri",
+  });
+  if (
+    lat !== null &&
+    lat !== undefined &&
+    lat !== "" &&
+    lng !== null &&
+    lng !== undefined &&
+    lng !== "" &&
+    Number.isFinite(Number(lat)) &&
+    Number.isFinite(Number(lng))
+  ) {
+    params.set("lat", String(Number(lat)));
+    params.set("lng", String(Number(lng)));
+  }
+  return requestJson(`/api/trending-picks?${params.toString()}`);
+}
+
+export function searchLocations(query, nearLat = null, nearLng = null, limit = 5) {
+  const params = new URLSearchParams({
+    q: String(query || ""),
+    limit: String(limit),
+  });
+  if (
+    nearLat !== null &&
+    nearLat !== undefined &&
+    nearLat !== "" &&
+    nearLng !== null &&
+    nearLng !== undefined &&
+    nearLng !== "" &&
+    Number.isFinite(Number(nearLat)) &&
+    Number.isFinite(Number(nearLng))
+  ) {
+    params.set("lat", String(Number(nearLat)));
+    params.set("lng", String(Number(nearLng)));
+  }
+  return requestJson(`/api/geo/search?${params.toString()}`);
+}
+
+export function reverseGeocodeLocation(lat, lng) {
+  return requestJson(`/api/geo/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
 }
 
 export function recordTrendingPick(payload) {
