@@ -3,19 +3,21 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
+from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
 import httpx
 
-from budget_engine import estimate_trip_pricing
+from budget_engine import fit_trip_to_budget
 from geo_live_engine import fetch_osrm_routes, haversine_km, is_valid_coord, resolve_location, reverse_geocode
 
 load_dotenv()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+SEED_PATH = Path(__file__).resolve().parent / "data" / "north_bengal_seed.json"
 
 ORIGIN_KEYWORDS = [
     "siliguri",
@@ -33,6 +35,31 @@ ORIGIN_KEYWORDS = [
     "cooch behar",
     "alipurduar",
 ]
+
+KNOWN_PROMPT_DESTINATIONS = (
+    "gangtok",
+    "darjeeling",
+    "mirik",
+    "kurseong",
+    "kalimpong",
+    "lataguri",
+    "dooars",
+    "gorumara",
+    "pelling",
+    "lava",
+    "rishyap",
+    "rishop",
+    "lachung",
+    "lachen",
+    "zuluk",
+    "pedong",
+    "namchi",
+    "ravangla",
+    "shillong",
+    "jaldapara",
+    "chalsa",
+    "murti",
+)
 
 GENERIC_TARGET_STOPWORDS = {
     "hills",
@@ -83,7 +110,6 @@ GENERIC_TARGET_STOPWORDS = {
     "towns",
     "anywhere",
     "home",
-    "relax",
     "chill",
     "enjoy",
     "see",
@@ -118,6 +144,16 @@ GENERIC_TARGET_STOPWORDS = {
 }
 
 
+def _load_seed() -> Dict[str, Any]:
+    if not SEED_PATH.exists():
+        return {"destinations": [], "corridors": [], "stays_and_dining": []}
+    try:
+        data = json.loads(SEED_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {"destinations": [], "corridors": [], "stays_and_dining": []}
+    except Exception:
+        return {"destinations": [], "corridors": [], "stays_and_dining": []}
+
+
 def _clean_place_phrase(raw: str) -> str:
     cleaned = re.sub(r"\s+", " ", (raw or "").strip(" ,.;:-"))
     low = cleaned.lower()
@@ -135,13 +171,18 @@ def _deterministic_parse_vibe(prompt_text: str, defaults: Dict[str, Any]) -> Dic
     explicit_origin = (defaults.get("origin") or "").strip() or None
     explicit_days = defaults.get("days")
     explicit_travelers = defaults.get("travelers")
+    explicit_total_budget = defaults.get("total_budget_inr")
+    explicit_pp_budget = defaults.get("budget_per_person_inr")
     explicit_budget = defaults.get("budget_inr")
 
     parsed: Dict[str, Any] = {
         "origin": explicit_origin or "Siliguri",
         "days": max(1, min(14, int(explicit_days))) if explicit_days is not None else 2,
         "travelers": max(1, min(20, int(explicit_travelers))) if explicit_travelers is not None else 2,
-        "budget_inr": max(1000, int(explicit_budget)) if explicit_budget is not None else 8000,
+        "budget_inr": 8000,
+        "total_budget_inr": 8000,
+        "budget_per_person_inr": 4000,
+        "budget_explicit": False,
         "age_group": defaults.get("age_group") or "Youth",
         "food_pref": defaults.get("food_pref") or "All",
         "vibe": "Balanced",
@@ -152,25 +193,31 @@ def _deterministic_parse_vibe(prompt_text: str, defaults: Dict[str, Any]) -> Dic
     }
 
     # Days detection (supports "4 days", "4-day", "3 nights" -> 4 days, "long weekend", "weekend", "day trip")
-    day_match = re.search(r"(\d+)[\s-]*(?:day|days|d\b)", lower)
-    night_match = re.search(r"(\d+)[\s-]*(?:night|nights|n\b)", lower)
-    if day_match:
-        parsed["days"] = max(1, min(14, int(day_match.group(1))))
-    elif night_match:
-        parsed["days"] = max(1, min(14, int(night_match.group(1)) + 1))
-    elif "long weekend" in lower:
-        parsed["days"] = 3
-    elif "weekend" in lower:
-        parsed["days"] = 2
-    elif "single day" in lower or "one day" in lower or "day trip" in lower:
-        parsed["days"] = 1
+    if explicit_days is None:
+        day_match = re.search(r"(\d+)[\s-]*(?:day|days|d\b)", lower)
+        night_match = re.search(r"(\d+)[\s-]*(?:night|nights|n\b)", lower)
+        if day_match:
+            parsed["days"] = max(1, min(14, int(day_match.group(1))))
+        elif night_match:
+            parsed["days"] = max(1, min(14, int(night_match.group(1)) + 1))
+        elif "long weekend" in lower:
+            parsed["days"] = 3
+        elif "weekend" in lower:
+            parsed["days"] = 2
+        elif "single day" in lower or "one day" in lower or "day trip" in lower:
+            parsed["days"] = 1
 
     # Travelers detection ("solo" -> 1, "couple" -> 2, "with N friends" -> N+1, "family of N" -> N, "N pax" -> N)
-    # Honor explicit defaults["travelers"] if caller passed it explicitly.
     if explicit_travelers is None:
-        with_friends = re.search(r"with\s+(?:my\s+)?(\d+)[\s-]*(?:friend|friends|buddy|buddies|people|others|colleagues)", lower)
+        with_friends = re.search(
+            r"with\s+(?:my\s+)?(\d+)[\s-]*(?:friend|friends|buddy|buddies|people|others|colleagues)",
+            lower,
+        )
         family_of = re.search(r"(?:family|group|team|crew|batch)\s+of\s+(\d+)", lower)
-        explicit_group = re.search(r"(\d+)[\s-]*(?:people|persons|person|travelers|travellers|members|friends|pax|adults|guests)", lower)
+        explicit_group = re.search(
+            r"(\d+)[\s-]*(?:people|persons|person|travelers|travellers|members|friends|pax|adults|guests)",
+            lower,
+        )
         if any(tok in lower for tok in ("solo", "alone", "by myself", "single traveler", "1 person")):
             parsed["travelers"] = 1
         elif any(tok in lower for tok in ("couple", "partner", "honeymoon", "two of us", "2 of us")):
@@ -182,28 +229,79 @@ def _deterministic_parse_vibe(prompt_text: str, defaults: Dict[str, Any]) -> Dic
         elif explicit_group:
             parsed["travelers"] = max(1, min(20, int(explicit_group.group(1))))
 
-    # Budget detection (supports "5k per person", "5k /pax", "under 20000", "Rs 10,000")
-    is_per_person = bool(
-        re.search(r"(?:per\s*(?:person|head|pax|traveler|traveller)|/\s*(?:pax|person|head)|\beach\b|\bpp\b)", lower)
-    )
-    k_match = re.search(r"(?:rs\.?|inr|budget|under|within|around|below|max|for)?\s*(\d+(?:\.\d+)?)\s*k\b", lower)
-    prefixed_num = re.search(r"(?:rs\.?|inr|budget|under|within|around|below|max)\s*[:\-]?\s*(\d[\d,]{2,6})", lower)
-    suffixed_num = re.search(
-        r"\b(\d[\d,]{3,6})\s*(?:rs\.?|inr|rupees|per\s*person|per\s*pax|per\s*head|/\s*pax|/\s*person|\beach\b|\bpp\b)",
-        lower,
-    )
+    # Budget detection: honor explicit numeric caps first, then parse natural prompt phrases
+    safe_pax = parsed["travelers"]
+    if explicit_total_budget is not None and int(explicit_total_budget) > 0:
+        tot = int(explicit_total_budget)
+        parsed["budget_inr"] = tot
+        parsed["total_budget_inr"] = tot
+        parsed["budget_per_person_inr"] = max(1, tot // safe_pax)
+        parsed["budget_explicit"] = True
+    elif explicit_pp_budget is not None and int(explicit_pp_budget) > 0:
+        pp = int(explicit_pp_budget)
+        parsed["budget_per_person_inr"] = pp
+        parsed["budget_inr"] = pp * safe_pax
+        parsed["total_budget_inr"] = pp * safe_pax
+        parsed["budget_explicit"] = True
+    elif explicit_budget is not None and int(explicit_budget) > 0:
+        tot = int(explicit_budget)
+        parsed["budget_inr"] = tot
+        parsed["total_budget_inr"] = tot
+        parsed["budget_per_person_inr"] = max(1, tot // safe_pax)
+        parsed["budget_explicit"] = True
+    else:
+        is_per_person = bool(
+            re.search(
+                r"(?:per\s*(?:person|head|pax|traveler|traveller)|/\s*(?:pax|person|head|pp)|\beach\b|\bpp\b)",
+                lower,
+            )
+        )
+        k_match = re.search(
+            r"(?:rs\.?|inr|\u20b9|budget|under|within|around|below|max|upto|up\s+to|for)?\s*(\d+(?:\.\d+)?)\s*k\b",
+            lower,
+        )
+        prefixed_num = re.search(
+            r"(?:rs\.?|inr|\u20b9|budget|under|within|around|below|max|upto|up\s+to)\s*[:\-]?\s*(\d[\d,]{2,6})",
+            lower,
+        )
+        suffixed_num = re.search(
+            r"\b(\d[\d,]{2,6})\s*(?:rs\.?|inr|\u20b9|rupees|budget|total|per\s*(?:person|pax|head|traveler|traveller)|/\s*(?:pax|person|head|pp)|\beach\b|\bpp\b)",
+            lower,
+        )
+        for_amount = re.search(r"\bfor\s+(?:around\s+|about\s+)?(\d[\d,]{3,6})\b(?!\s*(?:day|days|night|nights|people|persons|person|travelers|travellers|members|friends|pax|adults|guests))", lower)
 
-    if k_match:
-        val = int(round(float(k_match.group(1)) * 1000))
-        parsed["budget_inr"] = val * parsed["travelers"] if is_per_person else val
-    elif prefixed_num:
-        val = int(prefixed_num.group(1).replace(",", ""))
-        parsed["budget_inr"] = val * parsed["travelers"] if is_per_person else val
-    elif suffixed_num:
-        val = int(suffixed_num.group(1).replace(",", ""))
-        parsed["budget_inr"] = val * parsed["travelers"] if is_per_person else val
-    elif explicit_budget is None:
-        parsed["budget_inr"] = max(3500, parsed["days"] * parsed["travelers"] * 2200)
+        parsed_val: Optional[int] = None
+        if k_match:
+            parsed_val = int(round(float(k_match.group(1)) * 1000))
+        elif prefixed_num:
+            cand = int(prefixed_num.group(1).replace(",", ""))
+            if cand >= 300:
+                parsed_val = cand
+        elif suffixed_num:
+            cand = int(suffixed_num.group(1).replace(",", ""))
+            if cand >= 300:
+                parsed_val = cand
+        elif for_amount:
+            cand = int(for_amount.group(1).replace(",", ""))
+            if cand >= 500:
+                parsed_val = cand
+
+        if parsed_val is not None and parsed_val > 0:
+            parsed["budget_explicit"] = True
+            if is_per_person:
+                parsed["budget_per_person_inr"] = parsed_val
+                parsed["budget_inr"] = parsed_val * safe_pax
+                parsed["total_budget_inr"] = parsed_val * safe_pax
+            else:
+                parsed["budget_inr"] = parsed_val
+                parsed["total_budget_inr"] = parsed_val
+                parsed["budget_per_person_inr"] = max(1, parsed_val // safe_pax)
+        else:
+            default_tot = max(4500, parsed["days"] * safe_pax * 2500)
+            parsed["budget_explicit"] = False
+            parsed["budget_inr"] = default_tot
+            parsed["total_budget_inr"] = default_tot
+            parsed["budget_per_person_inr"] = max(1, default_tot // safe_pax)
 
     # Age group detection
     if any(w in lower for w in ("senior", "elder", "grandparent", "old age", "parents")):
@@ -246,7 +344,7 @@ def _deterministic_parse_vibe(prompt_text: str, defaults: Dict[str, Any]) -> Dic
             except Exception:
                 pass
 
-    # Explicit target destination extraction (if user named a town like Lachung, Zuluk, Mirik, Shillong)
+    # Explicit target destination extraction via prepositions first
     dest_match = re.search(
         r"\b(?:to|visit|explore|in|around)\s+([a-zA-Z][a-zA-Z\s/]{1,28}?)(?=\s+(?:from|for|with|under|within|on|over|by|this|next|and|,|\.|;|$)|,|\.|;|\s+\d|$)",
         text,
@@ -261,7 +359,20 @@ def _deterministic_parse_vibe(prompt_text: str, defaults: Dict[str, Any]) -> Dic
         ):
             parsed["target_destination"] = cand_dest
 
-    # Vibe & cue extraction
+    # Known regional destination fallback scan if no preposition destination matched
+    if not parsed["target_destination"]:
+        for dest_kw in KNOWN_PROMPT_DESTINATIONS:
+            if dest_kw == parsed["origin"].lower():
+                continue
+            m = re.search(rf"\b{re.escape(dest_kw)}\b", lower)
+            if m:
+                prefix_slice = lower[max(0, m.start() - 16):m.start()]
+                if re.search(r"\bfrom\s+$", prefix_slice):
+                    continue
+                parsed["target_destination"] = _clean_place_phrase(dest_kw)
+                break
+
+    # Vibe and cue extraction
     cues: List[str] = []
     if any(w in lower for w in ("calm", "quiet", "peace", "peaceful", "serene", "chill", "relax")):
         cues.append("calm")
@@ -335,8 +446,22 @@ def parse_vibe_prompt(prompt_text: str, defaults: Dict[str, Any] | None = None) 
             merged["days"] = max(1, min(14, int(ai_data["days"])))
         if base_defaults.get("travelers") is None and isinstance(ai_data.get("travelers"), (int, float)):
             merged["travelers"] = max(1, min(20, int(ai_data["travelers"])))
-        if base_defaults.get("budget_inr") is None and isinstance(ai_data.get("budget_inr"), (int, float)) and ai_data["budget_inr"] >= 500:
+
+        has_caller_budget = any(
+            base_defaults.get(k) is not None and int(base_defaults.get(k) or 0) > 0
+            for k in ("total_budget_inr", "budget_per_person_inr", "budget_inr")
+        )
+        if (
+            not has_caller_budget
+            and not fallback.get("budget_explicit")
+            and isinstance(ai_data.get("budget_inr"), (int, float))
+            and ai_data["budget_inr"] >= 500
+        ):
             merged["budget_inr"] = int(ai_data["budget_inr"])
+            merged["total_budget_inr"] = int(ai_data["budget_inr"])
+            merged["budget_explicit"] = True
+        merged["budget_per_person_inr"] = max(1, int(merged["budget_inr"]) // max(1, int(merged["travelers"])))
+
         if ai_data.get("age_group") in {"Youth", "Family", "Seniors", "Mixed"}:
             merged["age_group"] = ai_data["age_group"]
         if ai_data.get("food_pref") in {"All", "Veg", "Non-Veg", "Local"}:
@@ -366,7 +491,7 @@ def _find_corridor(dest_name: str, dest_id: str, corridors: List[Dict[str, Any]]
 
 def _pick_stays_and_dining(
     dest_id: str, dest_name: str, food_pref: str, stays_and_dining: List[Dict[str, Any]]
-) -> tuple[Dict[str, Any] | None, Dict[str, Any] | None]:
+) -> tuple[Dict[str, Any] | None, Dict[str, Any] | None, List[str]]:
     matches = []
     for item in stays_and_dining:
         d_ref = str(item.get("destination_id", "")).lower()
@@ -375,8 +500,13 @@ def _pick_stays_and_dining(
 
     stay_pick = None
     dine_pick = None
+    food_options: List[str] = []
 
     for item in matches:
+        for t in item.get("diet_tags", []):
+            tag_s = str(t).strip()
+            if tag_s and tag_s not in food_options:
+                food_options.append(tag_s)
         if item.get("has_stay_and_dine") or item.get("category") in {"stay", "both"}:
             if stay_pick is None or item.get("has_stay_and_dine"):
                 stay_pick = item
@@ -391,7 +521,53 @@ def _pick_stays_and_dining(
     if dine_pick is None and matches:
         dine_pick = matches[0]
 
-    return stay_pick, dine_pick
+    if not food_options:
+        food_options = ["Veg", "Non-Veg", "Local"]
+
+    return stay_pick, dine_pick, food_options
+
+
+def _derive_vibes(dest: Dict[str, Any]) -> List[str]:
+    summary_lower = str(dest.get("summary", "")).lower()
+    vibes: List[str] = []
+    if any(k in summary_lower for k in ("wildlife", "safari", "forest", "sanctuar", "dooars")):
+        vibes.append("Nature & Wildlife")
+    if any(k in summary_lower for k in ("calm", "lake", "relaxed", "tea", "gentle", "quiet")):
+        vibes.append("Relaxed Local")
+    if any(k in summary_lower for k in ("panoramic", "view", "ridge", "kanchenjunga", "waterfall", "sunrise")):
+        vibes.append("Scenic")
+    if any(k in summary_lower for k in ("trek", "trail", "pine", "misty", "hamlet", "offbeat")):
+        vibes.append("Offbeat")
+    if not vibes:
+        vibes.append("Balanced")
+    return vibes
+
+
+def _format_why_chosen(
+    orig_name: str,
+    road_km: float,
+    travel_time_hr: float,
+    pricing: Dict[str, Any],
+) -> str:
+    tier_label = pricing["matched_tier_label"]
+    vehicle = pricing["vehicle_recommendation"]
+    if pricing.get("budget_cap_applied"):
+        cap_pp = int(pricing["cap_per_person_inr"] or 0)
+        if pricing.get("fits"):
+            return (
+                f"Fits your INR {cap_pp:,}/person cap on {tier_label} "
+                f"({vehicle}, {road_km} km from {orig_name})."
+            )
+        min_pp = int(pricing["min_viable_per_person_inr"])
+        sf_pp = int(pricing["shortfall_per_person_inr"])
+        return (
+            f"Starts at INR {min_pp:,}/person on {tier_label} "
+            f"(INR {sf_pp:,}/person above your INR {cap_pp:,} cap, {road_km} km from {orig_name})."
+        )
+    return (
+        f"{road_km} km road run (~{travel_time_hr} hrs from {orig_name}) on {tier_label} "
+        f"({vehicle}) at roughly INR {pricing['per_person_inr']:,}/person."
+    )
 
 
 def _build_option_dict(
@@ -402,24 +578,24 @@ def _build_option_dict(
     pricing: Dict[str, Any],
     days: int,
     travelers: int,
-    budget_inr: int,
     age_group: str,
     food_pref: str,
     stay_pick: Dict[str, Any] | None,
     dine_pick: Dict[str, Any] | None,
+    food_options: List[str],
     corridor: Dict[str, Any] | None,
 ) -> Dict[str, Any]:
     d_id = str(dest.get("id", dest.get("name", "dest"))).lower()
     d_name = str(dest.get("name", "Destination"))
     elevation = int(dest.get("elevation_m", 500))
-    est_total = pricing["total_inr"]
-    est_pp = pricing["per_person_inr"]
+    est_total = int(pricing["total_inr"])
+    est_pp = int(pricing["per_person_inr"])
+    fits_budget = bool(pricing.get("fits", True))
 
-    budget_status = (
-        "Within Budget"
-        if est_total <= budget_inr
-        else ("Tight Fit" if est_total <= int(budget_inr * 1.15) else "Stretch Option")
-    )
+    if pricing.get("budget_cap_applied"):
+        budget_status = "Within Budget" if fits_budget else "Above Budget"
+    else:
+        budget_status = "Estimated Plan"
 
     age_fit_note = {
         "Youth": "Fast-paced sightseeing with scenic viewpoints and cafe stops.",
@@ -431,8 +607,8 @@ def _build_option_dict(
     en_route_preview = [
         s.get("name") for s in (corridor or {}).get("en_route_stops", [])[:3] if s.get("name")
     ]
-
-    daily_transport_est = max(600, int(round(pricing["transport_inr"] / max(1, days))))
+    vibes = _derive_vibes(dest)
+    tags = list(dict.fromkeys([str(dest.get("region", "North Bengal")), pricing["matched_tier_label"], *vibes[:2]]))
 
     return {
         "option_id": f"opt-{d_id}",
@@ -450,8 +626,28 @@ def _build_option_dict(
         "estimated_total_inr": est_total,
         "estimated_per_person_inr": est_pp,
         "per_person_inr": est_pp,
-        "within_budget": est_total <= budget_inr,
+        "transport_inr": int(pricing["transport_inr"]),
+        "stay_inr": int(pricing["stay_inr"]),
+        "food_inr": int(pricing["food_inr"]),
+        "activities_inr": int(pricing["activities_inr"]),
+        "buffer_inr": int(pricing["buffer_inr"]),
+        "rooms_needed": int(pricing["rooms_needed"]),
+        "nights": int(pricing["nights"]),
+        "vehicle_recommendation": pricing["vehicle_recommendation"],
+        "stay_style": pricing["stay_style"],
+        "matched_tier": pricing["matched_tier"],
+        "matched_tier_label": pricing["matched_tier_label"],
+        "fits_budget": fits_budget,
+        "within_budget": fits_budget,
         "budget_status": budget_status,
+        "remaining_budget_inr": int(pricing["remaining_budget_inr"]),
+        "remaining_per_person_inr": int(pricing["remaining_per_person_inr"]),
+        "shortfall_total_inr": int(pricing["shortfall_total_inr"]),
+        "shortfall_per_person_inr": int(pricing["shortfall_per_person_inr"]),
+        "min_viable_total_inr": int(pricing["min_viable_total_inr"]),
+        "min_viable_per_person_inr": int(pricing["min_viable_per_person_inr"]),
+        "suggested_days": pricing["suggested_days"],
+        "all_tiers": pricing["all_tiers"],
         "recommended_vehicle": pricing["vehicle_recommendation"],
         "best_months": dest.get("best_months", "Oct - May"),
         "rush_summary": f"Weekday: {dest.get('weekday_rush', 'Low')} | Weekend: {dest.get('weekend_rush', 'Moderate')}",
@@ -471,62 +667,101 @@ def _build_option_dict(
         },
         "en_route_preview": en_route_preview,
         "corridor_id": (corridor or {}).get("id"),
-        "why_chosen": (
-            f"{road_km} km road run (~{travel_time_hr} hrs from {orig['name']}) for {travelers} traveler(s) "
-            f"over {days} day(s) at roughly INR {est_pp}/person ({budget_status.lower()})."
-        ),
+        "why_chosen": _format_why_chosen(orig["name"], road_km, travel_time_hr, pricing),
+        "vibes": vibes,
+        "tags": tags,
+        "food_options": food_options,
+        "image_url": str(dest.get("image_url") or ""),
         "pricing_breakdown": pricing,
         "cost_inputs": {
-            "base_daily_stay_inr": pricing["room_rate_inr"],
-            "base_daily_food_per_person_inr": 750,
-            "base_daily_transport_inr": daily_transport_est,
-            "base_activities_per_person_inr": 300,
+            "base_daily_stay_inr": int(pricing["room_rate_inr"]),
+            "base_daily_food_per_person_inr": int(pricing["food_daily_per_person_inr"]),
+            "base_daily_transport_inr": int(pricing["daily_transport_inr"]),
+            "base_activities_per_person_inr": int(pricing["activities_daily_per_person_inr"]),
         },
     }
 
 
-def generate_trip_options(
-    budget_inr: int,
-    travelers: int,
-    days: int,
-    age_group: str,
-    origin: str,
-    food_pref: str,
-    vibe: str,
-    seed: Dict[str, Any],
+def _strip_internal_fields(opt: Dict[str, Any]) -> Dict[str, Any]:
+    return {k: v for k, v in opt.items() if not k.startswith("_")}
+
+
+def _matches_target_destination(target_lower: str, dest: Dict[str, Any]) -> bool:
+    if not target_lower:
+        return False
+    d_name_low = str(dest.get("name", "")).lower()
+    d_id_low = str(dest.get("id", "")).lower()
+    if target_lower == d_name_low or target_lower == d_id_low:
+        return True
+    if target_lower in d_name_low or (len(d_name_low) >= 4 and d_name_low in target_lower):
+        return True
+    if target_lower in {"rishop", "rishyap"} and "rishyap" in d_name_low:
+        return True
+    if target_lower in {"dooars", "gorumara"} and "lataguri" in d_name_low:
+        return True
+    return False
+
+
+def _evaluate_candidates_under_budget(
+    origin: str = "Siliguri",
+    days: int = 2,
+    travelers: int = 2,
+    budget_per_person_inr: Optional[int] = None,
+    total_budget_inr: Optional[int] = None,
+    age_group: str = "Youth",
+    food_pref: str = "All",
+    vibe: str = "Balanced",
+    preferred_destination: Optional[str] = None,
     origin_lat: Optional[float] = None,
     origin_lng: Optional[float] = None,
-    target_destination: Optional[str] = None,
+    dest_lat: Optional[float] = None,
+    dest_lng: Optional[float] = None,
     vibe_cues: Optional[List[str]] = None,
-) -> List[Dict[str, Any]]:
-    destinations = list(seed.get("destinations", []))
-    corridors = seed.get("corridors", [])
-    stays_and_dining = seed.get("stays_and_dining", [])
+    strict_budget: bool = True,
+    seed: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    seed_data = seed if seed is not None else _load_seed()
+    destinations = [dict(d) for d in seed_data.get("destinations", []) if isinstance(d, dict)]
+    corridors = seed_data.get("corridors", [])
+    stays_and_dining = seed_data.get("stays_and_dining", [])
 
-    travelers = max(1, int(travelers))
-    days = max(1, int(days))
-    budget_inr = max(1000, int(budget_inr))
+    safe_pax = max(1, min(24, int(travelers or 2)))
+    safe_days = max(1, min(14, int(days or 2)))
     clean_origin = (origin or "Siliguri").strip() or "Siliguri"
     origin_lower = clean_origin.lower()
-
     orig = resolve_location(clean_origin, origin_lat, origin_lng)
 
-    clean_target = (target_destination or "").strip()
+    cap_total: Optional[int] = None
+    cap_pp: Optional[int] = None
+    if total_budget_inr is not None and int(total_budget_inr) > 0:
+        cap_total = int(total_budget_inr)
+        cap_pp = int(cap_total // safe_pax)
+    elif budget_per_person_inr is not None and int(budget_per_person_inr) > 0:
+        cap_pp = int(budget_per_person_inr)
+        cap_total = int(cap_pp * safe_pax)
+    cap_applied = cap_total is not None and cap_pp is not None
+
+    clean_target = (preferred_destination or "").strip()
     target_lower = clean_target.lower()
     matched_seed_target = False
+
     if clean_target:
         for d in destinations:
-            d_name_low = str(d.get("name", "")).lower()
-            if target_lower == d_name_low or target_lower in d_name_low or d_name_low in target_lower:
+            if _matches_target_destination(target_lower, d):
                 matched_seed_target = True
+                d["_explicit_target"] = True
+                if is_valid_coord(dest_lat, dest_lng):
+                    d["lat"] = float(dest_lat)
+                    d["lng"] = float(dest_lng)
                 break
         if not matched_seed_target:
-            custom_loc = resolve_location(clean_target)
-            if custom_loc.get("source") != "fallback" and is_valid_coord(custom_loc.get("lat"), custom_loc.get("lng")):
+            custom_loc = resolve_location(clean_target, dest_lat, dest_lng)
+            has_valid = is_valid_coord(custom_loc.get("lat"), custom_loc.get("lng"))
+            if has_valid and (custom_loc.get("source") != "fallback" or is_valid_coord(dest_lat, dest_lng)):
                 c_name = str(custom_loc.get("name") or clean_target)
                 is_sikkim = any(
                     tok in f"{c_name} {custom_loc.get('region', '')}".lower()
-                    for tok in ("sikkim", "gangtok", "lachung", "lachen", "zuluk", "pelling", "tsomgo", "nathula")
+                    for tok in ("sikkim", "gangtok", "lachung", "lachen", "zuluk", "pelling", "tsomgo", "nathula", "namchi", "ravangla")
                 )
                 destinations.insert(0, {
                     "id": re.sub(r"[^a-z0-9]+", "_", c_name.lower()).strip("_") or "custom_dest",
@@ -555,18 +790,17 @@ def generate_trip_options(
                 })
 
     cues_set = set(vibe_cues or [])
-    scored: List[tuple[float, Dict[str, Any], Dict[str, Any]]] = []
+    vibe_lower = (vibe or "").lower()
+    food_lower = (food_pref or "All").strip().lower()
+    evaluated: List[Dict[str, Any]] = []
 
     for dest in destinations:
         d_id = str(dest.get("id", dest.get("name", "dest"))).lower()
         d_name = str(dest.get("name", "Destination"))
         d_lat = float(dest.get("lat", 26.85))
         d_lng = float(dest.get("lng", 88.35))
-        is_explicit = bool(dest.get("_explicit_target")) or (
-            bool(target_lower) and (target_lower == d_name.lower() or target_lower in d_name.lower())
-        )
+        is_explicit = bool(dest.get("_explicit_target")) or _matches_target_destination(target_lower, dest)
 
-        # Skip exact starting town unless explicitly requested or very few choices exist
         if not is_explicit and len(destinations) > 4:
             if d_name.lower() == origin_lower or haversine_km(orig["lat"], orig["lng"], d_lat, d_lng) < 2.0:
                 continue
@@ -576,42 +810,59 @@ def generate_trip_options(
         summary_lower = str(dest.get("summary", "")).lower()
 
         straight_km = haversine_km(orig["lat"], orig["lng"], d_lat, d_lng)
-        road_km = round(max(4.0, straight_km * 1.42), 1)
-        speed_kmh = 28.0 if max(orig["lat"], d_lat) > 26.82 else 38.0
-        travel_time_hr = round(max(0.4, road_km / speed_kmh), 1)
+        road_km = round(max(8.0, straight_km * 1.42), 1)
+        osrm_done = False
 
-        pricing = estimate_trip_pricing(
+        if is_explicit:
+            osrm_res = fetch_osrm_routes(orig["lat"], orig["lng"], d_lat, d_lng)
+            if osrm_res:
+                road_km = float(osrm_res[0]["distance_km"])
+                travel_time_hr = round(max(0.4, float(osrm_res[0]["duration_min"]) / 60.0), 1)
+                osrm_done = True
+            else:
+                travel_time_hr = round(max(0.4, road_km / (28.0 if elevation > 600 else 42.0)), 1)
+        else:
+            travel_time_hr = round(max(0.4, road_km / (28.0 if elevation > 600 else 42.0)), 1)
+
+        pricing = fit_trip_to_budget(
             distance_km=road_km,
-            days=days,
-            travelers=travelers,
+            days=safe_days,
+            travelers=safe_pax,
             destination=d_name,
+            budget_per_person_inr=cap_pp,
+            total_budget_inr=cap_total,
         )
-        est_total = pricing["total_inr"]
 
-        stay_pick, dine_pick = _pick_stays_and_dining(d_id, d_name, food_pref, stays_and_dining)
+        stay_pick, dine_pick, food_options = _pick_stays_and_dining(d_id, d_name, food_pref, stays_and_dining)
         corridor = _find_corridor(d_name, d_id, corridors)
 
         score = 50.0
         if is_explicit:
-            score += 75.0
-        if est_total <= budget_inr:
-            score += 30.0 - abs(budget_inr - est_total) / max(budget_inr, 1) * 15.0
-        else:
-            over_ratio = (est_total - budget_inr) / max(budget_inr, 1)
-            score -= min(40.0, over_ratio * 45.0)
+            score += 120.0
+        if d_id not in {"siliguri", "bagdogra"}:
+            score += 8.0
+
+        tier_bonus = {"boutique": 20.0, "comfort": 14.0, "backpacker": 8.0}.get(pricing["matched_tier"], 10.0)
+        score += tier_bonus
+        if cap_applied and cap_total and pricing["fits"]:
+            utilization = min(1.0, pricing["total_inr"] / max(1, cap_total))
+            score += utilization * 12.0
 
         if any(age_group.lower() in tag for tag in age_tags) or "mixed" in age_tags or "all" in age_tags:
-            score += 12.0
+            score += 10.0
         if age_group == "Seniors" and elevation > 1900:
             score -= 8.0
-        if days == 1 and travel_time_hr <= 3.0:
-            score += 18.0
-        elif days == 1 and travel_time_hr > 5.0:
-            score -= 15.0
-        if days >= 3 and d_name.lower() in {"darjeeling", "gangtok", "pelling", "kalimpong", "lava / rishyap", "lava/rishyap"}:
-            score += 14.0
 
-        vibe_lower = (vibe or "").lower()
+        if safe_days == 1:
+            if travel_time_hr <= 3.0:
+                score += 18.0
+            elif travel_time_hr > 5.0:
+                score -= 26.0
+        elif safe_days == 2 and travel_time_hr > 6.0:
+            score -= 12.0
+        if safe_days >= 3 and d_name.lower() in {"darjeeling", "gangtok", "pelling", "kalimpong", "lava / rishyap", "lava/rishyap"}:
+            score += 10.0
+
         vibe_tokens = {
             "nature & wildlife": ("wildlife", "safari", "forest", "sanctuar", "dooars"),
             "offbeat": ("quiet", "misty", "pine", "relaxed", "hamlet", "offbeat"),
@@ -620,7 +871,7 @@ def generate_trip_options(
             "adventure": ("trek", "excursion", "trail", "ridge", "kanchenjunga"),
         }.get(vibe_lower, (vibe_lower,))
         if vibe_lower and any(tok and tok in summary_lower for tok in vibe_tokens):
-            score += 10.0
+            score += 12.0
         if "tea" in cues_set and "tea" in summary_lower:
             score += 8.0
         if "calm" in cues_set and ("low" in str(dest.get("weekday_rush", "")).lower() or "calm" in summary_lower):
@@ -629,6 +880,8 @@ def generate_trip_options(
             score += 10.0
         if "sunrise" in cues_set and any(k in summary_lower for k in ("sunrise", "kanchenjunga", "tiger hill")):
             score += 8.0
+        if food_lower not in {"all", ""} and any(food_lower in f.lower() for f in food_options):
+            score += 6.0
 
         opt = _build_option_dict(
             dest=dest,
@@ -636,95 +889,382 @@ def generate_trip_options(
             road_km=road_km,
             travel_time_hr=travel_time_hr,
             pricing=pricing,
-            days=days,
-            travelers=travelers,
-            budget_inr=budget_inr,
+            days=safe_days,
+            travelers=safe_pax,
             age_group=age_group,
             food_pref=food_pref,
             stay_pick=stay_pick,
             dine_pick=dine_pick,
+            food_options=food_options,
             corridor=corridor,
         )
+        opt["_rank_score"] = score
         opt["_is_explicit"] = is_explicit
-        scored.append((score, opt, dest))
+        opt["_osrm_done"] = osrm_done
+        opt["_orig_name"] = orig["name"]
+        evaluated.append(opt)
 
-    scored.sort(key=lambda x: x[0], reverse=True)
-    if not scored:
-        return []
+    fitting_options = sorted(
+        [opt for opt in evaluated if opt["fits_budget"]],
+        key=lambda x: x["_rank_score"],
+        reverse=True,
+    )
+    non_fitting_options = sorted(
+        [opt for opt in evaluated if not opt["fits_budget"]],
+        key=lambda x: x["min_viable_per_person_inr"],
+    )
 
-    chosen: List[Dict[str, Any]] = []
-    used_ids: set[str] = set()
-
-    # If user explicitly named a destination, pin it as Option 1
-    explicit_first = next((item for item in scored if item[1].get("_is_explicit")), None)
-    if explicit_first:
-        first_opt = dict(explicit_first[1])
-        first_opt["tier_label"] = "Option 1: Requested Destination"
-        chosen.append(first_opt)
-        used_ids.add(first_opt["destination_id"])
+    if strict_budget and cap_applied:
+        pool_candidates = list(fitting_options)
     else:
-        by_cost = sorted(scored, key=lambda x: x[1]["estimated_total_inr"])
-        budget_pick = dict(by_cost[0][1])
-        budget_pick["tier_label"] = "Option 1: Pocket-Friendly Local"
-        chosen.append(budget_pick)
-        used_ids.add(budget_pick["destination_id"])
+        non_fit_by_score = sorted(non_fitting_options, key=lambda x: x["_rank_score"], reverse=True)
+        pool_candidates = list(fitting_options) + non_fit_by_score
 
-    tier_names = ["Option 2: Balanced Escape", "Option 3: Scenic Highlight"]
-    for _, opt, _ in scored:
-        if opt["destination_id"] in used_ids:
-            continue
-        copy_opt = dict(opt)
-        copy_opt["tier_label"] = tier_names[min(len(chosen) - 1, len(tier_names) - 1)]
-        chosen.append(copy_opt)
-        used_ids.add(copy_opt["destination_id"])
-        if len(chosen) >= 3:
-            break
-
-    # Refine the top 3 picks with live OSRM road distances and travel times
+    # Refine top candidates with live OSRM road distance while preserving the strict budget ceiling
     def _fetch_osrm_for_opt(opt: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        if opt.get("_osrm_done"):
+            return None
         res = fetch_osrm_routes(orig["lat"], orig["lng"], opt["lat"], opt["lng"])
         return res[0] if res else None
 
-    with ThreadPoolExecutor(max_workers=min(3, max(1, len(chosen)))) as pool:
-        osrm_list = list(pool.map(_fetch_osrm_for_opt, chosen))
+    refine_batch = pool_candidates[:5]
+    if refine_batch:
+        with ThreadPoolExecutor(max_workers=min(3, len(refine_batch))) as pool:
+            osrm_list = list(pool.map(_fetch_osrm_for_opt, refine_batch))
 
-    for opt, snapped in zip(chosen, osrm_list):
-        opt.pop("_is_explicit", None)
-        if not snapped:
-            continue
-        live_km = snapped["distance_km"]
-        live_hr = round(max(0.2, float(snapped["duration_min"]) / 60.0), 1)
-        new_pricing = estimate_trip_pricing(
-            distance_km=live_km,
-            days=days,
-            travelers=travelers,
-            destination=opt["destination_name"],
-        )
-        est_total = new_pricing["total_inr"]
-        est_pp = new_pricing["per_person_inr"]
-        budget_status = (
-            "Within Budget"
-            if est_total <= budget_inr
-            else ("Tight Fit" if est_total <= int(budget_inr * 1.15) else "Stretch Option")
-        )
-        opt["distance_km"] = live_km
-        opt["travel_time_hr"] = live_hr
-        opt["estimated_total_inr"] = est_total
-        opt["estimated_per_person_inr"] = est_pp
-        opt["per_person_inr"] = est_pp
-        opt["within_budget"] = est_total <= budget_inr
-        opt["budget_status"] = budget_status
-        opt["recommended_vehicle"] = new_pricing["vehicle_recommendation"]
-        opt["pricing_breakdown"] = new_pricing
-        opt["cost_inputs"] = {
-            "base_daily_stay_inr": new_pricing["room_rate_inr"],
-            "base_daily_food_per_person_inr": 750,
-            "base_daily_transport_inr": max(600, int(round(new_pricing["transport_inr"] / max(1, days)))),
-            "base_activities_per_person_inr": 300,
-        }
-        opt["why_chosen"] = (
-            f"{live_km} km road run (~{live_hr} hrs from {orig['name']}) for {travelers} traveler(s) "
-            f"over {days} day(s) at roughly INR {est_pp}/person ({budget_status.lower()})."
-        )
+        for opt, snapped in zip(refine_batch, osrm_list):
+            if not snapped:
+                continue
+            live_km = float(snapped["distance_km"])
+            live_hr = round(max(0.4, float(snapped["duration_min"]) / 60.0), 1)
+            new_pricing = fit_trip_to_budget(
+                distance_km=live_km,
+                days=safe_days,
+                travelers=safe_pax,
+                destination=opt["destination_name"],
+                budget_per_person_inr=cap_pp,
+                total_budget_inr=cap_total,
+            )
+            opt["distance_km"] = live_km
+            opt["travel_time_hr"] = live_hr
+            opt["estimated_total_inr"] = int(new_pricing["total_inr"])
+            opt["estimated_per_person_inr"] = int(new_pricing["per_person_inr"])
+            opt["per_person_inr"] = int(new_pricing["per_person_inr"])
+            opt["transport_inr"] = int(new_pricing["transport_inr"])
+            opt["stay_inr"] = int(new_pricing["stay_inr"])
+            opt["food_inr"] = int(new_pricing["food_inr"])
+            opt["activities_inr"] = int(new_pricing["activities_inr"])
+            opt["buffer_inr"] = int(new_pricing["buffer_inr"])
+            opt["rooms_needed"] = int(new_pricing["rooms_needed"])
+            opt["nights"] = int(new_pricing["nights"])
+            opt["vehicle_recommendation"] = new_pricing["vehicle_recommendation"]
+            opt["recommended_vehicle"] = new_pricing["vehicle_recommendation"]
+            opt["stay_style"] = new_pricing["stay_style"]
+            opt["matched_tier"] = new_pricing["matched_tier"]
+            opt["matched_tier_label"] = new_pricing["matched_tier_label"]
+            opt["fits_budget"] = bool(new_pricing["fits"])
+            opt["within_budget"] = bool(new_pricing["fits"])
+            opt["budget_status"] = (
+                "Within Budget" if new_pricing["fits"] else "Above Budget"
+            ) if new_pricing.get("budget_cap_applied") else "Estimated Plan"
+            opt["remaining_budget_inr"] = int(new_pricing["remaining_budget_inr"])
+            opt["remaining_per_person_inr"] = int(new_pricing["remaining_per_person_inr"])
+            opt["shortfall_total_inr"] = int(new_pricing["shortfall_total_inr"])
+            opt["shortfall_per_person_inr"] = int(new_pricing["shortfall_per_person_inr"])
+            opt["min_viable_total_inr"] = int(new_pricing["min_viable_total_inr"])
+            opt["min_viable_per_person_inr"] = int(new_pricing["min_viable_per_person_inr"])
+            opt["suggested_days"] = new_pricing["suggested_days"]
+            opt["all_tiers"] = new_pricing["all_tiers"]
+            opt["pricing_breakdown"] = new_pricing
+            opt["stay_highlight"] = {
+                **opt["stay_highlight"],
+                "avg_stay_inr": int(new_pricing["room_rate_inr"]),
+            }
+            opt["cost_inputs"] = {
+                "base_daily_stay_inr": int(new_pricing["room_rate_inr"]),
+                "base_daily_food_per_person_inr": int(new_pricing["food_daily_per_person_inr"]),
+                "base_daily_transport_inr": int(new_pricing["daily_transport_inr"]),
+                "base_activities_per_person_inr": int(new_pricing["activities_daily_per_person_inr"]),
+            }
+            opt["why_chosen"] = _format_why_chosen(orig["name"], live_km, live_hr, new_pricing)
 
-    return chosen
+    # Re-partition after live OSRM updates so zero unaffordable destinations leak into options
+    fitting_options = sorted(
+        [opt for opt in evaluated if opt["fits_budget"]],
+        key=lambda x: x["_rank_score"],
+        reverse=True,
+    )
+    non_fitting_options = sorted(
+        [opt for opt in evaluated if not opt["fits_budget"]],
+        key=lambda x: x["min_viable_per_person_inr"],
+    )
+
+    if strict_budget and cap_applied:
+        selected_raw = fitting_options[:3]
+    else:
+        non_fit_by_score = sorted(non_fitting_options, key=lambda x: x["_rank_score"], reverse=True)
+        selected_raw = (fitting_options + non_fit_by_score)[:3]
+
+    chosen: List[Dict[str, Any]] = []
+    for idx, raw_opt in enumerate(selected_raw):
+        clean_opt = _strip_internal_fields(raw_opt)
+        if idx == 0:
+            clean_opt["tier_label"] = (
+                "Option 1: Requested Destination"
+                if raw_opt.get("_is_explicit")
+                else f"Option 1: {clean_opt['matched_tier_label']}"
+            )
+        elif idx == 1:
+            clean_opt["tier_label"] = f"Option 2: {clean_opt['matched_tier_label']}"
+        else:
+            clean_opt["tier_label"] = f"Option 3: {clean_opt['matched_tier_label']}"
+        chosen.append(clean_opt)
+
+    requested_destination_fit: Optional[Dict[str, Any]] = None
+    if clean_target:
+        explicit_opt = next((opt for opt in evaluated if opt.get("_is_explicit")), None)
+        if explicit_opt is not None:
+            if explicit_opt["fits_budget"]:
+                requested_destination_fit = {
+                    "destination_name": explicit_opt["destination_name"],
+                    "fits": True,
+                    "matched_tier": explicit_opt["matched_tier"],
+                    "matched_tier_label": explicit_opt["matched_tier_label"],
+                    "per_person_inr": explicit_opt["per_person_inr"],
+                    "total_inr": explicit_opt["estimated_total_inr"],
+                    "remaining_per_person_inr": explicit_opt["remaining_per_person_inr"],
+                    "remaining_budget_inr": explicit_opt["remaining_budget_inr"],
+                    "shortfall_inr": 0,
+                    "shortfall_per_person_inr": 0,
+                    "shortfall_total_inr": 0,
+                }
+            else:
+                eff_cap_pp = int(cap_pp or 0)
+                min_pp = int(explicit_opt["min_viable_per_person_inr"])
+                sf_pp = int(explicit_opt["shortfall_per_person_inr"])
+                sf_tot = int(explicit_opt["shortfall_total_inr"])
+                requested_destination_fit = {
+                    "destination_name": explicit_opt["destination_name"],
+                    "fits": False,
+                    "entered_budget_per_person_inr": eff_cap_pp,
+                    "entered_total_budget_inr": cap_total,
+                    "min_viable_per_person_inr": min_pp,
+                    "min_viable_total_inr": int(explicit_opt["min_viable_total_inr"]),
+                    "shortfall_per_person_inr": sf_pp,
+                    "shortfall_total_inr": sf_tot,
+                    "shortfall_inr": sf_tot,
+                    "suggested_days": explicit_opt["suggested_days"],
+                    "reason": (
+                        f"{explicit_opt['destination_name']} for {safe_days} days starts around "
+                        f"INR {min_pp:,}/person (INR {sf_pp:,}/person above your INR {eff_cap_pp:,} budget)."
+                    ),
+                }
+
+    min_reg_pp = min((int(o["min_viable_per_person_inr"]) for o in evaluated), default=0)
+    closest_clean = [_strip_internal_fields(o) for o in non_fitting_options[:3]] if len(fitting_options) == 0 else []
+
+    advisory = ""
+    if cap_applied and len(fitting_options) == 0:
+        advisory = (
+            f"No regional destinations fit INR {cap_pp:,}/person for {safe_days} days; "
+            f"trips in this region start around INR {min_reg_pp:,}/person."
+        )
+    elif requested_destination_fit and not requested_destination_fit.get("fits"):
+        advisory = requested_destination_fit["reason"]
+
+    budget_fit: Dict[str, Any] = {
+        "fits_any": len(fitting_options) > 0,
+        "fits": (
+            bool(requested_destination_fit["fits"])
+            if requested_destination_fit is not None
+            else (len(fitting_options) > 0)
+        ),
+        "strict_budget": bool(strict_budget and cap_applied),
+        "budget_cap_applied": bool(cap_applied),
+        "entered_budget_per_person_inr": cap_pp,
+        "entered_total_budget_inr": cap_total,
+        "travelers": safe_pax,
+        "days": safe_days,
+        "matched_count": len(fitting_options),
+        "min_regional_per_person_inr": min_reg_pp,
+        "closest_options": closest_clean,
+        "within_budget_alternatives": (
+            chosen if (requested_destination_fit and not requested_destination_fit.get("fits")) else []
+        ),
+        "advisory": advisory,
+    }
+    if requested_destination_fit and not requested_destination_fit.get("fits"):
+        budget_fit["shortfall_inr"] = requested_destination_fit["shortfall_total_inr"]
+        budget_fit["shortfall_total_inr"] = requested_destination_fit["shortfall_total_inr"]
+        budget_fit["shortfall_per_person_inr"] = requested_destination_fit["shortfall_per_person_inr"]
+        budget_fit["min_viable_per_person_inr"] = requested_destination_fit["min_viable_per_person_inr"]
+        budget_fit["suggested_days"] = requested_destination_fit["suggested_days"]
+    elif len(fitting_options) == 0 and closest_clean:
+        budget_fit["shortfall_inr"] = closest_clean[0]["shortfall_total_inr"]
+        budget_fit["shortfall_total_inr"] = closest_clean[0]["shortfall_total_inr"]
+        budget_fit["shortfall_per_person_inr"] = closest_clean[0]["shortfall_per_person_inr"]
+        budget_fit["min_viable_per_person_inr"] = min_reg_pp
+        budget_fit["suggested_days"] = closest_clean[0]["suggested_days"]
+
+    return {
+        "options": chosen,
+        "budget_fit": budget_fit,
+        "requested_destination_fit": requested_destination_fit,
+    }
+
+
+def plan_by_budget(
+    budget_inr: Optional[int] = 8000,
+    travelers: int = 2,
+    days: int = 2,
+    age_group: str = "Youth",
+    origin: str = "Siliguri",
+    food_pref: str = "All",
+    vibe: str = "Balanced",
+    origin_lat: Optional[float] = None,
+    origin_lng: Optional[float] = None,
+    preferred_destination: Optional[str] = None,
+    destination: Optional[str] = None,
+    dest_lat: Optional[float] = None,
+    dest_lng: Optional[float] = None,
+    strict_budget: bool = True,
+    budget_per_person_inr: Optional[int] = None,
+    total_budget_inr: Optional[int] = None,
+    seed: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Plan regional trips strictly bounded by the user's entered total or per-person INR budget."""
+    safe_pax = max(1, min(24, int(travelers or 2)))
+    eff_total: Optional[int] = None
+    eff_pp: Optional[int] = None
+    if total_budget_inr is not None and int(total_budget_inr) > 0:
+        eff_total = int(total_budget_inr)
+    elif budget_per_person_inr is not None and int(budget_per_person_inr) > 0:
+        eff_pp = int(budget_per_person_inr)
+    elif budget_inr is not None and int(budget_inr) > 0:
+        eff_total = int(budget_inr)
+    else:
+        eff_total = 8000
+
+    effective_dest = (preferred_destination or destination or "").strip() or None
+    result = _evaluate_candidates_under_budget(
+        origin=origin,
+        days=days,
+        travelers=safe_pax,
+        budget_per_person_inr=eff_pp,
+        total_budget_inr=eff_total,
+        age_group=age_group,
+        food_pref=food_pref,
+        vibe=vibe,
+        preferred_destination=effective_dest,
+        origin_lat=origin_lat,
+        origin_lng=origin_lng,
+        dest_lat=dest_lat,
+        dest_lng=dest_lng,
+        strict_budget=strict_budget,
+        seed=seed,
+    )
+    return {
+        "options": result["options"],
+        "budget_fit": result["budget_fit"],
+        "requested_destination_fit": result["requested_destination_fit"],
+        "within_budget_alternatives": result["options"],
+    }
+
+
+def plan_by_vibe(
+    prompt: str,
+    origin: Optional[str] = None,
+    origin_lat: Optional[float] = None,
+    origin_lng: Optional[float] = None,
+    days: Optional[int] = None,
+    travelers: Optional[int] = None,
+    budget_inr: Optional[int] = None,
+    age_group: Optional[str] = "Youth",
+    food_pref: Optional[str] = "All",
+    budget_per_person_inr: Optional[int] = None,
+    total_budget_inr: Optional[int] = None,
+    strict_budget: bool = True,
+    seed: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Parse natural-language vibe request and return strictly budget-fitting regional trips."""
+    parsed = parse_vibe_prompt(
+        prompt,
+        {
+            "origin": origin,
+            "origin_lat": origin_lat,
+            "origin_lng": origin_lng,
+            "days": days,
+            "travelers": travelers,
+            "budget_inr": budget_inr,
+            "budget_per_person_inr": budget_per_person_inr,
+            "total_budget_inr": total_budget_inr,
+            "age_group": age_group,
+            "food_pref": food_pref,
+        },
+    )
+
+    cap_active = bool(parsed.get("budget_explicit")) or any(
+        val is not None and int(val or 0) > 0
+        for val in (total_budget_inr, budget_per_person_inr, budget_inr)
+    )
+    eff_total = int(parsed["budget_inr"]) if cap_active else None
+    eff_strict = bool(strict_budget) if cap_active else False
+
+    result = _evaluate_candidates_under_budget(
+        origin=parsed["origin"],
+        days=parsed["days"],
+        travelers=parsed["travelers"],
+        budget_per_person_inr=None,
+        total_budget_inr=eff_total,
+        age_group=parsed["age_group"],
+        food_pref=parsed["food_pref"],
+        vibe=parsed["vibe"],
+        preferred_destination=parsed.get("target_destination"),
+        origin_lat=origin_lat,
+        origin_lng=origin_lng,
+        vibe_cues=parsed.get("vibe_cues"),
+        strict_budget=eff_strict,
+        seed=seed,
+    )
+    return {
+        "parsed_intent": parsed,
+        "parsed": parsed,
+        "options": result["options"],
+        "budget_fit": result["budget_fit"],
+        "requested_destination_fit": result["requested_destination_fit"],
+        "within_budget_alternatives": result["options"],
+    }
+
+
+def generate_trip_options(
+    budget_inr: int,
+    travelers: int,
+    days: int,
+    age_group: str,
+    origin: str,
+    food_pref: str,
+    vibe: str,
+    seed: Optional[Dict[str, Any]] = None,
+    origin_lat: Optional[float] = None,
+    origin_lng: Optional[float] = None,
+    target_destination: Optional[str] = None,
+    vibe_cues: Optional[List[str]] = None,
+    strict_budget: bool = True,
+) -> List[Dict[str, Any]]:
+    """Backwards-compatible list-returning wrapper powered by strict budget evaluation."""
+    res = _evaluate_candidates_under_budget(
+        origin=origin,
+        days=days,
+        travelers=travelers,
+        total_budget_inr=max(1000, int(budget_inr)),
+        age_group=age_group,
+        food_pref=food_pref,
+        vibe=vibe,
+        preferred_destination=target_destination,
+        origin_lat=origin_lat,
+        origin_lng=origin_lng,
+        vibe_cues=vibe_cues,
+        strict_budget=strict_budget,
+        seed=seed,
+    )
+    return res["options"]

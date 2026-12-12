@@ -54,6 +54,9 @@ class VibePlanRequest(BaseModel):
     budget_inr: Optional[int] = None
     age_group: Optional[str] = "Youth"
     food_pref: Optional[str] = "All"
+    budget_per_person_inr: Optional[int] = None
+    total_budget_inr: Optional[int] = None
+    strict_budget: bool = True
 
 
 class BudgetOptionsRequest(BaseModel):
@@ -66,6 +69,13 @@ class BudgetOptionsRequest(BaseModel):
     origin_lng: Optional[float] = None
     food_pref: str = "All"
     vibe: str = "Balanced"
+    preferred_destination: Optional[str] = None
+    destination: Optional[str] = None
+    dest_lat: Optional[float] = None
+    dest_lng: Optional[float] = None
+    strict_budget: bool = True
+    budget_per_person_inr: Optional[int] = None
+    total_budget_inr: Optional[int] = None
 
 
 class GroupMemberInput(BaseModel):
@@ -82,6 +92,9 @@ class BudgetRecalculateRequest(BaseModel):
     base_activities_per_person_inr: Optional[int] = None
     distance_km: Optional[float] = None
     destination: Optional[str] = None
+    budget_per_person_inr: Optional[int] = None
+    total_budget_inr: Optional[int] = None
+    tier: Optional[str] = None
 
 
 class ExpenseCreateRequest(BaseModel):

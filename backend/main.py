@@ -30,7 +30,7 @@ from schemas import (
 )
 from auth_engine import ensure_auth_tables, signup_user, login_user, get_user_by_token, logout_token
 from geo_live_engine import search_places, reverse_geocode
-from planner_engine import parse_vibe_prompt, generate_trip_options
+from planner_engine import parse_vibe_prompt, generate_trip_options, plan_by_budget, plan_by_vibe
 from budget_engine import calculate_group_budget, settle_expenses
 from trending_engine import get_trending_picks, record_selection, ensure_plan_selections_table
 from route_engine import build_itinerary_details, compute_corridor_routes, get_enroute_hub, replan_mid_trip
@@ -229,39 +229,26 @@ def auth_logout(authorization: Optional[str] = Header(default=None)):
 
 @app.post("/api/plan/vibe")
 def plan_from_vibe(req: VibePlanRequest):
-    parsed = parse_vibe_prompt(
-        req.prompt,
-        {
-            "origin": req.origin,
-            "origin_lat": req.origin_lat,
-            "origin_lng": req.origin_lng,
-            "days": req.days,
-            "travelers": req.travelers,
-            "budget_inr": req.budget_inr,
-            "age_group": req.age_group,
-            "food_pref": req.food_pref,
-        },
-    )
-    options = generate_trip_options(
-        budget_inr=parsed["budget_inr"],
-        travelers=parsed["travelers"],
-        days=parsed["days"],
-        age_group=parsed["age_group"],
-        origin=parsed["origin"],
-        food_pref=parsed["food_pref"],
-        vibe=parsed["vibe"],
-        seed=load_seed(),
+    return plan_by_vibe(
+        prompt=req.prompt,
+        origin=req.origin,
         origin_lat=req.origin_lat,
         origin_lng=req.origin_lng,
-        target_destination=parsed.get("target_destination"),
-        vibe_cues=parsed.get("vibe_cues"),
+        days=req.days,
+        travelers=req.travelers,
+        budget_inr=req.budget_inr,
+        age_group=req.age_group,
+        food_pref=req.food_pref,
+        budget_per_person_inr=req.budget_per_person_inr,
+        total_budget_inr=req.total_budget_inr,
+        strict_budget=req.strict_budget,
+        seed=load_seed(),
     )
-    return {"parsed_intent": parsed, "parsed": parsed, "options": options}
 
 
 @app.post("/api/plan/budget-options")
 def plan_from_budget(req: BudgetOptionsRequest):
-    options = generate_trip_options(
+    result = plan_by_budget(
         budget_inr=req.budget_inr,
         travelers=req.travelers,
         days=req.days,
@@ -269,11 +256,18 @@ def plan_from_budget(req: BudgetOptionsRequest):
         origin=req.origin,
         food_pref=req.food_pref,
         vibe=req.vibe,
-        seed=load_seed(),
         origin_lat=req.origin_lat,
         origin_lng=req.origin_lng,
+        preferred_destination=req.preferred_destination,
+        destination=req.destination,
+        dest_lat=req.dest_lat,
+        dest_lng=req.dest_lng,
+        strict_budget=req.strict_budget,
+        budget_per_person_inr=req.budget_per_person_inr,
+        total_budget_inr=req.total_budget_inr,
+        seed=load_seed(),
     )
-    return {"query": req.model_dump(), "options": options}
+    return {"query": req.model_dump(), **result}
 
 
 @app.post("/api/budget/recalculate")
@@ -287,6 +281,9 @@ def recalculate_budget(req: BudgetRecalculateRequest):
         base_activities_per_person_inr=req.base_activities_per_person_inr,
         distance_km=req.distance_km,
         destination=req.destination,
+        budget_per_person_inr=req.budget_per_person_inr,
+        total_budget_inr=req.total_budget_inr,
+        tier=req.tier,
     )
 
 
