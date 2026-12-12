@@ -1,13 +1,11 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-import io
 import json
 import sqlite3
 from typing import Optional
-from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Header, HTTPException, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
 from db import init_db, get_connection
 from schemas import (
     VibePlanRequest,
@@ -416,10 +414,18 @@ def enroute_hub(
 def replan_route(req: ReplanRequest):
     return replan_mid_trip(
         destination=req.destination,
+        origin=req.origin,
+        disruption=req.disruption,
         disruption_type=req.disruption_type,
+        days_left=req.days_left,
         remaining_days=req.remaining_days,
         current_route_name=req.current_route_name,
         travelers=req.travelers,
+        requested_changes=req.requested_changes,
+        target_budget_inr=req.target_budget_inr,
+        custom_note=req.custom_note,
+        current_days_plan=req.current_days_plan,
+        current_total_inr=req.current_total_inr,
     )
 
 
@@ -522,11 +528,13 @@ def itinerary_details_endpoint(req: ItineraryLogisticsRequest):
 @app.post("/api/export-pdf")
 def export_pdf_endpoint(req: PdfExportRequest):
     pdf_bytes = build_trip_pass_pdf(req.model_dump())
-    safe_name = "".join(ch if ch.isalnum() else "-" for ch in req.destination.lower()).strip("-") or "trip"
-    return StreamingResponse(
-        io.BytesIO(pdf_bytes),
+    safe_dest = "".join(ch if ch.isalnum() else "_" for ch in (req.destination or "Trip").strip()).strip("_") or "Trip"
+    safe_days = max(1, int(req.days or 1))
+    safe_filename = f"Pothik_{safe_dest}_{safe_days}D_TripPass.pdf"
+    return Response(
+        content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="pothik-trip-pass-{safe_name}.pdf"'},
+        headers={"Content-Disposition": f'attachment; filename="{safe_filename}"'},
     )
 
 
@@ -563,6 +571,8 @@ async def room_websocket(websocket: WebSocket, room_code: str):
                 resolve_sos_events(code)
                 await ws_manager.broadcast(code, {"type": "SOS_RESOLVED", "room_code": code})
             elif msg_type == "ROOM_STATE_SYNC":
+                await ws_manager.broadcast(code, {**payload, "room_code": code}, exclude=websocket)
+            elif msg_type == "REPLAN_APPLIED":
                 await ws_manager.broadcast(code, {**payload, "room_code": code}, exclude=websocket)
     except (WebSocketDisconnect, Exception):
         remaining = ws_manager.disconnect(code, websocket)

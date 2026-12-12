@@ -303,6 +303,34 @@ function resizeMemberList(prevMembers, targetCount, defaultOrigin = 'Siliguri', 
   return next;
 }
 
+function getRiskRank(riskLabel = '') {
+  const low = String(riskLabel || '').toLowerCase();
+  if (low.includes('low')) return 1;
+  if (low.includes('high')) return 3;
+  return 2;
+}
+
+function pickSaferOpenRoute(routes = [], currentRouteId = '') {
+  const openRoutes = (routes || []).filter((r) => r && !r.blocked);
+  if (openRoutes.length <= 1) return null;
+  const current = openRoutes.find((r) => r.id === currentRouteId) || openRoutes[0];
+  const currentRank = getRiskRank(current?.landslide_risk);
+  const alternates = openRoutes.filter((r) => r.id !== current?.id);
+  if (alternates.length === 0) return null;
+
+  alternates.sort((a, b) => {
+    const rankDiff = getRiskRank(a.landslide_risk) - getRiskRank(b.landslide_risk);
+    if (rankDiff !== 0) return rankDiff;
+    return (Number(a.distance_km) || 999) - (Number(b.distance_km) || 999);
+  });
+
+  const best = alternates[0];
+  if (getRiskRank(best.landslide_risk) <= currentRank || currentRank >= 2) {
+    return best;
+  }
+  return best;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('explore');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -396,7 +424,10 @@ export default function App() {
     () => readOfflineCache().itineraryDetails?.enroute_pins ?? []
   );
   const [itineraryDetails, setItineraryDetails] = useState(() => readOfflineCache().itineraryDetails ?? null);
+  const [replanState, setReplanState] = useState(() => readOfflineCache().replanState ?? null);
   const [budgetResult, setBudgetResult] = useState(null);
+  const [budgetSnapshot, setBudgetSnapshot] = useState(null);
+  const [packingChecklist, setPackingChecklist] = useState([]);
   const [roomSyncTick, setRoomSyncTick] = useState(0);
   const [explainOpen, setExplainOpen] = useState(false);
   const [a11yOpen, setA11yOpen] = useState(false);
@@ -410,6 +441,11 @@ export default function App() {
 
   const wsRef = useRef(null);
   const lastRemoteSnapshotRef = useRef('');
+  const lastRemoteReplanRef = useRef('');
+  const latestReplanRef = useRef(replanState);
+  latestReplanRef.current = replanState;
+  const latestItineraryRef = useRef(itineraryDetails);
+  latestItineraryRef.current = itineraryDetails;
   const latestSyncStateRef = useRef({ members, tripDays, selectedOption });
   latestSyncStateRef.current = { members, tripDays, selectedOption };
   const routePlanDestRef = useRef('');
@@ -753,7 +789,22 @@ export default function App() {
     }
 
     if (detailsData) {
-      setItineraryDetails(detailsData);
+      const currentReplan = latestReplanRef.current;
+      const sameReplanDest =
+        currentReplan &&
+        Array.isArray(currentReplan.updated_days_plan) &&
+        currentReplan.updated_days_plan.length > 0 &&
+        String(currentReplan.destination || '').trim().toLowerCase() ===
+          safeDest.trim().toLowerCase();
+      setItineraryDetails(
+        sameReplanDest
+          ? {
+              ...detailsData,
+              day_plans: currentReplan.updated_days_plan,
+              days_plan: currentReplan.updated_days_plan,
+            }
+          : detailsData
+      );
     }
   }
 
@@ -872,6 +923,32 @@ export default function App() {
           if (msg.syncEvent === 'expenses' || msg.syncEvent === 'checklist') {
             setRoomSyncTick((t) => t + 1);
           }
+          if (msg.syncEvent === 'replan_applied' && msg.replanState) {
+            const incomingKey = JSON.stringify({
+              updated_at_ist: msg.replanState.updated_at_ist || '',
+              disruption: msg.replanState.disruption || '',
+              summary: msg.replanState.summary || '',
+            });
+            if (incomingKey !== lastRemoteReplanRef.current) {
+              lastRemoteReplanRef.current = incomingKey;
+              applyRemoteReplan(msg.replanState, msg.activeRouteId);
+            }
+          }
+          if (msg.syncEvent === 'replan_reverted') {
+            handleRevertReplan({ broadcast: false });
+          }
+          return;
+        }
+        if (msg?.type === 'REPLAN_APPLIED' && msg.replanState) {
+          const incomingKey = JSON.stringify({
+            updated_at_ist: msg.replanState.updated_at_ist || '',
+            disruption: msg.replanState.disruption || '',
+            summary: msg.replanState.summary || '',
+          });
+          if (incomingKey !== lastRemoteReplanRef.current) {
+            lastRemoteReplanRef.current = incomingKey;
+            applyRemoteReplan(msg.replanState, msg.activeRouteId);
+          }
           return;
         }
         if (msg?.type === 'SOS_TRIGGERED') {
@@ -954,13 +1031,14 @@ export default function App() {
           routePlan,
           activeRouteId,
           itineraryDetails,
+          replanState,
         })
       );
       setOfflineCached(true);
     } catch {
       setOfflineCached(false);
     }
-  }, [selectedOption, tripDays, members, activeRoomCode, routePlan, activeRouteId, itineraryDetails]);
+  }, [selectedOption, tripDays, members, activeRoomCode, routePlan, activeRouteId, itineraryDetails, replanState]);
 
   function notifyPeerSync(syncEvent) {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -1034,6 +1112,318 @@ export default function App() {
     }
   }
 
+  function applyRemoteReplan(incomingReplan, remoteRouteId = '') {
+    if (!incomingReplan) return;
+    const prevOrig =
+      latestReplanRef.current?.originalDaysPlan ||
+      (Array.isArray(latestItineraryRef.current?.day_plans)
+        ? latestItineraryRef.current.day_plans
+        : []);
+    const mergedState = {
+      ...incomingReplan,
+      originalDaysPlan: prevOrig,
+    };
+    setReplanState(mergedState);
+    const nextDays = Array.isArray(incomingReplan.updated_days_plan)
+      ? incomingReplan.updated_days_plan
+      : [];
+    if (nextDays.length > 0) {
+      setItineraryDetails((prev) => ({
+        ...(prev || {
+          origin: activeOrigin || 'Siliguri',
+          destination: incomingReplan.destination || selectedOption?.destination_name || 'Darjeeling',
+          days: nextDays.length || tripDays,
+          stays_and_dining: [],
+          enroute_pins: enroutePins || [],
+        }),
+        day_plans: nextDays,
+        days_plan: nextDays,
+        ...(prev?.itinerary ? { itinerary: nextDays } : {}),
+      }));
+    }
+    if (remoteRouteId) {
+      setActiveRouteId(remoteRouteId);
+    }
+  }
+
+  function handleApplyReplan(replanResponse) {
+    if (!replanResponse) return;
+    const prevOriginal =
+      replanState?.originalDaysPlan ||
+      (Array.isArray(itineraryDetails?.day_plans) ? itineraryDetails.day_plans : []);
+    const nextState = {
+      ...replanResponse,
+      originalDaysPlan: prevOriginal,
+    };
+    setReplanState(nextState);
+
+    const nextDaysPlan = Array.isArray(replanResponse.updated_days_plan)
+      ? replanResponse.updated_days_plan
+      : [];
+    if (nextDaysPlan.length > 0) {
+      setItineraryDetails((prev) => ({
+        ...(prev || {
+          origin: activeOrigin || 'Siliguri',
+          destination: replanResponse.destination || selectedOption?.destination_name || 'Darjeeling',
+          days: nextDaysPlan.length || tripDays,
+          stays_and_dining: [],
+          enroute_pins: enroutePins || [],
+        }),
+        day_plans: nextDaysPlan,
+        days_plan: nextDaysPlan,
+        ...(prev?.itinerary ? { itinerary: nextDaysPlan } : {}),
+      }));
+    }
+
+    let nextRouteId = activeRouteId;
+    if (replanResponse.recommend_corridor_switch && Array.isArray(routePlan?.routes)) {
+      const safer = pickSaferOpenRoute(routePlan.routes, activeRouteId);
+      if (safer && safer.id !== activeRouteId) {
+        nextRouteId = safer.id;
+        setActiveRouteId(safer.id);
+        setRoutePlan((prevPlan) => {
+          if (!prevPlan?.routes) return prevPlan;
+          return {
+            ...prevPlan,
+            active_route_id: safer.id,
+            routes: prevPlan.routes.map((rt) => ({
+              ...rt,
+              is_recommended: rt.id === safer.id && !rt.blocked,
+            })),
+          };
+        });
+      }
+    }
+
+    if (
+      activeRoomCode &&
+      activeRoomCode !== 'LOCAL-DRAFT' &&
+      wsRef.current?.readyState === WebSocket.OPEN
+    ) {
+      try {
+        lastRemoteReplanRef.current = JSON.stringify({
+          updated_at_ist: nextState.updated_at_ist || '',
+          disruption: nextState.disruption || '',
+          summary: nextState.summary || '',
+        });
+        wsRef.current.send(
+          JSON.stringify({
+            type: 'ROOM_STATE_SYNC',
+            syncEvent: 'replan_applied',
+            replanState: nextState,
+            activeRouteId: nextRouteId,
+            members,
+            tripDays,
+            selectedOption,
+          })
+        );
+      } catch {
+        // ignore send errors
+      }
+    }
+  }
+
+  function handleRevertReplan({ broadcast = true } = {}) {
+    const activeReplan = latestReplanRef.current;
+    const origDays = activeReplan?.originalDaysPlan;
+    if (Array.isArray(origDays) && origDays.length > 0) {
+      setItineraryDetails((prev) =>
+        prev
+          ? {
+              ...prev,
+              day_plans: origDays,
+              days_plan: origDays,
+              ...(prev.itinerary ? { itinerary: origDays } : {}),
+            }
+          : prev
+      );
+    }
+    setReplanState(null);
+
+    if (
+      broadcast &&
+      activeRoomCode &&
+      activeRoomCode !== 'LOCAL-DRAFT' &&
+      wsRef.current?.readyState === WebSocket.OPEN
+    ) {
+      try {
+        wsRef.current.send(
+          JSON.stringify({
+            type: 'ROOM_STATE_SYNC',
+            syncEvent: 'replan_reverted',
+            members,
+            tripDays,
+            selectedOption,
+          })
+        );
+      } catch {
+        // ignore send errors
+      }
+    }
+  }
+
+  const syncedTripPassPayload = useMemo(() => {
+    const destName =
+      selectedOption?.destination_name ||
+      routePlan?.destination ||
+      selectedDest?.name ||
+      'Darjeeling';
+    const origName =
+      activeOrigin ||
+      routePlan?.origin ||
+      liveLocation?.city ||
+      members[0]?.origin ||
+      'Siliguri';
+    const safePax = Math.max(1, members.length || 1);
+    const liveDays = itineraryDetails?.day_plans || itineraryDetails?.days_plan || [];
+    const rawStays = itineraryDetails?.stays_and_dining || itineraryDetails?.stays || [];
+    const liveStays = rawStays.slice(0, 4).map((s) => ({
+      name: s.name,
+      stay_inr: Number(s.stay_inr || s.per_night_inr || 0),
+      meal_inr: Number(s.meal_inr || 240),
+      has_stay_and_dine: Boolean(s.has_stay_and_dine),
+    }));
+
+    const fallbackBreakdown = selectedOption?.pricing_breakdown
+      ? {
+          transport: Number(selectedOption.pricing_breakdown.transport_inr || 0),
+          stay: Number(selectedOption.pricing_breakdown.stay_inr || 0),
+          food: Number(selectedOption.pricing_breakdown.food_inr || 0),
+          activities: Number(selectedOption.pricing_breakdown.activities_inr || 0),
+          buffer: Math.round(
+            Number(selectedOption.pricing_breakdown.total_inr || 0) * 0.1
+          ),
+        }
+      : budgetResult
+      ? {
+          transport: Number(budgetResult.transport_total_inr || 0),
+          stay: Number(budgetResult.stay_total_inr || 0),
+          food: Number(budgetResult.food_total_inr || 0),
+          activities: Number(budgetResult.activities_total_inr || 0),
+          buffer: Math.round(Number(budgetResult.total_trip_inr || 0) * 0.1),
+        }
+      : {};
+
+    const resolvedBudgetSummary = budgetSnapshot
+      ? {
+          total_inr: budgetSnapshot.totalInr,
+          per_person_inr: budgetSnapshot.perPersonInr,
+          tier_label: budgetSnapshot.tierLabel,
+          vehicle_recommendation: budgetSnapshot.vehicleRecommendation,
+          rooms_needed: budgetSnapshot.roomsNeeded,
+          breakdown: budgetSnapshot.breakdown,
+        }
+      : {
+          total_inr: Number(
+            budgetResult?.total_trip_inr ?? selectedOption?.estimated_total_inr ?? 0
+          ),
+          per_person_inr: Number(
+            budgetResult?.per_person_inr ??
+              selectedOption?.per_person_inr ??
+              Math.round((Number(selectedOption?.estimated_total_inr || 0)) / safePax)
+          ),
+          tier_label: 'Estimated Plan',
+          vehicle_recommendation:
+            budgetResult?.vehicle_recommendation ||
+            selectedOption?.recommended_vehicle ||
+            (safePax <= 2
+              ? 'Shared Sumo / Hatchback Taxi'
+              : safePax <= 4
+              ? 'Reserved Hill Sedan / WagonR'
+              : 'Reserved Hill SUV'),
+          rooms_needed: budgetResult?.rooms_needed || Math.max(1, Math.ceil(safePax / 2)),
+          breakdown: fallbackBreakdown,
+        };
+
+    const stopList = (enroutePins?.length ? enroutePins : itineraryDetails?.enroute_pins || [])
+      .map((p) => {
+        if (typeof p === 'string') return p;
+        if (!p?.name) return '';
+        return p.type ? `${p.name} (${p.type})` : p.name;
+      })
+      .filter(Boolean);
+
+    const basePackStrings =
+      packingChecklist.length > 0
+        ? packingChecklist.map((c) => (typeof c === 'string' ? c : c?.label)).filter(Boolean)
+        : [
+            'Original Government Photo ID + photocopies',
+            'Offline route brief & 10,000mAh power bank',
+            'Small-denomination INR cash buffer for hill stretches',
+            'Motion sickness tablets, ORS sachets & basic first aid',
+          ];
+
+    const mergedPackItems = [];
+    const seenPack = new Set();
+    [...basePackStrings, ...(replanState?.packing_additions || [])].forEach((item) => {
+      const clean = String(item || '').trim();
+      const key = clean.toLowerCase();
+      if (clean && !seenPack.has(key)) {
+        seenPack.add(key);
+        mergedPackItems.push(clean);
+      }
+    });
+
+    return {
+      destination: destName,
+      origin: origName,
+      days: tripDays,
+      travelers: safePax,
+      members: members.map((m) => (typeof m === 'string' ? m : m?.name)).filter(Boolean),
+      room_code: activeRoomCode || 'LOCAL-DRAFT',
+      route_name: activeRoute?.name || null,
+      route_distance_km: activeRoute?.distance_km ?? selectedOption?.distance_km ?? null,
+      route_duration_min: activeRoute?.duration_min ?? null,
+      route_risk: activeRoute?.landslide_risk ?? null,
+      routes: routePlan?.routes || [],
+      enroute_stops: stopList,
+      days_plan: liveDays,
+      day_plans: liveDays,
+      stays: liveStays,
+      stays_and_dining: rawStays.slice(0, 6),
+      budget_summary: resolvedBudgetSummary,
+      replan_summary: replanState
+        ? {
+            disruption: replanState.disruption || replanState.disruption_type || '',
+            summary: replanState.summary || '',
+            applied_changes: replanState.applied_changes || replanState.adjusted_steps || [],
+            custom_note_applied: replanState.custom_note_applied || '',
+            days_left: replanState.days_left ?? replanState.remaining_days ?? null,
+            updated_at_ist: replanState.updated_at_ist || '',
+          }
+        : null,
+      meetup_summary: meetupResult?.recommended
+        ? {
+            name: meetupResult.recommended.name,
+            area: meetupResult.recommended.area || '',
+            avg_eta_min: meetupResult.recommended.avg_eta_min,
+            eta_spread_min: meetupResult.recommended.eta_spread_min,
+          }
+        : null,
+      packing_items: mergedPackItems,
+      checklist: packingChecklist,
+      expenses_total_inr: budgetSnapshot?.expensesTotalInr ?? null,
+      settlements: budgetSnapshot?.settlements ?? [],
+    };
+  }, [
+    selectedOption,
+    routePlan,
+    selectedDest,
+    activeOrigin,
+    liveLocation,
+    members,
+    tripDays,
+    activeRoomCode,
+    activeRoute,
+    enroutePins,
+    itineraryDetails,
+    budgetSnapshot,
+    budgetResult,
+    replanState,
+    meetupResult,
+    packingChecklist,
+  ]);
+
   function clearStaleRouteStateIfDestChanged(nextDestName) {
     const cleanNext = String(nextDestName || '').trim().toLowerCase();
     const cleanRouteDest = String(routePlan?.destination || '').trim().toLowerCase();
@@ -1043,6 +1433,8 @@ export default function App() {
       setEnroutePins([]);
       setItineraryDetails(null);
       setBudgetResult(null);
+      setBudgetSnapshot(null);
+      setReplanState(null);
     }
   }
 
@@ -1322,6 +1714,7 @@ export default function App() {
 
     setActiveOrigin(safeOrigin);
     setTripDays(safeDays);
+    setReplanState(null);
     handleTravelersChange(pax);
     if (isCoord(resolvedOrigLat, resolvedOrigLng)) {
       setOriginCoords({ lat: resolvedOrigLat, lng: resolvedOrigLng });
@@ -1926,6 +2319,10 @@ export default function App() {
                   onSelectOption={handleSelectOption}
                   meetupResult={meetupResult}
                   activeSos={activeSos}
+                  replanState={replanState}
+                  budgetSnapshot={budgetSnapshot}
+                  onApplyReplan={handleApplyReplan}
+                  onRevertReplan={() => handleRevertReplan({ broadcast: true })}
                   onGoToTab={(tabId) => {
                     setActiveTab(tabId);
                     scrollToPlanner();
@@ -1945,7 +2342,9 @@ export default function App() {
                   roomCode={activeRoomCode}
                   onRoomCodeChange={(code) => setActiveRoomCode(String(code || '').toUpperCase())}
                   roomSyncTick={roomSyncTick}
+                  replanState={replanState}
                   onBudgetResultChange={setBudgetResult}
+                  onBudgetSnapshotChange={setBudgetSnapshot}
                   onExpenseSynced={() => notifyPeerSync('expenses')}
                 />
               )}
@@ -1957,16 +2356,22 @@ export default function App() {
                   origin={activeOrigin}
                   routePlan={routePlan}
                   activeRouteId={activeRouteId}
+                  activeRoute={activeRoute}
+                  enroutePins={enroutePins}
                   days={tripDays}
                   members={members}
                   activeRoomCode={activeRoomCode}
                   roomCode={activeRoomCode}
                   itineraryDetails={itineraryDetails}
                   budgetResult={budgetResult}
+                  budgetSnapshot={budgetSnapshot}
+                  replanState={replanState}
+                  syncedTripPassPayload={syncedTripPassPayload}
                   roomSyncTick={roomSyncTick}
                   connectedPeers={connectedPeers}
                   meetupResult={meetupResult}
                   onOpenMeetup={() => setMeetupOpen(true)}
+                  onChecklistChange={setPackingChecklist}
                   onChecklistSynced={() => notifyPeerSync('checklist')}
                   onRoomSynced={(room) => {
                     if (room?.room_code) setActiveRoomCode(room.room_code);

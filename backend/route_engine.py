@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 import json
 import math
 from pathlib import Path
@@ -729,66 +730,508 @@ def get_enroute_hub(
     }
 
 
+_REPLAN_PROFILES: Dict[str, Dict[str, Any]] = {
+    "darjeeling": {
+        "indoor_spots": [
+            "Glenary's Bakery & Heritage Tea Lounge",
+            "Himalayan Mountaineering Institute Indoor Galleries",
+            "Ghoom Monastery (Yiga Choeling) Prayer Hall",
+            "Happy Valley Tea Factory Tasting Room",
+            "Keventer's Covered Terrace & Chowrasta Bookshop",
+        ],
+        "highlights": [
+            "Batasia Loop & War Memorial (07:30 AM - 09:30 AM)",
+            "Himalayan Mountaineering Institute & Tea Tasting",
+            "Chowrasta Heritage Promenade & Glenary's",
+            "Ghoom Monastery & Toy Train Station Halt",
+        ],
+        "corridor_note": "Prefer Rohini Road via Kurseong over steep Pankhabari bends during fog or slides.",
+    },
+    "gangtok": {
+        "indoor_spots": [
+            "Enchey Monastery Covered Prayer Hall",
+            "Namgyal Institute of Tibetology Museum",
+            "MG Marg Covered Cafes & Bakeries",
+            "Directorate of Handicrafts & Handloom Centre",
+            "Do Drul Chorten Stupa Cloister",
+        ],
+        "highlights": [
+            "Tashi Viewpoint Early Window (06:30 AM - 08:30 AM)",
+            "Enchey Monastery & Namgyal Tibetology Circuit",
+            "MG Marg Promenade & Local Sikkimese Kitchens",
+            "Do Drul Chorten & Handicrafts Centre",
+        ],
+        "corridor_note": "Use Kalimpong - Pedong - Reshi alternate if NH10 near Melli/Likhubhir slows; keep Rangpo border buffer.",
+    },
+    "kalimpong": {
+        "indoor_spots": [
+            "Zang Dhok Palri Phodang Monastery",
+            "Pine View Nursery Covered Glasshouses",
+            "Kalimpong Art & Heritage Tea Cafe",
+            "Tharpa Choling Monastery Courtyard",
+        ],
+        "highlights": [
+            "Deolo Hill Ridge Morning View (07:00 AM - 09:30 AM)",
+            "Zang Dhok Palri Monastery & Durpin Dara",
+            "Pine View Nursery & Local Bazaar Walk",
+        ],
+        "corridor_note": "Switch to Peshok Tea Ridge or Gorubathan-Lava forest bypass if lower NH10 Teesta gorge closes.",
+    },
+    "kurseong": {
+        "indoor_spots": [
+            "Makaibari Tea Factory Guided Tasting",
+            "Castleton Heritage Tea Lounge",
+            "Netaji Subhas Chandra Bose Museum (Giddapahar)",
+            "Eagle's Crag Covered Gazebo & Market Cafes",
+        ],
+        "highlights": [
+            "Makaibari Tea Estate & Factory Tasting",
+            "Eagle's Crag Ridge Early Window",
+            "Giddapahar Heritage Museum & Toy Train Halt",
+        ],
+        "corridor_note": "Rohini Toll Road provides steady tarmac and gentler hairpins than Pankhabari.",
+    },
+    "mirik": {
+        "indoor_spots": [
+            "Thurbo Tea Estate Tasting Lounge",
+            "Bokar Ngedon Chokhor Ling Monastery",
+            "Sumendu Lake Covered Lakeside Cafes",
+            "Tingling Tea Pavilion",
+        ],
+        "highlights": [
+            "Sumendu Lake Morning Promenade",
+            "Bokar Monastery & Pine Ridge",
+            "Thurbo & Gopaldhara Tea Estates",
+        ],
+        "corridor_note": "Verify Dudhia vs Pashupati ridge visibility before 07:30 AM.",
+    },
+    "pelling": {
+        "indoor_spots": [
+            "Pemayangtse Monastery Main Sanctuary",
+            "Rabdentse Interpretation Hall & Tea House",
+            "Sanga Choeling Covered Shrine",
+        ],
+        "highlights": [
+            "Pemayangtse Monastery Early Visit",
+            "Rabdentse Ruins & Kanchenjunga Ridge",
+            "Khecheopalri Sacred Lake Boardwalk",
+        ],
+        "corridor_note": "Use Jorethang - Legship paved corridor before 07:30 AM and confirm Melli cab handoff.",
+    },
+    "dooars": {
+        "indoor_spots": [
+            "Lataguri Nature Interpretation Centre",
+            "Covered Forest Resort Verandah & Craft Haat",
+            "Dooars Heritage Tea Bungalow Lounge",
+        ],
+        "highlights": [
+            "Lataguri / Gorumara Morning Safari Gate",
+            "Murti Riverbank Calm Walk",
+            "Nature Interpretation Centre & Tea Garden Halt",
+        ],
+        "corridor_note": "Stick to paved NH17 / Gajoldoba road during heavy forest showers.",
+    },
+}
+
+
+def _match_replan_profile(destination: str) -> Dict[str, Any]:
+    dest_lower = (destination or "Darjeeling").strip().lower()
+    for key, profile in _REPLAN_PROFILES.items():
+        if key in dest_lower:
+            return profile
+    if any(tok in dest_lower for tok in ("lataguri", "gorumara", "jaldapara", "buxa", "murti")):
+        return _REPLAN_PROFILES["dooars"]
+    clean = (destination or "Hill Town").strip() or "Hill Town"
+    return {
+        "indoor_spots": [
+            f"{clean} Heritage Tea House",
+            f"{clean} Covered Market & Craft Walk",
+            f"{clean} Monastery / Cultural Centre",
+            f"{clean} Warm Local Bakery & Cafe",
+        ],
+        "highlights": [
+            f"{clean} Signature Morning Viewpoint (07:30 AM - 10:00 AM)",
+            f"{clean} Heritage & Local Bazaar Walk",
+            f"{clean} Tea Estate / Cultural Stop",
+        ],
+        "corridor_note": f"Follow the lowest-risk open corridor toward {clean} and start before 07:30 AM.",
+    }
+
+
+def _build_default_replan_days(origin: str, destination: str, days_count: int) -> List[Dict[str, Any]]:
+    profile = _match_replan_profile(destination)
+    highlights = profile["highlights"]
+    out: List[Dict[str, Any]] = []
+    for idx in range(days_count):
+        day_num = idx + 1
+        if days_count == 1:
+            out.append({
+                "day": 1,
+                "title": f"Focused Day Circuit in {destination}",
+                "best_hours": "6:30 AM - 4:30 PM",
+                "rush_level": "Moderate",
+                "stops": [
+                    f"Morning transit from {origin} toward {destination}",
+                    highlights[0],
+                    highlights[min(1, len(highlights) - 1)],
+                ],
+            })
+        elif day_num == 1:
+            out.append({
+                "day": 1,
+                "title": f"Corridor Transit & Town Arrival ({origin} -> {destination})",
+                "best_hours": "7:00 AM - 4:30 PM",
+                "rush_level": "Moderate",
+                "stops": [
+                    f"Depart {origin} early along the active corridor to {destination}",
+                    highlights[0],
+                    f"Check-in and warm meal halt near {destination} town center",
+                ],
+            })
+        elif day_num == days_count:
+            out.append({
+                "day": day_num,
+                "title": f"Morning Highlights & Safe Return to {origin}",
+                "best_hours": "6:30 AM - 3:30 PM",
+                "rush_level": "Low",
+                "stops": [
+                    highlights[min(day_num - 1, len(highlights) - 1)],
+                    f"Checkout by 10:30 AM with descent buffer toward {origin}",
+                ],
+            })
+        else:
+            out.append({
+                "day": day_num,
+                "title": f"{destination} Local Sightseeing & Tea Circuit",
+                "best_hours": "7:00 AM - 4:00 PM",
+                "rush_level": "Moderate",
+                "stops": [
+                    highlights[min(day_num - 1, len(highlights) - 1)],
+                    highlights[min(day_num, len(highlights) - 1)],
+                    f"Afternoon market walk and local dining in {destination}",
+                ],
+            })
+    return out
+
+
 def replan_mid_trip(
-    destination: str,
-    disruption_type: str,
-    remaining_days: int = 2,
+    destination: str = "Darjeeling",
+    disruption_type: Optional[str] = None,
+    remaining_days: Optional[int] = None,
     current_route_name: str = "",
     travelers: int = 2,
+    origin: str = "Siliguri",
+    disruption: Optional[str] = None,
+    days_left: Optional[int] = None,
+    requested_changes: Optional[List[str]] = None,
+    target_budget_inr: Optional[int] = None,
+    custom_note: Optional[str] = None,
+    current_days_plan: Optional[List[Dict[str, Any]]] = None,
+    current_total_inr: Optional[int] = None,
 ) -> Dict[str, Any]:
-    safe_days = max(1, int(remaining_days))
-    safe_pax = max(1, int(travelers))
-    kind = (disruption_type or "Heavy Fog / Rain").strip()
-    kind_lower = kind.lower()
+    clean_dest = (destination or "Darjeeling").strip() or "Darjeeling"
+    clean_origin = (origin or "Siliguri").strip() or "Siliguri"
+    raw_days = days_left if days_left is not None else (remaining_days if remaining_days is not None else 2)
+    safe_days = max(1, min(7, int(raw_days or 2)))
+    safe_pax = max(1, min(12, int(travelers or 2)))
+    effective_disruption = (disruption or disruption_type or "Landslide / Roadblock").strip()
+    kind_lower = effective_disruption.lower()
 
-    if "landslide" in kind_lower or "block" in kind_lower:
-        action_title = "Switch to High-Ridge All-Weather Bypass"
-        buffer_min = 65
-        cost_delta_inr = 450 * safe_pax
-        summary = f"Bypassed gorge bottleneck en route to {destination}. Added {buffer_min} min buffer and shifted evening sightseeing to next morning."
-        steps = [
-            "Confirm bypass clearance at nearest police/forest checkpost before ascending.",
-            "Keep fuel tank above 50% and carry offline GPX/map screenshot.",
-            "Move outdoor sunset viewpoints to Day 2 morning window (7:00 AM - 10:30 AM).",
-        ]
-    elif "fatigue" in kind_lower or "senior" in kind_lower or "pace" in kind_lower:
-        action_title = "Low-Incline Relaxed Pacing Adjustment"
-        buffer_min = 40
-        cost_delta_inr = 200 * safe_pax
-        summary = f"Trimmed steep staircase walks in {destination} and grouped viewpoints within a 6 km radius."
-        steps = [
-            "Cap daily road transit to under 3 hours with a 45-minute tea halt every 90 minutes.",
-            "Replace steep ridge treks with vehicle-accessible viewpoints and monastery courtyards.",
-            "Schedule main sightseeing between 9:00 AM and 3:30 PM before evening chill.",
-        ]
-    elif "budget" in kind_lower:
-        action_title = "Shared-Cab & Homestay Cost Compression"
-        buffer_min = 25
-        cost_delta_inr = -750 * safe_pax
-        summary = f"Switched inter-point transfers in {destination} to shared Sumo cabs and set-menu homestay meals."
-        steps = [
-            "Use morning shared jeeps from main stand instead of full-day reserved waiting.",
-            "Pre-book homestay MAP meal plan (dinner + breakfast) to save ~30% on dining.",
-            "Prioritize free heritage walks, monasteries, and tea-estate trails.",
-        ]
+    changes_set = {str(c).strip().lower() for c in (requested_changes or []) if str(c).strip()}
+
+    do_indoor = ("indoor_swap" in changes_set) or any(tok in kind_lower for tok in ("rain", "fog", "mist"))
+    do_reroute = ("reroute_safest" in changes_set) or any(tok in kind_lower for tok in ("landslide", "roadblock", "block"))
+    do_slower = ("slower_pace" in changes_set) or any(tok in kind_lower for tok in ("fatigue", "senior"))
+    do_budget = ("trim_budget" in changes_set) or ("budget" in kind_lower)
+    do_must_see = "must_see_only" in changes_set
+    do_upgrade = any(tok in kind_lower for tok in ("upgrade", "cleared", "extend", "extension", "extra sightseeing"))
+
+    profile = _match_replan_profile(clean_dest)
+    indoor_pool = profile["indoor_spots"]
+    highlight_pool = profile["highlights"]
+
+    # Build base days strictly sliced/extended to safe_days
+    base_days: List[Dict[str, Any]] = []
+    if isinstance(current_days_plan, list) and len(current_days_plan) > 0:
+        valid_days = [d for d in current_days_plan if isinstance(d, dict)]
+        if len(valid_days) >= safe_days:
+            base_days = [dict(d) for d in valid_days[-safe_days:]]
+        else:
+            base_days = [dict(d) for d in valid_days]
+            needed = safe_days - len(base_days)
+            extra_templates = _build_default_replan_days(clean_origin, clean_dest, needed + 1)
+            if len(base_days) >= 2:
+                insert_pos = len(base_days) - 1
+                for extra in extra_templates[:needed]:
+                    base_days.insert(insert_pos, extra)
+                    insert_pos += 1
+            else:
+                base_days.extend(extra_templates[:needed])
     else:
-        action_title = "Fog & Rain Visibility Window Re-Order"
-        buffer_min = 50
-        cost_delta_inr = 150 * safe_pax
-        summary = f"Shifted high-altitude viewpoints in {destination} to early clear windows and moved indoor cafes/museums to afternoon mist."
-        steps = [
-            "Complete sunrise/ridge views before 10:00 AM before valley mist rises.",
-            "Move tea-factory tours, local markets, and cafes to 1:00 PM - 5:00 PM.",
-            "Avoid night driving after 6:30 PM on unlit hill stretches.",
-        ]
+        base_days = _build_default_replan_days(clean_origin, clean_dest, safe_days)
+
+    clean_custom = " ".join(str(custom_note or "").strip().split())[:180]
+    exposed_tokens = (
+        "sunrise",
+        "ridge",
+        "viewpoint",
+        "trek",
+        "walk",
+        "peak",
+        "hill",
+        "lake",
+        "forest",
+        "safari",
+        "river",
+        "loop",
+        "golden-window",
+    )
+
+    updated_days_plan: List[Dict[str, Any]] = []
+    indoor_cursor = 0
+    highlight_cursor = 0
+
+    for idx, raw_day in enumerate(base_days):
+        day_num = idx + 1
+        raw_stops = raw_day.get("stops") or raw_day.get("activities") or []
+        stops = [str(s).strip() for s in raw_stops if str(s).strip()]
+        if not stops:
+            stops = [highlight_pool[idx % len(highlight_pool)], f"Local walk and kitchen halt in {clean_dest}"]
+
+        day_title = str(raw_day.get("title") or f"{clean_dest} Adapted Plan (Day {day_num})").strip()
+        best_hours = str(raw_day.get("best_hours") or "7:30 AM - 4:30 PM").strip()
+        rush_level = str(raw_day.get("rush_level") or "Moderate").strip()
+        day_advisories: List[str] = []
+
+        if do_indoor:
+            swapped: List[str] = []
+            for st in stops:
+                st_low = st.lower()
+                if any(tok in st_low for tok in exposed_tokens):
+                    pick = indoor_pool[indoor_cursor % len(indoor_pool)]
+                    indoor_cursor += 1
+                    swapped.append(f"Sheltered swap: {pick}")
+                else:
+                    swapped.append(st)
+            if not any("sheltered swap" in s.lower() or "tea" in s.lower() or "monastery" in s.lower() or "cafe" in s.lower() for s in swapped):
+                pick = indoor_pool[indoor_cursor % len(indoor_pool)]
+                indoor_cursor += 1
+                swapped[0] = f"Sheltered swap: {pick}"
+            stops = swapped
+            best_hours = "8:30 AM - 4:00 PM (Sheltered)"
+            day_advisories.append("Replaced exposed viewpoints with indoor tea rooms, monasteries, and covered stops.")
+
+        if do_must_see:
+            focused: List[str] = []
+            for _ in range(min(2, len(highlight_pool))):
+                focused.append(highlight_pool[highlight_cursor % len(highlight_pool)])
+                highlight_cursor += 1
+            if do_indoor:
+                focused = [
+                    f"Must-see sheltered stop: {indoor_pool[idx % len(indoor_pool)]}",
+                    f"Priority landmark window: {highlight_pool[idx % len(highlight_pool)]}",
+                ]
+            stops = focused
+            best_hours = "7:30 AM - 2:30 PM (Early Priority)"
+            day_advisories.append("Compressed to top must-see highlights with early timing to avoid peak hill traffic.")
+
+        if do_reroute and idx == 0:
+            route_note = f"Depart before 07:30 AM via lowest-risk open corridor (avoiding {current_route_name or 'high-risk stretches'})"
+            if any("depart" in s.lower() or "pickup" in s.lower() or "transit" in s.lower() for s in stops):
+                stops[0] = route_note
+            else:
+                stops.insert(0, route_note)
+            day_advisories.append(profile["corridor_note"])
+
+        if do_budget:
+            budget_stop = f"Use shared hill cabs from main stand and homestay set-menu meals in {clean_dest}"
+            if not any("shared" in s.lower() or "homestay" in s.lower() for s in stops):
+                if len(stops) >= 3:
+                    stops[-1] = budget_stop
+                else:
+                    stops.append(budget_stop)
+            day_advisories.append("Budget savings: switched local waiting cabs to shared transit & homestay meal plans.")
+
+        if do_upgrade and not (do_indoor or do_slower or do_budget):
+            extra_gem = highlight_pool[(idx + 1) % len(highlight_pool)]
+            if extra_gem not in stops:
+                stops.append(f"Clear-window bonus: {extra_gem}")
+            best_hours = "6:00 AM - 5:00 PM"
+            day_advisories.append("Added clear-weather viewpoint window and relaxed local promenade.")
+
+        if do_slower:
+            stops = stops[:2]
+            if len(stops) < 2:
+                stops.append(f"Gentle lakeside or bazaar tea halt in {clean_dest}")
+            rush_level = "Low"
+            best_hours = "9:00 AM - 3:30 PM (Slow Pace)"
+            day_advisories.append("Capped to 2 calm activities with Midday Rest & Warm Tea Pause (12:30 PM - 2:30 PM).")
+
+        if clean_custom and idx == 0:
+            note_stop = f"Traveler request: {clean_custom}"
+            if do_slower and len(stops) >= 2:
+                stops[1] = note_stop
+            else:
+                stops.append(note_stop)
+            day_advisories.append(f"Custom adjustment included: {clean_custom}")
+
+        advisory_text = " ".join(day_advisories).strip() or f"Adapted schedule for {effective_disruption}."
+        updated_days_plan.append({
+            "day": day_num,
+            "title": day_title,
+            "best_hours": best_hours,
+            "rush_level": rush_level,
+            "stops": stops,
+            "activities": list(stops),
+            "advisory": advisory_text,
+            "adapted": True,
+        })
+
+    # Applied changes list & human summary
+    applied_changes: List[str] = []
+    if do_reroute:
+        applied_changes.append("Switched recommendation to lowest-risk open hill corridor with pre-07:30 AM start.")
+    if do_indoor:
+        applied_changes.append(f"Swapped exposed viewpoints in {clean_dest} for indoor tea lounges, monasteries, and heritage spaces.")
+    if do_slower:
+        applied_changes.append("Capped daily schedule to 2 calm activities with a 2-hour midday rest & warm tea pause.")
+    if do_budget:
+        applied_changes.append("Applied ~20% spend trim by shifting to verified local homestays and shared hill cabs.")
+    if do_must_see:
+        applied_changes.append("Compressed remaining stops to signature must-see landmarks during low-traffic windows.")
+    if do_upgrade and not applied_changes:
+        applied_changes.append("Expanded clear-weather windows with extra scenic ridge viewpoints and tea walks.")
+    if clean_custom:
+        applied_changes.append(f"Applied traveler note: {clean_custom}")
+    if not applied_changes:
+        applied_changes.append(f"Rebalanced {safe_days} remaining day(s) in {clean_dest} for {effective_disruption}.")
+
+    # Budget adjustment calculation
+    if do_budget:
+        if target_budget_inr is not None and int(target_budget_inr) > 0:
+            adj_total = int(target_budget_inr)
+            delta_inr = (adj_total - int(current_total_inr)) if (current_total_inr and int(current_total_inr) > 0) else -max(1200, int(round(adj_total * 0.2)))
+        elif current_total_inr and int(current_total_inr) > 0:
+            delta_inr = -int(round(int(current_total_inr) * 0.20))
+            adj_total = max(1500, int(current_total_inr) + delta_inr)
+        else:
+            delta_inr = -850 * safe_pax * safe_days
+            adj_total = None
+        suggested_tier: Optional[str] = "budget"
+        budget_note = "Switch to verified local homestay & shared hill cab (~20% remaining spend reduction)."
+    elif do_upgrade and not (do_indoor or do_slower):
+        delta_inr = 1400 + (450 * safe_pax)
+        adj_total = (int(current_total_inr) + delta_inr) if (current_total_inr and int(current_total_inr) > 0) else None
+        suggested_tier = "mid"
+        budget_note = "Added buffer for extended sightseeing stops and private hill cab waiting hours."
+    elif do_reroute:
+        delta_inr = 450 * safe_pax
+        adj_total = (int(current_total_inr) + delta_inr) if (current_total_inr and int(current_total_inr) > 0) else None
+        suggested_tier = None
+        budget_note = "Added modest fuel buffer for safer alternate hill corridor detour."
+    elif do_indoor:
+        delta_inr = 150 * safe_pax
+        adj_total = (int(current_total_inr) + delta_inr) if (current_total_inr and int(current_total_inr) > 0) else None
+        suggested_tier = None
+        budget_note = "Minor cafe/museum entry allowance added while skipping outdoor ridge fares."
+    else:
+        delta_inr = 0
+        adj_total = int(current_total_inr) if (current_total_inr and int(current_total_inr) > 0) else None
+        suggested_tier = None
+        budget_note = "Estimated trip spend remains steady under the adapted pacing."
+
+    adj_per_person = int(round(adj_total / safe_pax)) if adj_total is not None else None
+    budget_adjustment = {
+        "delta_inr": int(delta_inr),
+        "suggested_tier": suggested_tier,
+        "adjusted_total_inr": adj_total,
+        "adjusted_per_person_inr": adj_per_person,
+        "note": budget_note,
+    }
+
+    # Context-aware packing additions
+    packing_additions: List[str] = []
+    if do_indoor or any(tok in kind_lower for tok in ("rain", "fog", "mist")):
+        packing_additions.extend([
+            "Compact waterproof rain poncho & folding umbrella",
+            "Quick-dry spare socks & waterproof phone pouch",
+            "Warm fleece mid-layer for damp hill afternoons",
+        ])
+    if do_slower or any(tok in kind_lower for tok in ("fatigue", "senior")):
+        packing_additions.extend([
+            "ORS hydration sachets & motion-sickness tablets",
+            "Insulated hot-water flask & light dry snacks",
+            "Supportive walking shoes or lightweight knee wrap",
+        ])
+    if do_reroute or any(tok in kind_lower for tok in ("landslide", "roadblock", "block")):
+        packing_additions.extend([
+            "Offline route brief & 10,000mAh power bank fully charged",
+            "Extra small-denomination INR cash buffer for detour stands",
+        ])
+    if do_budget:
+        packing_additions.append("Reusable water bottle & small INR notes for shared Sumo fares")
+    if do_upgrade and not packing_additions:
+        packing_additions.extend([
+            "UV sunglasses & SPF 30+ sunscreen for clear ridge views",
+            "Spare camera/phone battery for extended golden-hour stops",
+        ])
+    deduped_packing: List[str] = []
+    seen_pack: set[str] = set()
+    for item in packing_additions:
+        low = item.lower()
+        if low not in seen_pack:
+            seen_pack.add(low)
+            deduped_packing.append(item)
+
+    buffer_min = 65 if do_reroute else (45 if do_indoor else (35 if do_slower else 20))
+    if do_reroute and do_indoor:
+        action_title = "All-Weather Safe Corridor & Sheltered Plan"
+    elif do_reroute:
+        action_title = "Lowest-Risk Hill Corridor Shift"
+    elif do_indoor:
+        action_title = "Sheltered Tea & Heritage Adaptation"
+    elif do_slower:
+        action_title = "Calm Senior-Safe Hill Pacing"
+    elif do_budget:
+        action_title = "Homestay & Shared Cab Budget Trim"
+    elif do_upgrade:
+        action_title = "Clear-Window Scenic Upgrade"
+    else:
+        action_title = f"Adapted {safe_days}-Day Plan for {clean_dest}"
+
+    summary_parts = [
+        f"Reworked {safe_days} remaining day(s) in {clean_dest} for {safe_pax} traveler(s) due to {effective_disruption}."
+    ]
+    if do_reroute:
+        summary_parts.append("Prioritized the lowest-risk open corridor with an early pre-07:30 AM departure.")
+    elif do_indoor:
+        summary_parts.append("Shifted exposed mountain viewpoints to sheltered tea lounges, monasteries, and local heritage spots.")
+    elif do_slower:
+        summary_parts.append("Reduced daily pacing to 2 relaxed stops with a midday rest window.")
+    elif do_budget:
+        summary_parts.append("Trimmed remaining stay and cab estimates by switching to homestays and shared transit.")
+    summary_text = " ".join(summary_parts)
+
+    ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b %Y, %I:%M %p IST")
 
     return {
-        "destination": destination,
-        "disruption_type": kind,
+        "destination": clean_dest,
+        "origin": clean_origin,
+        "disruption": effective_disruption,
+        "disruption_type": effective_disruption,
+        "days_left": safe_days,
         "remaining_days": safe_days,
         "action_title": action_title,
         "added_buffer_min": buffer_min,
-        "estimated_cost_delta_inr": cost_delta_inr,
-        "summary": summary,
-        "adjusted_steps": steps,
+        "estimated_cost_delta_inr": int(delta_inr),
+        "summary": summary_text,
+        "applied_changes": applied_changes,
+        "adjusted_steps": applied_changes,
+        "updated_days_plan": updated_days_plan,
+        "recommend_corridor_switch": bool(do_reroute),
+        "corridor_guidance": profile["corridor_note"],
+        "budget_adjustment": budget_adjustment,
+        "packing_additions": deduped_packing,
+        "custom_note_applied": clean_custom,
+        "updated_at_ist": ist_now,
     }

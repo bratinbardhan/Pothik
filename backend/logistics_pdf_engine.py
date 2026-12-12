@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 import io
 import json
 from pathlib import Path
+import re
 from typing import Any, Dict, List, Optional
 import urllib.error
 import urllib.request
@@ -13,7 +15,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import HRFlowable, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from budget_engine import _destination_room_rate
 from collab_safety_engine import EMERGENCY_DIRECTORY
@@ -639,178 +641,521 @@ def get_itinerary_logistics(
 build_itinerary_details = get_itinerary_logistics
 
 
+def _pdf_safe(text: Any) -> str:
+    """Normalize symbols for standard Helvetica PDF fonts without missing glyphs."""
+    if text is None:
+        return ""
+    s = str(text)
+    replacements = {
+        "\u20b9": "INR ",
+        "\u20ac": "EUR ",
+        "\u00a3": "GBP ",
+        "\u00a5": "JPY ",
+        "\u00b7": " | ",
+        "\u2022": " - ",
+        "\u2014": "-",
+        "\u2013": "-",
+        "\u2212": "-",
+        "\u2192": " -> ",
+        "\u21d2": " -> ",
+        "\u2190": " <- ",
+        "\u00b0C": " C",
+        "\u00b0c": " C",
+        "\u00b0": " deg",
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2026": "...",
+        "\u00a0": " ",
+    }
+    for old, new in replacements.items():
+        s = s.replace(old, new)
+    s = s.encode("ascii", "ignore").decode("ascii")
+    s = re.sub(r"\s{2,}", " ", s)
+    return s.strip()
+
+
+def _fmt_pdf_money(
+    inr_amount: Any,
+    display_currency: str = "INR",
+    display_rate: float = 1.0,
+) -> str:
+    if inr_amount is None or inr_amount == "":
+        return "N/A"
+    try:
+        val = float(inr_amount)
+    except (TypeError, ValueError):
+        return _pdf_safe(inr_amount) or "N/A"
+    inr_int = int(round(val))
+    base_str = f"INR {inr_int:,}"
+    cur = _pdf_safe(display_currency or "INR").upper() or "INR"
+    try:
+        rate = float(display_rate or 1.0)
+    except (TypeError, ValueError):
+        rate = 1.0
+    if cur != "INR" and rate > 0:
+        conv = val * rate
+        if conv >= 10:
+            conv_str = f"{int(round(conv)):,}"
+        else:
+            conv_str = f"{round(conv, 1)}"
+        return f"{base_str} (~{cur} {conv_str})"
+    return base_str
+
+
 def build_trip_pass_pdf(payload: Dict[str, Any]) -> bytes:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
         buf,
         pagesize=A4,
-        rightMargin=16 * mm,
-        leftMargin=16 * mm,
-        topMargin=16 * mm,
-        bottomMargin=16 * mm,
+        rightMargin=15 * mm,
+        leftMargin=15 * mm,
+        topMargin=14 * mm,
+        bottomMargin=14 * mm,
     )
     styles = getSampleStyleSheet()
-    slate = colors.HexColor("#2A4356")
-    crimson = colors.HexColor("#C0392B")
-    cream = colors.HexColor("#FDFBF7")
+    pine = colors.HexColor("#162A2C")
+    gold = colors.HexColor("#C87D1E")
+    forest = colors.HexColor("#1F5E3B")
+    crimson = colors.HexColor("#B83227")
+    ivory = colors.HexColor("#FAF8F3")
+    paper = colors.HexColor("#F2EDE3")
+    muted = colors.HexColor("#4B5F61")
 
-    title_style = ParagraphStyle("PothikTitle", parent=styles["Heading1"], textColor=slate, fontSize=18, spaceAfter=4)
-    sub_style = ParagraphStyle("PothikSub", parent=styles["Normal"], textColor=colors.HexColor("#4F6475"), fontSize=9.5, spaceAfter=10)
-    h2_style = ParagraphStyle("PothikH2", parent=styles["Heading2"], textColor=slate, fontSize=12, spaceBefore=10, spaceAfter=5)
-    body_style = ParagraphStyle("PothikBody", parent=styles["Normal"], textColor=slate, fontSize=9.5, leading=13, spaceAfter=4)
-    alert_style = ParagraphStyle("PothikAlert", parent=styles["Normal"], textColor=crimson, fontSize=9.5, leading=13, spaceAfter=4)
+    banner_kicker_style = ParagraphStyle(
+        "PothikBannerKicker", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=8.5, textColor=gold, spaceAfter=2
+    )
+    banner_title_style = ParagraphStyle(
+        "PothikBannerTitle", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=17, leading=21, textColor=ivory, spaceAfter=3
+    )
+    banner_meta_style = ParagraphStyle(
+        "PothikBannerMeta", parent=styles["Normal"], fontName="Helvetica", fontSize=9, leading=13, textColor=colors.HexColor("#E6E1D6")
+    )
+    h2_style = ParagraphStyle(
+        "PothikH2", parent=styles["Heading2"], fontName="Helvetica-Bold", textColor=forest, fontSize=11.5, spaceBefore=9, spaceAfter=4, keepWithNext=True
+    )
+    body_style = ParagraphStyle(
+        "PothikBody", parent=styles["Normal"], fontName="Helvetica", textColor=pine, fontSize=9, leading=13, spaceAfter=3
+    )
+    small_muted_style = ParagraphStyle(
+        "PothikSmallMuted", parent=styles["Normal"], fontName="Helvetica", textColor=muted, fontSize=8.2, leading=11.5, spaceAfter=3
+    )
+    alert_style = ParagraphStyle(
+        "PothikAlert", parent=styles["Normal"], fontName="Helvetica", textColor=crimson, fontSize=9, leading=12.5, spaceAfter=3
+    )
+    replan_title_style = ParagraphStyle(
+        "PothikReplanTitle", parent=styles["Normal"], fontName="Helvetica-Bold", textColor=gold, fontSize=10, leading=13, spaceAfter=3
+    )
 
-    destination = str(payload.get("destination") or "Darjeeling")
-    origin = str(payload.get("origin") or "Siliguri")
-    days = int(payload.get("days") or 3)
-    room_code = str(payload.get("room_code") or "LOCAL-DRAFT")
+    destination = _pdf_safe(payload.get("destination") or "Darjeeling")
+    origin = _pdf_safe(payload.get("origin") or "Siliguri")
+    days = max(1, int(payload.get("days") or 3))
+    room_code = _pdf_safe(payload.get("room_code") or "LOCAL-DRAFT") or "LOCAL-DRAFT"
     members = payload.get("members") or []
-    routes = payload.get("routes") or []
-    day_plans = payload.get("day_plans") or []
-    stays_and_dining = payload.get("stays_and_dining") or []
-    permits = payload.get("permits") or []
-    checklist = payload.get("checklist") or []
-    weather = payload.get("weather") or {}
-    budget = payload.get("budget") or {}
+    travelers = max(1, int(payload.get("travelers") or len(members) or 1))
+    display_currency = _pdf_safe(payload.get("display_currency") or "INR") or "INR"
+    try:
+        display_rate = float(payload.get("display_rate") or 1.0)
+    except (TypeError, ValueError):
+        display_rate = 1.0
+    ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b %Y, %I:%M %p IST")
 
-    story: List[Any] = [
-        Paragraph(f"Pothik Offline Trip Pass: {xml_escape(destination)}", title_style),
-        Paragraph(
-            xml_escape(
-                f"Room Code: {room_code} | Origin: {origin} | Duration: {days} Days | Crew: {len(members) or 1} Travelers | Team CHRONEMICS'"
-            ),
-            sub_style,
-        ),
+    routes = payload.get("routes") or []
+    live_days = payload.get("days_plan") or payload.get("day_plans") or []
+    stays_list = payload.get("stays") or payload.get("stays_and_dining") or []
+    permits = payload.get("permits") or []
+    raw_packing = payload.get("packing_items") or payload.get("checklist") or []
+    weather = payload.get("weather") or {}
+    budget_summary = payload.get("budget_summary") or payload.get("budget") or {}
+    replan_summary = payload.get("replan_summary") or None
+    meetup_summary = payload.get("meetup_summary") or None
+    enroute_stops = payload.get("enroute_stops") or []
+    expenses_total_inr = payload.get("expenses_total_inr")
+    settlements = payload.get("settlements") or []
+
+    # 1. Header Band
+    header_content = [
+        [Paragraph("POTHIK - REGIONAL TRIP PASS", banner_kicker_style)],
+        [Paragraph(xml_escape(f"{origin} -> {destination}"), banner_title_style)],
+        [
+            Paragraph(
+                xml_escape(
+                    f"{days} {'Day' if days == 1 else 'Days'} | {travelers} {'Traveler' if travelers == 1 else 'Travelers'} | "
+                    f"Room: {room_code} | Currency: {display_currency} | Generated: {ist_now}"
+                ),
+                banner_meta_style,
+            )
+        ],
     ]
+    header_tbl = Table(header_content, colWidths=[180 * mm])
+    header_tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), pine),
+        ("LINEBELOW", (0, -1), (-1, -1), 2.5, gold),
+        ("LEFTPADDING", (0, 0), (-1, -1), 11),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 11),
+        ("TOPPADDING", (0, 0), (-1, 0), 9),
+        ("TOPPADDING", (0, 1), (-1, -1), 2),
+        ("BOTTOMPADDING", (0, 0), (-1, -2), 2),
+        ("BOTTOMPADDING", (0, -1), (-1, -1), 9),
+    ]))
+
+    story: List[Any] = [header_tbl, Spacer(1, 4 * mm)]
 
     if members:
-        crew_str = ", ".join(f"{m.get('name', 'Traveler')} ({m.get('origin', origin)})" for m in members if isinstance(m, dict))
-        story.append(Paragraph(f"<b>Crew Roster:</b> {xml_escape(crew_str)}", body_style))
+        crew_labels: List[str] = []
+        for m in members:
+            if isinstance(m, dict):
+                m_name = _pdf_safe(m.get("name") or "Traveler")
+                m_orig = _pdf_safe(m.get("origin") or "")
+                crew_labels.append(f"{m_name} ({m_orig})" if m_orig else m_name)
+            else:
+                m_str = _pdf_safe(m)
+                if m_str:
+                    crew_labels.append(m_str)
+        if crew_labels:
+            story.append(Paragraph(f"<b>Crew Roster:</b> {xml_escape(', '.join(crew_labels))}", body_style))
 
-    if budget:
-        story.append(Paragraph("Budget Overview", h2_style))
-        b_rows = [
-            ["Metric", "Value (INR)"],
-            ["Total Group Estimate", f"INR {budget.get('total_trip_inr', 'N/A')}"],
-            ["Per-Person Estimate", f"INR {budget.get('per_person_inr', 'N/A')}"],
-            ["Vehicle Tier", str(budget.get("vehicle_recommendation") or "Hill-Appropriate Cab")],
+    # 2. Active Road Corridor & En-Route Stoppages
+    active_route_name = _pdf_safe(payload.get("route_name") or "")
+    active_route_km = payload.get("route_distance_km")
+    active_route_min = payload.get("route_duration_min")
+    active_route_risk = _pdf_safe(payload.get("route_risk") or "")
+
+    if not active_route_name and routes:
+        rec_rt = next((r for r in routes if not r.get("blocked") and r.get("is_recommended")), None) or next(
+            (r for r in routes if not r.get("blocked")), routes[0]
+        )
+        if isinstance(rec_rt, dict):
+            active_route_name = _pdf_safe(rec_rt.get("name") or "")
+            active_route_km = active_route_km if active_route_km is not None else rec_rt.get("distance_km")
+            active_route_min = active_route_min if active_route_min is not None else rec_rt.get("duration_min")
+            active_route_risk = active_route_risk or _pdf_safe(rec_rt.get("landslide_risk") or "Moderate")
+
+    if active_route_name or routes or enroute_stops:
+        story.append(Paragraph("Active Road Corridor &amp; En-Route Stoppages", h2_style))
+        if active_route_name:
+            dist_part = f"{active_route_km} km" if active_route_km is not None else "Distance synced"
+            dur_part = f"~{active_route_min} min" if active_route_min is not None else "Hill timing"
+            risk_part = active_route_risk or "Moderate"
+            story.append(
+                Paragraph(
+                    f"<b>Selected Corridor:</b> {xml_escape(active_route_name)} "
+                    f"({xml_escape(dist_part)} | {xml_escape(dur_part)} | Risk: {xml_escape(risk_part)})",
+                    body_style,
+                )
+            )
+
+        if routes:
+            r_rows = [["Corridor", "Distance / ETA", "Risk", "Status"]]
+            for r in routes[:3]:
+                if not isinstance(r, dict):
+                    continue
+                status = "BLOCKED" if r.get("blocked") else ("RECOMMENDED" if r.get("is_recommended") else "OPEN ALT")
+                r_rows.append([
+                    _pdf_safe(r.get("name") or "Corridor")[:46],
+                    f"{r.get('distance_km', '?')} km / ~{r.get('duration_min', '?')}m",
+                    _pdf_safe(r.get("landslide_risk") or "Moderate"),
+                    status,
+                ])
+            if len(r_rows) > 1:
+                rt = Table(r_rows, colWidths=[84 * mm, 38 * mm, 29 * mm, 29 * mm], repeatRows=1)
+                rt.setStyle(TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, 0), pine),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), ivory),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 8.2),
+                    ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D2CDC2")),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, paper]),
+                    ("PADDING", (0, 0), (-1, -1), 4.5),
+                ]))
+                story.append(rt)
+                story.append(Spacer(1, 2.5 * mm))
+
+        if enroute_stops:
+            stop_strs: List[str] = []
+            for st in enroute_stops[:8]:
+                if isinstance(st, dict):
+                    s_name = _pdf_safe(st.get("name") or "")
+                    s_type = _pdf_safe(st.get("type") or "")
+                    if s_name:
+                        stop_strs.append(f"{s_name} ({s_type})" if s_type else s_name)
+                else:
+                    s_str = _pdf_safe(st)
+                    if s_str:
+                        stop_strs.append(s_str)
+            if stop_strs:
+                story.append(
+                    Paragraph(f"<b>En-Route Stoppages:</b> {xml_escape(' | '.join(stop_strs))}", body_style)
+                )
+
+    # 3. Mid-Trip Adaptation Banner
+    if isinstance(replan_summary, dict) and (
+        replan_summary.get("summary") or replan_summary.get("applied_changes") or replan_summary.get("disruption")
+    ):
+        disr_label = _pdf_safe(replan_summary.get("disruption") or replan_summary.get("disruption_type") or "Live Adaptation")
+        replan_rows: List[List[Any]] = [
+            [Paragraph(xml_escape(f"MID-TRIP ADAPTATION ACTIVE: {disr_label}"), replan_title_style)]
         ]
-        t = Table(b_rows, colWidths=[65 * mm, 110 * mm])
-        t.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), slate),
-            ("TEXTCOLOR", (0, 0), (-1, 0), cream),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, -1), 9),
-            ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
-            ("BACKGROUND", (0, 1), (-1, -1), cream),
-            ("PADDING", (0, 0), (-1, -1), 5),
-        ]))
-        story.append(t)
-        story.append(Spacer(1, 4 * mm))
-
-    if routes:
-        story.append(Paragraph(xml_escape("Primary & Alternate Hill Corridors"), h2_style))
-        r_rows = [["Corridor", "Dist / ETA", "Risk", "Status"]]
-        for r in routes[:3]:
-            status = "BLOCKED" if r.get("blocked") else ("RECOMMENDED" if r.get("is_recommended") else "OPEN ALT")
-            r_rows.append([
-                str(r.get("name") or "Corridor")[:44],
-                f"{r.get('distance_km', '?')} km / {r.get('duration_min', '?')}m",
-                str(r.get("landslide_risk") or "Moderate"),
-                status,
+        if replan_summary.get("summary"):
+            replan_rows.append([Paragraph(xml_escape(_pdf_safe(replan_summary["summary"])), body_style)])
+        changes = replan_summary.get("applied_changes") or []
+        if changes:
+            bullets = "<br/>".join(f"- {xml_escape(_pdf_safe(ch))}" for ch in changes[:6] if _pdf_safe(ch))
+            if bullets:
+                replan_rows.append([Paragraph(bullets, body_style)])
+        custom_note = _pdf_safe(replan_summary.get("custom_note_applied") or "")
+        if custom_note:
+            replan_rows.append([
+                Paragraph(f"<b>Custom Request Applied:</b> {xml_escape(custom_note)}", body_style)
             ])
-        rt = Table(r_rows, colWidths=[82 * mm, 36 * mm, 28 * mm, 29 * mm])
-        rt.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), slate),
-            ("TEXTCOLOR", (0, 0), (-1, 0), cream),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, -1), 8.5),
-            ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
-            ("PADDING", (0, 0), (-1, -1), 4),
+        replan_tbl = Table(replan_rows, colWidths=[180 * mm])
+        replan_tbl.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), paper),
+            ("BOX", (0, 0), (-1, -1), 1.0, gold),
+            ("LEFTPADDING", (0, 0), (-1, -1), 9),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 9),
+            ("TOPPADDING", (0, 0), (-1, 0), 7),
+            ("BOTTOMPADDING", (0, -1), (-1, -1), 7),
+            ("TOPPADDING", (0, 1), (-1, -1), 2),
+            ("BOTTOMPADDING", (0, 0), (-1, -2), 2),
         ]))
-        story.append(rt)
-        story.append(Spacer(1, 3 * mm))
+        story.append(Spacer(1, 2.5 * mm))
+        story.append(KeepTogether(replan_tbl))
+        story.append(Spacer(1, 2 * mm))
 
-    if day_plans:
+    # 4. Day-by-Day Itinerary
+    if live_days:
         story.append(Paragraph("Day-by-Day Itinerary", h2_style))
-        for dp in day_plans:
-            story.append(Paragraph(
-                f"<b>Day {xml_escape(str(dp.get('day', '')))}: {xml_escape(str(dp.get('title', '')))}</b> "
-                f"({xml_escape(str(dp.get('best_hours', '')))} | Rush: {xml_escape(str(dp.get('rush_level', '')))})",
-                body_style,
-            ))
-            for st in dp.get("stops", []):
-                story.append(Paragraph(f"- {xml_escape(str(st))}", body_style))
+        for dp in live_days:
+            if not isinstance(dp, dict):
+                continue
+            day_num = _pdf_safe(dp.get("day", ""))
+            day_title = _pdf_safe(dp.get("title", ""))
+            best_hrs = _pdf_safe(dp.get("best_hours", ""))
+            rush = _pdf_safe(dp.get("rush_level", ""))
+            adapted_tag = " [ADAPTED]" if dp.get("adapted") else ""
+            meta_bits = [b for b in [best_hrs, f"Rush: {rush}" if rush else ""] if b]
+            meta_suffix = f" ({' | '.join(meta_bits)})" if meta_bits else ""
+            day_block: List[Any] = [
+                Paragraph(
+                    f"<b>Day {xml_escape(day_num)}: {xml_escape(day_title)}{adapted_tag}</b>"
+                    f"{xml_escape(meta_suffix)}",
+                    body_style,
+                )
+            ]
+            stops_list = dp.get("stops") or dp.get("activities") or []
+            for st in stops_list:
+                st_clean = _pdf_safe(st)
+                if st_clean:
+                    day_block.append(Paragraph(f"  - {xml_escape(st_clean)}", body_style))
+            advisory = _pdf_safe(dp.get("advisory") or "")
+            if advisory:
+                day_block.append(Paragraph(f"<i>Advisory: {xml_escape(advisory)}</i>", small_muted_style))
+            day_block.append(Spacer(1, 1.5 * mm))
+            story.append(KeepTogether(day_block))
 
-    if stays_and_dining:
-        story.append(Paragraph(xml_escape("Recommended Stays & Dining"), h2_style))
-        s_rows = [["Place", "Stay / Night", "Avg Meal", "Combo"]]
-        for s in stays_and_dining[:6]:
-            stay_val = f"INR {s.get('stay_inr', 0)}" if int(s.get("stay_inr") or 0) > 0 else "Dining Only"
-            s_rows.append([
-                str(s.get("name") or "Local Listing")[:44],
-                stay_val,
-                f"INR {s.get('meal_inr', 250)}",
-                "Stay+Dine" if s.get("has_stay_and_dine") else "Standard",
-            ])
-        st_table = Table(s_rows, colWidths=[85 * mm, 32 * mm, 28 * mm, 30 * mm])
-        st_table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), slate),
-            ("TEXTCOLOR", (0, 0), (-1, 0), cream),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, -1), 8.5),
-            ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
-            ("PADDING", (0, 0), (-1, -1), 4),
-        ]))
-        story.append(st_table)
-        story.append(Spacer(1, 3 * mm))
+    # 5. Budget & Group Split Summary
+    total_inr = budget_summary.get("total_inr")
+    if total_inr is None:
+        total_inr = budget_summary.get("total_trip_inr")
+    per_person_inr = budget_summary.get("per_person_inr")
+    tier_label = _pdf_safe(budget_summary.get("tier_label") or "")
+    vehicle_rec = _pdf_safe(budget_summary.get("vehicle_recommendation") or "Hill-Appropriate Cab")
+    rooms_needed = budget_summary.get("rooms_needed")
+    breakdown = budget_summary.get("breakdown") if isinstance(budget_summary.get("breakdown"), dict) else {}
 
+    if budget_summary or expenses_total_inr is not None or settlements:
+        story.append(Paragraph("Budget &amp; Group Split Summary", h2_style))
+        b_rows: List[List[str]] = [["Item", f"Amount ({display_currency})"]]
+        if tier_label:
+            b_rows.append(["Plan Tier", tier_label])
+        if total_inr is not None:
+            b_rows.append(["Estimated Group Total", _fmt_pdf_money(total_inr, display_currency, display_rate)])
+        if per_person_inr is not None:
+            b_rows.append([f"Per-Person Share ({travelers} pax)", _fmt_pdf_money(per_person_inr, display_currency, display_rate)])
+        if rooms_needed:
+            b_rows.append(["Rooms / Vehicle Fit", f"{rooms_needed} room(s) | {vehicle_rec}"])
+        elif vehicle_rec:
+            b_rows.append(["Vehicle Tier", vehicle_rec])
+
+        breakdown_labels = [
+            ("transport", "Transport (Cabs & Sightseeing)"),
+            ("stay", "Stays & Homestays"),
+            ("accommodation", "Stays & Homestays"),
+            ("food", "Food & Tea Halts"),
+            ("activities", "Tickets & Permits"),
+            ("buffer", "Cash Buffer & Extras"),
+        ]
+        seen_bd: set[str] = set()
+        for key, label in breakdown_labels:
+            if key in breakdown and breakdown[key] is not None and label not in seen_bd:
+                seen_bd.add(label)
+                b_rows.append([label, _fmt_pdf_money(breakdown[key], display_currency, display_rate)])
+
+        if expenses_total_inr is not None:
+            b_rows.append(["Logged Group Expenses", _fmt_pdf_money(expenses_total_inr, display_currency, display_rate)])
+
+        if len(b_rows) > 1:
+            bt = Table(b_rows, colWidths=[72 * mm, 108 * mm], repeatRows=1)
+            bt.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), pine),
+                ("TEXTCOLOR", (0, 0), (-1, 0), ivory),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D2CDC2")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, paper]),
+                ("PADDING", (0, 0), (-1, -1), 4.5),
+            ]))
+            story.append(bt)
+            story.append(Spacer(1, 2 * mm))
+
+        if settlements:
+            settle_strs: List[str] = []
+            for st_item in settlements:
+                if isinstance(st_item, dict):
+                    s_from = _pdf_safe(st_item.get("from") or "")
+                    s_to = _pdf_safe(st_item.get("to") or "")
+                    s_amt = _fmt_pdf_money(st_item.get("amount_inr"), display_currency, display_rate)
+                    if s_from and s_to:
+                        settle_strs.append(f"{s_from} pays {s_to}: {s_amt}")
+                else:
+                    s_txt = _pdf_safe(st_item)
+                    if s_txt:
+                        settle_strs.append(s_txt)
+            if settle_strs:
+                story.append(Paragraph(f"<b>Pending Settlements:</b> {xml_escape(' | '.join(settle_strs))}", body_style))
+
+    # 6. Recommended Stays & Fair Meet-Up Point
+    if stays_list or meetup_summary:
+        story.append(Paragraph("Recommended Stays &amp; Fair Meet-Up Point", h2_style))
+        if stays_list:
+            s_rows = [["Place", f"Nightly / Meal ({display_currency})", "Type"]]
+            for s in stays_list[:4]:
+                if not isinstance(s, dict):
+                    continue
+                stay_val_num = int(s.get("stay_inr") or s.get("per_night_inr") or 0)
+                meal_val_num = int(s.get("meal_inr") or 240)
+                rate_str = (
+                    f"{_fmt_pdf_money(stay_val_num, display_currency, display_rate)} / night"
+                    if stay_val_num > 0
+                    else f"{_fmt_pdf_money(meal_val_num, display_currency, display_rate)} / meal"
+                )
+                s_type = "Stay + Dine" if s.get("has_stay_and_dine") else ("Mountain Stay" if stay_val_num > 0 else "Local Dining")
+                s_rows.append([
+                    _pdf_safe(s.get("name") or "Local Listing")[:48],
+                    rate_str,
+                    s_type,
+                ])
+            if len(s_rows) > 1:
+                st_table = Table(s_rows, colWidths=[82 * mm, 66 * mm, 32 * mm], repeatRows=1)
+                st_table.setStyle(TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, 0), pine),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), ivory),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 8.2),
+                    ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D2CDC2")),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, paper]),
+                    ("PADDING", (0, 0), (-1, -1), 4.5),
+                ]))
+                story.append(st_table)
+                story.append(Spacer(1, 2.5 * mm))
+
+        if isinstance(meetup_summary, dict) and meetup_summary.get("name"):
+            m_name = _pdf_safe(meetup_summary.get("name"))
+            m_area = _pdf_safe(meetup_summary.get("area") or "")
+            m_avg = meetup_summary.get("avg_eta_min")
+            m_spread = meetup_summary.get("eta_spread_min")
+            eta_txt = f" | Avg ETA {m_avg} min (Spread {m_spread} min)" if m_avg is not None else ""
+            area_txt = f" ({m_area})" if m_area else ""
+            story.append(
+                Paragraph(
+                    f"<b>Fair Meet-Up Rally Point:</b> {xml_escape(m_name)}{xml_escape(area_txt)}{xml_escape(eta_txt)}",
+                    body_style,
+                )
+            )
+
+    # 7. Weather, Permits, Packing Checklist & Regional Emergency Helplines
     if weather:
-        story.append(Paragraph(xml_escape("Weather, Elevation & Golden Window"), h2_style))
-        story.append(Paragraph(
-            xml_escape(
-                f"Condition: {weather.get('condition', 'Hill Weather')} | Temp: {weather.get('min_temp_c', '?')}C - {weather.get('max_temp_c', '?')}C | "
-                f"Rain Chance: {weather.get('rain_probability_pct', '?')}% | Elevation: {weather.get('elevation_m', '?')} m | "
-                f"Recommended Cash Buffer: INR {weather.get('recommended_cash_buffer_inr', 1500)}/pax"
-            ),
-            body_style,
-        ))
-        for tip in weather.get("packing_tips", []):
-            story.append(Paragraph(f"- {xml_escape(str(tip))}", body_style))
+        story.append(Paragraph("Weather, Elevation &amp; Cash Readiness", h2_style))
+        cash_buf = _fmt_pdf_money(weather.get("recommended_cash_buffer_inr", 1500), display_currency, display_rate)
+        w_line = (
+            f"Condition: {_pdf_safe(weather.get('condition', 'Hill Weather'))} | "
+            f"Temp: {_pdf_safe(weather.get('min_temp_c', '?'))} C - {_pdf_safe(weather.get('max_temp_c', '?'))} C | "
+            f"Rain Chance: {_pdf_safe(weather.get('rain_probability_pct', '?'))}% | "
+            f"Elevation: {_pdf_safe(weather.get('elevation_m', '?'))} m | "
+            f"Cash Buffer: {cash_buf}/pax"
+        )
+        story.append(Paragraph(xml_escape(w_line), body_style))
+        for tip in weather.get("packing_tips", [])[:3]:
+            t_clean = _pdf_safe(tip)
+            if t_clean:
+                story.append(Paragraph(f"  - {xml_escape(t_clean)}", body_style))
 
     if permits:
-        story.append(Paragraph(xml_escape("Permits & Checkpost Compliance"), h2_style))
+        story.append(Paragraph("Permits &amp; Checkpost Compliance", h2_style))
         for p in permits:
-            story.append(Paragraph(
-                f"<b>{xml_escape(str(p.get('title', 'Permit')))}:</b> {xml_escape(str(p.get('requirement', '')))}",
-                alert_style,
-            ))
+            if not isinstance(p, dict):
+                continue
+            p_title = _pdf_safe(p.get("title") or "Permit")
+            p_req = _pdf_safe(p.get("requirement") or "")
+            story.append(Paragraph(f"<b>{xml_escape(p_title)}:</b> {xml_escape(p_req)}", alert_style))
 
-    if checklist:
+    if raw_packing:
         story.append(Paragraph("Packing Checklist", h2_style))
-        for item in checklist[:16]:
-            mark = "[X]" if item.get("checked") else "[ ]"
-            story.append(Paragraph(
-                f"{mark} <b>{xml_escape(str(item.get('category', 'Gear')))}:</b> {xml_escape(str(item.get('label', '')))}",
-                body_style,
-            ))
+        seen_pack: set[str] = set()
+        for item in raw_packing[:22]:
+            if isinstance(item, dict):
+                label = _pdf_safe(item.get("label") or "")
+                cat = _pdf_safe(item.get("category") or "Gear")
+                mark = "[X]" if item.get("checked") else "[ ]"
+                line_html = f"{mark} <b>{xml_escape(cat)}:</b> {xml_escape(label)}"
+                dedup_key = label.lower()
+            else:
+                label = _pdf_safe(item)
+                line_html = f"[ ] {xml_escape(label)}"
+                dedup_key = label.lower()
+            if dedup_key and dedup_key not in seen_pack:
+                seen_pack.add(dedup_key)
+                story.append(Paragraph(line_html, body_style))
 
-    story.append(Paragraph("Verified Emergency SOS Directory", h2_style))
-    e_rows = [["Service", "Number", "Region"]] + [
-        [c["service"], c["number"], c["region"]] for c in EMERGENCY_DIRECTORY
+    story.append(Paragraph("Regional Emergency Helplines", h2_style))
+    e_rows: List[List[str]] = [
+        ["Service", "Number", "Region"],
+        ["Emergency All-in-One", "112", "All India (WB & Sikkim)"],
+        ["Tourist Helpline (24x7)", "1363", "National / Regional"],
+        ["Ambulance / Medical Emergency", "108 / 102", "West Bengal & Sikkim"],
+        ["Siliguri / Sikkim Hill Control", "0353-2662210 / 1070", "Siliguri & Sikkim State Control"],
     ]
-    et = Table(e_rows, colWidths=[75 * mm, 35 * mm, 65 * mm])
+    seen_nums = {"112", "1363", "108", "102", "1070", "0353-2662210"}
+    for c in EMERGENCY_DIRECTORY:
+        num = _pdf_safe(c.get("number") or "")
+        if num and num not in seen_nums:
+            seen_nums.add(num)
+            e_rows.append([
+                _pdf_safe(c.get("service") or ""),
+                num,
+                _pdf_safe(c.get("region") or ""),
+            ])
+
+    et = Table(e_rows, colWidths=[76 * mm, 42 * mm, 62 * mm], repeatRows=1)
     et.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), crimson),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
-        ("PADDING", (0, 0), (-1, -1), 4),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.2),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D2CDC2")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, paper]),
+        ("PADDING", (0, 0), (-1, -1), 4.5),
     ]))
-    story.append(et)
-    story.append(Spacer(1, 4 * mm))
-    story.append(Paragraph("Generated offline-ready by Pothik (Team CHRONEMICS', Vibe Code 1.0).", sub_style))
+    story.append(KeepTogether([et, Spacer(1, 4 * mm), HRFlowable(width="100%", thickness=0.6, color=gold)]))
+    story.append(Spacer(1, 2 * mm))
+    story.append(
+        Paragraph(
+            "Offline-ready Regional Trip Pass prepared by Pothik - North Bengal, Dooars &amp; Sikkim Companion (Team CHRONEMICS').",
+            small_muted_style,
+        )
+    )
 
     doc.build(story)
     return buf.getvalue()

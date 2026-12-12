@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Users,
   KeyRound,
@@ -32,7 +32,7 @@ import {
   updateRoomChecklist,
   getSettlement,
   getWeatherPack,
-  downloadPdfTripPass,
+  downloadTripPassPdf,
   recalculateGroupBudget,
   planCorridorRoutes,
   getItineraryDetails,
@@ -71,20 +71,30 @@ export default function CrewPackTab({
   origin = "",
   routePlan = null,
   activeRouteId = "",
+  activeRoute = null,
+  enroutePins = [],
   days = 3,
   members = [],
   activeRoomCode = "",
   roomCode = "LOCAL-DRAFT",
   itineraryDetails = null,
   budgetResult = null,
+  budgetSnapshot = null,
+  replanState = null,
+  syncedTripPassPayload = null,
   roomSyncTick = 0,
   connectedPeers = 1,
   meetupResult = null,
   onOpenMeetup,
+  onChecklistChange,
   onChecklistSynced,
   onRoomSynced,
 }) {
-  const { formatMoney } = usePreferences();
+  const { currency, currencyMeta, convertInrToDisplay, formatMoney } = usePreferences();
+  const currentRate =
+    currency === "INR"
+      ? 1
+      : convertInrToDisplay(100000) / 100000 || currencyMeta?.fallbackRate || 1;
   const resolvedRoomCode = activeRoomCode || roomCode || "LOCAL-DRAFT";
   const destination = selectedOption?.destination_name || routePlan?.destination || "Darjeeling";
   const defaultOrigin =
@@ -125,8 +135,40 @@ export default function CrewPackTab({
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [summaryCopied, setSummaryCopied] = useState(false);
+  const [pdfSuccess, setPdfSuccess] = useState("");
+
+  const onChecklistChangeRef = useRef(onChecklistChange);
+  onChecklistChangeRef.current = onChecklistChange;
+  const lastChecklistJsonRef = useRef("");
 
   const isPersistedRoom = Boolean(roomInfo?.room_code && roomInfo.room_code !== "LOCAL-DRAFT");
+
+  function mergeReplanAdditions(baseList, activeReplan) {
+    const additions = Array.isArray(activeReplan?.packing_additions)
+      ? activeReplan.packing_additions
+      : [];
+    if (additions.length === 0) return baseList;
+    const seenLabels = new Set(
+      (baseList || []).map((it) => String(it?.label || "").trim().toLowerCase()).filter(Boolean)
+    );
+    const merged = [...(baseList || [])];
+    const disrLabel = activeReplan?.disruption || activeReplan?.disruption_type || "Adapted Plan";
+    additions.forEach((rawLabel, idx) => {
+      const clean = String(rawLabel || "").trim();
+      const key = clean.toLowerCase();
+      if (!clean || seenLabels.has(key)) return;
+      seenLabels.add(key);
+      merged.push({
+        id: `replan-${idx}-${key.replace(/[^a-z0-9]+/g, "-").slice(0, 24)}`,
+        category: `Added for ${disrLabel}`,
+        label: clean,
+        priority: "Adapted",
+        checked: false,
+        isReplanAddition: true,
+      });
+    });
+    return merged;
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -140,7 +182,7 @@ export default function CrewPackTab({
             const existing = await getTripRoom(cleanRoom);
             if (!cancelled && existing) {
               setRoomInfo(existing);
-              setChecklist(existing.checklist || []);
+              setChecklist(mergeReplanAdditions(existing.checklist || [], replanState));
               setPermits(existing.permits || []);
               if (SEASONS.includes(existing.season)) setSeason(existing.season);
               if (AGE_GROUPS.includes(existing.age_group)) setAgeGroup(existing.age_group);
@@ -160,7 +202,7 @@ export default function CrewPackTab({
           season,
         });
         if (!cancelled) {
-          setChecklist(generated?.items || []);
+          setChecklist(mergeReplanAdditions(generated?.items || [], replanState));
           setPermits(generated?.permits || []);
         }
       } catch (err) {
@@ -175,6 +217,37 @@ export default function CrewPackTab({
     };
   }, [destination, safeDays, resolvedRoomCode, roomSyncTick]);
 
+  useEffect(() => {
+    if (!replanState?.packing_additions?.length) {
+      setChecklist((prev) => {
+        const filtered = prev.filter(
+          (it) => !it.isReplanAddition && !String(it.id || "").startsWith("replan-")
+        );
+        return filtered.length !== prev.length ? filtered : prev;
+      });
+      return;
+    }
+    setChecklist((prev) => {
+      const next = mergeReplanAdditions(prev, replanState);
+      return next.length !== prev.length ? next : prev;
+    });
+  }, [replanState?.updated_at_ist, replanState?.packing_additions]);
+
+  useEffect(() => {
+    const serialized = JSON.stringify(
+      checklist.map((it) => ({
+        id: it.id,
+        label: it.label,
+        category: it.category,
+        checked: Boolean(it.checked),
+        priority: it.priority,
+      }))
+    );
+    if (serialized === lastChecklistJsonRef.current) return;
+    lastChecklistJsonRef.current = serialized;
+    onChecklistChangeRef.current?.(checklist);
+  }, [checklist]);
+
   async function regenerateForProfile(nextSeason, nextAgeGroup) {
     setSeason(nextSeason);
     setAgeGroup(nextAgeGroup);
@@ -186,14 +259,21 @@ export default function CrewPackTab({
         season: nextSeason,
       });
       const checkedMap = new Map(checklist.map((it) => [it.id, Boolean(it.checked)]));
-      const customItems = checklist.filter((it) => String(it.id || "").startsWith("custom-"));
-      const merged = [
-        ...(generated?.items || []).map((it) => ({
-          ...it,
-          checked: checkedMap.get(it.id) || false,
-        })),
-        ...customItems,
-      ];
+      const customItems = checklist.filter(
+        (it) =>
+          String(it.id || "").startsWith("custom-") ||
+          String(it.id || "").startsWith("replan-")
+      );
+      const merged = mergeReplanAdditions(
+        [
+          ...(generated?.items || []).map((it) => ({
+            ...it,
+            checked: checkedMap.get(it.id) || false,
+          })),
+          ...customItems,
+        ],
+        replanState
+      );
       setPermits(generated?.permits || []);
       await persistChecklist(merged);
     } catch (err) {
@@ -240,7 +320,7 @@ export default function CrewPackTab({
         members: members.length > 0 ? members : [{ name: "You", origin: defaultOrigin }],
       });
       setRoomInfo(created);
-      setChecklist(created.checklist || []);
+      setChecklist(mergeReplanAdditions(created.checklist || [], replanState));
       setPermits(created.permits || []);
       setStatusMessage(`Shared room ${created.room_code} created and synced with Budget & Split.`);
       onRoomSynced?.(created);
@@ -267,7 +347,7 @@ export default function CrewPackTab({
         ? await joinTripRoom(cleanCode, { member_name: cleanName, origin: joinOrigin.trim() || "Siliguri" })
         : await getTripRoom(cleanCode);
       setRoomInfo(room);
-      setChecklist(room.checklist || []);
+      setChecklist(mergeReplanAdditions(room.checklist || [], replanState));
       setPermits(room.permits || []);
       setJoinCode("");
       setJoinName("");
@@ -329,23 +409,103 @@ export default function CrewPackTab({
     });
   }
 
+  async function buildBriefData() {
+    const activeCode = roomInfo?.room_code || resolvedRoomCode || "LOCAL-DRAFT";
+    const resolvedRoute =
+      activeRoute ||
+      (routePlan?.routes || []).find((r) => r.id === activeRouteId && !r.blocked) ||
+      (routePlan?.routes || []).find((r) => r.is_recommended) ||
+      (routePlan?.routes || [])[0] ||
+      null;
+    let settlement = null;
+    try {
+      settlement = await getSettlement(activeCode, members);
+    } catch {
+      settlement = null;
+    }
+    const liveDays = itineraryDetails?.day_plans || itineraryDetails?.days_plan || [];
+    const liveStays = itineraryDetails?.stays_and_dining || itineraryDetails?.stays || [];
+    const safePax = Math.max(1, members.length || 1);
+    const liveBudget = budgetSnapshot
+      ? {
+          totalInr: budgetSnapshot.totalInr,
+          perPersonInr: budgetSnapshot.perPersonInr,
+          tierLabel: budgetSnapshot.tierLabel,
+          vehicleRecommendation: budgetSnapshot.vehicleRecommendation,
+          roomsNeeded: budgetSnapshot.roomsNeeded,
+          breakdown: budgetSnapshot.breakdown,
+        }
+      : {
+          totalInr: Number(
+            budgetResult?.total_trip_inr ?? selectedOption?.estimated_total_inr ?? 0
+          ),
+          perPersonInr: Number(
+            budgetResult?.per_person_inr ??
+              selectedOption?.per_person_inr ??
+              Math.round(Number(selectedOption?.estimated_total_inr || 0) / safePax)
+          ),
+          tierLabel: "Estimated Plan",
+          vehicleRecommendation:
+            budgetResult?.vehicle_recommendation ||
+            selectedOption?.recommended_vehicle ||
+            "Hill-Appropriate Cab",
+          roomsNeeded: budgetResult?.rooms_needed || Math.max(1, Math.ceil(safePax / 2)),
+          breakdown: null,
+        };
+    return { activeCode, activeRoute: resolvedRoute, settlement, liveDays, liveStays, liveBudget };
+  }
+
   async function handleCopyTripSummary() {
-    const { activeCode, activeRoute, settlement } = await buildBriefData();
+    setError("");
+    const { activeCode, activeRoute: resolvedRoute, settlement, liveDays, liveBudget } =
+      await buildBriefData();
     const packedDone = checklist.filter((c) => c.checked).length;
+    const stopNames = (enroutePins?.length ? enroutePins : itineraryDetails?.enroute_pins || [])
+      .map((p) => (typeof p === "string" ? p : p?.name))
+      .filter(Boolean)
+      .slice(0, 4);
+
     const lines = [
-      `Pothik Trip Summary: ${destination} (${days} ${Number(days) === 1 ? "day" : "days"})`,
-      `Origin: ${defaultOrigin} | Room: ${activeCode} | Season: ${season}`,
-      `Crew (${members.length}): ${members.map((m) => `${m.name} (${m.origin || "Siliguri"})`).join(", ")}`,
-      activeRoute
-        ? `Active Corridor: ${activeRoute.name} (${activeRoute.distance_km} km, ~${activeRoute.duration_min} min)`
-        : "Active Corridor: Open Routes & Map to select a corridor.",
+      `Pothik Trip Brief: ${defaultOrigin} to ${destination} (${safeDays} ${safeDays === 1 ? "day" : "days"}, ${members.length || 1} travelers)`,
+      `Room: ${activeCode} | Season: ${season}`,
+      `Crew: ${members.map((m) => `${m.name} (${m.origin || "Siliguri"})`).join(", ")}`,
+      resolvedRoute
+        ? `Active Corridor: ${resolvedRoute.name} (${resolvedRoute.distance_km} km, ~${resolvedRoute.duration_min} min, Risk: ${resolvedRoute.landslide_risk})`
+        : "Active Corridor: Select a hill corridor in 02 Routes & Map.",
+      stopNames.length > 0 ? `En-Route Halts: ${stopNames.join(" -> ")}` : "",
+      replanState
+        ? `Mid-Trip Adaptation (${replanState.disruption || replanState.disruption_type}): ${replanState.summary}`
+        : "",
+      replanState?.custom_note_applied
+        ? `Custom Note Applied: ${replanState.custom_note_applied}`
+        : "",
+      liveBudget?.totalInr > 0
+        ? `Estimated Budget (${liveBudget.tierLabel}): ${formatMoney(liveBudget.totalInr)} total | ${formatMoney(liveBudget.perPersonInr)}/person (${liveBudget.vehicleRecommendation})`
+        : "",
+      liveDays.length > 0
+        ? `Itinerary:\n${liveDays
+            .map(
+              (dp) =>
+                `- Day ${dp.day}: ${dp.title} (${(dp.stops || dp.activities || []).slice(0, 2).join("; ")})`
+            )
+            .join("\n")}`
+        : "",
+      meetupResult?.recommended
+        ? `Fair Meet-Up Hub: ${meetupResult.recommended.name}${meetupResult.recommended.area ? ` (${meetupResult.recommended.area})` : ""} - Avg ${meetupResult.recommended.avg_eta_min} min`
+        : "",
       weatherData
         ? `Weather: ${weatherData.condition} (${weatherData.min_temp_c} C to ${weatherData.max_temp_c} C, ${weatherData.rain_probability_pct}% rain) | Cash Buffer: ${formatMoney(weatherData.recommended_cash_buffer_inr)}/pax`
         : "",
-      `Before You Leave Checklist: ${packedDone}/${checklist.length} ready`,
-      settlement
-        ? `Expenses Logged: ${formatMoney(settlement.total_spent_inr)} (Equal Share: ${formatMoney(settlement.equal_share_inr)}/pax)`
-        : "Expenses Logged: None recorded yet.",
+      `Packing Readiness: ${packedDone}/${checklist.length} ready`,
+      settlement && settlement.total_spent_inr > 0
+        ? `Logged Expenses: ${formatMoney(settlement.total_spent_inr)} (Equal Share: ${formatMoney(settlement.equal_share_inr)}/pax)`
+        : "Logged Expenses: None recorded yet.",
+      ...(settlement?.settlements?.length
+        ? settlement.settlements.map(
+            (s) => `- Settle: ${s.from} pays ${s.to} ${formatMoney(s.amount_inr)}`
+          )
+        : []),
+      "Emergency Helplines: Emergency 112 | Tourist Helpline 1363 | Ambulance 108",
     ].filter(Boolean);
 
     const summaryText = lines.join("\n");
@@ -375,42 +535,64 @@ export default function CrewPackTab({
     }
     if (didCopy) {
       setSummaryCopied(true);
-      setTimeout(() => setSummaryCopied(false), 2400);
+      setTimeout(() => setSummaryCopied(false), 2500);
     } else {
       setError("Clipboard access was blocked by the browser. Use Download Offline (.txt) instead.");
     }
   }
 
-  async function buildBriefData() {
-    const activeCode = roomInfo?.room_code || resolvedRoomCode || "LOCAL-DRAFT";
-    const activeRoute =
-      (routePlan?.routes || []).find((r) => r.id === activeRouteId) ||
-      (routePlan?.routes || [])[0] ||
-      null;
-    let settlement = null;
-    try {
-      settlement = await getSettlement(activeCode, members);
-    } catch {
-      settlement = null;
-    }
-    return { activeCode, activeRoute, settlement };
-  }
-
   async function handleDownloadOfflineText() {
-    const { activeCode, activeRoute, settlement } = await buildBriefData();
+    const { activeCode, activeRoute: resolvedRoute, settlement, liveDays, liveBudget } =
+      await buildBriefData();
     const lines = [
-      "POTHIK — OFFLINE TRIP BRIEF (NORTH BENGAL, DOOARS & SIKKIM)",
+      "POTHIK - OFFLINE TRIP BRIEF (NORTH BENGAL, DOOARS & SIKKIM)",
       "==========================================================",
       `Room Code: ${activeCode}`,
-      `Destination: ${destination}`,
-      `Origin: ${defaultOrigin} | Duration: ${days} days | Season: ${season}`,
+      `Route: ${defaultOrigin} -> ${destination} | Duration: ${safeDays} days | Season: ${season}`,
       `Crew (${members.length}): ${members.map((m) => `${m.name} (${m.origin || "Siliguri"})`).join(", ")}`,
       "",
       "ACTIVE CORRIDOR ROUTE",
-      activeRoute
-        ? `- ${activeRoute.name} (${activeRoute.distance_km} km, ~${activeRoute.duration_min} min, Risk: ${activeRoute.landslide_risk})`
+      resolvedRoute
+        ? `- ${resolvedRoute.name} (${resolvedRoute.distance_km} km, ~${resolvedRoute.duration_min} min, Risk: ${resolvedRoute.landslide_risk})`
         : "- Not configured yet (open 02 Routes & Map to lock a corridor).",
-      activeRoute?.vehicle_note ? `- Vehicle Note: ${activeRoute.vehicle_note}` : "",
+      resolvedRoute?.vehicle_note ? `- Vehicle Note: ${resolvedRoute.vehicle_note}` : "",
+      ...(replanState
+        ? [
+            "",
+            `MID-TRIP ADAPTATION (${replanState.disruption || replanState.disruption_type})`,
+            `- ${replanState.summary}`,
+            ...(replanState.applied_changes || []).map((c) => `  * ${c}`),
+            replanState.custom_note_applied ? `- Custom Note: ${replanState.custom_note_applied}` : "",
+          ]
+        : []),
+      ...(liveDays.length
+        ? [
+            "",
+            "DAY-BY-DAY ITINERARY",
+            ...liveDays.flatMap((dp) => [
+              `Day ${dp.day}: ${dp.title}${dp.adapted ? " [ADAPTED]" : ""} (${dp.best_hours || ""})`,
+              ...(dp.stops || dp.activities || []).map((st) => `  - ${st}`),
+            ]),
+          ]
+        : []),
+      "",
+      "BUDGET & SETTLEMENT SUMMARY",
+      liveBudget?.totalInr > 0
+        ? `- Estimated Total (${liveBudget.tierLabel}): ${formatMoney(liveBudget.totalInr)} | Per Person: ${formatMoney(liveBudget.perPersonInr)} | Vehicle: ${liveBudget.vehicleRecommendation}`
+        : "- Budget estimate pending.",
+      settlement
+        ? `- Total Logged: ${formatMoney(settlement.total_spent_inr)} | Equal Share: ${formatMoney(settlement.equal_share_inr)}`
+        : "- No synced expense ledger entries yet.",
+      ...(settlement?.settlements?.length
+        ? settlement.settlements.map((s) => `  * ${s.from} pays ${s.to}: ${formatMoney(s.amount_inr)}`)
+        : []),
+      ...(meetupResult?.recommended
+        ? [
+            "",
+            "FAIR MEET-UP RALLY POINT",
+            `- ${meetupResult.recommended.name}${meetupResult.recommended.area ? ` (${meetupResult.recommended.area})` : ""} | Avg ${meetupResult.recommended.avg_eta_min} min (Spread ${meetupResult.recommended.eta_spread_min} min)`,
+          ]
+        : []),
       "",
       "PERMITS & CHECKPOST REMINDERS",
       ...(permits.length
@@ -420,13 +602,8 @@ export default function CrewPackTab({
       "PACKING CHECKLIST",
       ...checklist.map((it) => `[${it.checked ? "X" : " "}] (${it.category}) ${it.label}`),
       "",
-      "EXPENSE SETTLEMENT SUMMARY",
-      settlement
-        ? `- Total Logged: ${formatMoney(settlement.total_spent_inr)} | Equal Share: ${formatMoney(settlement.equal_share_inr)}`
-        : "- No synced settlement data available.",
-      ...(settlement?.settlements?.length
-        ? settlement.settlements.map((s) => `  * ${s.from} pays ${s.to}: ${formatMoney(s.amount_inr)}`)
-        : []),
+      "EMERGENCY HELPLINES",
+      "- National Emergency: 112 | Tourist Helpline: 1363 | Ambulance: 108 / 102 | Sikkim Control: 1070",
     ].filter((line) => line !== "");
 
     const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
@@ -437,20 +614,40 @@ export default function CrewPackTab({
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function handleDownloadPdf() {
     setExportingPdf(true);
     setError("");
+    setPdfSuccess("");
     try {
-      const safeDays = Math.max(1, Number(days) || 1);
       const safeMembers = members.length > 0 ? members : [{ name: "You", origin: defaultOrigin }];
+      const activeCode = roomInfo?.room_code || resolvedRoomCode || "LOCAL-DRAFT";
 
-      let resolvedRoutes = routePlan?.routes || [];
-      let resolvedDayPlans = itineraryDetails?.day_plans || [];
-      let resolvedStays = itineraryDetails?.stays_and_dining || [];
-      let resolvedBudget = budgetResult;
+      const basePayload = syncedTripPassPayload
+        ? { ...syncedTripPassPayload }
+        : {
+            destination,
+            origin: defaultOrigin,
+            days: safeDays,
+            travelers: safeMembers.length,
+            members: safeMembers.map((m) => m.name),
+            room_code: activeCode,
+            routes: routePlan?.routes || [],
+            days_plan: itineraryDetails?.day_plans || [],
+            day_plans: itineraryDetails?.day_plans || [],
+            stays: (itineraryDetails?.stays_and_dining || []).slice(0, 4),
+            stays_and_dining: itineraryDetails?.stays_and_dining || [],
+            budget_summary: budgetResult || {},
+          };
+
+      let resolvedRoutes = basePayload.routes || [];
+      let resolvedDayPlans = basePayload.days_plan || basePayload.day_plans || [];
+      let resolvedStays = basePayload.stays || basePayload.stays_and_dining || [];
+      let resolvedBudgetSummary = basePayload.budget_summary;
+      let resolvedSettlement = null;
+
       const origLat = isCoord(liveLocation?.lat, liveLocation?.lng) ? Number(liveLocation.lat) : null;
       const origLng = isCoord(liveLocation?.lat, liveLocation?.lng) ? Number(liveLocation.lng) : null;
 
@@ -488,12 +685,12 @@ export default function CrewPackTab({
           })
             .then((res) => {
               if (resolvedDayPlans.length === 0) resolvedDayPlans = res?.day_plans || [];
-              if (resolvedStays.length === 0) resolvedStays = res?.stays_and_dining || [];
+              if (resolvedStays.length === 0) resolvedStays = (res?.stays_and_dining || []).slice(0, 4);
             })
             .catch(() => {})
         );
       }
-      if (!resolvedBudget) {
+      if (!resolvedBudgetSummary || (!resolvedBudgetSummary.total_inr && !resolvedBudgetSummary.total_trip_inr)) {
         fetchPromises.push(
           recalculateGroupBudget({
             members: safeMembers,
@@ -517,7 +714,31 @@ export default function CrewPackTab({
               : {}),
           })
             .then((res) => {
-              resolvedBudget = res;
+              if (res) {
+                resolvedBudgetSummary = {
+                  total_inr: res.total_trip_inr,
+                  per_person_inr: res.per_person_inr,
+                  tier_label: "Market Estimate",
+                  vehicle_recommendation: res.vehicle_recommendation,
+                  rooms_needed: res.rooms_needed,
+                  breakdown: {
+                    transport: res.transport_total_inr,
+                    stay: res.stay_total_inr,
+                    food: res.food_total_inr,
+                    activities: res.activities_total_inr,
+                    buffer: Math.round((Number(res.total_trip_inr) || 0) * 0.1),
+                  },
+                };
+              }
+            })
+            .catch(() => {})
+        );
+      }
+      if (basePayload.expenses_total_inr === null || basePayload.expenses_total_inr === undefined) {
+        fetchPromises.push(
+          getSettlement(activeCode, safeMembers)
+            .then((res) => {
+              resolvedSettlement = res;
             })
             .catch(() => {})
         );
@@ -526,20 +747,54 @@ export default function CrewPackTab({
         await Promise.all(fetchPromises);
       }
 
-      await downloadPdfTripPass({
-        destination,
-        origin: defaultOrigin,
-        days: safeDays,
-        room_code: roomInfo?.room_code || resolvedRoomCode || "LOCAL-DRAFT",
-        members: safeMembers,
+      const finalPackStrings = [];
+      const seenPack = new Set();
+      [
+        ...checklist.map((c) => c?.label).filter(Boolean),
+        ...(replanState?.packing_additions || []),
+      ].forEach((item) => {
+        const clean = String(item || "").trim();
+        const key = clean.toLowerCase();
+        if (clean && !seenPack.has(key)) {
+          seenPack.add(key);
+          finalPackStrings.push(clean);
+        }
+      });
+
+      const finalExpensesTotal =
+        basePayload.expenses_total_inr ??
+        (resolvedSettlement && resolvedSettlement.total_spent_inr > 0
+          ? Math.round(Number(resolvedSettlement.total_spent_inr))
+          : null);
+      const finalSettlements =
+        Array.isArray(basePayload.settlements) && basePayload.settlements.length > 0
+          ? basePayload.settlements
+          : (resolvedSettlement?.settlements || []).map(
+              (s) =>
+                `${s.from} pays ${s.to}: INR ${Math.round(Number(s.amount_inr || 0)).toLocaleString("en-IN")}`
+            );
+
+      await downloadTripPassPdf({
+        ...basePayload,
+        room_code: activeCode,
         routes: resolvedRoutes,
+        days_plan: resolvedDayPlans,
         day_plans: resolvedDayPlans,
+        stays: resolvedStays.slice(0, 4),
         stays_and_dining: resolvedStays,
         permits,
         checklist,
+        packing_items: finalPackStrings,
         weather: weatherData || {},
-        budget: resolvedBudget || {},
+        budget_summary: resolvedBudgetSummary || {},
+        budget: resolvedBudgetSummary || {},
+        display_currency: currency,
+        display_rate: currentRate,
+        expenses_total_inr: finalExpensesTotal,
+        settlements: finalSettlements,
       });
+      setPdfSuccess("Trip Pass PDF downloaded with your live synced details.");
+      setTimeout(() => setPdfSuccess(""), 3200);
     } catch (err) {
       setError(err.message || "Could not export PDF trip pass. Use Print / Save PDF instead.");
     } finally {
@@ -548,45 +803,144 @@ export default function CrewPackTab({
   }
 
   async function handlePrintBrief() {
-    const { activeCode, activeRoute, settlement } = await buildBriefData();
-    const printWin = window.open("", "_blank", "width=900,height=700");
+    setError("");
+    const {
+      activeCode,
+      activeRoute: resolvedRoute,
+      settlement,
+      liveDays,
+      liveStays,
+      liveBudget,
+    } = await buildBriefData();
+    const printWin = window.open("", "_blank", "width=920,height=740");
     if (!printWin) {
       setError("Popup blocked by browser. Use Download Offline Brief (.txt) instead.");
       return;
     }
 
+    const stopList = (enroutePins?.length ? enroutePins : itineraryDetails?.enroute_pins || [])
+      .map((p) => (typeof p === "string" ? p : p?.name))
+      .filter(Boolean);
+
     const html = `<!doctype html>
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Pothik Trip Brief - ${escapeHtml(destination)}</title>
+  <title>Pothik Trip Pass - ${escapeHtml(destination)}</title>
   <style>
-    body { font-family: system-ui, sans-serif; color: #162A2C; background: #FAF8F3; margin: 28px; line-height: 1.5; }
-    h1 { margin: 0 0 4px; font-size: 22px; color: #162A2C; }
-    h2 { margin: 20px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #d9d4c7; padding-bottom: 4px; }
-    .meta { font-size: 12px; color: #4f6475; }
+    body { font-family: 'Manrope', system-ui, sans-serif; color: #162A2C; background: #FAF8F3; margin: 28px; line-height: 1.5; }
+    .banner { background: #162A2C; color: #FAF8F3; padding: 18px 20px; border-radius: 10px; border-bottom: 3px solid #C87D1E; }
+    .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #C87D1E; font-weight: 700; }
+    h1 { margin: 4px 0 4px; font-size: 22px; color: #FAF8F3; }
+    h2 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: #1F5E3B; border-bottom: 1px solid #d9d4c7; padding-bottom: 4px; }
+    .meta { font-size: 12px; color: #E6E1D6; }
     .box { background: #ffffff; border: 1px solid #e0dbd0; border-radius: 8px; padding: 12px 14px; margin-top: 8px; font-size: 13px; }
+    .replan { border: 1.5px solid #C87D1E; background: #F2EDE3; }
     .warn { border: 1px solid #B83227; background: #fdf3f2; }
     ul { margin: 6px 0; padding-left: 18px; }
     li { margin: 4px 0; }
-    @media print { body { background: #ffffff; margin: 14px; } }
+    @media print { body { background: #ffffff; margin: 12px; } .banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   </style>
 </head>
 <body>
-  <h1>Pothik Trip Brief: ${escapeHtml(destination)}</h1>
-  <div class="meta">Room: ${escapeHtml(activeCode)} | Origin: ${escapeHtml(defaultOrigin)} | Duration: ${escapeHtml(days)} Days | Season: ${escapeHtml(season)}</div>
+  <div class="banner">
+    <div class="kicker">Pothik - Regional Trip Pass</div>
+    <h1>${escapeHtml(defaultOrigin)} to ${escapeHtml(destination)}</h1>
+    <div class="meta">Room: ${escapeHtml(activeCode)} | ${escapeHtml(safeDays)} Days | ${escapeHtml(members.length || 1)} Travelers | Season: ${escapeHtml(season)} | Currency: ${escapeHtml(currency)}</div>
+  </div>
 
-  <h2>Crew Roster (${members.length})</h2>
+  <h2>Crew Roster (${members.length || 1})</h2>
   <div class="box">${escapeHtml(members.map((m) => `${m.name} (${m.origin || "Siliguri"})`).join(", "))}</div>
 
-  <h2>Active Hill Corridor</h2>
+  <h2>Active Hill Corridor &amp; Halts</h2>
   <div class="box">
     ${
-      activeRoute
-        ? `<strong>${escapeHtml(activeRoute.name)}</strong> (${escapeHtml(activeRoute.distance_km)} km, ~${escapeHtml(activeRoute.duration_min)} min, Landslide Risk: ${escapeHtml(activeRoute.landslide_risk)})<br/>${escapeHtml(activeRoute.vehicle_note)}`
+      resolvedRoute
+        ? `<strong>${escapeHtml(resolvedRoute.name)}</strong> (${escapeHtml(resolvedRoute.distance_km)} km, ~${escapeHtml(resolvedRoute.duration_min)} min, Landslide Risk: ${escapeHtml(resolvedRoute.landslide_risk)})<br/>${escapeHtml(resolvedRoute.vehicle_note || "")}`
         : "Open 02 Routes &amp; Map to lock a primary corridor before departure."
     }
+    ${stopList.length ? `<div style="margin-top:6px;"><strong>En-Route Halts:</strong> ${escapeHtml(stopList.join(" | "))}</div>` : ""}
   </div>
+
+  ${
+    replanState
+      ? `<h2>Mid-Trip Adaptation (${escapeHtml(replanState.disruption || replanState.disruption_type || "Adapted")})</h2>
+         <div class="box replan">
+           <strong>${escapeHtml(replanState.action_title || "Adapted Plan")}</strong><br/>
+           ${escapeHtml(replanState.summary || "")}
+           ${
+             Array.isArray(replanState.applied_changes) && replanState.applied_changes.length
+               ? `<ul>${replanState.applied_changes.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul>`
+               : ""
+           }
+           ${replanState.custom_note_applied ? `<div><strong>Custom Request:</strong> ${escapeHtml(replanState.custom_note_applied)}</div>` : ""}
+         </div>`
+      : ""
+  }
+
+  ${
+    liveDays.length
+      ? `<h2>Day-by-Day Itinerary</h2>
+         ${liveDays
+           .map(
+             (dp) => `<div class="box">
+               <strong>Day ${escapeHtml(dp.day)}: ${escapeHtml(dp.title)}${dp.adapted ? " [Adapted]" : ""}</strong>
+               <span style="color:#4f6475;"> (${escapeHtml(dp.best_hours || "")} | Rush: ${escapeHtml(dp.rush_level || "Moderate")})</span>
+               <ul>${(dp.stops || dp.activities || []).map((st) => `<li>${escapeHtml(st)}</li>`).join("")}</ul>
+               ${dp.advisory ? `<div style="color:#1F5E3B;font-size:12px;">${escapeHtml(dp.advisory)}</div>` : ""}
+             </div>`
+           )
+           .join("")}`
+      : ""
+  }
+
+  <h2>Budget &amp; Group Split (${escapeHtml(currency)})</h2>
+  <div class="box">
+    ${
+      liveBudget?.totalInr > 0
+        ? `<strong>${escapeHtml(liveBudget.tierLabel)}:</strong> ${escapeHtml(formatMoney(liveBudget.totalInr))} total (${escapeHtml(formatMoney(liveBudget.perPersonInr))} / person) | ${escapeHtml(liveBudget.roomsNeeded)} room(s) | ${escapeHtml(liveBudget.vehicleRecommendation)}<br/>`
+        : ""
+    }
+    ${
+      settlement
+        ? `Logged Expenses: ${escapeHtml(formatMoney(settlement.total_spent_inr))} | Equal Share: ${escapeHtml(formatMoney(settlement.equal_share_inr))}`
+        : "No expenses recorded yet."
+    }
+    ${
+      settlement?.settlements?.length
+        ? `<ul>${settlement.settlements
+            .map(
+              (s) =>
+                `<li>${escapeHtml(s.from)} pays ${escapeHtml(s.to)}: ${escapeHtml(formatMoney(s.amount_inr))}</li>`
+            )
+            .join("")}</ul>`
+        : ""
+    }
+  </div>
+
+  ${
+    liveStays.length || meetupResult?.recommended
+      ? `<h2>Recommended Stays &amp; Rally Hub</h2>
+         <div class="box">
+           ${
+             liveStays.length
+               ? `<ul>${liveStays
+                   .slice(0, 4)
+                   .map((s) => {
+                     const sAmt = Number(s.stay_inr || s.per_night_inr || 0);
+                     return `<li><strong>${escapeHtml(s.name)}</strong> - ${sAmt > 0 ? `${escapeHtml(formatMoney(sAmt))} / night` : `${escapeHtml(formatMoney(s.meal_inr || 240))} / meal`}</li>`;
+                   })
+                   .join("")}</ul>`
+               : ""
+           }
+           ${
+             meetupResult?.recommended
+               ? `<div><strong>Fair Meet-Up Hub:</strong> ${escapeHtml(meetupResult.recommended.name)}${meetupResult.recommended.area ? ` (${escapeHtml(meetupResult.recommended.area)})` : ""} - Avg ${escapeHtml(meetupResult.recommended.avg_eta_min)} min</div>`
+               : ""
+           }
+         </div>`
+      : ""
+  }
 
   <h2>Permits &amp; Checkpost Reminders</h2>
   ${permits
@@ -608,23 +962,9 @@ export default function CrewPackTab({
     </ul>
   </div>
 
-  <h2>Expense Settlement Summary</h2>
+  <h2>Regional Emergency Helplines</h2>
   <div class="box">
-    ${
-      settlement
-        ? `Total Logged: ${escapeHtml(formatMoney(settlement.total_spent_inr))} | Equal Share: ${escapeHtml(formatMoney(settlement.equal_share_inr))}`
-        : "No expenses recorded yet."
-    }
-    ${
-      settlement?.settlements?.length
-        ? `<ul>${settlement.settlements
-            .map(
-              (s) =>
-                `<li>${escapeHtml(s.from)} pays ${escapeHtml(s.to)}: ${escapeHtml(formatMoney(s.amount_inr))}</li>`
-            )
-            .join("")}</ul>`
-        : ""
-    }
+    Emergency All-in-One: <strong>112</strong> | Tourist Helpline: <strong>1363</strong> | Ambulance: <strong>108 / 102</strong> | Siliguri Police: <strong>0353-2662210</strong> | Sikkim Control: <strong>1070</strong>
   </div>
 </body>
 </html>`;
@@ -1017,8 +1357,21 @@ export default function CrewPackTab({
           </div>
         </div>
 
+        {Array.isArray(replanState?.packing_additions) && replanState.packing_additions.length > 0 && (
+          <div className="mt-3.5 rounded-lg border border-[#C87D1E]/35 bg-[#F2EDE3] px-3.5 py-2.5 text-xs">
+            <span className="font-semibold text-[#9A5D12]">
+              Added for {replanState.disruption || replanState.disruption_type || "Adapted Plan"}:
+            </span>{" "}
+            <span className="text-[#162A2C]/85">
+              {replanState.packing_additions.length}{" "}
+              {replanState.packing_additions.length === 1 ? "item synced" : "items synced"} into your checklist below.
+            </span>
+          </div>
+        )}
+
         <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {checklist.map((item) => {
+            const isReplanItem = Boolean(item.isReplanAddition || item.priority === "Adapted");
             const priorityColor =
               item.priority === "Mandatory"
                 ? "text-[#B83227]"
@@ -1033,6 +1386,8 @@ export default function CrewPackTab({
                 className={`flex w-full items-start justify-between gap-2.5 rounded-lg border p-3 text-left text-xs transition-colors duration-200 cursor-pointer ${
                   item.checked
                     ? "border-[#1F5E3B]/35 bg-[#1F5E3B]/[0.04]"
+                    : isReplanItem
+                    ? "border-[#C87D1E]/40 bg-[#FAF8F3] hover:border-[#C87D1E]"
                     : "border-[#162A2C]/12 bg-white hover:border-[#162A2C]/30 hover:bg-[#F2EDE3]/50"
                 }`}
               >
@@ -1099,7 +1454,7 @@ export default function CrewPackTab({
               </h3>
             </div>
             <p className="mt-0.5 text-xs text-[#162A2C]/70">
-              Save routes, permits, checklist, and crew splits before heading into weak-signal hills.
+              Save routes, adapted schedules, permits, checklist, and live crew splits before heading into weak-signal hills.
             </p>
           </div>
 
@@ -1114,7 +1469,7 @@ export default function CrewPackTab({
               ) : (
                 <Copy className="h-3.5 w-3.5 text-[#C87D1E]" />
               )}
-              <span>{summaryCopied ? "Copied summary" : "Copy trip summary"}</span>
+              <span>{summaryCopied ? "Copied!" : "Copy trip summary"}</span>
             </button>
             <button
               type="button"
@@ -1123,7 +1478,7 @@ export default function CrewPackTab({
               className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-lg bg-[#1F5E3B] px-4 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#17482D] disabled:opacity-60 cursor-pointer"
             >
               <FileDown className="h-4 w-4" />
-              <span>{exportingPdf ? "Building PDF..." : "Download Trip Pass (PDF)"}</span>
+              <span>{exportingPdf ? "Preparing PDF..." : "Download Trip Pass (PDF)"}</span>
             </button>
             <button
               type="button"
@@ -1144,13 +1499,37 @@ export default function CrewPackTab({
           </div>
         </div>
 
-        {summaryCopied && (
+        {/* Live Sync Preview Strip */}
+        {(() => {
+          const previewRoute =
+            activeRoute ||
+            (routePlan?.routes || []).find((r) => r.id === activeRouteId && !r.blocked) ||
+            (routePlan?.routes || []).find((r) => r.is_recommended) ||
+            (routePlan?.routes || [])[0] ||
+            null;
+          const previewKm = previewRoute?.distance_km ?? selectedOption?.distance_km ?? null;
+          const previewParts = [
+            destination,
+            `${safeDays} ${safeDays === 1 ? "day" : "days"}`,
+            `${members.length || 1} ${(members.length || 1) === 1 ? "traveler" : "travelers"}`,
+            previewKm ? `${previewKm} km route` : null,
+            replanState ? "Adapted plan included" : null,
+            currency !== "INR" ? `INR / ${currency}` : "INR",
+          ].filter(Boolean);
+          return (
+            <div className="font-mono-num mt-4 rounded-lg border border-[#162A2C]/10 bg-[#F2EDE3]/70 px-3.5 py-2 text-[11px] font-medium text-[#162A2C]/85">
+              Synced: {previewParts.join(" · ")}
+            </div>
+          );
+        })()}
+
+        {(summaryCopied || pdfSuccess) && (
           <div
             role="status"
             className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-[#1F5E3B]/25 bg-[#F2EDE3] px-3 py-1.5 text-xs font-medium text-[#1F5E3B]"
           >
             <Check className="h-3.5 w-3.5" />
-            <span>Trip summary copied to clipboard.</span>
+            <span>{pdfSuccess || "Trip summary copied to clipboard."}</span>
           </div>
         )}
       </div>

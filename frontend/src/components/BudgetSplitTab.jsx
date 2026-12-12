@@ -188,7 +188,9 @@ export default function BudgetSplitTab({
   onMembersChange,
   roomCode = "LOCAL-DRAFT",
   roomSyncTick = 0,
+  replanState = null,
   onBudgetResultChange,
+  onBudgetSnapshotChange,
   onExpenseSynced,
 }) {
   const { currency, formatMoney, convertFromDisplayToInr } = usePreferences();
@@ -237,12 +239,29 @@ export default function BudgetSplitTab({
   latestMembersRef.current = safeMembers;
   const onBudgetResultChangeRef = useRef(onBudgetResultChange);
   onBudgetResultChangeRef.current = onBudgetResultChange;
+  const onBudgetSnapshotChangeRef = useRef(onBudgetSnapshotChange);
+  onBudgetSnapshotChangeRef.current = onBudgetSnapshotChange;
+  const lastSnapshotJsonRef = useRef("");
+  const appliedReplanKeyRef = useRef("");
   const tierDefaultsRef = useRef(tierModels);
   tierDefaultsRef.current = tierModels;
 
   useEffect(() => {
     setAmounts(tierDefaultsRef.current[tierKey].defaults);
   }, [tierKey, pax, safeDays, destination, roundedDistKm]);
+
+  useEffect(() => {
+    if (!replanState) {
+      appliedReplanKeyRef.current = "";
+      return;
+    }
+    const key = `${replanState.updated_at_ist || ""}|${replanState.disruption || replanState.disruption_type || ""}|${replanState.budget_adjustment?.suggested_tier || ""}`;
+    if (key === appliedReplanKeyRef.current) return;
+    appliedReplanKeyRef.current = key;
+    if (replanState.budget_adjustment?.suggested_tier === "budget") {
+      setTierKey("budget");
+    }
+  }, [replanState]);
 
   useEffect(() => {
     if (!safeMembers.some((m) => m.name === paidBy)) {
@@ -357,6 +376,72 @@ export default function BudgetSplitTab({
   const totalCost = CATEGORY_META.reduce((sum, cat) => sum + (Number(amounts[cat.key]) || 0), 0);
   const perPersonCost = totalCost / Math.max(1, pax);
   const activeTier = tierModels[tierKey];
+
+  const snapshotObj = useMemo(() => {
+    const formattedSettlements = (settlement?.settlements || []).map(
+      (s) =>
+        `${s.from} pays ${s.to}: INR ${Math.round(Number(s.amount_inr || 0)).toLocaleString("en-IN")}`
+    );
+    const defaultVehicle =
+      pax <= 2
+        ? "Shared Sumo / Hatchback Taxi"
+        : pax <= 4
+        ? "Reserved Hill Sedan / WagonR"
+        : pax <= 7
+        ? "Reserved Hill SUV (Innova / Bolero / Xylo)"
+        : "Hill SUVs / Tempo Traveller";
+    return {
+      totalInr: Math.round(Number(totalCost) || 0),
+      perPersonInr: Math.round(Number(perPersonCost) || 0),
+      tierLabel: activeTier.label,
+      vehicleRecommendation: vehicleInfo?.vehicle_recommendation || defaultVehicle,
+      roomsNeeded: rooms,
+      breakdown: {
+        transport: Number(amounts.transport) || 0,
+        stay: Number(amounts.accommodation) || 0,
+        food: Number(amounts.food) || 0,
+        activities: Number(amounts.activities) || 0,
+        buffer: Number(amounts.buffer) || 0,
+      },
+      expensesTotalInr:
+        settlement?.total_spent_inr !== undefined && settlement?.total_spent_inr !== null
+          ? Math.round(Number(settlement.total_spent_inr))
+          : null,
+      settlements: formattedSettlements,
+    };
+  }, [
+    totalCost,
+    perPersonCost,
+    activeTier.label,
+    vehicleInfo?.vehicle_recommendation,
+    pax,
+    rooms,
+    amounts.transport,
+    amounts.accommodation,
+    amounts.food,
+    amounts.activities,
+    amounts.buffer,
+    settlement,
+  ]);
+
+  useEffect(() => {
+    const serialized = JSON.stringify(snapshotObj);
+    if (serialized === lastSnapshotJsonRef.current) return;
+    lastSnapshotJsonRef.current = serialized;
+    onBudgetSnapshotChangeRef.current?.(snapshotObj);
+  }, [snapshotObj]);
+
+  function handleApplyReplanSavings() {
+    setAmounts((prev) => {
+      const next = {};
+      CATEGORY_META.forEach((cat) => {
+        const curVal = Number(prev[cat.key]) || 0;
+        const reduced = Math.round((curVal * 0.8) / cat.step) * cat.step;
+        next[cat.key] = Math.max(cat.min, reduced);
+      });
+      return next;
+    });
+  }
 
   const budgetTotalRange = useMemo(() => {
     const vals = Object.values(tierModels.budget.ranges);
@@ -586,6 +671,34 @@ export default function BudgetSplitTab({
             <p className="mt-2 text-[11px] text-white/60">
               Regional market estimate · drag sliders to adjust
             </p>
+
+            {replanState?.budget_adjustment?.note && (
+              <div className="mt-3.5 rounded-lg border border-[#E5B36A]/35 bg-white/8 p-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-[#E5B36A]">
+                    Mid-Trip Re-Plan Adjustment
+                  </span>
+                  {Number(replanState.budget_adjustment.delta_inr || 0) !== 0 && (
+                    <span className="font-mono-num text-[11px] font-semibold text-white">
+                      {Number(replanState.budget_adjustment.delta_inr) >= 0 ? "+" : "-"}
+                      {formatMoney(Math.abs(Number(replanState.budget_adjustment.delta_inr)))}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-[11px] leading-relaxed text-white/85">
+                  {replanState.budget_adjustment.note}
+                </p>
+                {Number(replanState.budget_adjustment.delta_inr || 0) < 0 && (
+                  <button
+                    type="button"
+                    onClick={handleApplyReplanSavings}
+                    className="mt-2 inline-flex items-center gap-1 rounded-md border border-[#E5B36A]/50 bg-[#C87D1E]/25 px-2.5 py-1 text-[11px] font-semibold text-[#FAF8F3] transition-colors hover:bg-[#C87D1E]/40 cursor-pointer"
+                  >
+                    Apply Re-Plan Budget Savings (~20%)
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* 5-Segment Cost Breakdown Share Bar */}
             <div className="mt-5 border-t border-white/15 pt-4">

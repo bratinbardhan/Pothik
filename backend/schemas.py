@@ -1,5 +1,5 @@
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class DestinationItem(BaseModel):
     id: str
@@ -111,10 +111,18 @@ class RouteRequest(BaseModel):
 
 class ReplanRequest(BaseModel):
     destination: str = "Darjeeling"
-    disruption_type: str = "Heavy Fog / Rain"
-    remaining_days: int = 2
+    origin: str = "Siliguri"
+    disruption: Optional[str] = None
+    disruption_type: Optional[str] = None
+    days_left: Optional[int] = None
+    remaining_days: Optional[int] = None
     current_route_name: str = ""
     travelers: int = 2
+    requested_changes: List[str] = Field(default_factory=list)
+    target_budget_inr: Optional[int] = None
+    custom_note: Optional[str] = None
+    current_days_plan: Optional[List[Dict[str, Any]]] = None
+    current_total_inr: Optional[int] = None
 
 
 class RoomMemberPayload(BaseModel):
@@ -178,15 +186,31 @@ class PdfExportRequest(BaseModel):
     destination: str = "Darjeeling"
     origin: str = "Siliguri"
     days: int = 3
+    travelers: Optional[int] = None
     room_code: str = "LOCAL-DRAFT"
-    members: List[Dict[str, Any]] = []
-    routes: List[Dict[str, Any]] = []
-    day_plans: List[Dict[str, Any]] = []
-    stays_and_dining: List[Dict[str, Any]] = []
-    permits: List[Dict[str, Any]] = []
-    checklist: List[Dict[str, Any]] = []
-    weather: Dict[str, Any] = {}
-    budget: Dict[str, Any] = {}
+    members: List[Any] = Field(default_factory=list)
+    route_name: Optional[str] = None
+    route_distance_km: Optional[float] = None
+    route_duration_min: Optional[int] = None
+    route_risk: Optional[str] = None
+    enroute_stops: List[Any] = Field(default_factory=list)
+    routes: List[Dict[str, Any]] = Field(default_factory=list)
+    days_plan: List[Dict[str, Any]] = Field(default_factory=list)
+    day_plans: List[Dict[str, Any]] = Field(default_factory=list)
+    stays: List[Dict[str, Any]] = Field(default_factory=list)
+    stays_and_dining: List[Dict[str, Any]] = Field(default_factory=list)
+    permits: List[Dict[str, Any]] = Field(default_factory=list)
+    packing_items: List[Any] = Field(default_factory=list)
+    checklist: List[Dict[str, Any]] = Field(default_factory=list)
+    weather: Dict[str, Any] = Field(default_factory=dict)
+    budget_summary: Optional[Dict[str, Any]] = None
+    budget: Dict[str, Any] = Field(default_factory=dict)
+    display_currency: str = "INR"
+    display_rate: float = 1.0
+    replan_summary: Optional[Dict[str, Any]] = None
+    meetup_summary: Optional[Dict[str, Any]] = None
+    expenses_total_inr: Optional[int] = None
+    settlements: List[Any] = Field(default_factory=list)
 
 
 class SignupRequest(BaseModel):

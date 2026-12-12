@@ -18,6 +18,10 @@ import {
   MapPin,
   ExternalLink,
   X,
+  Check,
+  Minus,
+  Plus,
+  RotateCcw,
 } from "lucide-react";
 import PothikMap from "./PothikMap";
 import HimalayanTerrain3D from "./HimalayanTerrain3D";
@@ -40,12 +44,49 @@ const HUB_SUGGESTIONS = [
   "Bagdogra",
 ];
 const DIET_FILTERS = ["All", "Veg", "Non-Veg", "Local"];
-const DISRUPTIONS = [
-  "Landslide / Roadblock",
-  "Heavy Fog / Rain",
-  "Group Size Changed",
-  "Extend Stay",
+const DISRUPTION_OPTIONS = [
+  {
+    value: "Landslide / Roadblock",
+    label: "Landslide / Roadblock",
+    sublabel: "Switch to open hill corridor",
+  },
+  {
+    value: "Heavy Rain / Dense Fog",
+    label: "Heavy Rain / Dense Fog",
+    sublabel: "Move to sheltered tea & heritage spots",
+  },
+  {
+    value: "Group Fatigue / Senior Comfort",
+    label: "Group Fatigue / Senior Comfort",
+    sublabel: "Slow pace & add midday rest",
+  },
+  {
+    value: "Budget Tightened",
+    label: "Budget Tightened",
+    sublabel: "Trim remaining stay & cab spend",
+  },
+  {
+    value: "Pace Extension / Extra Sightseeing",
+    label: "Extra Time / Upgrade Pace",
+    sublabel: "Add scenic viewpoints & local gems",
+  },
 ];
+
+const REPLAN_ADJUSTMENTS = [
+  { id: "indoor_swap", label: "Swap outdoor spots to indoor cafes & monasteries" },
+  { id: "reroute_safest", label: "Switch to lowest-risk open corridor" },
+  { id: "slower_pace", label: "Slower hill-safe pacing (2 stops/day)" },
+  { id: "trim_budget", label: "Trim remaining budget (~20%)" },
+  { id: "must_see_only", label: "Keep only top must-see highlights" },
+];
+
+const DEFAULT_ADJUSTMENTS_BY_DISRUPTION = {
+  "Landslide / Roadblock": ["reroute_safest", "must_see_only"],
+  "Heavy Rain / Dense Fog": ["indoor_swap", "slower_pace"],
+  "Group Fatigue / Senior Comfort": ["slower_pace", "must_see_only"],
+  "Budget Tightened": ["trim_budget", "must_see_only"],
+  "Pace Extension / Extra Sightseeing": [],
+};
 
 function isCoord(lat, lng) {
   if (lat === null || lat === undefined || lat === "" || typeof lat === "boolean") return false;
@@ -83,48 +124,6 @@ function formatFareBand(rawFare, formatMoney) {
   });
 }
 
-function buildAdaptedReplan(apiRes, disruptionChoice, destName, remDays, paxCount) {
-  const safeDays = Math.max(1, Number(remDays) || 1);
-  const safePax = Math.max(1, Number(paxCount) || 1);
-  if (disruptionChoice === "Group Size Changed") {
-    const vehicleNote =
-      safePax === 1
-        ? "Switch from private cab to shared Sumo seat from Siliguri/NJP stand"
-        : safePax <= 4
-        ? "Compact hatchback or 4-seater hill sedan balances steep-grade fare"
-        : "Upgrade to Bolero / Innova SUV or split into two shared Sumos";
-    return {
-      ...(apiRes || {}),
-      action_title: `Group Recalibration for ${safePax} ${safePax === 1 ? "Traveler" : "Travelers"}`,
-      added_buffer_min: 20,
-      estimated_cost_delta_inr: safePax <= 2 ? -650 : 950,
-      summary: `Re-balanced transport and room allocation in ${destName} for ${safePax} ${
-        safePax === 1 ? "traveler" : "travelers"
-      } across ${safeDays} remaining day(s).`,
-      adjusted_steps: [
-        vehicleNote,
-        "Confirm extra bedding or twin-room split with your homestay before arrival.",
-        "Open Budget & Split to recalculate exact per-person cab and room shares.",
-      ],
-    };
-  }
-  if (disruptionChoice === "Extend Stay") {
-    return {
-      ...(apiRes || {}),
-      action_title: `Relaxed +1 Night Extension in ${destName}`,
-      added_buffer_min: 45,
-      estimated_cost_delta_inr: 1650 + 550 * safePax,
-      summary: `Added breathing room to ${destName} for ${safeDays} remaining day(s) with an unhurried sunrise buffer and local cafe circuit.`,
-      adjusted_steps: [
-        "Hold checkout by 24 hours with your current homestay to secure multi-night meal rates.",
-        "Shift offbeat tea-garden or monastery walks into the extra morning slot.",
-        "Recheck NJP / Bagdogra return departure time so descent stays before dusk.",
-      ],
-    };
-  }
-  return apiRes;
-}
-
 export default function RouteLiveTab({
   selectedOption = null,
   origin: propOrigin,
@@ -151,6 +150,10 @@ export default function RouteLiveTab({
   onSelectOption,
   meetupResult = null,
   activeSos = null,
+  replanState = null,
+  budgetSnapshot = null,
+  onApplyReplan,
+  onRevertReplan,
   onGoToTab,
 }) {
   const { currency, formatMoney } = usePreferences();
@@ -181,8 +184,21 @@ export default function RouteLiveTab({
   const [dietFilter, setDietFilter] = useState("All");
   const [stayDineOnly, setStayDineOnly] = useState(false);
   const [lockedDays, setLockedDays] = useState({});
-  const [disruption, setDisruption] = useState(DISRUPTIONS[0]);
-  const [remainingDays, setRemainingDays] = useState(Math.max(1, safeDays));
+  const [disruption, setDisruption] = useState(
+    () => replanState?.disruption || DISRUPTION_OPTIONS[0].value
+  );
+  const [selectedAdjustments, setSelectedAdjustments] = useState(
+    () =>
+      DEFAULT_ADJUSTMENTS_BY_DISRUPTION[
+        replanState?.disruption || DISRUPTION_OPTIONS[0].value
+      ] || ["reroute_safest", "must_see_only"]
+  );
+  const [remainingDays, setRemainingDays] = useState(() =>
+    Math.max(1, Math.min(7, safeDays))
+  );
+  const [customNote, setCustomNote] = useState(
+    () => replanState?.custom_note_applied || ""
+  );
   const [selectedDayFilter, setSelectedDayFilter] = useState("ALL");
   const [replanResult, setReplanResult] = useState(null);
   const [replanError, setReplanError] = useState("");
@@ -191,6 +207,8 @@ export default function RouteLiveTab({
   const corridorSeqRef = useRef(0);
   const logisticsSeqRef = useRef(0);
   const initialLogisticsMountedRef = useRef(false);
+  const replanStateRef = useRef(replanState);
+  replanStateRef.current = replanState;
 
   const originChoices = useMemo(() => {
     const list = [...ORIGINS];
@@ -270,7 +288,7 @@ export default function RouteLiveTab({
   }, [destination]);
 
   useEffect(() => {
-    setRemainingDays(Math.max(1, safeDays));
+    setRemainingDays(Math.max(1, Math.min(7, safeDays)));
     setLockedDays({});
     setSelectedDayFilter("ALL");
   }, [safeDays]);
@@ -311,9 +329,23 @@ export default function RouteLiveTab({
             : {}),
         });
         if (cancelled || seq !== logisticsSeqRef.current) return;
-        setDetails(res);
-        onEnroutePinsChange?.(res?.enroute_pins || []);
-        onItineraryDetailsChange?.(res || null);
+        const activeReplan = replanStateRef.current;
+        const keepAdaptedDays =
+          activeReplan &&
+          Array.isArray(activeReplan.updated_days_plan) &&
+          activeReplan.updated_days_plan.length > 0 &&
+          String(activeReplan.destination || "").trim().toLowerCase() ===
+            debouncedDest.trim().toLowerCase();
+        const mergedRes = keepAdaptedDays
+          ? {
+              ...res,
+              day_plans: activeReplan.updated_days_plan,
+              days_plan: activeReplan.updated_days_plan,
+            }
+          : res;
+        setDetails(mergedRes);
+        onEnroutePinsChange?.(mergedRes?.enroute_pins || []);
+        onItineraryDetailsChange?.(mergedRes || null);
       } catch {
         // Keep existing corridor and logistics state if refresh fails
       }
@@ -480,25 +512,61 @@ export default function RouteLiveTab({
   const resolvedActiveRouteId = activeRoute?.id || "";
   const resolvedPins = enroutePins?.length ? enroutePins : details?.enroute_pins || [];
 
+  function handleDisruptionChange(nextVal) {
+    setDisruption(nextVal);
+    const defaults = DEFAULT_ADJUSTMENTS_BY_DISRUPTION[nextVal];
+    if (Array.isArray(defaults)) {
+      setSelectedAdjustments(defaults);
+    }
+  }
+
+  function toggleAdjustment(adjId) {
+    setSelectedAdjustments((prev) =>
+      prev.includes(adjId) ? prev.filter((id) => id !== adjId) : [...prev, adjId]
+    );
+  }
+
   async function handleReplan(e) {
     e.preventDefault();
     setReplanning(true);
     setReplanError("");
+    const safeDaysLeft = Math.max(1, Math.min(7, Number(remainingDays) || 1));
     try {
       const res = await replanMidTrip({
         destination: debouncedDest,
-        disruption_type: disruption,
-        remaining_days: Math.max(1, Number(remainingDays) || 1),
+        origin: localOrigin,
+        disruption,
+        days_left: safeDaysLeft,
         current_route_name: activeRoute?.name || "",
         travelers: safeTravelers,
+        requested_changes: selectedAdjustments,
+        custom_note: customNote.trim() || null,
+        current_days_plan: Array.isArray(details?.day_plans) ? details.day_plans : null,
+        current_total_inr: Number(budgetSnapshot?.totalInr || resolvedBudgetInr || 0) || null,
       });
-      setReplanResult(buildAdaptedReplan(res, disruption, debouncedDest, remainingDays, safeTravelers));
+      setReplanResult(res);
+      setSelectedDayFilter("ALL");
+      onApplyReplan?.(res);
     } catch (err) {
-      setReplanError(err.message || "Could not recalculate remaining plan.");
+      setReplanError(err.message || "Could not adapt remaining plan.");
     } finally {
       setReplanning(false);
     }
   }
+
+  function handleRevert() {
+    setReplanResult(null);
+    setReplanError("");
+    setSelectedDayFilter("ALL");
+    onRevertReplan?.();
+  }
+
+  const isReplanActive = Boolean(
+    replanState &&
+      String(replanState.destination || "").trim().toLowerCase() ===
+        debouncedDest.trim().toLowerCase()
+  );
+  const displayedReplan = isReplanActive ? replanState : replanResult;
 
   const lockedDayNumbers = Object.keys(lockedDays)
     .filter((k) => lockedDays[k])
@@ -838,7 +906,7 @@ export default function RouteLiveTab({
             )}
           </div>
 
-          {/* Card 2: Compact Mid-Trip Live Re-Planner */}
+          {/* Card 2: Guided Mid-Trip Live Re-Planner */}
           <div className="pothik-topo-surface overflow-visible rounded-xl border border-[#162A2C]/12 bg-[#F2EDE3] p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h4 className="font-display text-base font-bold text-[#162A2C]">
@@ -847,57 +915,104 @@ export default function RouteLiveTab({
               <span className="font-mono-num text-[11px] font-semibold text-[#1F5E3B]">
                 {lockedDayNumbers.length > 0
                   ? `Kept: Day ${lockedDayNumbers.join(", ")} · ${remainingDays}d left`
-                  : `${remainingDays} active day(s)`}
+                  : `${remainingDays} ${remainingDays === 1 ? "day" : "days"} left`}
               </span>
             </div>
 
             <p className="mt-1 text-xs text-[#162A2C]/75">
-              Weather turn, road slide, or crew size shift? Rework your remaining days.
+              Choose what changed and exactly how to adapt your itinerary, route, and budget.
             </p>
 
-            <form onSubmit={handleReplan} className="mt-3 space-y-2.5">
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:items-end">
-                <div className="sm:col-span-2 text-xs font-medium text-[#162A2C]/80">
-                  <span className="mb-1 block">What changed</span>
-                  <PothikSelect
-                    ariaLabel="Disruption type"
-                    value={disruption}
-                    onChange={(val) => setDisruption(val)}
-                    options={[
-                      {
-                        value: "Landslide / Roadblock",
-                        label: "Landslide / Roadblock",
-                        sublabel: "Switch to clear hill bypass",
-                      },
-                      {
-                        value: "Heavy Fog / Rain",
-                        label: "Heavy Fog / Rain",
-                        sublabel: "Add safety buffer & early return",
-                      },
-                      {
-                        value: "Group Size Changed",
-                        label: "Group Size Changed",
-                        sublabel: "Rebalance cab & room split",
-                      },
-                      {
-                        value: "Extend Stay",
-                        label: "Extend Stay",
-                        sublabel: "Shift schedule for +1 night",
-                      },
-                    ]}
-                    menuClassName="min-w-[230px]"
-                  />
+            <form onSubmit={handleReplan} className="mt-3.5 space-y-3.5">
+              {/* Step 1: What changed? */}
+              <div className="text-xs font-medium text-[#162A2C]/85">
+                <span className="mb-1.5 block font-semibold text-[#162A2C]">
+                  1. What changed?
+                </span>
+                <PothikSelect
+                  ariaLabel="What changed"
+                  value={disruption}
+                  onChange={handleDisruptionChange}
+                  options={DISRUPTION_OPTIONS}
+                  menuClassName="min-w-[260px]"
+                />
+              </div>
+
+              {/* Step 2: Choose adjustments to apply */}
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold text-[#162A2C]">
+                  2. Choose adjustments to apply
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {REPLAN_ADJUSTMENTS.map((adj) => {
+                    const isSelected = selectedAdjustments.includes(adj.id);
+                    return (
+                      <button
+                        key={adj.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => toggleAdjustment(adj.id)}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-semibold transition-colors duration-150 cursor-pointer ${
+                          isSelected
+                            ? "border-[#1F5E3B] bg-[#1F5E3B] text-[#FAF8F3]"
+                            : "border-[#162A2C]/15 bg-white text-[#162A2C] hover:border-[#162A2C]/35 hover:bg-[#FAF8F3]"
+                        }`}
+                      >
+                        {isSelected ? (
+                          <Check className="h-3 w-3 shrink-0" />
+                        ) : (
+                          <Plus className="h-3 w-3 shrink-0 text-[#C87D1E]" />
+                        )}
+                        <span>{adj.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Step 3: Remaining days & optional specifics */}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-end">
+                <div className="sm:col-span-4">
+                  <span className="mb-1 block text-xs font-semibold text-[#162A2C]">
+                    3. Days left
+                  </span>
+                  <div className="inline-flex h-[40px] w-full items-center justify-between rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-2">
+                    <button
+                      type="button"
+                      aria-label="Decrease remaining days"
+                      onClick={() =>
+                        setRemainingDays((prev) => Math.max(1, (Number(prev) || 1) - 1))
+                      }
+                      disabled={remainingDays <= 1}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg text-[#162A2C] transition-colors hover:bg-[#F2EDE3] disabled:opacity-35 cursor-pointer"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="font-mono-num text-xs font-bold text-[#162A2C]">
+                      {remainingDays}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Increase remaining days"
+                      onClick={() =>
+                        setRemainingDays((prev) => Math.min(7, (Number(prev) || 1) + 1))
+                      }
+                      disabled={remainingDays >= 7}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg text-[#162A2C] transition-colors hover:bg-[#F2EDE3] disabled:opacity-35 cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
 
-                <label className="text-xs font-medium text-[#162A2C]/80">
-                  Days left
+                <label className="sm:col-span-8 text-xs font-semibold text-[#162A2C]">
+                  Custom change note (optional)
                   <input
-                    type="number"
-                    min={1}
-                    max={14}
-                    value={remainingDays}
-                    onChange={(e) => setRemainingDays(e.target.value)}
-                    className="font-mono-num mt-1 h-[42px] w-full rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3 py-2 text-xs font-medium text-[#162A2C] focus:border-[#C87D1E] focus:bg-white focus:outline-none"
+                    type="text"
+                    value={customNote}
+                    onChange={(e) => setCustomNote(e.target.value)}
+                    placeholder="e.g. Skip Tiger Hill, add Glenary's or closer tea stay"
+                    className="mt-1 h-[40px] w-full rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3 py-2 text-xs font-medium text-[#162A2C] placeholder:text-[#162A2C]/45 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
                   />
                 </label>
               </div>
@@ -905,9 +1020,10 @@ export default function RouteLiveTab({
               <button
                 type="submit"
                 disabled={replanning}
-                className="pothik-btn-primary pothik-tactile-btn w-full rounded-lg bg-[#C87D1E] px-3.5 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#AE6B17] disabled:opacity-60 cursor-pointer"
+                className="pothik-btn-primary pothik-tactile-btn inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#C87D1E] px-3.5 py-2.5 text-xs font-semibold text-[#FAF8F3] hover:bg-[#AE6B17] disabled:opacity-60 cursor-pointer"
               >
-                {replanning ? "Recalculating Plan..." : "Recalculate Remaining Plan"}
+                {replanning && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
+                <span>{replanning ? "Adapting plan..." : "Adapt Remaining Plan"}</span>
               </button>
             </form>
 
@@ -917,30 +1033,44 @@ export default function RouteLiveTab({
               </div>
             )}
 
-            {replanResult && (
-              <div className="mt-3 rounded-lg border border-[#1F5E3B]/25 bg-white p-3.5 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
+            {displayedReplan && (
+              <div className="mt-3 rounded-lg border border-[#1F5E3B]/30 bg-[#1F5E3B]/[0.06] p-3.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-[#1F5E3B]">
                     <ShieldCheck className="h-4 w-4 shrink-0" />
-                    <span>{replanResult.action_title}</span>
+                    <span>{displayedReplan.action_title || "Adapted Remaining Plan"}</span>
                   </span>
-                  <span className="font-mono-num text-[11px] font-semibold text-[#162A2C]">
-                    +{replanResult.added_buffer_min} min ·{" "}
-                    {Number(replanResult.estimated_cost_delta_inr || 0) >= 0 ? "+" : "-"}
-                    {formatMoney(Math.abs(Number(replanResult.estimated_cost_delta_inr || 0)))}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono-num text-[11px] font-semibold text-[#162A2C]">
+                      {Number(displayedReplan.budget_adjustment?.delta_inr ?? displayedReplan.estimated_cost_delta_inr ?? 0) >= 0 ? "+" : "-"}
+                      {formatMoney(Math.abs(Number(displayedReplan.budget_adjustment?.delta_inr ?? displayedReplan.estimated_cost_delta_inr ?? 0)))}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleRevert}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#162A2C]/15 bg-white px-2 py-1 text-[11px] font-semibold text-[#162A2C] transition-colors hover:border-[#162A2C]/35 hover:bg-[#FAF8F3] cursor-pointer"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>Revert to original</span>
+                    </button>
+                  </div>
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#162A2C]/80">
-                  {replanResult.summary}
+                <p className="mt-1.5 text-xs leading-relaxed text-[#162A2C]/85">
+                  {displayedReplan.summary}
                 </p>
-                <ul className="mt-2 space-y-1 text-[11px] text-[#162A2C]/80">
-                  {(replanResult.adjusted_steps || []).map((st, idx) => (
+                <ul className="mt-2 space-y-1 text-[11px] text-[#162A2C]/85">
+                  {(displayedReplan.applied_changes || displayedReplan.adjusted_steps || []).map((st, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1F5E3B]" />
                       <span>{st}</span>
                     </li>
                   ))}
                 </ul>
+                {displayedReplan.custom_note_applied && (
+                  <div className="mt-2 border-t border-[#1F5E3B]/15 pt-2 text-[11px] font-medium text-[#1F5E3B]">
+                    Custom note applied: {displayedReplan.custom_note_applied}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1083,11 +1213,23 @@ export default function RouteLiveTab({
       <section className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#162A2C]/10 pb-0">
           <div className="pb-3.5">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Calendar className="h-4 w-4 text-[#C87D1E]" />
               <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#162A2C]">
                 Day-by-Day Sightseeing Itinerary
               </h3>
+              {isReplanActive && (
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#1F5E3B]/30 bg-[#1F5E3B]/10 px-3 py-0.5 text-[11px] font-semibold text-[#1F5E3B]">
+                  <span>Adapted for {replanState.disruption || replanState.disruption_type}</span>
+                  <button
+                    type="button"
+                    onClick={handleRevert}
+                    className="underline underline-offset-2 hover:text-[#162A2C] cursor-pointer"
+                  >
+                    Revert
+                  </button>
+                </div>
+              )}
             </div>
             <p className="mt-0.5 text-xs text-[#162A2C]/65">
               Focus on one day at a time, or lock finished days before replanning.
@@ -1156,6 +1298,11 @@ export default function RouteLiveTab({
                           </span>
                           <span className="text-[#162A2C]/35">·</span>
                           <span className="font-medium text-[#162A2C]/75">{dp.best_hours}</span>
+                          {dp.adapted && (
+                            <span className="font-sans rounded bg-[#C87D1E]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#9A5D12]">
+                              Adapted
+                            </span>
+                          )}
                         </div>
                         <RushBadge level={dp.rush_level} />
                       </div>
@@ -1166,7 +1313,7 @@ export default function RouteLiveTab({
                         </h4>
 
                         <ul className="mt-3 space-y-2 text-xs sm:text-sm text-[#162A2C]/85">
-                          {(dp.stops || []).map((st, sIdx) => (
+                          {(dp.stops || dp.activities || []).map((st, sIdx) => (
                             <li key={sIdx} className="flex items-start gap-2.5">
                               <span
                                 className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${
@@ -1180,6 +1327,12 @@ export default function RouteLiveTab({
                             </li>
                           ))}
                         </ul>
+
+                        {dp.advisory && (
+                          <p className="mt-3 border-t border-[#162A2C]/10 pt-2.5 text-[11px] leading-relaxed text-[#1F5E3B]">
+                            {dp.advisory}
+                          </p>
+                        )}
                       </div>
                     </div>
 

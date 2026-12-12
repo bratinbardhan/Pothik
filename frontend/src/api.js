@@ -226,10 +226,44 @@ export function getEnrouteHub(destination = "Darjeeling", lat = null, lng = null
   return requestJson(`/api/routes/enroute?${params.toString()}`);
 }
 
-export function replanMidTrip(payload) {
+export function replanMidTrip(payload = {}) {
+  const safeDaysLeft = Math.max(1, Math.min(7, Number(payload.days_left ?? payload.remaining_days) || 2));
+  const effectiveDisruption = payload.disruption || payload.disruption_type || "Landslide / Roadblock";
+  const body = {
+    destination: payload.destination || "Darjeeling",
+    origin: payload.origin || "Siliguri",
+    disruption: effectiveDisruption,
+    disruption_type: effectiveDisruption,
+    days_left: safeDaysLeft,
+    remaining_days: safeDaysLeft,
+    travelers: Math.max(1, Math.min(12, Number(payload.travelers) || 2)),
+    current_route_name: payload.current_route_name || "",
+    requested_changes: Array.isArray(payload.requested_changes) ? payload.requested_changes : [],
+  };
+  if (
+    payload.target_budget_inr !== undefined &&
+    payload.target_budget_inr !== null &&
+    Number.isFinite(Number(payload.target_budget_inr))
+  ) {
+    body.target_budget_inr = Math.max(500, Number(payload.target_budget_inr));
+  }
+  if (payload.custom_note && String(payload.custom_note).trim()) {
+    body.custom_note = String(payload.custom_note).trim();
+  }
+  if (Array.isArray(payload.current_days_plan) && payload.current_days_plan.length > 0) {
+    body.current_days_plan = payload.current_days_plan;
+  }
+  if (
+    payload.current_total_inr !== undefined &&
+    payload.current_total_inr !== null &&
+    Number.isFinite(Number(payload.current_total_inr)) &&
+    Number(payload.current_total_inr) > 0
+  ) {
+    body.current_total_inr = Number(payload.current_total_inr);
+  }
   return requestJson("/api/routes/replan", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   });
 }
 
@@ -344,29 +378,66 @@ export function getItineraryDetails(payload = {}) {
   });
 }
 
-export async function downloadPdfTripPass(payload) {
-  const response = await fetch(`${API_BASE}/api/export-pdf`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) {
-    throw new Error(`PDF export failed (${response.status})`);
+export async function downloadTripPassPdf(payload = {}) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/api/export-pdf`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error("Unable to reach the Trip Pass export service right now.");
   }
+
+  if (!response.ok) {
+    let detail = `Could not generate Trip Pass PDF (${response.status}).`;
+    try {
+      const errText = await response.text();
+      if (errText) {
+        try {
+          const parsed = JSON.parse(errText);
+          detail = parsed?.detail || parsed?.message || detail;
+        } catch {
+          detail = errText.slice(0, 180);
+        }
+      }
+    } catch {
+      // keep default message
+    }
+    throw new Error(detail);
+  }
+
   const blob = await response.blob();
+  if (!blob || blob.size <= 100) {
+    throw new Error("Exported PDF file was empty. Please try again.");
+  }
+
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const match = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";\n]+)"?/i);
+  const safeDest =
+    String(payload?.destination || "Trip")
+      .trim()
+      .replace(/[^a-zA-Z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "Trip";
+  const safeDays = Math.max(1, Number(payload?.days) || 3);
+  const filename =
+    (match && match[1] ? decodeURIComponent(match[1].trim()) : "") ||
+    `Pothik_${safeDest}_${safeDays}D_TripPass.pdf`;
+
   const url = URL.createObjectURL(blob);
-  const slug = String(payload?.destination || "trip")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
   const link = document.createElement("a");
   link.href = url;
-  link.download = `pothik-trip-pass-${slug || "plan"}.pdf`;
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
 }
+
+export const downloadPdfTripPass = downloadTripPassPdf;
 
 export function signupUser(payload) {
   return requestJson("/api/auth/signup", {
