@@ -1,9 +1,25 @@
-import React, { useEffect, useRef } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { Map as MapIcon, Layers, Mountain } from "lucide-react";
 import { usePreferences } from "../context/PreferencesContext";
 
+const PothikMap3D = React.lazy(() => import("./PothikMap3D"));
+
 const DEFAULT_CENTER = [26.92, 88.38];
+
+const TILE_LAYERS = {
+  "2d-street": {
+    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution: "&copy; OpenStreetMap contributors",
+    maxZoom: 18,
+  },
+  "2d-topo": {
+    url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    attribution: "&copy; OpenTopoMap (CC-BY-SA)",
+    maxZoom: 17,
+  },
+};
 
 function isCoord(lat, lng) {
   if (lat === null || lat === undefined || lat === "" || typeof lat === "boolean") return false;
@@ -51,35 +67,70 @@ export default function PothikMap({
   focusedStay = null,
   meetupResult = null,
   activeSos = null,
+  heightClass = "",
+  className = "",
 }) {
-  const { formatMoney } = usePreferences();
+  const { formatMoney, highContrast, reduceMotion } = usePreferences();
+  const [mapMode, setMapMode] = useState("2d-street"); // "2d-street" | "2d-topo" | "3d"
+  const [leafletReady, setLeafletReady] = useState(false);
+
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const tileLayerRef = useRef(null);
+  const tileLayerModeRef = useRef("");
   const overlayLayerRef = useRef(null);
+
   const onSelectRouteIdRef = useRef(onSelectRouteId);
   const onSelectOptionRef = useRef(onSelectOption);
   const formatMoneyRef = useRef(formatMoney);
+  const mapModeRef = useRef(mapMode);
+  const reduceMotionRef = useRef(reduceMotion);
+
   onSelectRouteIdRef.current = onSelectRouteId;
   onSelectOptionRef.current = onSelectOption;
   formatMoneyRef.current = formatMoney;
+  mapModeRef.current = mapMode;
+  reduceMotionRef.current = reduceMotion;
 
+  const is3d = mapMode === "3d";
+
+  const resolvedRoutes = useMemo(
+    () => (Array.isArray(routes) && routes.length > 0 ? routes : routePlan?.routes || []),
+    [routes, routePlan]
+  );
+
+  // Gracefully return to crisp 2D street tiles if High Contrast mode turns on
   useEffect(() => {
+    if (highContrast && mapMode === "3d") {
+      setMapMode("2d-street");
+    }
+  }, [highContrast, mapMode]);
+
+  // Mount & cleanly tear down Leaflet when toggling between 2D modes and 3D Mountain
+  useEffect(() => {
+    if (is3d) return undefined;
     const el = containerRef.current;
-    if (!el || mapRef.current) return;
+    if (!el || mapRef.current) return undefined;
 
     const map = L.map(el, {
       center: DEFAULT_CENTER,
       zoom: 9,
-      zoomControl: true,
+      zoomControl: false,
     });
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 18,
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+
+    const initialMode = mapModeRef.current === "2d-topo" ? "2d-topo" : "2d-street";
+    const tileCfg = TILE_LAYERS[initialMode];
+    tileLayerRef.current = L.tileLayer(tileCfg.url, {
+      attribution: tileCfg.attribution,
+      maxZoom: tileCfg.maxZoom,
     }).addTo(map);
+    tileLayerModeRef.current = initialMode;
 
     overlayLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+    setLeafletReady(true);
 
     const invalidateNow = () => {
       if (mapRef.current === map) {
@@ -102,25 +153,54 @@ export default function PothikMap({
       if (observer) {
         observer.disconnect();
       }
-      map.remove();
-      mapRef.current = null;
+      setLeafletReady(false);
+      tileLayerRef.current = null;
+      tileLayerModeRef.current = "";
       overlayLayerRef.current = null;
+      mapRef.current = null;
+      try {
+        map.remove();
+      } catch {
+        // ignore teardown errors
+      }
     };
-  }, []);
+  }, [is3d]);
 
+  // Swap Leaflet tile layer smoothly between 2D Map and 2D Topo without losing bounds
+  useEffect(() => {
+    const map = mapRef.current;
+    if (is3d || !leafletReady || !map) return;
+
+    const targetMode = mapMode === "2d-topo" ? "2d-topo" : "2d-street";
+    if (tileLayerModeRef.current === targetMode && tileLayerRef.current) return;
+
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+      tileLayerRef.current = null;
+    }
+
+    const tileCfg = TILE_LAYERS[targetMode];
+    tileLayerRef.current = L.tileLayer(tileCfg.url, {
+      attribution: tileCfg.attribution,
+      maxZoom: tileCfg.maxZoom,
+    }).addTo(map);
+    tileLayerModeRef.current = targetMode;
+  }, [mapMode, is3d, leafletReady]);
+
+  // Draw 2D Leaflet polylines, markers, and smart bounds
   useEffect(() => {
     const map = mapRef.current;
     const layer = overlayLayerRef.current;
-    if (!map || !layer) return;
+    if (is3d || !leafletReady || !map || !layer) return;
 
     layer.clearLayers();
 
-    const activeRoute = resolveActiveRoute(routes, activeRouteId);
+    const activeRoute = resolveActiveRoute(resolvedRoutes, activeRouteId);
     const resolvedActiveId = activeRoute?.id || "";
     const routePoints = [];
     const boundsPoints = [];
 
-    const ordered = [...(routes || [])].sort((a, b) => {
+    const ordered = [...resolvedRoutes].sort((a, b) => {
       const aActive = !a.blocked && a.id === resolvedActiveId ? 1 : 0;
       const bActive = !b.blocked && b.id === resolvedActiveId ? 1 : 0;
       return aActive - bActive;
@@ -146,10 +226,10 @@ export default function PothikMap({
       }
 
       const style = isBlocked
-        ? { color: "#C0392B", weight: 3.5, opacity: 0.78, dashArray: "6 6" }
+        ? { color: "#B83227", weight: 3.5, opacity: 0.78, dashArray: "6 6" }
         : isActive
-        ? { color: "#2E6F40", weight: 5, opacity: 0.96 }
-        : { color: "#2A4356", weight: 3.5, opacity: 0.72, dashArray: "8 7" };
+        ? { color: "#1F5E3B", weight: 5, opacity: 0.96 }
+        : { color: "#162A2C", weight: 3.5, opacity: 0.72, dashArray: "8 7" };
 
       const poly = L.polyline(pts, {
         ...style,
@@ -179,7 +259,7 @@ export default function PothikMap({
     routePoints.forEach((pt) => boundsPoints.push(pt));
 
     // Option markers when browsing destinations or before route selection
-    const hasRoutes = Array.isArray(routes) && routes.length > 0;
+    const hasRoutes = resolvedRoutes.length > 0;
     const validOpts = (options || []).filter((opt) => isCoord(opt.lat, opt.lng));
     validOpts.forEach((opt) => {
       const isSelected =
@@ -192,7 +272,7 @@ export default function PothikMap({
         radius: isSelected ? 9 : 6.5,
         color: "#FFFFFF",
         weight: 2,
-        fillColor: isSelected ? "#D48822" : "#2A4356",
+        fillColor: isSelected ? "#C87D1E" : "#162A2C",
         fillOpacity: isSelected ? 0.95 : 0.72,
       }).addTo(layer);
 
@@ -239,9 +319,9 @@ export default function PothikMap({
         "Starting Hub";
       L.circleMarker(originPt, {
         radius: 7,
-        color: "#FFFFFF",
+        color: "#FAF8F3",
         weight: 2.5,
-        fillColor: "#2A4356",
+        fillColor: "#162A2C",
         fillOpacity: 1,
       })
         .bindPopup(`<strong>Start</strong><br/>${escapeHtml(origLabel)}`)
@@ -257,9 +337,9 @@ export default function PothikMap({
         "Destination";
       L.circleMarker(destPt, {
         radius: 8.5,
-        color: "#FFFFFF",
+        color: "#FAF8F3",
         weight: 2.5,
-        fillColor: "#2E6F40",
+        fillColor: "#1F5E3B",
         fillOpacity: 1,
       })
         .bindPopup(`<strong>Destination</strong><br/>${escapeHtml(destLabel)}`)
@@ -276,12 +356,12 @@ export default function PothikMap({
       boundsPoints.push(pinPt);
       const popupHtml = [
         `<div style="min-width:160px">`,
-        `<div style="font-weight:700;color:#2A4356;">${escapeHtml(pin.name)}</div>`,
-        `<div style="font-size:11px;font-weight:600;color:#2E6F40;margin-top:2px;">${escapeHtml(
+        `<div style="font-weight:700;color:#162A2C;">${escapeHtml(pin.name)}</div>`,
+        `<div style="font-size:11px;font-weight:600;color:#1F5E3B;margin-top:2px;">${escapeHtml(
           pin.type || "En-Route Stoppage"
         )}</div>`,
         pin.note
-          ? `<div style="font-size:11px;color:#2A4356;margin-top:4px;line-height:1.4;">${escapeHtml(
+          ? `<div style="font-size:11px;color:#162A2C;margin-top:4px;line-height:1.4;">${escapeHtml(
               pin.note
             )}</div>`
           : "",
@@ -290,9 +370,9 @@ export default function PothikMap({
 
       L.circleMarker(pinPt, {
         radius: 7,
-        color: "#FFFFFF",
+        color: "#FAF8F3",
         weight: 2,
-        fillColor: "#D48822",
+        fillColor: "#C87D1E",
         fillOpacity: 0.96,
       })
         .bindPopup(popupHtml)
@@ -338,9 +418,9 @@ export default function PothikMap({
         boundsPoints.push(pt);
         L.circleMarker(pt, {
           radius: 7,
-          color: "#FFFFFF",
+          color: "#FAF8F3",
           weight: 2,
-          fillColor: "#2A4356",
+          fillColor: "#162A2C",
           fillOpacity: 0.92,
         })
           .bindPopup(
@@ -355,9 +435,9 @@ export default function PothikMap({
         boundsPoints.push(recPt);
         const recMarker = L.circleMarker(recPt, {
           radius: 10.5,
-          color: "#FFFFFF",
+          color: "#FAF8F3",
           weight: 2.5,
-          fillColor: "#D48822",
+          fillColor: "#C87D1E",
           fillOpacity: 1,
         })
           .bindPopup(
@@ -381,7 +461,7 @@ export default function PothikMap({
         iconSize: [28, 28],
         iconAnchor: [14, 14],
         popupAnchor: [0, -14],
-        html: `<span class="relative flex h-7 w-7 items-center justify-center"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C0392B] opacity-75"></span><span class="relative inline-flex h-4 w-4 rounded-full border-2 border-white bg-[#C0392B] shadow-sm"></span></span>`,
+        html: `<span class="relative flex h-7 w-7 items-center justify-center"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B83227] opacity-75"></span><span class="relative inline-flex h-4 w-4 rounded-full border-2 border-white bg-[#B83227] shadow-sm"></span></span>`,
       });
 
       sosMarker = L.marker(sosPt, { icon: pulsingIcon })
@@ -393,28 +473,29 @@ export default function PothikMap({
         .addTo(layer);
     }
 
+    const flyOpts = reduceMotionRef.current ? { animate: false } : { duration: 0.7 };
+
     // Focused Stay Pin
-    let stayPt = null;
     if (focusedStay && isCoord(focusedStay.lat, focusedStay.lng)) {
       const sLat = Number(focusedStay.lat);
       const sLng = Number(focusedStay.lng);
-      stayPt = [sLat, sLng];
+      const stayPt = [sLat, sLng];
       const stayPrice = Number(focusedStay.stay_inr || focusedStay.per_night_inr || 0);
       const localityText = focusedStay.locality || focusedStay.note || "";
       const stayPopup = [
         `<div style="min-width:170px">`,
-        `<div style="font-weight:700;color:#2A4356;">${escapeHtml(focusedStay.name)}</div>`,
+        `<div style="font-weight:700;color:#162A2C;">${escapeHtml(focusedStay.name)}</div>`,
         localityText
-          ? `<div style="font-size:11px;color:#2A4356;margin-top:3px;">${escapeHtml(
+          ? `<div style="font-size:11px;color:#162A2C;margin-top:3px;">${escapeHtml(
               localityText
             )}</div>`
           : "",
         stayPrice > 0
-          ? `<div style="font-size:11px;font-weight:700;color:#2E6F40;margin-top:4px;">${escapeHtml(
+          ? `<div style="font-size:11px;font-weight:700;color:#1F5E3B;margin-top:4px;">${escapeHtml(
               formatMoneyRef.current(stayPrice)
             )} / night</div>`
           : "",
-        `<div style="margin-top:6px;"><a href="https://maps.google.com/?q=${sLat},${sLng}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:600;color:#2E6F40;text-decoration:underline;">Open in Google Maps</a></div>`,
+        `<div style="margin-top:6px;"><a href="https://maps.google.com/?q=${sLat},${sLng}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:600;color:#1F5E3B;text-decoration:underline;">Open in Google Maps</a></div>`,
         `</div>`,
       ].join("");
 
@@ -422,21 +503,21 @@ export default function PothikMap({
         radius: 9,
         color: "#FFFFFF",
         weight: 3,
-        fillColor: "#2E6F40",
+        fillColor: "#1F5E3B",
         fillOpacity: 1,
       })
         .bindPopup(stayPopup)
         .addTo(layer);
 
       map.invalidateSize({ animate: false });
-      map.flyTo(stayPt, 15, { duration: 0.7 });
+      map.flyTo(stayPt, 15, flyOpts);
       stayMarker.openPopup();
       return;
     }
 
     if (sosPt && sosMarker) {
       map.invalidateSize({ animate: false });
-      map.flyTo(sosPt, 13, { duration: 0.7 });
+      map.flyTo(sosPt, 13, flyOpts);
       sosMarker.openPopup();
       return;
     }
@@ -451,7 +532,7 @@ export default function PothikMap({
         bounds.isValid() &&
         (Math.abs(ne.lat - sw.lat) > 1e-6 || Math.abs(ne.lng - sw.lng) > 1e-6)
       ) {
-        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
+        map.fitBounds(bounds, { padding: [38, 38], maxZoom: 13 });
       } else {
         map.setView(boundsPoints[0], 13);
       }
@@ -460,10 +541,12 @@ export default function PothikMap({
       map.setView(boundsPoints[0], 13);
     }
   }, [
+    is3d,
+    leafletReady,
     options,
     selectedOption,
     routePlan,
-    routes,
+    resolvedRoutes,
     activeRouteId,
     enroutePins,
     liveLocation,
@@ -472,43 +555,138 @@ export default function PothikMap({
     activeSos,
   ]);
 
-  const activeRoute = resolveActiveRoute(routes, activeRouteId);
-  const alternateCount = Math.max(0, (routes || []).filter((r) => !r.blocked).length - 1);
+  const activeRoute = resolveActiveRoute(resolvedRoutes, activeRouteId);
+  const alternateCount = Math.max(0, resolvedRoutes.filter((r) => !r.blocked).length - 1);
 
   return (
-    <div className="relative h-full min-h-[360px] w-full overflow-hidden rounded-xl border border-[#2A4356]/15 bg-[#EAF0EC] shadow-sm">
-      <div ref={containerRef} className="h-full min-h-[360px] w-full rounded-xl z-0" />
+    <div
+      className={`relative isolate z-0 flex w-full flex-col overflow-hidden rounded-xl border border-[#162A2C]/15 bg-[#EAEFE9] shadow-sm ${
+        heightClass || "h-full min-h-[360px]"
+      } ${className}`.trim()}
+    >
+      <div className="relative flex-1 min-h-0 w-full">
+        {!is3d ? (
+          <div ref={containerRef} className="relative z-0 h-full w-full" />
+        ) : (
+          <Suspense
+            fallback={
+              <div className="flex h-full w-full items-center justify-center bg-[#162A2C] text-xs font-semibold text-[#FAF8F3]">
+                Loading 3D Himalayan terrain...
+              </div>
+            }
+          >
+            <PothikMap3D
+              routes={resolvedRoutes}
+              routePlan={routePlan}
+              activeRouteId={activeRouteId}
+              selectedOption={selectedOption}
+              enroutePins={enroutePins}
+              meetupResult={meetupResult}
+              activeSos={activeSos}
+              liveLocation={liveLocation}
+              focusedStay={focusedStay}
+              onSelectRouteId={onSelectRouteId}
+              onFallback2D={() => setMapMode("2d-street")}
+              reduceMotion={reduceMotion}
+            />
+          </Suspense>
+        )}
 
-      {activeRoute && (
-        <div className="pointer-events-none absolute left-3 top-3 z-[400] max-w-[82%] rounded-xl border border-[#2A4356]/15 bg-white/95 px-3 py-2 text-xs text-[#2A4356] shadow-sm backdrop-blur-sm">
-          <div className="font-bold text-[#2A4356]">{activeRoute.name}</div>
-          <div className="text-[11px] text-[#2A4356]/70">
-            {activeRoute.distance_km} km · ~{activeRoute.duration_min} min · {alternateCount}{" "}
-            {alternateCount === 1 ? "alternate" : "alternates"} · {(enroutePins || []).length}{" "}
-            {(enroutePins || []).length === 1 ? "stoppage" : "stoppages"}
+        {/* Top Overlay: Active Route Summary (left) + 2D / 2D Topo / 3D Mountain Switcher (right) */}
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-[450] flex flex-wrap-reverse items-start justify-between gap-2">
+          {activeRoute ? (
+            <div className="max-w-full sm:max-w-[54%] rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3]/95 px-3 py-2 text-xs text-[#162A2C] shadow-md backdrop-blur-md">
+              <div className="font-bold text-[#162A2C]">{activeRoute.name}</div>
+              <div className="font-mono-num text-[11px] text-[#162A2C]/70">
+                {activeRoute.distance_km} km · ~{activeRoute.duration_min} min · {alternateCount}{" "}
+                {alternateCount === 1 ? "alternate" : "alternates"} · {(enroutePins || []).length}{" "}
+                {(enroutePins || []).length === 1 ? "stoppage" : "stoppages"}
+              </div>
+            </div>
+          ) : (
+            <span />
+          )}
+
+          <div
+            role="group"
+            aria-label="Map view mode"
+            className="pointer-events-auto ml-auto inline-flex items-center rounded-full border border-[#162A2C]/15 bg-[#FAF8F3]/95 p-0.5 shadow-md backdrop-blur-md"
+          >
+            <button
+              type="button"
+              aria-pressed={mapMode === "2d-street"}
+              onClick={() => setMapMode("2d-street")}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                mapMode === "2d-street"
+                  ? "bg-[#162A2C] text-[#FAF8F3]"
+                  : "text-[#162A2C]/75 hover:text-[#162A2C]"
+              }`}
+            >
+              <MapIcon className="h-3 w-3 text-[#C87D1E]" />
+              <span>2D Map</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={mapMode === "2d-topo"}
+              onClick={() => setMapMode("2d-topo")}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                mapMode === "2d-topo"
+                  ? "bg-[#162A2C] text-[#FAF8F3]"
+                  : "text-[#162A2C]/75 hover:text-[#162A2C]"
+              }`}
+            >
+              <Layers className="h-3 w-3 text-[#C87D1E]" />
+              <span>2D Topo</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={mapMode === "3d"}
+              disabled={highContrast}
+              title={
+                highContrast
+                  ? "3D terrain disabled in High Contrast mode"
+                  : "Interactive 3D Himalayan terrain"
+              }
+              onClick={() => {
+                if (!highContrast) setMapMode("3d");
+              }}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                highContrast
+                  ? "cursor-not-allowed opacity-45 text-[#162A2C]/50"
+                  : mapMode === "3d"
+                  ? "bg-[#162A2C] text-[#FAF8F3] cursor-pointer"
+                  : "text-[#162A2C]/75 hover:text-[#162A2C] cursor-pointer"
+              }`}
+            >
+              <Mountain className="h-3 w-3 text-[#C87D1E]" />
+              <span>3D Mountain</span>
+            </button>
           </div>
         </div>
-      )}
+      </div>
 
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[#2A4356]/15 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-[#2A4356] shadow-sm backdrop-blur-sm">
+      {/* Crisp Bottom Map Legend visible under both 2D and 3D modes */}
+      <div className="shrink-0 flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-[#162A2C]/10 bg-[#FAF8F3] px-3.5 py-2 text-[11px] font-medium text-[#162A2C]">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full border border-white bg-[#2563EB] shadow-xs" />
           You
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-1.5 w-4 rounded-full bg-[#2E6F40]" />
+          <span className="h-1.5 w-4 rounded-full bg-[#1F5E3B]" />
           Active Route
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-4 border-t-2 border-dashed border-[#2A4356]" />
-          Alternate
+          <span className="h-0.5 w-4 border-t-2 border-dashed border-[#162A2C]" />
+          Alternate (click to switch)
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#D48822]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#C87D1E]" />
           Stoppages
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#C0392B]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#B83227]" />
           Blocked / SOS
         </span>
       </div>

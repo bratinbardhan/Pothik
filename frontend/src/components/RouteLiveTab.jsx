@@ -782,7 +782,7 @@ export default function RouteLiveTab({
             </div>
           )}
 
-          <div id="route-map-container" className="mt-4 h-[360px] sm:h-[400px] w-full">
+          <div id="route-map-container" className="mt-4 h-[360px] sm:h-[420px] w-full">
             <PothikMap
               options={tripOptions}
               selectedOption={selectedOption}
