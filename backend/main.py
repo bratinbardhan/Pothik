@@ -31,6 +31,7 @@ from schemas import (
     LoginRequest,
 )
 from auth_engine import ensure_auth_tables, signup_user, login_user, get_user_by_token, logout_token
+from geo_live_engine import search_places, reverse_geocode
 from planner_engine import parse_vibe_prompt, generate_trip_options
 from budget_engine import calculate_group_budget, settle_expenses
 from trending_engine import get_trending_picks, record_selection, ensure_plan_selections_table
@@ -61,6 +62,7 @@ from logistics_pdf_engine import (
 BASE_DIR = Path(__file__).resolve().parent
 SEED_PATH = BASE_DIR / "data" / "north_bengal_seed.json"
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
@@ -76,6 +78,7 @@ async def lifespan(app: FastAPI):
             pass
     yield
 
+
 app = FastAPI(title="Pothik API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
@@ -88,9 +91,10 @@ app.add_middleware(
     ],
     allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"],
 )
+
 
 def load_seed() -> dict:
     if not SEED_PATH.exists():
@@ -104,6 +108,7 @@ def load_seed() -> dict:
         }
     with SEED_PATH.open("r", encoding="utf-8") as f:
         return json.load(f)
+
 
 @app.get("/api/health")
 def health_check():
@@ -134,21 +139,44 @@ def health_check():
         "tables": tables,
     }
 
+
+@app.get("/api/geo/search")
+def geo_search(
+    q: str = "",
+    limit: int = 5,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+):
+    return {"query": q, "results": search_places(q, limit=limit, lat=lat, lng=lng)}
+
+
+@app.get("/api/geo/reverse")
+def geo_reverse(lat: float, lng: float):
+    try:
+        return reverse_geocode(lat, lng)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
 @app.get("/api/destinations")
 def get_destinations():
     return {"destinations": load_seed().get("destinations", [])}
+
 
 @app.get("/api/corridors")
 def get_corridors():
     return {"corridors": load_seed().get("corridors", [])}
 
+
 @app.get("/api/stays-dining")
 def get_stays_dining():
     return {"stays_and_dining": load_seed().get("stays_and_dining", [])}
 
+
 @app.get("/api/transport")
 def get_transport():
     return {"transport_options": load_seed().get("transport_options", [])}
+
 
 @app.get("/api/emergency-directory")
 def emergency_directory():
@@ -158,10 +186,13 @@ def emergency_directory():
 def _extract_bearer(authorization: Optional[str]) -> str:
     if not authorization:
         return ""
-    parts = authorization.strip().split(" ", 1)
+    stripped = authorization.strip()
+    if stripped.lower() == "bearer":
+        return ""
+    parts = stripped.split(" ", 1)
     if len(parts) == 2 and parts[0].lower() == "bearer":
         return parts[1].strip()
-    return authorization.strip()
+    return stripped
 
 
 @app.post("/api/auth/signup")
@@ -205,6 +236,8 @@ def plan_from_vibe(req: VibePlanRequest):
         req.prompt,
         {
             "origin": req.origin,
+            "origin_lat": req.origin_lat,
+            "origin_lng": req.origin_lng,
             "days": req.days,
             "travelers": req.travelers,
             "budget_inr": req.budget_inr,
@@ -221,8 +254,12 @@ def plan_from_vibe(req: VibePlanRequest):
         food_pref=parsed["food_pref"],
         vibe=parsed["vibe"],
         seed=load_seed(),
+        origin_lat=req.origin_lat,
+        origin_lng=req.origin_lng,
+        target_destination=parsed.get("target_destination"),
+        vibe_cues=parsed.get("vibe_cues"),
     )
-    return {"parsed_intent": parsed, "options": options}
+    return {"parsed_intent": parsed, "parsed": parsed, "options": options}
 
 
 @app.post("/api/plan/budget-options")
@@ -236,6 +273,8 @@ def plan_from_budget(req: BudgetOptionsRequest):
         food_pref=req.food_pref,
         vibe=req.vibe,
         seed=load_seed(),
+        origin_lat=req.origin_lat,
+        origin_lng=req.origin_lng,
     )
     return {"query": req.model_dump(), "options": options}
 
@@ -249,6 +288,8 @@ def recalculate_budget(req: BudgetRecalculateRequest):
         base_daily_food_per_person_inr=req.base_daily_food_per_person_inr,
         base_daily_transport_inr=req.base_daily_transport_inr,
         base_activities_per_person_inr=req.base_activities_per_person_inr,
+        distance_km=req.distance_km,
+        destination=req.destination,
     )
 
 
@@ -304,6 +345,7 @@ def list_expenses(room_code: str):
 def delete_expense(expense_id: int):
     conn = get_connection()
     try:
+        conn.row_factory = sqlite3.Row
         conn.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
         conn.commit()
     finally:
@@ -328,8 +370,12 @@ def get_expense_settlement(room_code: str, members: str = ""):
 
 
 @app.get("/api/trending-picks")
-def trending_picks(origin: str = "Siliguri"):
-    return get_trending_picks(origin=origin)
+def trending_picks(
+    origin: str = "Siliguri",
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+):
+    return get_trending_picks(origin=origin, lat=lat, lng=lng)
 
 
 @app.post("/api/trending-picks/record")
@@ -350,12 +396,20 @@ def plan_corridor_routes(req: RouteRequest):
         origin=req.origin,
         destination=req.destination,
         blocked_corridor_id=req.blocked_corridor_id,
+        origin_lat=req.origin_lat,
+        origin_lng=req.origin_lng,
+        dest_lat=req.dest_lat,
+        dest_lng=req.dest_lng,
     )
 
 
 @app.get("/api/routes/enroute")
-def enroute_hub(destination: str = "Darjeeling"):
-    return get_enroute_hub(destination=destination)
+def enroute_hub(
+    destination: str = "Darjeeling",
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+):
+    return get_enroute_hub(destination=destination, lat=lat, lng=lng)
 
 
 @app.post("/api/routes/replan")
@@ -432,8 +486,20 @@ def fair_meetup_endpoint(req: MeetupRequest):
 
 
 @app.get("/api/weather-pack")
-def weather_pack_endpoint(destination: str = "Darjeeling", days: int = 3, age_group: str = "Youth"):
-    return get_weather_and_packing(destination=destination, days=days, age_group=age_group)
+def weather_pack_endpoint(
+    destination: str = "Darjeeling",
+    days: int = 3,
+    age_group: str = "Youth",
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+):
+    return get_weather_and_packing(
+        destination=destination,
+        days=days,
+        age_group=age_group,
+        lat=lat,
+        lng=lng,
+    )
 
 
 @app.post("/api/itinerary/details")
@@ -445,6 +511,11 @@ def itinerary_details_endpoint(req: ItineraryLogisticsRequest):
         budget_inr=req.budget_inr,
         food_pref=req.food_pref,
         stay_and_dine_only=req.stay_and_dine_only,
+        origin_lat=req.origin_lat,
+        origin_lng=req.origin_lng,
+        dest_lat=req.dest_lat,
+        dest_lng=req.dest_lng,
+        travelers=req.travelers,
     )
 
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
+
 import json
-import math
 import sqlite3
 import urllib.error
 import urllib.parse
@@ -11,6 +11,13 @@ from typing import Any, Dict, List, Optional, Tuple
 from fastapi import WebSocket
 
 from db import get_connection
+from geo_live_engine import (
+    fetch_live_pois,
+    fetch_osrm_matrix,
+    haversine_km,
+    is_valid_coord,
+    resolve_location,
+)
 
 REGIONAL_LOCATIONS: Dict[str, Tuple[float, float]] = {
     "siliguri": (26.7271, 88.3953),
@@ -90,6 +97,15 @@ MEETUP_CANDIDATES: List[Dict[str, Any]] = [
         "note": "Direct shared Sumo counters for Darjeeling, Kalimpong, and Gangtok.",
     },
     {
+        "id": "njp-rally",
+        "name": "New Jalpaiguri (NJP) Rail Transit Hub",
+        "mode": "rally",
+        "area": "NJP / Siliguri South",
+        "lat": 26.6833,
+        "lng": 88.4437,
+        "note": "Main rail arrival pickup point with prepaid taxi and shared jeep stand.",
+    },
+    {
         "id": "bagdogra-airport-rally",
         "name": "Bagdogra Airport / Bihar More Rally Point",
         "mode": "rally",
@@ -99,13 +115,22 @@ MEETUP_CANDIDATES: List[Dict[str, Any]] = [
         "note": "Ideal pickup hub when flyers and local Siliguri friends merge for a hill cab.",
     },
     {
-        "id": "sevoke-coronation-rally",
-        "name": "Sevoke More / Coronation Bridge Gateway",
+        "id": "sevoke-more-rally",
+        "name": "Sevoke More Transit Junction",
         "mode": "rally",
-        "area": "NH10 / Dooars Fork",
-        "lat": 26.8842,
-        "lng": 88.4728,
-        "note": "Clean rally hub when converging for Kalimpong, Gangtok, or Lataguri/Dooars.",
+        "area": "Sevoke Road / Central Siliguri",
+        "lat": 26.7312,
+        "lng": 88.4310,
+        "note": "Central city intersection linking Hill Cart Road, NJP, and NH10 toward Sikkim.",
+    },
+    {
+        "id": "sukna-rally",
+        "name": "Sukna Forest Gate Rally Point",
+        "mode": "rally",
+        "area": "Sukna Foothills",
+        "lat": 26.7918,
+        "lng": 88.3627,
+        "note": "Clean foothill assembly gate before ascending Rohini or NH110.",
     },
 ]
 
@@ -164,6 +189,7 @@ def log_sos_event(room_code: str, member_name: str, lat: float, lng: float, accu
     now = datetime.now(timezone.utc).isoformat()
     conn = get_connection()
     try:
+        conn.row_factory = sqlite3.Row
         cur = conn.execute(
             "INSERT INTO sos_events (room_code, member_name, lat, lng, accuracy_m, status, created_at) VALUES (?, ?, ?, ?, ?, 'ACTIVE', ?)",
             (room_code.upper(), member_name, float(lat), float(lng), float(accuracy_m or 0.0), now),
@@ -178,66 +204,14 @@ def resolve_sos_events(room_code: str) -> None:
     ensure_sos_table()
     conn = get_connection()
     try:
+        conn.row_factory = sqlite3.Row
         conn.execute("UPDATE sos_events SET status = 'RESOLVED' WHERE room_code = ? AND status = 'ACTIVE'", (room_code.upper(),))
         conn.commit()
     finally:
         conn.close()
 
 
-def _haversine_km(p1: Tuple[float, float], p2: Tuple[float, float]) -> float:
-    r = 6371.0
-    lat1, lon1 = math.radians(p1[0]), math.radians(p1[1])
-    lat2, lon2 = math.radians(p2[0]), math.radians(p2[1])
-    dlat, dlon = lat2 - lat1, lon2 - lon1
-    a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-    return r * 2 * math.asin(math.sqrt(a))
-
-
-def _geocode_place(query: str) -> Optional[Tuple[float, float]]:
-    clean = (query or "").strip().lower()
-    if not clean:
-        return None
-    if clean in REGIONAL_LOCATIONS:
-        return REGIONAL_LOCATIONS[clean]
-    for key, pt in REGIONAL_LOCATIONS.items():
-        if key in clean or clean in key:
-            return pt
-    url = "https://photon.komoot.io/api/?q=" + urllib.parse.quote(f"{query}, West Bengal India") + "&limit=1"
-    req = urllib.request.Request(url, headers={"User-Agent": "PothikTravelCompanion/1.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=3.0) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        feats = data.get("features", [])
-        if feats:
-            coords = feats[0].get("geometry", {}).get("coordinates", [])
-            if len(coords) >= 2:
-                return (float(coords[1]), float(coords[0]))
-    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
-        pass
-    return REGIONAL_LOCATIONS["siliguri"]
-
-
-def _osrm_duration_matrix(
-    sources: List[Tuple[float, float]],
-    destinations: List[Tuple[float, float]],
-) -> Optional[List[List[float]]]:
-    all_pts = sources + destinations
-    coord_str = ";".join(f"{lng:.5f},{lat:.5f}" for lat, lng in all_pts)
-    src_idx = ";".join(str(i) for i in range(len(sources)))
-    dst_idx = ";".join(str(len(sources) + j) for j in range(len(destinations)))
-    url = f"https://router.project-osrm.org/table/v1/driving/{coord_str}?sources={src_idx}&destinations={dst_idx}"
-    req = urllib.request.Request(url, headers={"User-Agent": "PothikTravelCompanion/1.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=4.0) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        if data.get("code") == "Ok" and isinstance(data.get("durations"), list):
-            return data["durations"]
-    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
-        pass
-    return None
-
-
-def solve_fair_meetup(origins: List[Dict[str, str]], mode: str = "hangout") -> Dict[str, Any]:
+def solve_fair_meetup(origins: List[Dict[str, Any]], mode: str = "hangout") -> Dict[str, Any]:
     clean_mode = "rally" if str(mode).strip().lower() == "rally" else "hangout"
     safe_origins = origins if origins else [
         {"name": "Friend 1", "location": "Siliguri"},
@@ -247,34 +221,87 @@ def solve_fair_meetup(origins: List[Dict[str, str]], mode: str = "hangout") -> D
     resolved_origins: List[Dict[str, Any]] = []
     for idx, item in enumerate(safe_origins):
         loc = str(item.get("location") or "Siliguri").strip() or "Siliguri"
-        pt = _geocode_place(loc) or REGIONAL_LOCATIONS["siliguri"]
+        geo = resolve_location(loc, item.get("lat"), item.get("lng"))
         resolved_origins.append({
             "name": str(item.get("name") or f"Friend {idx + 1}").strip() or f"Friend {idx + 1}",
             "location": loc,
-            "lat": round(pt[0], 5),
-            "lng": round(pt[1], 5),
+            "lat": round(float(geo["lat"]), 5),
+            "lng": round(float(geo["lng"]), 5),
         })
 
-    candidates = [c for c in MEETUP_CANDIDATES if c["mode"] == clean_mode] or MEETUP_CANDIDATES
-    src_pts = [(o["lat"], o["lng"]) for o in resolved_origins]
-    dst_pts = [(c["lat"], c["lng"]) for c in candidates]
-    matrix = _osrm_duration_matrix(src_pts, dst_pts)
-    source_tag = "osrm-matrix-live" if matrix else "regional-road-estimate"
+    mean_lat = sum(o["lat"] for o in resolved_origins) / max(1, len(resolved_origins))
+    mean_lng = sum(o["lng"] for o in resolved_origins) / max(1, len(resolved_origins))
+
+    candidates: List[Dict[str, Any]] = []
+    seen_names: set[str] = set()
+
+    if clean_mode == "hangout":
+        live_cafes = fetch_live_pois(mean_lat, mean_lng, kind="cafes", radius_m=5000, limit=8)
+        for idx, cafe in enumerate(live_cafes):
+            c_name = str(cafe.get("name") or "").strip()
+            if not c_name or c_name.lower() in seen_names:
+                continue
+            seen_names.add(c_name.lower())
+            cuisine_txt = f" ({cafe['cuisine']})" if cafe.get("cuisine") else ""
+            area_txt = cafe.get("locality") or "Near Group Midpoint"
+            candidates.append({
+                "id": f"live-cafe-{idx}",
+                "name": c_name,
+                "area": area_txt,
+                "mode": "hangout",
+                "lat": round(float(cafe["lat"]), 5),
+                "lng": round(float(cafe["lng"]), 5),
+                "note": f"{cafe.get('type', 'Cafe')}{cuisine_txt}, {cafe.get('distance_km', 0)} km from group centroid.",
+            })
+        if not candidates:
+            candidates = [dict(c) for c in MEETUP_CANDIDATES if c["mode"] == "hangout"]
+    else:
+        rally_hubs = [dict(c) for c in MEETUP_CANDIDATES if c["mode"] == "rally"]
+        for hub in rally_hubs:
+            seen_names.add(hub["name"].lower())
+            candidates.append(hub)
+
+        live_rally = fetch_live_pois(mean_lat, mean_lng, kind="stops", radius_m=6000, limit=4)
+        if not live_rally:
+            live_rally = fetch_live_pois(mean_lat, mean_lng, kind="cafes", radius_m=5000, limit=3)
+        for idx, poi in enumerate(live_rally):
+            p_name = str(poi.get("name") or "").strip()
+            if not p_name or p_name.lower() in seen_names:
+                continue
+            seen_names.add(p_name.lower())
+            candidates.append({
+                "id": f"live-rally-{idx}",
+                "name": p_name,
+                "area": poi.get("locality") or "Midpoint Hub",
+                "mode": "rally",
+                "lat": round(float(poi["lat"]), 5),
+                "lng": round(float(poi["lng"]), 5),
+                "note": f"{poi.get('type', 'Landmark')} near group centroid ({poi.get('distance_km', 0)} km).",
+            })
+        candidates.sort(key=lambda c: haversine_km(mean_lat, mean_lng, float(c["lat"]), float(c["lng"])))
+        candidates = candidates[:8]
+
+    src_pts = [(float(o["lat"]), float(o["lng"])) for o in resolved_origins]
+    dst_pts = [(float(c["lat"]), float(c["lng"])) for c in candidates]
+    matrix_min = fetch_osrm_matrix(src_pts, dst_pts)
+    source_tag = "osrm-matrix-live" if matrix_min else "regional-road-estimate"
 
     ranked: List[Dict[str, Any]] = []
     for c_idx, cand in enumerate(candidates):
-        per_friend = []
-        etas = []
+        per_friend: List[Dict[str, Any]] = []
+        etas: List[int] = []
         for f_idx, friend in enumerate(resolved_origins):
-            dur_sec = None
-            if matrix and f_idx < len(matrix) and c_idx < len(matrix[f_idx]):
-                dur_sec = matrix[f_idx][c_idx]
-            if dur_sec is not None and dur_sec >= 0:
-                eta_min = max(5, int(round(float(dur_sec) / 60.0)))
-                km = round(_haversine_km(src_pts[f_idx], dst_pts[c_idx]) * 1.32, 1)
+            raw_min: Optional[float] = None
+            if matrix_min and f_idx < len(matrix_min) and c_idx < len(matrix_min[f_idx]):
+                raw_min = matrix_min[f_idx][c_idx]
+            straight_km = haversine_km(src_pts[f_idx][0], src_pts[f_idx][1], dst_pts[c_idx][0], dst_pts[c_idx][1])
+            if raw_min is not None and raw_min >= 0:
+                eta_min = max(3, int(round(float(raw_min))))
+                km = round(max(0.2, straight_km * 1.38), 1)
             else:
-                km = round(_haversine_km(src_pts[f_idx], dst_pts[c_idx]) * 1.35, 1)
-                eta_min = max(6, int(round((km / 30.0) * 60.0)))
+                km = round(max(0.2, straight_km * 1.42), 1)
+                speed_kmh = 28.0 if max(src_pts[f_idx][0], dst_pts[c_idx][0]) > 26.82 else 38.0
+                eta_min = max(5, int(round((km / speed_kmh) * 60.0)))
             etas.append(eta_min)
             per_friend.append({
                 "name": friend["name"],
@@ -287,7 +314,7 @@ def solve_fair_meetup(origins: List[Dict[str, str]], mode: str = "hangout") -> D
         max_eta = max(etas) if etas else 0
         min_eta = min(etas) if etas else 0
         spread = max_eta - min_eta
-        fairness_score = round(avg_eta + (spread * 0.75) + (max_eta * 0.35), 2)
+        fairness_score = round((spread * 1.2) + (avg_eta * 0.8) + (max_eta * 0.4), 2)
 
         ranked.append({
             "id": cand["id"],
@@ -311,6 +338,7 @@ def solve_fair_meetup(origins: List[Dict[str, str]], mode: str = "hangout") -> D
     return {
         "mode": clean_mode,
         "matrix_source": source_tag,
+        "centroid": {"lat": round(mean_lat, 5), "lng": round(mean_lng, 5)},
         "origins": resolved_origins,
         "recommended": ranked[0] if ranked else None,
         "candidates": ranked[:4],
@@ -343,17 +371,17 @@ def fetch_nearby_safety(lat: float = 26.7271, lng: float = 88.3953, radius_m: in
                 continue
             p_lat = el.get("lat") if el.get("lat") is not None else el.get("center", {}).get("lat")
             p_lng = el.get("lon") if el.get("lon") is not None else el.get("center", {}).get("lon")
-            if p_lat is None or p_lng is None:
+            if not is_valid_coord(p_lat, p_lng):
                 continue
             name = str(tags.get("name") or f"Public {cat.title()}").strip()
-            dist_km = round(_haversine_km(origin, (float(p_lat), float(p_lng))), 2)
+            dist_km = haversine_km(origin[0], origin[1], float(p_lat), float(p_lng))
             pois.append({
                 "name": name,
                 "category": cat,
                 "lat": round(float(p_lat), 5),
                 "lng": round(float(p_lng), 5),
                 "distance_km": dist_km,
-                "note": "Live OpenStreetMap Overpass record.",
+                "note": "Nearby verified map record.",
             })
         if pois:
             source_tag = "overpass-live"
@@ -362,7 +390,7 @@ def fetch_nearby_safety(lat: float = 26.7271, lng: float = 88.3953, radius_m: in
 
     if len(pois) < 3:
         for item in CURATED_SAFETY_POIS:
-            dist_km = round(_haversine_km(origin, (item["lat"], item["lng"])), 2)
+            dist_km = haversine_km(origin[0], origin[1], float(item["lat"]), float(item["lng"]))
             pois.append({**item, "distance_km": dist_km})
 
     pois.sort(key=lambda x: x["distance_km"])

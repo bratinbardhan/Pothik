@@ -46,10 +46,12 @@ class CorridorItem(BaseModel):
 
 class VibePlanRequest(BaseModel):
     prompt: str
-    origin: Optional[str] = "Siliguri"
-    days: Optional[int] = 2
-    travelers: Optional[int] = 2
-    budget_inr: Optional[int] = 8000
+    origin: Optional[str] = None
+    origin_lat: Optional[float] = None
+    origin_lng: Optional[float] = None
+    days: Optional[int] = None
+    travelers: Optional[int] = None
+    budget_inr: Optional[int] = None
     age_group: Optional[str] = "Youth"
     food_pref: Optional[str] = "All"
 
@@ -60,6 +62,8 @@ class BudgetOptionsRequest(BaseModel):
     days: int = 2
     age_group: str = "Youth"
     origin: str = "Siliguri"
+    origin_lat: Optional[float] = None
+    origin_lng: Optional[float] = None
     food_pref: str = "All"
     vibe: str = "Balanced"
 
@@ -72,10 +76,12 @@ class GroupMemberInput(BaseModel):
 class BudgetRecalculateRequest(BaseModel):
     members: List[GroupMemberInput]
     days: int = 2
-    base_daily_stay_inr: int = 1800
-    base_daily_food_per_person_inr: int = 600
-    base_daily_transport_inr: int = 2400
-    base_activities_per_person_inr: int = 350
+    base_daily_stay_inr: Optional[int] = None
+    base_daily_food_per_person_inr: Optional[int] = None
+    base_daily_transport_inr: Optional[int] = None
+    base_activities_per_person_inr: Optional[int] = None
+    distance_km: Optional[float] = None
+    destination: Optional[str] = None
 
 
 class ExpenseCreateRequest(BaseModel):
@@ -97,6 +103,10 @@ class RouteRequest(BaseModel):
     origin: str = "Siliguri"
     destination: str = "Darjeeling"
     blocked_corridor_id: Optional[str] = None
+    origin_lat: Optional[float] = None
+    origin_lng: Optional[float] = None
+    dest_lat: Optional[float] = None
+    dest_lng: Optional[float] = None
 
 
 class ReplanRequest(BaseModel):
@@ -141,6 +151,8 @@ class ChecklistGenerateRequest(BaseModel):
 class MeetupOriginInput(BaseModel):
     name: str
     location: str = "Siliguri"
+    lat: Optional[float] = None
+    lng: Optional[float] = None
 
 
 class MeetupRequest(BaseModel):
@@ -155,6 +167,11 @@ class ItineraryLogisticsRequest(BaseModel):
     budget_inr: int = 12000
     food_pref: str = "All"
     stay_and_dine_only: bool = False
+    origin_lat: Optional[float] = None
+    origin_lng: Optional[float] = None
+    dest_lat: Optional[float] = None
+    dest_lng: Optional[float] = None
+    travelers: int = 2
 
 
 class PdfExportRequest(BaseModel):

@@ -1,11 +1,18 @@
 from __future__ import annotations
+
 from concurrent.futures import ThreadPoolExecutor
 import json
 import math
-import urllib.error
-import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+from geo_live_engine import (
+    fetch_live_pois,
+    fetch_osrm_routes,
+    haversine_km,
+    is_valid_coord,
+    resolve_location,
+)
 
 BACKEND_DIR = Path(__file__).resolve().parent
 SEED_PATH = BACKEND_DIR / "data" / "north_bengal_seed.json"
@@ -62,6 +69,41 @@ CORRIDOR_PROFILES: Dict[str, List[Dict[str, Any]]] = {
             "landslide_risk": "Moderate",
             "vehicle_note": "Avoid for heavy Tempo Travellers or loaded low-clearance hatchbacks.",
             "highlights": ["Pankhabari Tea Garden", "Makaibari Ridge", "Dow Hill Forest"],
+        },
+    ],
+    "kurseong": [
+        {
+            "id": "rohini-kurseong",
+            "name": "Rohini Toll Road to Kurseong",
+            "via": [[26.7271, 88.3953], [26.8055, 88.3168], [26.8821, 88.2789]],
+            "distance_km": 41,
+            "duration_min": 95,
+            "slope_grade": "Moderate-Steep",
+            "landslide_risk": "Low",
+            "vehicle_note": "Wide smooth hill ascent; ideal for all hatchbacks, sedans, and SUVs.",
+            "highlights": ["Rohini Viewpoint", "Ambootia Ridge", "Kurseong Bazaar"],
+        },
+        {
+            "id": "nh110-tindharia-kurseong",
+            "name": "NH110 Hill Cart Road via Tindharia",
+            "via": [[26.7271, 88.3953], [26.7830, 88.3660], [26.8520, 88.3340], [26.8821, 88.2789]],
+            "distance_km": 47,
+            "duration_min": 115,
+            "slope_grade": "Moderate",
+            "landslide_risk": "Moderate",
+            "vehicle_note": "Scenic railway-parallel climb past Sukna and Tindharia loops.",
+            "highlights": ["Sukna Gate", "Tindharia Loop", "Giddapahar"],
+        },
+        {
+            "id": "pankhabari-kurseong",
+            "name": "Pankhabari Steep Hairpin Approach",
+            "via": [[26.7271, 88.3953], [26.7980, 88.2950], [26.8420, 88.2660], [26.8821, 88.2789]],
+            "distance_km": 35,
+            "duration_min": 95,
+            "slope_grade": "Very Steep Hairpins",
+            "landslide_risk": "Moderate",
+            "vehicle_note": "Direct hairpin shortcut; best for light SUVs and experienced hill drivers.",
+            "highlights": ["Longview Tea Estate", "Makaibari", "Eagle's Crag"],
         },
     ],
     "kalimpong": [
@@ -124,14 +166,14 @@ CORRIDOR_PROFILES: Dict[str, List[Dict[str, Any]]] = {
         },
         {
             "id": "monsong-rangpo-upper",
-            "name": "Monsong - Algarah Upper Bypass",
-            "via": [[26.7271, 88.3953], [26.8680, 88.6980], [27.1220, 88.5840], [27.1756, 88.5318], [27.3314, 88.6138]],
-            "distance_km": 142,
-            "duration_min": 330,
+            "name": "Lava - Gorubathan - Reshi Upper Bypass",
+            "via": [[26.7271, 88.3953], [26.8680, 88.6980], [27.0860, 88.6620], [27.1760, 88.6360], [27.3314, 88.6138]],
+            "distance_km": 146,
+            "duration_min": 335,
             "slope_grade": "Steady Winding Climb",
             "landslide_risk": "Low",
-            "vehicle_note": "High-clearance SUV recommended for upper cinchona plantation stretches.",
-            "highlights": ["Monsong Cinchona Hills", "Rongli Valley", "Pakyong Ridge"],
+            "vehicle_note": "High-clearance SUV recommended for eastern forest and Algarah stretches.",
+            "highlights": ["Gorubathan Tea Belt", "Lava Pines", "Pakyong Ridge"],
         },
     ],
 }
@@ -145,19 +187,6 @@ def _load_seed_data() -> Dict[str, Any]:
         return raw if isinstance(raw, dict) else {}
     except Exception:
         return {}
-
-
-def _load_seed_coords() -> Dict[str, Tuple[float, float]]:
-    coords = dict(KNOWN_HUBS)
-    raw = _load_seed_data()
-    for item in raw.get("destinations", []):
-        name = str(item.get("destination_name") or item.get("name") or "").strip().lower()
-        c_obj = item.get("coordinates") if isinstance(item.get("coordinates"), dict) else {}
-        lat = item.get("lat") if item.get("lat") is not None else c_obj.get("lat")
-        lng = item.get("lng") if item.get("lng") is not None else c_obj.get("lng")
-        if name and lat is not None and lng is not None:
-            coords[name] = (float(lat), float(lng))
-    return coords
 
 
 def _find_seed_corridor_templates(dest_name: str) -> Optional[List[Dict[str, Any]]]:
@@ -191,57 +220,39 @@ def _find_seed_corridor_templates(dest_name: str) -> Optional[List[Dict[str, Any
     return None
 
 
-def _resolve_point(place_name: str, fallback: Tuple[float, float]) -> Tuple[float, float]:
-    key = (place_name or "").strip().lower()
-    lookup = _load_seed_coords()
-    if key in lookup:
-        return lookup[key]
-    for k, pt in lookup.items():
-        if k in key or key in k:
-            return pt
-    return fallback
+def _seed_enroute_stops_for_dest(dest_name: str) -> List[Dict[str, Any]]:
+    raw = _load_seed_data()
+    dest_lower = (dest_name or "").strip().lower()
+    out: List[Dict[str, Any]] = []
+    for corridor in raw.get("corridors", []):
+        c_dest = str(corridor.get("destination") or "").strip().lower()
+        if c_dest and (c_dest in dest_lower or dest_lower in c_dest):
+            for st in corridor.get("en_route_stops", []) or []:
+                if st.get("name") and is_valid_coord(st.get("lat"), st.get("lng")):
+                    out.append({
+                        "name": str(st["name"]),
+                        "type": str(st.get("stop_type") or "Viewpoint"),
+                        "lat": float(st["lat"]),
+                        "lng": float(st["lng"]),
+                        "note": str(st.get("note") or "Notable corridor stop."),
+                    })
+    return out
 
 
-def _haversine_km(p1: Tuple[float, float], p2: Tuple[float, float]) -> float:
-    r = 6371.0
-    lat1, lon1 = math.radians(p1[0]), math.radians(p1[1])
-    lat2, lon2 = math.radians(p2[0]), math.radians(p2[1])
-    dlat, dlon = lat2 - lat1, lon2 - lon1
-    a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-    return r * 2 * math.asin(math.sqrt(a))
-
-
-def _fetch_osrm_routes(waypoints: List[Tuple[float, float]], alternatives: bool = True) -> List[Dict[str, Any]]:
-    coord_str = ";".join(f"{lng:.5f},{lat:.5f}" for lat, lng in waypoints)
-    alt_flag = "true" if alternatives else "false"
-    url = f"https://router.project-osrm.org/route/v1/driving/{coord_str}?overview=full&geometries=geojson&alternatives={alt_flag}"
-    req = urllib.request.Request(url, headers={"User-Agent": "PothikTravelCompanion/1.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=4.0) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        if data.get("code") != "Ok":
-            return []
-        out = []
-        for route in data.get("routes", []):
-            raw_coords = route.get("geometry", {}).get("coordinates", [])
-            latlngs = [[round(float(c[1]), 5), round(float(c[0]), 5)] for c in raw_coords if len(c) >= 2]
-            if len(latlngs) >= 2:
-                out.append({
-                    "coordinates": latlngs,
-                    "distance_km": round(float(route.get("distance", 0)) / 1000.0, 1),
-                    "duration_min": max(15, int(round(float(route.get("duration", 0)) / 60.0))),
-                })
-        return out
-    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
-        return []
-
-
-def _build_generic_corridors(origin_name: str, dest_name: str, p_start: Tuple[float, float], p_end: Tuple[float, float]) -> List[Dict[str, Any]]:
-    straight_km = max(12.0, _haversine_km(p_start, p_end))
-    road_km = round(straight_km * 1.42, 1)
-    base_min = max(35, int(round((road_km / 28.0) * 60)))
+def _build_generic_corridors(
+    origin_name: str,
+    dest_name: str,
+    p_start: Tuple[float, float],
+    p_end: Tuple[float, float],
+) -> List[Dict[str, Any]]:
+    straight_km = max(1.5, haversine_km(p_start[0], p_start[1], p_end[0], p_end[1]))
+    is_hill = max(p_start[0], p_end[0]) > 26.82
+    road_km = round(straight_km * (1.42 if is_hill else 1.28), 1)
+    speed_kmh = 28.0 if is_hill else 38.0
+    base_min = max(12, int(round((road_km / speed_kmh) * 60)))
     mid_lat = (p_start[0] + p_end[0]) / 2.0
     mid_lng = (p_start[1] + p_end[1]) / 2.0
+    offset = min(0.04, max(0.004, straight_km * 0.0008))
 
     return [
         {
@@ -250,57 +261,124 @@ def _build_generic_corridors(origin_name: str, dest_name: str, p_start: Tuple[fl
             "via": [[p_start[0], p_start[1]], [round(mid_lat, 4), round(mid_lng, 4)], [p_end[0], p_end[1]]],
             "distance_km": road_km,
             "duration_min": base_min,
-            "slope_grade": "Moderate Hill Gradient",
-            "landslide_risk": "Moderate",
-            "vehicle_note": "Standard primary approach; start before 8:00 AM for clear visibility.",
-            "highlights": [f"{origin_name} Departure Hub", "Mid-Corridor Tea Halt", f"{dest_name} Arrival"],
+            "slope_grade": "Moderate Hill Gradient" if is_hill else "Plains / Foothill Road",
+            "landslide_risk": "Moderate" if is_hill else "Low",
+            "vehicle_note": "Standard primary approach; start early for clear visibility.",
+            "highlights": [f"{origin_name} Departure", "Mid-Corridor Halt", f"{dest_name} Arrival"],
         },
         {
             "id": "scenic-ridge-alt",
-            "name": f"Scenic Ridge Alternate via Tea Gardens",
+            "name": f"Alternate Approach: {origin_name} to {dest_name}",
             "via": [
                 [p_start[0], p_start[1]],
-                [round(mid_lat + 0.035, 4), round(mid_lng - 0.045, 4)],
+                [round(mid_lat + offset, 4), round(mid_lng - offset, 4)],
                 [p_end[0], p_end[1]],
             ],
-            "distance_km": round(road_km * 1.16, 1),
-            "duration_min": int(round(base_min * 1.2)),
-            "slope_grade": "Rolling Ridge",
+            "distance_km": round(road_km * 1.15, 1),
+            "duration_min": max(15, int(round(base_min * 1.18))),
+            "slope_grade": "Rolling Gradient" if is_hill else "Secondary Link",
             "landslide_risk": "Low",
-            "vehicle_note": "Higher ridge alignment avoids river-gorge bottlenecks during rain.",
-            "highlights": ["Upper Ridge Viewpoint", "Village Homestay Belt", f"{dest_name} Upper Gate"],
+            "vehicle_note": "Alternate link useful if the main highway faces traffic or maintenance.",
+            "highlights": ["Scenic Detour", "Local Market Belt", f"{dest_name} Entry"],
         },
         {
             "id": "valley-bypass-alt",
-            "name": f"All-Weather Valley & Forest Bypass",
+            "name": f"Bypass Route: {origin_name} to {dest_name}",
             "via": [
                 [p_start[0], p_start[1]],
-                [round(mid_lat - 0.032, 4), round(mid_lng + 0.048, 4)],
+                [round(mid_lat - offset, 4), round(mid_lng + offset, 4)],
                 [p_end[0], p_end[1]],
             ],
             "distance_km": round(road_km * 1.24, 1),
-            "duration_min": int(round(base_min * 1.28)),
+            "duration_min": max(18, int(round(base_min * 1.26))),
             "slope_grade": "Gentle-Moderate",
             "landslide_risk": "Low",
-            "vehicle_note": "Reliable detour when primary hillside cuts are under maintenance.",
-            "highlights": ["Foothill Forest Checkpost", "River Crossing", f"{dest_name} Approach"],
+            "vehicle_note": "Fallback bypass route when primary stretches experience delays.",
+            "highlights": ["Outer Bypass", "River / Valley Edge", f"{dest_name} Approach"],
         },
     ]
+
+
+def _perpendicular_offsets(p_start: Tuple[float, float], p_end: Tuple[float, float]) -> List[Tuple[float, float]]:
+    mid_lat = (p_start[0] + p_end[0]) / 2.0
+    mid_lng = (p_start[1] + p_end[1]) / 2.0
+    dlat = p_end[0] - p_start[0]
+    dlng = p_end[1] - p_start[1]
+    norm = math.hypot(dlat, dlng)
+    if norm < 1e-5:
+        return []
+    straight_km = haversine_km(p_start[0], p_start[1], p_end[0], p_end[1])
+    mag = min(0.055, max(0.008, straight_km * 0.0011))
+    ux, uy = -dlng / norm, dlat / norm
+    return [
+        (round(mid_lat + ux * mag, 5), round(mid_lng + uy * mag, 5)),
+        (round(mid_lat - ux * mag, 5), round(mid_lng - uy * mag, 5)),
+    ]
+
+
+def _blend_enroute_stops(
+    active_coords: List[List[float]],
+    dest_name: str,
+    is_foothill_origin: bool,
+) -> List[Dict[str, Any]]:
+    if not active_coords:
+        return []
+    mid_pt = active_coords[len(active_coords) // 2]
+    live_stops = fetch_live_pois(float(mid_pt[0]), float(mid_pt[1]), kind="stops", radius_m=9000, limit=5)
+
+    blended: List[Dict[str, Any]] = []
+    seen: set[str] = set()
+
+    if is_foothill_origin:
+        for st in _seed_enroute_stops_for_dest(dest_name):
+            key = st["name"].lower()
+            if key not in seen:
+                seen.add(key)
+                blended.append(st)
+
+    for st in live_stops:
+        key = str(st.get("name") or "").strip().lower()
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        loc_part = f" ({st['locality']})" if st.get("locality") else ""
+        blended.append({
+            "name": st["name"],
+            "type": st.get("type") or "Viewpoint",
+            "lat": st["lat"],
+            "lng": st["lng"],
+            "note": f"{st.get('type', 'Landmark')}{loc_part} near mid-route ({st.get('distance_km', 0)} km from corridor midpoint).",
+        })
+
+    return blended[:6]
 
 
 def compute_corridor_routes(
     origin: str = "Siliguri",
     destination: str = "Darjeeling",
     blocked_corridor_id: Optional[str] = None,
+    origin_lat: Optional[float] = None,
+    origin_lng: Optional[float] = None,
+    dest_lat: Optional[float] = None,
+    dest_lng: Optional[float] = None,
 ) -> Dict[str, Any]:
     clean_origin = (origin or "Siliguri").strip() or "Siliguri"
     clean_dest = (destination or "Darjeeling").strip() or "Darjeeling"
 
-    p_start = _resolve_point(clean_origin, KNOWN_HUBS["siliguri"])
-    p_end = _resolve_point(clean_dest, KNOWN_HUBS["darjeeling"])
+    orig = resolve_location(clean_origin, origin_lat, origin_lng)
+    dest = resolve_location(clean_dest, dest_lat, dest_lng)
+    p_start = (float(orig["lat"]), float(orig["lng"]))
+    p_end = (float(dest["lat"]), float(dest["lng"]))
+
+    # Always attempt live OSRM road routing first for any two places
+    direct_osrm = fetch_osrm_routes(p_start[0], p_start[1], p_end[0], p_end[1])
 
     origin_lower = clean_origin.lower()
-    is_foothill_origin = any(k in origin_lower for k in ("siliguri", "bagdogra", "njp", "new jalpaiguri", "matigara", "sukna"))
+    dist_from_siliguri = haversine_km(p_start[0], p_start[1], 26.7271, 88.3953)
+    is_foothill_origin = (
+        any(k in origin_lower for k in ("siliguri", "bagdogra", "njp", "new jalpaiguri", "matigara", "sukna", "shivmandir", "salugara"))
+        or dist_from_siliguri <= 35.0
+    )
 
     dest_key = clean_dest.lower()
     matched_profile = None
@@ -312,59 +390,159 @@ def compute_corridor_routes(
         if matched_profile is None:
             matched_profile = _find_seed_corridor_templates(clean_dest)
 
-    templates = matched_profile if matched_profile else _build_generic_corridors(clean_origin, clean_dest, p_start, p_end)
-
-    prepared_waypoints: List[List[Tuple[float, float]]] = []
-    for tpl in templates:
-        wps = [(float(pt[0]), float(pt[1])) for pt in tpl.get("via", []) if len(pt) >= 2]
-        if len(wps) >= 2:
-            wps[0] = p_start
-            wps[-1] = p_end
-        else:
-            wps = [p_start, p_end]
-        prepared_waypoints.append(wps)
-
-    def _snap_corridor(wps: List[Tuple[float, float]]) -> Optional[Dict[str, Any]]:
-        res = _fetch_osrm_routes(wps, alternatives=False)
-        return res[0] if res else None
-
-    osrm_snapped: List[Optional[Dict[str, Any]]] = [None] * len(templates)
-    with ThreadPoolExecutor(max_workers=min(3, max(1, len(prepared_waypoints)))) as pool:
-        osrm_snapped = list(pool.map(_snap_corridor, prepared_waypoints))
-
-    has_any_osrm = any(item is not None for item in osrm_snapped)
-    source_tag = "osrm-live+regional-profiles" if has_any_osrm else "regional-hill-geometry"
-
     routes: List[Dict[str, Any]] = []
-    for idx, tpl in enumerate(templates):
-        waypoints = prepared_waypoints[idx]
-        snapped = osrm_snapped[idx]
+    source_tag = "regional-hill-geometry"
 
-        if snapped:
-            snapped_coords = snapped["coordinates"]
-            dist_km = snapped["distance_km"]
-            dur_min = max(tpl["duration_min"], snapped["duration_min"])
-        else:
-            snapped_coords = [[round(pt[0], 5), round(pt[1], 5)] for pt in waypoints]
-            dist_km = tpl["distance_km"]
-            dur_min = tpl["duration_min"]
+    if matched_profile:
+        # Snap the vetted hill corridors using real origin/dest + intermediate waypoints
+        via_lists: List[List[Tuple[float, float]]] = []
+        full_waypoints: List[List[Tuple[float, float]]] = []
+        for tpl in matched_profile:
+            raw_wps = [(float(pt[0]), float(pt[1])) for pt in tpl.get("via", []) if len(pt) >= 2]
+            mid_via = raw_wps[1:-1] if len(raw_wps) > 2 else []
+            via_lists.append(mid_via)
+            full_wps = [p_start] + mid_via + [p_end]
+            full_waypoints.append(full_wps)
 
-        is_blocked = bool(blocked_corridor_id and tpl["id"] == blocked_corridor_id)
-        routes.append({
-            "id": tpl["id"],
-            "name": tpl["name"],
-            "is_primary": idx == 0,
-            "is_recommended": False,
-            "blocked": is_blocked,
-            "block_reason": "Simulated landslide / roadblock active on this stretch." if is_blocked else "",
-            "distance_km": dist_km,
-            "duration_min": dur_min,
-            "slope_grade": tpl["slope_grade"],
-            "landslide_risk": tpl["landslide_risk"],
-            "vehicle_note": tpl["vehicle_note"],
-            "highlights": tpl["highlights"],
-            "coordinates": snapped_coords,
-        })
+        def _snap_tpl(mid_via: List[Tuple[float, float]]) -> Optional[Dict[str, Any]]:
+            res = fetch_osrm_routes(p_start[0], p_start[1], p_end[0], p_end[1], via_points=mid_via or None)
+            return res[0] if res else None
+
+        with ThreadPoolExecutor(max_workers=min(3, max(1, len(via_lists)))) as pool:
+            snapped_list = list(pool.map(_snap_tpl, via_lists))
+
+        if any(item is not None for item in snapped_list) or direct_osrm:
+            source_tag = "osrm-live+regional-profiles"
+
+        for idx, tpl in enumerate(matched_profile):
+            snapped = snapped_list[idx]
+            if not snapped and idx == 0 and direct_osrm:
+                snapped = direct_osrm[0]
+
+            if snapped:
+                snapped_coords = snapped["coordinates"]
+                dist_km = snapped["distance_km"]
+                dur_min = snapped["duration_min"]
+            else:
+                snapped_coords = [[round(pt[0], 5), round(pt[1], 5)] for pt in full_waypoints[idx]]
+                dist_km = tpl["distance_km"]
+                dur_min = tpl["duration_min"]
+
+            is_blocked = bool(blocked_corridor_id and tpl["id"] == blocked_corridor_id)
+            routes.append({
+                "id": tpl["id"],
+                "name": tpl["name"],
+                "is_primary": idx == 0,
+                "is_recommended": False,
+                "blocked": is_blocked,
+                "block_reason": "Simulated landslide / roadblock active on this stretch." if is_blocked else "",
+                "distance_km": dist_km,
+                "duration_min": dur_min,
+                "slope_grade": tpl["slope_grade"],
+                "landslide_risk": tpl["landslide_risk"],
+                "vehicle_note": tpl["vehicle_note"],
+                "highlights": tpl["highlights"],
+                "coordinates": snapped_coords,
+            })
+    elif direct_osrm:
+        source_tag = "osrm-live"
+        is_hill = max(p_start[0], p_end[0]) > 26.82
+        orig_label = orig["name"] if orig["source"] != "fallback" else clean_origin
+        dest_label = dest["name"] if dest["source"] != "fallback" else clean_dest
+
+        osrm_candidates: List[Dict[str, Any]] = list(direct_osrm)
+        if len(osrm_candidates) < 3 and haversine_km(p_start[0], p_start[1], p_end[0], p_end[1]) >= 3.0:
+            offsets = _perpendicular_offsets(p_start, p_end)
+
+            def _snap_offset(pt: Tuple[float, float]) -> Optional[Dict[str, Any]]:
+                res = fetch_osrm_routes(p_start[0], p_start[1], p_end[0], p_end[1], via_points=[pt])
+                return res[0] if res else None
+
+            if offsets:
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    alt_snaps = list(pool.map(_snap_offset, offsets))
+                primary_km = osrm_candidates[0]["distance_km"]
+                seen_km = {round(c["distance_km"], 1) for c in osrm_candidates}
+                for alt in alt_snaps:
+                    if not alt:
+                        continue
+                    alt_km = round(alt["distance_km"], 1)
+                    if alt_km in seen_km:
+                        continue
+                    if alt_km <= primary_km * 2.1 + 6.0:
+                        osrm_candidates.append(alt)
+                        seen_km.add(alt_km)
+                    if len(osrm_candidates) >= 3:
+                        break
+
+        route_titles = [
+            f"Primary Corridor: {orig_label} to {dest_label}",
+            f"Alternate Highway: {orig_label} to {dest_label}",
+            f"Bypass Approach: {orig_label} to {dest_label}",
+        ]
+        route_ids = ["primary-live", "alternate-live-1", "alternate-live-2"]
+        for idx, cand in enumerate(osrm_candidates[:3]):
+            r_id = route_ids[idx] if idx < len(route_ids) else f"route-live-{idx}"
+            is_blocked = bool(blocked_corridor_id and r_id == blocked_corridor_id)
+            routes.append({
+                "id": r_id,
+                "name": route_titles[idx] if idx < len(route_titles) else f"Alternate {idx}: {orig_label} to {dest_label}",
+                "is_primary": idx == 0,
+                "is_recommended": False,
+                "blocked": is_blocked,
+                "block_reason": "Simulated landslide / roadblock active on this stretch." if is_blocked else "",
+                "distance_km": cand["distance_km"],
+                "duration_min": cand["duration_min"],
+                "slope_grade": "Mountain Ascent" if is_hill else "Foothill / Regional Highway",
+                "landslide_risk": "Moderate" if is_hill else "Low",
+                "vehicle_note": (
+                    "Hill-capable vehicle with good ground clearance recommended."
+                    if is_hill
+                    else "Standard hatchbacks, sedans, and SUVs operate smoothly."
+                ),
+                "highlights": [f"{orig_label} Start", "Road-Snapped Alignment", f"{dest_label} Arrival"],
+                "coordinates": cand["coordinates"],
+            })
+
+        # Ensure at least one alternate exists for landslide block simulation if road network yielded 1 path
+        if len(routes) == 1:
+            fallback_alts = _build_generic_corridors(orig_label, dest_label, p_start, p_end)
+            alt_tpl = fallback_alts[1]
+            is_blocked = bool(blocked_corridor_id and alt_tpl["id"] == blocked_corridor_id)
+            routes.append({
+                "id": alt_tpl["id"],
+                "name": alt_tpl["name"],
+                "is_primary": False,
+                "is_recommended": False,
+                "blocked": is_blocked,
+                "block_reason": "Simulated landslide / roadblock active on this stretch." if is_blocked else "",
+                "distance_km": round(routes[0]["distance_km"] * 1.18, 1),
+                "duration_min": int(round(routes[0]["duration_min"] * 1.22)),
+                "slope_grade": alt_tpl["slope_grade"],
+                "landslide_risk": alt_tpl["landslide_risk"],
+                "vehicle_note": alt_tpl["vehicle_note"],
+                "highlights": alt_tpl["highlights"],
+                "coordinates": alt_tpl["via"],
+            })
+    else:
+        templates = _build_generic_corridors(clean_origin, clean_dest, p_start, p_end)
+        for idx, tpl in enumerate(templates):
+            is_blocked = bool(blocked_corridor_id and tpl["id"] == blocked_corridor_id)
+            routes.append({
+                "id": tpl["id"],
+                "name": tpl["name"],
+                "is_primary": idx == 0,
+                "is_recommended": False,
+                "blocked": is_blocked,
+                "block_reason": "Simulated landslide / roadblock active on this stretch." if is_blocked else "",
+                "distance_km": tpl["distance_km"],
+                "duration_min": tpl["duration_min"],
+                "slope_grade": tpl["slope_grade"],
+                "landslide_risk": tpl["landslide_risk"],
+                "vehicle_note": tpl["vehicle_note"],
+                "highlights": tpl["highlights"],
+                "coordinates": tpl["via"],
+            })
 
     open_routes = [r for r in routes if not r["blocked"]]
     if open_routes:
@@ -375,22 +553,52 @@ def compute_corridor_routes(
     active_route = next((r for r in routes if r["is_recommended"]), routes[0])
     detour_notice = ""
     if blocked_corridor_id:
-        detour_notice = f"Detour active: rerouted onto {active_route['name']} ({active_route['distance_km']} km, ~{active_route['duration_min']} min)."
+        detour_notice = (
+            f"Detour active: rerouted onto {active_route['name']} "
+            f"({active_route['distance_km']} km, ~{active_route['duration_min']} min)."
+        )
+
+    enroute_stops = _blend_enroute_stops(
+        active_route.get("coordinates") or [],
+        clean_dest,
+        is_foothill_origin=is_foothill_origin,
+    )
 
     return {
         "origin": clean_origin,
         "destination": clean_dest,
+        "origin_resolved": {
+            "name": orig["name"],
+            "lat": orig["lat"],
+            "lng": orig["lng"],
+            "region": orig.get("region", ""),
+        },
+        "destination_resolved": {
+            "name": dest["name"],
+            "lat": dest["lat"],
+            "lng": dest["lng"],
+            "region": dest.get("region", ""),
+        },
         "routing_source": source_tag,
         "detour_notice": detour_notice,
         "active_route_id": active_route["id"],
         "routes": routes,
+        "enroute_stops": enroute_stops,
     }
 
 
-def get_enroute_hub(destination: str = "Darjeeling") -> Dict[str, Any]:
+plan_corridor_routes = compute_corridor_routes
+
+
+def get_enroute_hub(
+    destination: str = "Darjeeling",
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+) -> Dict[str, Any]:
     clean_dest = (destination or "Darjeeling").strip() or "Darjeeling"
     dest_lower = clean_dest.lower()
     raw = _load_seed_data()
+    resolved = resolve_location(clean_dest, lat, lng)
 
     dest_id = ""
     for d in raw.get("destinations", []):
@@ -400,47 +608,100 @@ def get_enroute_hub(destination: str = "Darjeeling") -> Dict[str, Any]:
             break
 
     food_stops: List[Dict[str, Any]] = []
+    stays: List[Dict[str, Any]] = []
+    seen_food: set[str] = set()
+    seen_stays: set[str] = set()
+
+    # Fetch live nearby cafes and stays from Overpass around resolved coordinates
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        cafes_fut = pool.submit(fetch_live_pois, resolved["lat"], resolved["lng"], "cafes", 5000, 4)
+        stays_fut = pool.submit(fetch_live_pois, resolved["lat"], resolved["lng"], "stays", 6000, 4)
+        live_cafes = cafes_fut.result()
+        live_stays = stays_fut.result()
+
+    for cafe in live_cafes:
+        name = str(cafe.get("name") or "").strip()
+        if not name or name.lower() in seen_food:
+            continue
+        seen_food.add(name.lower())
+        cuisine_txt = f" | {cafe['cuisine']}" if cafe.get("cuisine") else ""
+        loc_txt = f" in {cafe['locality']}" if cafe.get("locality") else ""
+        food_stops.append({
+            "name": name,
+            "type": cafe.get("type") or "Cafe & Kitchen",
+            "avg_cost_inr": 260 if "cafe" in str(cafe.get("type", "")).lower() else 280,
+            "note": f"{cafe.get('type', 'Eatery')}{loc_txt}{cuisine_txt} ({cafe.get('distance_km', 0)} km away).",
+            "lat": cafe.get("lat"),
+            "lng": cafe.get("lng"),
+        })
+
+    base_room_rate = 2800 if any(k in dest_lower for k in ("gangtok", "darjeeling", "pelling", "lachung", "lachen")) else (
+        2200 if any(k in dest_lower for k in ("kalimpong", "kurseong", "mirik", "lava", "rishop", "zuluk")) else 1900
+    )
+    for st in live_stays:
+        name = str(st.get("name") or "").strip()
+        if not name or name.lower() in seen_stays:
+            continue
+        seen_stays.add(name.lower())
+        p_type = str(st.get("type") or "Hotel")
+        p_low = p_type.lower()
+        mult = 1.25 if "resort" in p_low else (0.8 if ("guest" in p_low or "hut" in p_low) else (0.55 if "hostel" in p_low else 1.0))
+        stays.append({
+            "name": name,
+            "tier": p_type,
+            "per_night_inr": int(round(base_room_rate * mult)),
+            "note": f"{p_type} ({st.get('distance_km', 0)} km from center).",
+            "lat": st.get("lat"),
+            "lng": st.get("lng"),
+        })
+
     for s in raw.get("stays_and_dining", []):
         s_ref = str(s.get("destination_id") or "").lower()
         if (dest_id and s_ref == dest_id) or (s_ref and s_ref in dest_lower):
-            if s.get("category") in ("restaurant", "both") or s.get("has_stay_and_dine"):
+            s_name = str(s.get("name") or f"{clean_dest} Kitchen")
+            if (s.get("category") in ("restaurant", "both") or s.get("has_stay_and_dine")) and s_name.lower() not in seen_food:
+                seen_food.add(s_name.lower())
                 food_stops.append({
-                    "name": str(s.get("name") or f"{clean_dest} Kitchen"),
+                    "name": s_name,
                     "type": "Local Dining" if s.get("category") == "restaurant" else "Stay + Dine Kitchen",
                     "avg_cost_inr": int(s.get("avg_meal_inr") or 240),
-                    "note": f"Tags: {', '.join(s.get('diet_tags') or ['Regional'])}. Verified local kitchen.",
+                    "note": f"Tags: {', '.join(s.get('diet_tags') or ['Regional'])}. Regional kitchen listing.",
                 })
+            if int(s.get("avg_stay_inr") or 0) > 0 and s_name.lower() not in seen_stays:
+                seen_stays.add(s_name.lower())
+                stays.append({
+                    "name": s_name,
+                    "tier": "Stay + Dine Combo" if s.get("has_stay_and_dine") else "Budget / Local",
+                    "per_night_inr": int(s.get("avg_stay_inr") or base_room_rate),
+                    "note": f"Meals ~INR {int(s.get('avg_meal_inr') or 250)}; tags: {', '.join(s.get('diet_tags') or ['Local'])}.",
+                })
+
     for c in raw.get("corridors", []):
         c_dest = str(c.get("destination") or "").lower()
         if c_dest and (c_dest in dest_lower or dest_lower in c_dest):
             for st in c.get("en_route_stops", []):
-                if any(tok in str(st.get("stop_type", "")).lower() for tok in ("cafe", "tea", "snack", "food", "picnic")):
+                st_name = str(st.get("name") or "Corridor Stop")
+                if st_name.lower() not in seen_food and any(
+                    tok in str(st.get("stop_type", "")).lower() for tok in ("cafe", "tea", "snack", "food", "picnic")
+                ):
+                    seen_food.add(st_name.lower())
                     food_stops.append({
-                        "name": str(st.get("name") or "Corridor Stop"),
+                        "name": st_name,
                         "type": str(st.get("stop_type") or "En-Route Halt"),
                         "avg_cost_inr": 180,
                         "note": str(st.get("note") or "Popular corridor food and tea halt."),
                     })
+
     if not food_stops:
         food_stops = [
-            {"name": "Simulbari Tea & Momo Halt", "type": "Local Eatery", "avg_cost_inr": 160, "note": "Fresh steamed momos and Darjeeling first-flush tea before steep climb."},
-            {"name": "Kurseong / Corridor Thukpa Kitchen", "type": "Hill Dining", "avg_cost_inr": 240, "note": "Hot chicken/veg thukpa and tingmo; quick 25-minute turnaround."},
+            {"name": f"{clean_dest} Central Tea & Momo Kitchen", "type": "Local Eatery", "avg_cost_inr": 180, "note": "Fresh steamed momos and regional tea halt."},
+            {"name": f"{clean_dest} Thukpa & Thali House", "type": "Hill Dining", "avg_cost_inr": 250, "note": "Hot thukpa, dal-bhat, and quick turnaround."},
         ]
 
-    stays: List[Dict[str, Any]] = []
-    for s in raw.get("stays_and_dining", []):
-        s_ref = str(s.get("destination_id") or "").lower()
-        if ((dest_id and s_ref == dest_id) or (s_ref and s_ref in dest_lower)) and int(s.get("avg_stay_inr") or 0) > 0:
-            stays.append({
-                "name": str(s.get("name") or f"{clean_dest} Homestay"),
-                "tier": "Stay + Dine Combo" if s.get("has_stay_and_dine") else "Budget / Local",
-                "per_night_inr": int(s.get("avg_stay_inr") or 1800),
-                "note": f"Meals ~INR {int(s.get('avg_meal_inr') or 250)}; tags: {', '.join(s.get('diet_tags') or ['Local'])}.",
-            })
     if not stays:
         stays = [
-            {"name": f"{clean_dest} Heritage Homestay", "tier": "Budget / Local", "per_night_inr": 1650, "note": "Home-cooked dinner option and heater on request."},
-            {"name": f"{clean_dest} Ridge View Boutique", "tier": "Comfort", "per_night_inr": 3200, "note": "Valley-facing balcony and backup power."},
+            {"name": f"{clean_dest} Heritage Homestay", "tier": "Budget / Local", "per_night_inr": int(round(base_room_rate * 0.8)), "note": "Home-cooked dinner option and heater on request."},
+            {"name": f"{clean_dest} Ridge View Boutique", "tier": "Comfort", "per_night_inr": base_room_rate, "note": "Scenic rooms and backup power."},
         ]
 
     cab_stands: List[Dict[str, Any]] = []
@@ -456,8 +717,8 @@ def get_enroute_hub(destination: str = "Darjeeling") -> Dict[str, Any]:
             })
     if not cab_stands:
         cab_stands = [
-            {"stand": "Siliguri Junction / NJP Shared Sumo Counter", "mode": "Shared Seat", "approx_fare_inr": "300 - 400", "note": "Departs every 30-45 mins from 6:30 AM to 3:30 PM."},
-            {"stand": f"{clean_dest} Reserved Bolero / Innova Union", "mode": "Reserved Hill SUV", "approx_fare_inr": "3200 - 4500", "note": "Full-day local sightseeing + point-to-point hill transfer."},
+            {"stand": "Siliguri Junction / NJP Shared Sumo Counter", "mode": "Shared Seat", "approx_fare_inr": "300 - 450", "note": "Departs every 30-45 mins from 6:30 AM to 3:30 PM."},
+            {"stand": f"{clean_dest} Reserved Cab / SUV Stand", "mode": "Reserved Hill SUV", "approx_fare_inr": "3200 - 4500", "note": "Full-day local sightseeing and point-to-point transfer."},
         ]
 
     return {

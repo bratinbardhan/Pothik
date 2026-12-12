@@ -1,10 +1,12 @@
 from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 import urllib.error
 import urllib.request
-from pathlib import Path
-from typing import Any, Dict, List, Tuple
 from xml.sax.saxutils import escape as xml_escape
 
 from reportlab.lib import colors
@@ -13,10 +15,33 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from budget_engine import _destination_room_rate
 from collab_safety_engine import EMERGENCY_DIRECTORY
+from geo_live_engine import fetch_live_pois, haversine_km, resolve_location
 
 BACKEND_DIR = Path(__file__).resolve().parent
 SEED_PATH = BACKEND_DIR / "data" / "north_bengal_seed.json"
+
+SIKKIM_PLACE_TOKENS = (
+    "sikkim",
+    "gangtok",
+    "pelling",
+    "namchi",
+    "lachung",
+    "lachen",
+    "tsomgo",
+    "nathula",
+    "zuluk",
+    "ravangla",
+    "yuksom",
+    "singtam",
+    "rangpo",
+    "melli",
+    "jorethang",
+    "rumtek",
+    "yumthang",
+    "gurudongmar",
+)
 
 HUB_META: Dict[str, Dict[str, Any]] = {
     "darjeeling": {"lat": 27.0410, "lng": 88.2663, "elevation_m": 2042, "state": "WB", "golden_view": True},
@@ -65,14 +90,44 @@ ENROUTE_PINS_BY_DEST: Dict[str, List[Dict[str, Any]]] = {
 }
 
 
-def _resolve_meta(place: str) -> Dict[str, Any]:
-    key = (place or "darjeeling").strip().lower()
-    if key in HUB_META:
-        return HUB_META[key]
-    for k, meta in HUB_META.items():
-        if k in key or key in k:
-            return meta
-    return HUB_META["darjeeling"]
+def _infer_state(place: str, region: str) -> str:
+    combined = f"{place} {region}".lower()
+    if any(tok in combined for tok in SIKKIM_PLACE_TOKENS):
+        return "SK"
+    return "WB"
+
+
+def _resolve_meta(
+    place: str,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+) -> Dict[str, Any]:
+    clean = (place or "Darjeeling").strip() or "Darjeeling"
+    key = clean.lower()
+
+    hub_match: Optional[Dict[str, Any]] = HUB_META.get(key)
+    if not hub_match:
+        for k, meta in HUB_META.items():
+            if k in key:
+                hub_match = meta
+                break
+
+    resolved = resolve_location(clean, lat, lng)
+    use_lat = float(resolved["lat"])
+    use_lng = float(resolved["lng"])
+    elev = hub_match["elevation_m"] if hub_match else int(resolved.get("elevation_m") or 200)
+    state = hub_match["state"] if hub_match else _infer_state(clean, str(resolved.get("region") or ""))
+    golden_view = bool(hub_match["golden_view"]) if hub_match else (elev >= 1200)
+
+    return {
+        "name": resolved.get("name") or clean,
+        "lat": use_lat,
+        "lng": use_lng,
+        "elevation_m": elev,
+        "state": state,
+        "golden_view": golden_view,
+        "region": str(resolved.get("region") or "North Bengal"),
+    }
 
 
 def _weather_code_label(code: int) -> str:
@@ -91,10 +146,16 @@ def _weather_code_label(code: int) -> str:
     return "Variable Hill Weather"
 
 
-def get_weather_and_packing(destination: str = "Darjeeling", days: int = 3, age_group: str = "Youth") -> Dict[str, Any]:
+def get_weather_and_packing(
+    destination: str = "Darjeeling",
+    days: int = 3,
+    age_group: str = "Youth",
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+) -> Dict[str, Any]:
     clean_dest = (destination or "Darjeeling").strip() or "Darjeeling"
-    meta = _resolve_meta(clean_dest)
-    lat, lng, elev = meta["lat"], meta["lng"], meta["elevation_m"]
+    meta = _resolve_meta(clean_dest, lat=lat, lng=lng)
+    use_lat, use_lng, elev = meta["lat"], meta["lng"], meta["elevation_m"]
     safe_days = max(1, int(days))
 
     source = "elevation-model-fallback"
@@ -106,7 +167,7 @@ def get_weather_and_packing(destination: str = "Darjeeling", days: int = 3, age_
     condition = "Crisp Hill Breeze"
 
     url = (
-        f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lng}"
+        f"https://api.open-meteo.com/v1/forecast?latitude={use_lat}&longitude={use_lng}"
         "&current=temperature_2m,precipitation,wind_speed_10m,weather_code"
         "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max"
         "&timezone=auto&forecast_days=3"
@@ -197,7 +258,7 @@ def _load_seed_stays_and_dining(destination: str) -> List[Dict[str, Any]]:
                                     "meal_inr": int(item.get("avg_meal_inr") or item.get("meal_price_inr") or 240),
                                     "diet_tags": item.get("diet_tags") or ["Veg", "Non-Veg", "Local"],
                                     "has_stay_and_dine": bool(item.get("has_stay_and_dine", True)),
-                                    "note": str(item.get("note") or item.get("specialty") or "Verified regional partner listing."),
+                                    "note": str(item.get("note") or item.get("specialty") or "Regional listing."),
                                 })
 
             for item in raw.get("stays_and_dining", []) or []:
@@ -210,9 +271,9 @@ def _load_seed_stays_and_dining(destination: str) -> List[Dict[str, Any]]:
                     cat = str(item.get("category") or "both").lower()
                     has_combo = bool(item.get("has_stay_and_dine"))
                     note = (
-                        "Combined stay & kitchen facility from regional seed."
+                        "Combined stay and in-house dining option."
                         if has_combo
-                        else ("Local specialty dining stop from regional seed." if cat == "restaurant" else "Verified regional stay listing.")
+                        else ("Local specialty dining stop." if cat == "restaurant" else "Regional stay listing.")
                     )
                     found.append({
                         "name": str(item.get("name") or f"{destination} Stay"),
@@ -220,39 +281,124 @@ def _load_seed_stays_and_dining(destination: str) -> List[Dict[str, Any]]:
                         "meal_inr": meal_price,
                         "diet_tags": item.get("diet_tags") or ["Veg", "Non-Veg", "Local"],
                         "has_stay_and_dine": has_combo,
+                        "lat": item.get("lat"),
+                        "lng": item.get("lng"),
                         "note": note,
                     })
         except Exception:
             pass
 
     if len(found) < 2:
+        tier_rate = _destination_room_rate(destination)
         found.extend([
             {
                 "name": f"{destination} Pinewood Heritage Homestay",
-                "stay_inr": 1550,
-                "meal_inr": 210,
+                "stay_inr": int(round(tier_rate * 0.78)),
+                "meal_inr": 230,
                 "diet_tags": ["Veg", "Local"],
                 "has_stay_and_dine": True,
                 "note": "Home-cooked regional veg thali and hot momos on site; budget friendly.",
             },
             {
                 "name": f"{destination} Valley View Lodge & Kitchen",
-                "stay_inr": 2650,
+                "stay_inr": tier_rate,
                 "meal_inr": 320,
                 "diet_tags": ["Veg", "Non-Veg", "Local"],
                 "has_stay_and_dine": True,
-                "note": "Full in-house restaurant serving thukpa, trout/chicken specials, and early breakfast.",
+                "note": "In-house kitchen serving thukpa, local mains, and early breakfast.",
             },
             {
-                "name": f"{destination} Backpacker Hill Inn",
-                "stay_inr": 1150,
-                "meal_inr": 160,
+                "name": f"{destination} Central Hill Inn",
+                "stay_inr": int(round(tier_rate * 0.62)),
+                "meal_inr": 190,
                 "diet_tags": ["Veg", "Non-Veg"],
                 "has_stay_and_dine": False,
-                "note": "Clean dorm/private rooms; 3-minute walk to local chowk eateries.",
+                "note": "Clean private rooms near local bazaar eateries.",
             },
         ])
     return found
+
+
+def _build_live_stays_and_dining(
+    destination: str,
+    live_stays: List[Dict[str, Any]],
+    live_cafes: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    tier_rate = _destination_room_rate(destination)
+    places: List[Dict[str, Any]] = []
+    seen: set[str] = set()
+
+    for idx, st in enumerate(live_stays):
+        name = str(st.get("name") or "").strip()
+        if not name or name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        p_type = str(st.get("type") or "Hotel")
+        p_low = p_type.lower()
+        if "resort" in p_low:
+            rate = int(round(tier_rate * 1.25))
+            has_dine = True
+        elif "guest" in p_low or "hut" in p_low or "homestay" in name.lower():
+            rate = int(round(tier_rate * 0.8))
+            has_dine = True
+        elif "hostel" in p_low:
+            rate = int(round(tier_rate * 0.55))
+            has_dine = False
+        else:
+            rate = tier_rate
+            has_dine = (idx % 2 == 0)
+
+        loc_part = f" in {st['locality']}" if st.get("locality") else ""
+        diet_tags = ["Veg", "Local"] if ("guest" in p_low or idx % 3 == 1) else ["Veg", "Non-Veg", "Local"]
+        places.append({
+            "name": name,
+            "stay_inr": rate,
+            "meal_inr": 260 if rate <= 2200 else 340,
+            "diet_tags": diet_tags,
+            "has_stay_and_dine": has_dine,
+            "lat": st.get("lat"),
+            "lng": st.get("lng"),
+            "distance_km": st.get("distance_km"),
+            "note": f"{p_type}{loc_part}, {st.get('distance_km', 0)} km from {destination} center.",
+        })
+
+    for cafe in live_cafes:
+        name = str(cafe.get("name") or "").strip()
+        if not name or name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        c_type = str(cafe.get("type") or "Cafe")
+        cuisine = str(cafe.get("cuisine") or "").strip()
+        loc_part = f" in {cafe['locality']}" if cafe.get("locality") else ""
+        c_lower = f"{name} {cuisine}".lower()
+        if "veg" in c_lower and "non" not in c_lower:
+            diet_tags = ["Veg", "Local"]
+        else:
+            diet_tags = ["Veg", "Non-Veg", "Local"]
+        places.append({
+            "name": name,
+            "stay_inr": 0,
+            "meal_inr": 220 if "cafe" in c_type.lower() or "fast" in c_type.lower() else 290,
+            "diet_tags": diet_tags,
+            "has_stay_and_dine": False,
+            "lat": cafe.get("lat"),
+            "lng": cafe.get("lng"),
+            "distance_km": cafe.get("distance_km"),
+            "note": (
+                f"{c_type}{loc_part}"
+                + (f" serving {cuisine}" if cuisine else "")
+                + f" ({cafe.get('distance_km', 0)} km from center)."
+            ),
+        })
+
+    if len(places) < 2:
+        for seed_item in _load_seed_stays_and_dining(destination):
+            s_name = str(seed_item.get("name") or "").strip()
+            if s_name and s_name.lower() not in seen:
+                seen.add(s_name.lower())
+                places.append(seed_item)
+
+    return places
 
 
 def _load_seed_enroute_pins(destination: str) -> Optional[List[Dict[str, Any]]]:
@@ -289,28 +435,45 @@ def get_itinerary_logistics(
     budget_inr: int = 12000,
     food_pref: str = "All",
     stay_and_dine_only: bool = False,
+    origin_lat: Optional[float] = None,
+    origin_lng: Optional[float] = None,
+    dest_lat: Optional[float] = None,
+    dest_lng: Optional[float] = None,
+    travelers: int = 2,
 ) -> Dict[str, Any]:
     clean_origin = (origin or "Siliguri").strip() or "Siliguri"
     clean_dest = (destination or "Darjeeling").strip() or "Darjeeling"
     safe_days = max(1, min(10, int(days)))
+    safe_pax = max(1, int(travelers or 2))
 
-    origin_meta = _resolve_meta(clean_origin)
-    dest_meta = _resolve_meta(clean_dest)
+    origin_meta = _resolve_meta(clean_origin, lat=origin_lat, lng=origin_lng)
+    dest_meta = _resolve_meta(clean_dest, lat=dest_lat, lng=dest_lng)
 
-    # F14: WB / SK border taxi handoff detection
+    mid_lat = round((origin_meta["lat"] + dest_meta["lat"]) / 2.0, 5)
+    mid_lng = round((origin_meta["lng"] + dest_meta["lng"]) / 2.0, 5)
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        stays_fut = pool.submit(fetch_live_pois, dest_meta["lat"], dest_meta["lng"], "stays", 6000, 6)
+        cafes_fut = pool.submit(fetch_live_pois, dest_meta["lat"], dest_meta["lng"], "cafes", 5000, 4)
+        stops_fut = pool.submit(fetch_live_pois, mid_lat, mid_lng, "stops", 9000, 5)
+        live_stays = stays_fut.result()
+        live_cafes = cafes_fut.result()
+        live_stops = stops_fut.result()
+
+    # WB / SK border taxi handoff detection
     crosses_wb_sk = origin_meta["state"] != dest_meta["state"]
     wb_sk_alert = {
         "active": crosses_wb_sk,
         "title": "State Taxi Union (WB / SK) Border Handoff Alert",
         "message": (
             f"Crossing between {origin_meta['state']} ({clean_origin}) and {dest_meta['state']} ({clean_dest}). "
-            "West Bengal-registered cabs generally drop at Rangpo/Deorali or require an SK-plated local vehicle for Sikkim sightseeing circuits (Tsomgo, Nathula, North Sikkim)."
+            "West Bengal-registered cabs generally drop at Rangpo/Melli or require an SK-plated local vehicle for Sikkim sightseeing circuits."
         )
         if crosses_wb_sk
         else "Intra-state corridor: no interstate WB/SK taxi union switch required.",
     }
 
-    # F15: NJP / Bagdogra return traffic buffer alert
+    # NJP / Bagdogra return traffic buffer alert
     origin_lower = clean_origin.lower()
     needs_return_buffer = any(k in origin_lower for k in ("siliguri", "bagdogra", "njp")) and dest_meta["elevation_m"] >= 600
     buffer_mins = 90 if dest_meta["elevation_m"] >= 1600 else 60
@@ -320,13 +483,16 @@ def get_itinerary_logistics(
         "title": "NJP / Bagdogra Return Buffer Advisory",
         "message": (
             f"Add a {buffer_mins}-minute hill-descent buffer when returning from {clean_dest} to {clean_origin} (NJP / Bagdogra) "
-            "to absorb toy-train crossings, Kurseong/Sevoke congestion, and afternoon mist."
+            "to absorb railway crossings, hill congestion, and afternoon mist."
         )
         if needs_return_buffer
         else f"Standard 30-minute departure margin is sufficient for {clean_dest} to {clean_origin}.",
     }
 
-    # F11: Unified Single-Day & Multi-Day Itinerary with best hours & rush badges
+    # Live named places to enrich itinerary stops
+    cafe_name = live_cafes[0]["name"] if live_cafes else f"{clean_dest} local kitchen"
+    mid_stop_name = live_stops[0]["name"] if live_stops else "scenic en-route viewpoint & tea break"
+
     day_plans: List[Dict[str, Any]] = []
     if safe_days == 1:
         day_plans.append({
@@ -335,9 +501,9 @@ def get_itinerary_logistics(
             "best_hours": "6:00 AM - 5:30 PM",
             "rush_level": "Moderate",
             "stops": [
-                f"Depart {clean_origin} by 6:00 AM to clear foothill traffic",
-                f"En-route tea & momo halt + primary ridge viewpoint",
-                f"Core {clean_dest} promenade, monastery/tea garden, and return by 4:30 PM",
+                f"Depart {clean_origin} by 6:00 AM for clear corridor transit ({safe_pax} pax)",
+                f"En-route pause near {mid_stop_name}",
+                f"Explore {clean_dest} center, stop at {cafe_name}, and begin return before 4:30 PM",
             ],
         })
     else:
@@ -345,44 +511,48 @@ def get_itinerary_logistics(
             if d_idx == 1:
                 day_plans.append({
                     "day": d_idx,
-                    "title": f"Ascent & Acclimatization ({clean_origin} -> {clean_dest})",
+                    "title": f"Transit & Arrival ({clean_origin} -> {clean_dest})",
                     "best_hours": "6:30 AM - 4:30 PM",
                     "rush_level": "Moderate",
                     "stops": [
                         f"Early pickup from {clean_origin} before peak corridor traffic",
-                        "Scenic en-route viewpoint & local thukpa/tea break",
-                        f"Check-in at {clean_dest} and relaxed sunset heritage walk",
+                        f"Mid-corridor break at {mid_stop_name}",
+                        f"Check-in at {clean_dest} and relaxed evening stroll near {cafe_name}",
                     ],
                 })
             elif d_idx == safe_days:
                 day_plans.append({
                     "day": d_idx,
-                    "title": f"Golden Sunrise & Buffer-Protected Return to {clean_origin}",
+                    "title": f"Morning Views & Buffer-Protected Return to {clean_origin}",
                     "best_hours": "5:30 AM - 3:30 PM",
                     "rush_level": "Low",
                     "stops": [
-                        "Early morning ridge view & local market souvenirs",
+                        f"Early morning walk and local market stop in {clean_dest}",
                         f"Checkout by 10:30 AM with +{buffer_mins} min descent margin",
                         f"Safe arrival back at {clean_origin} hub",
                     ],
                 })
             else:
+                alt_stop = live_stops[min(d_idx - 1, len(live_stops) - 1)]["name"] if live_stops else f"{clean_dest} main ridge viewpoint"
+                alt_cafe = live_cafes[min(d_idx - 1, len(live_cafes) - 1)]["name"] if live_cafes else f"{clean_dest} neighborhood eatery"
                 day_plans.append({
                     "day": d_idx,
-                    "title": f"Deep Local Exploration & Offbeat Circuit (Day {d_idx})",
+                    "title": f"Local Exploration & Cultural Circuit (Day {d_idx})",
                     "best_hours": "7:00 AM - 4:00 PM",
                     "rush_level": "Peak" if d_idx == 2 else "Low",
                     "stops": [
-                        f"Morning golden-window viewpoint in {clean_dest}",
-                        "Tea estate / monastery / nature trail before midday crowd peak",
-                        "Afternoon local cafe & neighborhood cultural walk",
+                        f"Morning golden-window visit around {alt_stop}",
+                        "Explore local heritage trails and artisan stops before midday peak",
+                        f"Afternoon meal and walk near {alt_cafe}",
                     ],
                 })
 
-    # F12: Budget & Diet-Matched Stays and Dining with Stay + Dine Combo filter
-    raw_places = _load_seed_stays_and_dining(clean_dest)
+    raw_places = _build_live_stays_and_dining(clean_dest, live_stays, live_cafes)
     pref_clean = (food_pref or "All").strip().lower()
-    max_nightly = max(1500, int(round((budget_inr / max(1, safe_days)) * 0.65)))
+    rooms = max(1, (safe_pax + 1) // 2)
+    nights = max(1, safe_days - 1)
+    max_nightly = max(1800, int(round((budget_inr / (rooms * nights)) * 0.55)))
+
     matched_places: List[Dict[str, Any]] = []
     for p in raw_places:
         tags_lower = [str(t).lower() for t in p.get("diet_tags", [])]
@@ -398,33 +568,75 @@ def get_itinerary_logistics(
         base_fallback = combo_fallback if combo_fallback else raw_places
         matched_places = [{**p, "within_budget": p["stay_inr"] <= max_nightly} for p in base_fallback]
 
-    # F10: Corridor en-route pins
-    enroute_pins = _load_seed_enroute_pins(clean_dest)
+    # Corridor en-route pins
+    dist_from_siliguri = haversine_km(origin_meta["lat"], origin_meta["lng"], 26.7271, 88.3953)
+    is_foothill_origin = (
+        any(k in origin_lower for k in ("siliguri", "bagdogra", "njp", "matigara", "sukna"))
+        or dist_from_siliguri <= 35.0
+    )
+
+    enroute_pins: List[Dict[str, Any]] = []
+    seen_pins: set[str] = set()
+
+    if is_foothill_origin:
+        seed_pins = _load_seed_enroute_pins(clean_dest)
+        if not seed_pins:
+            dest_key = clean_dest.lower()
+            for k, pins in ENROUTE_PINS_BY_DEST.items():
+                if k in dest_key:
+                    seed_pins = pins
+                    break
+        for sp in (seed_pins or []):
+            key = sp["name"].lower()
+            if key not in seen_pins:
+                seen_pins.add(key)
+                enroute_pins.append(sp)
+
+    for ls in live_stops:
+        key = str(ls.get("name") or "").strip().lower()
+        if not key or key in seen_pins:
+            continue
+        seen_pins.add(key)
+        enroute_pins.append({
+            "name": ls["name"],
+            "type": ls.get("type") or "Viewpoint",
+            "lat": ls["lat"],
+            "lng": ls["lng"],
+            "note": f"{ls.get('type', 'Landmark')} ({ls.get('distance_km', 0)} km from corridor midpoint).",
+        })
+
     if not enroute_pins:
-        dest_key = clean_dest.lower()
-        for k, pins in ENROUTE_PINS_BY_DEST.items():
-            if k in dest_key:
-                enroute_pins = pins
-                break
-    if not enroute_pins:
-        mid_lat = round((origin_meta["lat"] + dest_meta["lat"]) / 2.0, 5)
-        mid_lng = round((origin_meta["lng"] + dest_meta["lng"]) / 2.0, 5)
         enroute_pins = [
-            {"name": f"{clean_origin} Departure Gateway", "type": "Transit Hub", "lat": origin_meta["lat"], "lng": origin_meta["lng"], "note": "Fuel & cash checkpoint before ascent."},
+            {"name": f"{clean_origin} Departure Gateway", "type": "Transit Hub", "lat": origin_meta["lat"], "lng": origin_meta["lng"], "note": "Fuel & cash checkpoint before departure."},
             {"name": "Mid-Corridor Tea & View Halt", "type": "Viewpoint", "lat": mid_lat, "lng": mid_lng, "note": "Recommended 20-minute stretch and tea break."},
-            {"name": f"{clean_dest} Central Ridge", "type": "Destination", "lat": dest_meta["lat"], "lng": dest_meta["lng"], "note": "Main local hub and stay cluster."},
+            {"name": f"{clean_dest} Central Hub", "type": "Destination", "lat": dest_meta["lat"], "lng": dest_meta["lng"], "note": "Main local hub and stay cluster."},
         ]
 
     return {
         "origin": clean_origin,
         "destination": clean_dest,
         "days": safe_days,
+        "origin_resolved": {
+            "name": origin_meta["name"],
+            "lat": origin_meta["lat"],
+            "lng": origin_meta["lng"],
+            "state": origin_meta["state"],
+        },
+        "destination_resolved": {
+            "name": dest_meta["name"],
+            "lat": dest_meta["lat"],
+            "lng": dest_meta["lng"],
+            "state": dest_meta["state"],
+        },
         "wb_sk_alert": wb_sk_alert,
         "return_buffer_alert": return_buffer_alert,
         "day_plans": day_plans,
-        "stays_and_dining": matched_places,
-        "enroute_pins": enroute_pins,
+        "stays_and_dining": matched_places[:6],
+        "enroute_pins": enroute_pins[:6],
     }
+
+
+build_itinerary_details = get_itinerary_logistics
 
 
 def build_trip_pass_pdf(payload: Dict[str, Any]) -> bytes:
@@ -439,8 +651,6 @@ def build_trip_pass_pdf(payload: Dict[str, Any]) -> bytes:
     )
     styles = getSampleStyleSheet()
     slate = colors.HexColor("#2A4356")
-    gold = colors.HexColor("#D48822")
-    green = colors.HexColor("#2E6F40")
     crimson = colors.HexColor("#C0392B")
     cream = colors.HexColor("#FDFBF7")
 

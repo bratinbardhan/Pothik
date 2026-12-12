@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from db import get_connection
+from collab_safety_engine import solve_fair_meetup
 
 SIKKIM_PERMIT_KEYWORDS = (
     "sikkim",
