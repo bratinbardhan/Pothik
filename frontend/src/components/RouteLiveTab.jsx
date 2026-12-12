@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import PothikMap from "./PothikMap";
 import HimalayanTerrain3D from "./HimalayanTerrain3D";
+import PothikSelect from "./PothikSelect";
 import { DietBadge, RushBadge, RiskBadge } from "./SemanticBadges";
 import { planCorridorRoutes, getEnrouteHub, replanMidTrip, getItineraryDetails } from "../api";
 import { usePreferences } from "../context/PreferencesContext";
@@ -537,7 +538,7 @@ export default function RouteLiveTab({
   return (
     <div className="space-y-6 text-[#162A2C]">
       {/* Section Header: Your journey at a glance */}
-      <section className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
+      <section className="relative z-20 overflow-visible rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -555,7 +556,7 @@ export default function RouteLiveTab({
           <button
             type="button"
             onClick={() => onGoToTab?.("budget")}
-            className="pothik-btn-primary group inline-flex items-center gap-2 rounded-lg bg-[#162A2C] px-4 py-2 text-xs sm:text-sm font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] cursor-pointer"
+            className="pothik-btn-primary pothik-tactile-btn group inline-flex items-center gap-2 rounded-lg bg-[#162A2C] px-4 py-2 text-xs sm:text-sm font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] cursor-pointer"
           >
             <Wallet className="h-4 w-4 text-[#C87D1E]" />
             <span>Jump to Budget &amp; Split</span>
@@ -565,23 +566,19 @@ export default function RouteLiveTab({
 
         {/* Inline Corridor Origin / Destination Selector */}
         <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#162A2C]/10 pt-4 sm:grid-cols-12 sm:items-end">
-          <label className="sm:col-span-4 text-xs font-medium text-[#162A2C]/80">
-            Starting hub
-            <select
+          <div className="sm:col-span-4 text-xs font-medium text-[#162A2C]/80">
+            <span className="mb-1 block">Starting hub</span>
+            <PothikSelect
+              ariaLabel="Starting hub"
+              icon={MapPin}
               value={localOrigin}
-              onChange={(e) => {
+              onChange={(val) => {
                 setBlockedId(null);
-                setLocalOrigin(e.target.value);
+                setLocalOrigin(val);
               }}
-              className="mt-1 w-full rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-sm font-medium text-[#162A2C] transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
-            >
-              {originChoices.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={originChoices.map((o) => ({ value: o, label: o }))}
+            />
+          </div>
 
           <label className="sm:col-span-5 text-xs font-medium text-[#162A2C]/80">
             Destination
@@ -590,7 +587,7 @@ export default function RouteLiveTab({
               list="pothik-hubs"
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-sm font-medium text-[#162A2C] transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
+              className="mt-1 h-[42px] w-full rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3.5 py-2.5 text-sm font-medium text-[#162A2C] transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
             />
             <datalist id="pothik-hubs">
               {HUB_SUGGESTIONS.map((hubName) => (
@@ -606,7 +603,7 @@ export default function RouteLiveTab({
                 fetchCorridors(localOrigin, destination.trim() || debouncedDest, blockedId)
               }
               disabled={loadingRoutes}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#162A2C]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#162A2C] transition-colors duration-200 hover:border-[#162A2C]/30 hover:bg-[#F2EDE3] disabled:opacity-60 cursor-pointer"
+              className="pothik-tactile-btn inline-flex h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#162A2C]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#162A2C] transition-colors duration-200 hover:border-[#162A2C]/30 hover:bg-[#F2EDE3] disabled:opacity-60 cursor-pointer"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 text-[#C87D1E] ${loadingRoutes ? "animate-spin" : ""}`}
@@ -842,7 +839,7 @@ export default function RouteLiveTab({
           </div>
 
           {/* Card 2: Compact Mid-Trip Live Re-Planner */}
-          <div className="rounded-xl border border-[#162A2C]/12 bg-[#F2EDE3] p-5">
+          <div className="pothik-topo-surface overflow-visible rounded-xl border border-[#162A2C]/12 bg-[#F2EDE3] p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h4 className="font-display text-base font-bold text-[#162A2C]">
                 Mid-Trip Live Re-Planner
@@ -859,21 +856,38 @@ export default function RouteLiveTab({
             </p>
 
             <form onSubmit={handleReplan} className="mt-3 space-y-2.5">
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <label className="sm:col-span-2 text-xs font-medium text-[#162A2C]/80">
-                  What changed
-                  <select
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:items-end">
+                <div className="sm:col-span-2 text-xs font-medium text-[#162A2C]/80">
+                  <span className="mb-1 block">What changed</span>
+                  <PothikSelect
+                    ariaLabel="Disruption type"
                     value={disruption}
-                    onChange={(e) => setDisruption(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#162A2C]/15 bg-white px-2.5 py-2 text-xs font-medium text-[#162A2C] focus:border-[#C87D1E] focus:outline-none"
-                  >
-                    {DISRUPTIONS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    onChange={(val) => setDisruption(val)}
+                    options={[
+                      {
+                        value: "Landslide / Roadblock",
+                        label: "Landslide / Roadblock",
+                        sublabel: "Switch to clear hill bypass",
+                      },
+                      {
+                        value: "Heavy Fog / Rain",
+                        label: "Heavy Fog / Rain",
+                        sublabel: "Add safety buffer & early return",
+                      },
+                      {
+                        value: "Group Size Changed",
+                        label: "Group Size Changed",
+                        sublabel: "Rebalance cab & room split",
+                      },
+                      {
+                        value: "Extend Stay",
+                        label: "Extend Stay",
+                        sublabel: "Shift schedule for +1 night",
+                      },
+                    ]}
+                    menuClassName="min-w-[230px]"
+                  />
+                </div>
 
                 <label className="text-xs font-medium text-[#162A2C]/80">
                   Days left
@@ -883,7 +897,7 @@ export default function RouteLiveTab({
                     max={14}
                     value={remainingDays}
                     onChange={(e) => setRemainingDays(e.target.value)}
-                    className="font-mono-num mt-1 w-full rounded-lg border border-[#162A2C]/15 bg-white px-2.5 py-2 text-xs font-medium text-[#162A2C] focus:border-[#C87D1E] focus:outline-none"
+                    className="font-mono-num mt-1 h-[42px] w-full rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3 py-2 text-xs font-medium text-[#162A2C] focus:border-[#C87D1E] focus:bg-white focus:outline-none"
                   />
                 </label>
               </div>
@@ -891,7 +905,7 @@ export default function RouteLiveTab({
               <button
                 type="submit"
                 disabled={replanning}
-                className="pothik-btn-primary w-full rounded-lg bg-[#C87D1E] px-3.5 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#AE6B17] disabled:opacity-60 cursor-pointer"
+                className="pothik-btn-primary pothik-tactile-btn w-full rounded-lg bg-[#C87D1E] px-3.5 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#AE6B17] disabled:opacity-60 cursor-pointer"
               >
                 {replanning ? "Recalculating Plan..." : "Recalculate Remaining Plan"}
               </button>

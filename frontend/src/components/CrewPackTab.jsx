@@ -38,6 +38,7 @@ import {
   getItineraryDetails,
 } from "../api";
 import WellnessCareSection from "./WellnessCareSection";
+import PothikSelect from "./PothikSelect";
 import { usePreferences } from "../context/PreferencesContext";
 
 const SEASONS = ["Winter / Cool", "Spring / Clear", "Monsoon / Rain", "Autumn / Peak"];
@@ -772,7 +773,7 @@ export default function CrewPackTab({
         </div>
 
         {meetupResult?.recommended && (
-          <div className="mt-4 rounded-lg border border-[#1F5E3B]/25 bg-[#F2EDE3] p-4 text-xs">
+          <div className="pothik-topo-surface mt-4 rounded-lg border border-[#1F5E3B]/25 bg-[#F2EDE3] p-4 text-xs">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <div className="text-[11px] font-semibold text-[#1F5E3B]">
@@ -884,7 +885,7 @@ export default function CrewPackTab({
             </div>
 
             {weatherData.golden_window && (
-              <div className="rounded-lg border border-[#C87D1E]/25 bg-[#F2EDE3] px-4 py-3">
+              <div className="pothik-topo-surface rounded-lg border border-[#C87D1E]/25 bg-[#F2EDE3] px-4 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-[#162A2C]">
                     <Sun className="h-4 w-4 text-[#C87D1E]" />
@@ -948,7 +949,7 @@ export default function CrewPackTab({
       </div>
 
       {/* Hill Packing Checklist */}
-      <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
+      <div className="overflow-visible rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -967,28 +968,38 @@ export default function CrewPackTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <PothikSelect
+              variant="pill"
+              size="sm"
+              align="left"
+              icon={CloudSun}
+              ariaLabel="Travel season"
               value={season}
-              onChange={(e) => regenerateForProfile(e.target.value, ageGroup)}
-              className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-2.5 py-1.5 text-xs font-medium transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
-            >
-              {SEASONS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-            <select
+              onChange={(val) => regenerateForProfile(val, ageGroup)}
+              options={[
+                { value: "Winter / Cool", label: "Winter / Cool", sublabel: "Heavy woollens & thermal layer" },
+                { value: "Spring / Clear", label: "Spring / Clear", sublabel: "Light fleece & sun protection" },
+                { value: "Monsoon / Rain", label: "Monsoon / Rain", sublabel: "Waterproof shell & leech socks" },
+                { value: "Autumn / Peak", label: "Autumn / Peak", sublabel: "Crisp view mornings, warm layers" },
+              ]}
+              menuClassName="min-w-[215px]"
+            />
+            <PothikSelect
+              variant="pill"
+              size="sm"
+              align="right"
+              icon={Users}
+              ariaLabel="Group profile"
               value={ageGroup}
-              onChange={(e) => regenerateForProfile(season, e.target.value)}
-              className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-2.5 py-1.5 text-xs font-medium transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
-            >
-              {AGE_GROUPS.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => regenerateForProfile(season, val)}
+              options={[
+                { value: "Youth", label: "Youth", sublabel: "Trail & backpack gear" },
+                { value: "Family", label: "Family", sublabel: "Kids & comfort essentials" },
+                { value: "Seniors", label: "Seniors", sublabel: "Thermal & mobility care" },
+                { value: "Mixed", label: "Mixed", sublabel: "Balanced group essentials" },
+              ]}
+              menuClassName="min-w-[195px]"
+            />
           </div>
         </div>
 

@@ -18,6 +18,7 @@ import {
   getSettlement,
 } from "../api";
 import { usePreferences } from "../context/PreferencesContext";
+import PothikSelect from "./PothikSelect";
 
 const EXPENSE_CATEGORIES = ["Transport", "Stay", "Food", "Tickets", "Medical / Buffer", "Other"];
 
@@ -733,18 +734,18 @@ export default function BudgetSplitTab({
               value={newMemberName}
               onChange={(e) => setNewMemberName(e.target.value)}
               placeholder="Name (e.g. Kabir)"
-              className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none sm:col-span-5"
+              className="rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none sm:col-span-5"
             />
             <input
               type="text"
               value={newMemberOrigin}
               onChange={(e) => setNewMemberOrigin(e.target.value)}
               placeholder="Starting town"
-              className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none sm:col-span-4"
+              className="rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none sm:col-span-4"
             />
             <button
               type="submit"
-              className="pothik-btn-primary inline-flex items-center justify-center gap-1 rounded-lg bg-[#162A2C] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0F1F21] sm:col-span-3 cursor-pointer"
+              className="pothik-btn-primary pothik-tactile-btn inline-flex items-center justify-center gap-1 rounded-xl bg-[#162A2C] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0F1F21] sm:col-span-3 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5 text-[#C87D1E]" />
               <span>Add</span>
@@ -753,7 +754,7 @@ export default function BudgetSplitTab({
         </div>
 
         {/* Expense Split & Settle Ledger (7 cols) */}
-        <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6 lg:col-span-7">
+        <div className="overflow-visible rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6 lg:col-span-7">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
@@ -771,29 +772,30 @@ export default function BudgetSplitTab({
             </span>
           </div>
 
-          <form onSubmit={handleLogExpense} className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-12">
-            <select
+          <form onSubmit={handleLogExpense} className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-12 sm:items-stretch">
+            <PothikSelect
+              ariaLabel="Paid by traveler"
               value={paidBy}
-              onChange={(e) => setPaidBy(e.target.value)}
-              className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-2.5 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none sm:col-span-3"
-            >
-              {safeMembers.map((m) => (
-                <option key={m.name} value={m.name}>
-                  Paid by {m.name}
-                </option>
-              ))}
-            </select>
-            <select
+              onChange={(val) => setPaidBy(val)}
+              options={safeMembers.map((m) => ({
+                value: m.name,
+                label: `Paid by ${m.name}`,
+                sublabel: m.origin || "Siliguri",
+              }))}
+              className="sm:col-span-3"
+              menuClassName="min-w-[185px]"
+            />
+            <PothikSelect
+              ariaLabel="Expense category"
               value={expCategory}
-              onChange={(e) => setExpCategory(e.target.value)}
-              className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-2.5 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none sm:col-span-3"
-            >
-              {EXPENSE_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setExpCategory(val)}
+              options={EXPENSE_CATEGORIES.map((c) => ({
+                value: c,
+                label: c,
+              }))}
+              className="sm:col-span-3"
+              menuClassName="min-w-[175px]"
+            />
             <input
               type="number"
               min={currency === "INR" || currency === "JPY" ? 1 : 0.1}
@@ -801,18 +803,18 @@ export default function BudgetSplitTab({
               value={expAmount}
               onChange={(e) => setExpAmount(e.target.value)}
               placeholder={`Amount (${currency})`}
-              className="font-mono-num rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-2.5 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none sm:col-span-2"
+              className="font-mono-num h-[42px] rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none sm:col-span-2"
             />
             <input
               type="text"
               value={expNote}
               onChange={(e) => setExpNote(e.target.value)}
               placeholder="Note (e.g. Rohini tea)"
-              className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-2.5 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none sm:col-span-2"
+              className="h-[42px] rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none sm:col-span-2"
             />
             <button
               type="submit"
-              className="pothik-btn-primary rounded-lg bg-[#C87D1E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#AE6B17] sm:col-span-2 cursor-pointer"
+              className="pothik-btn-primary pothik-tactile-btn h-[42px] rounded-xl bg-[#C87D1E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#AE6B17] sm:col-span-2 cursor-pointer"
             >
               Log
             </button>
@@ -826,7 +828,7 @@ export default function BudgetSplitTab({
           )}
 
           {settlement && (
-            <div className="mt-4 rounded-lg border border-[#1F5E3B]/25 bg-[#F2EDE3] p-3.5 text-xs">
+            <div className="pothik-topo-surface mt-4 rounded-lg border border-[#1F5E3B]/25 bg-[#F2EDE3] p-3.5 text-xs">
               <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 font-semibold text-[#1F5E3B]">
                 <span className="inline-flex items-center gap-1.5">
                   <Wallet className="h-4 w-4" />

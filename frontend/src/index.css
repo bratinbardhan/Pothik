@@ -7,23 +7,45 @@
   --pothik-gold: #C87D1E;
   --pothik-forest: #1F5E3B;
   --pothik-alert: #B83227;
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Ensure cream canvas sits on body so z-0 falling petals are visible around cards */
+  /* Ensure cream paper-grain canvas sits on body so z-0 falling petals are visible around cards */
   body {
-    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
     background-color: var(--pothik-canvas);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse 110% 340px at 50% 0%, rgba(200, 125, 30, 0.045), transparent 70%),
+      linear-gradient(180deg, rgba(242, 237, 227, 0.78) 0%, rgba(250, 248, 243, 0) 420px);
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-size: 200px 200px, 100% 360px, 100% 420px;
     color: var(--pothik-ink);
     margin: 0;
+  }
+
+  body,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  input,
+  textarea {
+    caret-color: var(--pothik-gold);
   }
 
   ::selection {
@@ -72,6 +94,7 @@ html[data-font-scale="xlarge"] {
 /* High Contrast Mode */
 html[data-high-contrast="true"] body {
   background-color: #ffffff !important;
+  background-image: none !important;
   color: #0b131a !important;
 }
 
@@ -114,17 +137,30 @@ html[data-reduce-motion="true"] *::after {
   scroll-behavior: auto !important;
 }
 
-/* Extend Fraunces editorial serif consistently to h1, h2, h3 & display figures */
+/* Extend Newsreader editorial serif consistently to h1, h2, h3 & display figures */
 h1,
 h2,
 h3,
 .font-display {
-  font-family: 'Fraunces', Georgia, serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  letter-spacing: -0.022em;
+  font-optical-sizing: auto;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+.font-display-italic {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
 }
 
 .font-mono-num {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -160,6 +196,36 @@ h3,
     transform: translateY(0);
     box-shadow: 0 1px 0 rgba(22, 42, 44, 0.16);
   }
+
+  .pothik-tactile-btn {
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease;
+  }
+
+  .pothik-tactile-btn:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+  }
+
+  .pothik-tactile-btn:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .pothik-topo-surface {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23162A2C' stroke-width='0.9' stroke-opacity='0.045'%3E%3Cpath d='M-20 40 C 30 15, 75 65, 130 35 C 180 8, 220 50, 260 30'/%3E%3Cpath d='M-20 82 C 35 55, 85 105, 140 72 C 190 44, 225 88, 260 68'/%3E%3Cpath d='M-20 128 C 45 98, 95 148, 150 116 C 200 88, 230 132, 260 112'/%3E%3Cpath d='M-20 176 C 40 148, 95 192, 155 162 C 202 138, 228 176, 260 158'/%3E%3Cpath d='M-20 218 C 32 195, 88 232, 145 206 C 194 184, 226 218, 260 200'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 240px 240px;
+  }
+}
+
+html[data-high-contrast="true"] .pothik-topo-surface {
+  background-image: none !important;
+}
+
+html[data-reduce-motion="true"] .pothik-tactile-btn:hover,
+html[data-reduce-motion="true"] .pothik-tactile-btn:active {
+  transform: none !important;
 }
 
 @keyframes pothik-creeper-sway {
@@ -402,6 +468,7 @@ h3,
   .creeper-sway-gentle,
   .pothik-btn-primary,
   .pothik-btn-crafted,
+  .pothik-tactile-btn,
   .pothik-kpi-card::after,
   .pothik-modal-enter,
   .pothik-sos-active,

@@ -39,12 +39,14 @@ Preserve `html[data-high-contrast="true"]` overrides in `frontend/src/index.css`
 
 ## 3. Typography System (`frontend/index.html`, `frontend/src/index.css`)
 
-- **Display & Headings:** `Fraunces` (`Georgia, serif`) for `h1`, `h2`, `h3`, `.font-display`, and place titles (`letter-spacing: -0.02em`).
-- **Body & Controls:** `DM Sans` for body copy, form controls, labels, and descriptions.
-- **Data & Numerals:** `JetBrains Mono` with `tabular-nums` for prices, distances (`km`), durations, and coordinates.
+- **Display & Headings:** `Newsreader` (`--font-display`, `font-optical-sizing: auto`, `letter-spacing: -0.022em`) for `h1`, `h2`, `h3`, `.font-display`, and place titles; use `.font-display-italic` (`font-style: italic; font-weight: 500`) for poetic and regional subhead accents.
+- **Body & Controls:** `Manrope` (`--font-sans`, antialiased, `optimizeLegibility`) across `body, button, input, select, textarea` for crisp, authoritative UI labels, descriptions, and controls.
+- **Data & Numerals:** `IBM Plex Mono` (`--font-mono`) with `font-variant-numeric: tabular-nums` on `.font-mono-num` for prices, `km`, elevation, durations, and coordinates.
 
-## 4. Strict Anti-AI-Slop Rules
+## 4. Custom Controls, Nature Surface & Anti-AI-Slop Rules
 
+- **Custom Controls Rule:** Never use raw browser `<select>` elements anywhere in the app; always use `<PothikSelect />` (`frontend/src/components/PothikSelect.jsx`) with keyboard navigation, badges/sublabels, and `140ms` Framer Motion reveal.
+- **Nature Surface & Lightweight Motion:** Ground `body` in a tactile paper-grain canvas (`#FAF8F3` + `0.025` opacity inline SVG grain + soft warm top-edge wash, disabled in `highContrast`), use `.pothik-topo-surface` for faint topographic contour micro-patterns on featured nature panels, pair with pressed-botanical `.pothik-kpi-card` accents and `.pothik-tactile-btn` (`-1.5px` lift, `scale(0.985)` press), and restrict animations to GPU-composited `transform` and `opacity` (`140ms`–`240ms`).
 - **Zero emojis** anywhere in UI copy, badges, headings, comments, or defaults.
 - **Zero `border-l-4` thick stripes** on rounded cards (use clean hairline `1px` borders or subtle bottom botanical sheen).
 - **Zero diagonal white light-shimmer sweeps** on buttons.

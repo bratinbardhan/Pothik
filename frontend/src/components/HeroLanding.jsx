@@ -23,6 +23,17 @@ import { usePreferences } from "../context/PreferencesContext";
 import { searchLocations } from "../api";
 import LiveLocationBar from "./LiveLocationBar";
 import ProfileMenu from "./ProfileMenu";
+import PothikSelect from "./PothikSelect";
+
+const CURRENCY_NAMES = {
+  INR: "Indian Rupee",
+  USD: "US Dollar",
+  EUR: "Euro",
+  GBP: "British Pound",
+  AUD: "Australian Dollar",
+  SGD: "Singapore Dollar",
+  JPY: "Japanese Yen",
+};
 
 const HERO_IMAGE =
   "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1800&q=85";
@@ -375,7 +386,7 @@ export default function HeroLanding({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-6">
-      <header className="flex flex-wrap items-center justify-between gap-3 pb-4">
+      <header className="relative z-40 flex flex-wrap items-center justify-between gap-3 pb-4">
         <a href="#top" className="group flex items-center gap-2.5 text-[#162A2C]">
           <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#162A2C]/15 bg-[#F2EDE3] shadow-xs transition group-hover:border-[#C87D1E]/50">
             <svg width="26" height="24" viewBox="0 0 34 30" aria-hidden="true">
@@ -431,22 +442,22 @@ export default function HeroLanding({
 
           {/* Segmented Parchment Capsule: Currency + Accessibility */}
           <div className="inline-flex items-center rounded-full border border-[#162A2C]/15 bg-[#F2EDE3] px-1.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
-            <label className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[#162A2C] transition hover:bg-white/75 cursor-pointer">
-              <Globe className="h-3.5 w-3.5 text-[#1F5E3B]" />
-              <span className="sr-only">Currency</span>
-              <select
-                aria-label="Select currency"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-                className="bg-transparent text-xs font-semibold text-[#162A2C] focus:outline-none cursor-pointer"
-              >
-                {currencyOptions.map((opt) => (
-                  <option key={opt.code} value={opt.code}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <PothikSelect
+              variant="ghost"
+              size="sm"
+              align="right"
+              icon={Globe}
+              ariaLabel="Display currency"
+              value={currency}
+              onChange={(val) => setCurrency(val)}
+              options={currencyOptions.map((c) => ({
+                value: c.code,
+                label: c.code,
+                badge: c.symbol,
+                sublabel: CURRENCY_NAMES[c.code] || c.label,
+              }))}
+              menuClassName="min-w-[190px]"
+            />
             <span className="mx-1 h-4 w-px bg-[#162A2C]/15" aria-hidden="true" />
             <button
               type="button"
@@ -472,7 +483,7 @@ export default function HeroLanding({
             <button
               type="button"
               onClick={() => onOpenAuth?.("login")}
-              className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-full bg-[#162A2C] px-4 py-1.5 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] cursor-pointer"
+              className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-full bg-[#162A2C] px-4 py-1.5 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] cursor-pointer"
             >
               <LogIn className="h-3.5 w-3.5 text-[#C87D1E]" />
               Sign In
@@ -526,7 +537,8 @@ export default function HeroLanding({
           <h1 className="mt-3 text-3xl font-bold leading-[1.06] tracking-tight text-white sm:text-5xl">
             The hills are calling.
             <br />
-            Let&apos;s plan your escape.
+            Let&apos;s plan{" "}
+            <span className="font-display-italic font-medium text-[#FAF8F3]">your escape.</span>
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#FAF8F3]/85 sm:text-base">
             Build a budget-aware, landslide-resilient trip from your area to the tea gardens, valleys, and Himalayan viewpoints of North Bengal, Dooars, and Sikkim.
@@ -549,7 +561,7 @@ export default function HeroLanding({
         </div>
       </section>
 
-      <div className="relative z-20 -mt-9 mx-2 sm:mx-6 rounded-2xl border border-[#162A2C]/14 bg-gradient-to-b from-white to-[#FAF8F3] p-5 shadow-[0_14px_34px_rgba(22,42,44,0.10)]">
+      <div className="relative z-20 -mt-9 mx-2 sm:mx-6 overflow-visible rounded-2xl border border-[#162A2C]/14 bg-gradient-to-b from-white to-[#FAF8F3] p-5 shadow-[0_14px_34px_rgba(22,42,44,0.10)]">
         {/* Subtle Translucent Darjeeling Tea Steam / Himalayan Pine Motif Watermark */}
         <div
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
@@ -777,24 +789,26 @@ export default function HeroLanding({
           </div>
 
           {/* Trip Duration (1 to 7 days) */}
-          <label className="lg:col-span-2">
+          <div className="lg:col-span-2">
             <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#162A2C]/65">
               Trip Duration
             </span>
-            <select
+            <PothikSelect
+              ariaLabel="Trip duration"
               value={formDays}
-              onChange={(e) => setFormDays(Number(e.target.value))}
-              className="h-[42px] w-full rounded-xl border border-[#162A2C]/18 bg-[#FAF8F3] px-3 text-sm font-medium text-[#162A2C] focus:border-[#C87D1E] focus:outline-none"
-            >
-              <option value={1}>1 day</option>
-              <option value={2}>2 days / 1 night</option>
-              <option value={3}>3 days / 2 nights</option>
-              <option value={4}>4 days / 3 nights</option>
-              <option value={5}>5 days / 4 nights</option>
-              <option value={6}>6 days / 5 nights</option>
-              <option value={7}>7 days / 6 nights</option>
-            </select>
-          </label>
+              onChange={(val) => setFormDays(Number(val))}
+              options={[
+                { value: 1, label: "1 day", sublabel: "Same-day hill run" },
+                { value: 2, label: "2 days / 1 night", sublabel: "Quick weekend" },
+                { value: 3, label: "3 days / 2 nights", sublabel: "Classic escape" },
+                { value: 4, label: "4 days / 3 nights", sublabel: "Unhurried hills" },
+                { value: 5, label: "5 days / 4 nights", sublabel: "Deep valley trail" },
+                { value: 6, label: "6 days / 5 nights", sublabel: "Multi-hub circuit" },
+                { value: 7, label: "7 days / 6 nights", sublabel: "Full Himalayan loop" },
+              ]}
+              menuClassName="min-w-[205px]"
+            />
+          </div>
 
           {/* Budget / Person */}
           <label className="lg:col-span-2">
@@ -842,7 +856,7 @@ export default function HeroLanding({
             <button
               type="submit"
               disabled={busy}
-              className="pothik-btn-crafted inline-flex h-[42px] w-full lg:w-auto lg:min-w-[200px] items-center justify-center gap-1.5 rounded-xl bg-[#1F5E3B] px-5 text-sm font-bold text-white hover:bg-[#17482D] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-crafted pothik-tactile-btn inline-flex h-[42px] w-full lg:w-auto lg:min-w-[200px] items-center justify-center gap-1.5 rounded-xl bg-[#1F5E3B] px-5 text-sm font-bold text-white hover:bg-[#17482D] disabled:opacity-60 cursor-pointer"
             >
               {busy ? "Building..." : "Build my trip"}
               <ArrowUpRight className="h-4 w-4" />
@@ -867,7 +881,7 @@ export default function HeroLanding({
           <button
             type="submit"
             disabled={busy || !vibeText.trim()}
-            className="pothik-btn-crafted rounded-xl bg-[#C87D1E] px-4 py-2 text-xs font-bold text-[#FAF8F3] hover:bg-[#AE6B17] disabled:opacity-50 cursor-pointer"
+            className="pothik-btn-crafted pothik-tactile-btn rounded-xl bg-[#C87D1E] px-4 py-2 text-xs font-bold text-[#FAF8F3] hover:bg-[#AE6B17] disabled:opacity-50 cursor-pointer"
           >
             Match My Vibe
           </button>

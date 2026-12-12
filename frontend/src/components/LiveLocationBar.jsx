@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { reverseGeocodeLocation, searchLocations } from "../api";
+import { usePreferences } from "../context/PreferencesContext";
 
 const QUICK_AREAS = [
   { label: "Siliguri, West Bengal", locality: "Siliguri", city: "Siliguri", state: "West Bengal", lat: 26.7271, lng: 88.3953 },
@@ -22,6 +23,7 @@ const QUICK_AREAS = [
 ];
 
 export default function LiveLocationBar({ liveLocation, onLocationChange }) {
+  const { reduceMotion } = usePreferences();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -145,53 +147,58 @@ export default function LiveLocationBar({ liveLocation, onLocationChange }) {
   }
 
   const primaryLabel = liveLocation?.label || "Siliguri, West Bengal";
-  const subLabel = liveLocation?.isGps
-    ? `Live GPS · ${liveLocation?.state || "Active"} · Used for nearby trips & routes`
-    : `${liveLocation?.state || "West Bengal"} · Used for starting point & nearby picks`;
+  const shortTag = liveLocation?.isGps
+    ? `Live GPS · ${liveLocation?.state || "Active"}`
+    : `${liveLocation?.state || "West Bengal"} · Starting point`;
 
   return (
-    <div ref={containerRef} className="relative z-30 mb-4">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#162A2C]/12 bg-white/90 px-3.5 py-2.5 shadow-sm backdrop-blur-md">
+    <div ref={containerRef} className="relative z-30 mb-3">
+      <div className="flex items-center justify-between gap-2 rounded-full border border-[#162A2C]/10 bg-white/80 px-3 py-1.5 shadow-xs backdrop-blur-sm">
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
-          className="group flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
+          className="group flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
         >
-          <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1F5E3B]/10 text-[#1F5E3B]">
-            <MapPin className="h-4 w-4" />
+          <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1F5E3B]/10 text-[#1F5E3B]">
+            <MapPin className="h-3.5 w-3.5" />
             <span
-              className={`absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white ${
-                liveLocation?.isGps ? "bg-[#1F5E3B] animate-pulse" : "bg-[#C87D1E]"
+              className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border-[1.5px] border-white ${
+                liveLocation?.isGps
+                  ? `bg-[#1F5E3B] ${reduceMotion ? "" : "animate-pulse"}`
+                  : "bg-[#C87D1E]"
               }`}
             />
           </span>
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate text-xs font-bold text-[#162A2C] sm:text-sm">
-                {primaryLabel}
-              </span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 shrink-0 text-[#162A2C]/60 transition-transform duration-200 ${
-                  open ? "rotate-180 text-[#C87D1E]" : "group-hover:text-[#162A2C]"
-                }`}
-              />
-            </div>
-            <p className="truncate text-[11px] text-[#162A2C]/60">{subLabel}</p>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-xs font-bold text-[#162A2C]">
+              {primaryLabel}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 shrink-0 text-[#162A2C]/55 transition-transform duration-150 ${
+                open ? "rotate-180 text-[#C87D1E]" : "group-hover:text-[#162A2C]"
+              }`}
+            />
+            <span className="hidden shrink-0 text-[#162A2C]/30 sm:inline" aria-hidden="true">
+              ·
+            </span>
+            <span className="hidden truncate text-[11px] text-[#162A2C]/55 sm:inline">
+              {shortTag}
+            </span>
           </div>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={handleDetectGps}
             disabled={detecting}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#1F5E3B]/25 bg-[#1F5E3B]/8 px-3 py-1.5 text-xs font-semibold text-[#1F5E3B] transition hover:bg-[#1F5E3B] hover:text-white disabled:opacity-60 cursor-pointer"
+            className="pothik-tactile-btn inline-flex items-center gap-1 rounded-full border border-[#1F5E3B]/25 bg-[#1F5E3B]/8 px-2.5 py-1 text-[11px] font-semibold text-[#1F5E3B] hover:bg-[#1F5E3B] hover:text-white disabled:opacity-60 cursor-pointer"
           >
             {detecting ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-3 w-3 animate-spin" />
             ) : (
-              <LocateFixed className="h-3.5 w-3.5" />
+              <LocateFixed className="h-3 w-3" />
             )}
             <span>{detecting ? "Locating..." : "Use GPS"}</span>
           </button>
@@ -199,7 +206,7 @@ export default function LiveLocationBar({ liveLocation, onLocationChange }) {
           <button
             type="button"
             onClick={() => setOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-full border border-[#162A2C]/15 bg-[#F2EDE3] px-3 py-1.5 text-xs font-semibold text-[#162A2C] transition hover:border-[#C87D1E] hover:bg-white cursor-pointer"
+            className="pothik-tactile-btn inline-flex items-center gap-1 rounded-full border border-[#162A2C]/15 bg-[#F2EDE3] px-2.5 py-1 text-[11px] font-semibold text-[#162A2C] hover:border-[#C87D1E] hover:bg-white cursor-pointer"
           >
             <span>Change</span>
           </button>
@@ -227,10 +234,10 @@ export default function LiveLocationBar({ liveLocation, onLocationChange }) {
         {open && (
           <motion.div
             key="live-loc-popover"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 4 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: -4, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.99 }}
+            transition={{ duration: reduceMotion ? 0 : 0.15, ease: [0.16, 1, 0.3, 1] }}
             className="absolute left-0 right-0 top-full mt-2 rounded-2xl border border-[#162A2C]/15 bg-[#FAF8F3] p-4 shadow-[0_20px_48px_rgba(16,30,32,0.18)]"
           >
             <div className="relative">
