@@ -33,7 +33,7 @@ from geo_live_engine import search_places, reverse_geocode
 from planner_engine import parse_vibe_prompt, generate_trip_options
 from budget_engine import calculate_group_budget, settle_expenses
 from trending_engine import get_trending_picks, record_selection, ensure_plan_selections_table
-from route_engine import compute_corridor_routes, get_enroute_hub, replan_mid_trip
+from route_engine import build_itinerary_details, compute_corridor_routes, get_enroute_hub, replan_mid_trip
 from crew_engine import (
     ensure_crew_tables,
     generate_smart_checklist,
@@ -41,6 +41,7 @@ from crew_engine import (
     get_trip_room,
     join_trip_room,
     update_room_checklist,
+    solve_fair_meetup,
 )
 from collab_safety_engine import (
     EMERGENCY_DIRECTORY,
@@ -48,12 +49,10 @@ from collab_safety_engine import (
     fetch_nearby_safety,
     log_sos_event,
     resolve_sos_events,
-    solve_fair_meetup,
     ws_manager,
 )
 from logistics_pdf_engine import (
     get_weather_and_packing,
-    get_itinerary_logistics,
     build_trip_pass_pdf,
 )
 
@@ -510,7 +509,7 @@ def weather_pack_endpoint(
 
 @app.post("/api/itinerary/details")
 def itinerary_details_endpoint(req: ItineraryLogisticsRequest):
-    return get_itinerary_logistics(
+    return build_itinerary_details(
         origin=req.origin,
         destination=req.destination,
         days=req.days,

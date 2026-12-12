@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from budget_engine import estimate_trip_pricing
 from db import get_connection
-from geo_live_engine import haversine_km, resolve_location
+from geo_live_engine import haversine_km, is_valid_coord, resolve_location, reverse_geocode
 
 BACKEND_DIR = Path(__file__).resolve().parent
 SEED_PATH = BACKEND_DIR / "data" / "north_bengal_seed.json"
@@ -224,6 +224,19 @@ def get_trending_picks(
     clean_origin = (origin or "Siliguri").strip() or "Siliguri"
     origin_key = clean_origin.lower()
     orig = resolve_location(clean_origin, lat, lng)
+    resolved_origin_name = str(orig.get("name") or clean_origin)
+    if (
+        is_valid_coord(lat, lng)
+        and origin_key == "siliguri"
+        and haversine_km(float(lat), float(lng), 26.7271, 88.3953) > 15.0
+    ):
+        try:
+            rev = reverse_geocode(float(lat), float(lng))
+            if rev.get("city") or rev.get("label"):
+                resolved_origin_name = str(rev.get("city") or rev.get("label"))
+        except Exception:
+            pass
+    resolved_origin_key = resolved_origin_name.lower()
 
     dests = _load_seed_destinations()
     counts = _get_selection_counts()
@@ -235,9 +248,16 @@ def get_trending_picks(
         name_lower = d["destination_name"].lower()
         d_lat = d.get("lat")
         d_lng = d.get("lng")
+        is_njp_origin = origin_key in (
+            "njp",
+            "new jalpaiguri",
+            "new jalpaiguri railway station",
+            "njp station",
+        ) or "new jalpaiguri" in resolved_origin_key
         if len(dests) > 4 and (
             name_lower == origin_key
-            or (origin_key == "njp" and name_lower == "siliguri")
+            or name_lower == resolved_origin_key
+            or (is_njp_origin and name_lower == "siliguri")
             or (d_lat is not None and d_lng is not None and haversine_km(orig["lat"], orig["lng"], float(d_lat), float(d_lng)) < 2.0)
         ):
             continue
@@ -278,19 +298,19 @@ def get_trending_picks(
 
         if is_calm:
             pulse_tag = "Calm Pick"
-            why = f"Lower crowd window ({distance_km} km from {orig['name']}); {active_count} active plans in Pothik."
+            why = f"Lower crowd window ({distance_km} km from {resolved_origin_name}); {active_count} active plans in Pothik."
         elif is_nearby and active_count >= 2:
             pulse_tag = "Trending Now"
             tags.insert(0, "Trending Now")
-            why = f"Popular short run ({distance_km} km from {orig['name']}) with {active_count} active plans in Pothik."
+            why = f"Popular short run ({distance_km} km from {resolved_origin_name}) with {active_count} active plans in Pothik."
         elif is_nearby:
             pulse_tag = "Nearby Quick"
-            why = f"Easy hill or foothill getaway ({distance_km} km from {orig['name']}); {active_count} active plans in Pothik."
+            why = f"Easy hill or foothill getaway ({distance_km} km from {resolved_origin_name}); {active_count} active plans in Pothik."
         else:
             pulse_tag = "Weekend Hot"
             if "Weekend Hot" not in tags:
                 tags.append("Weekend Hot")
-            why = f"High-interest regional corridor ({distance_km} km from {orig['name']}); {active_count} active plans in Pothik."
+            why = f"High-interest regional corridor ({distance_km} km from {resolved_origin_name}); {active_count} active plans in Pothik."
 
         enriched.append({
             **d,
@@ -321,7 +341,7 @@ def get_trending_picks(
     return {
         "origin": clean_origin,
         "origin_resolved": {
-            "name": orig["name"],
+            "name": resolved_origin_name,
             "lat": orig["lat"],
             "lng": orig["lng"],
             "region": orig.get("region", ""),

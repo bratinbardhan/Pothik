@@ -180,6 +180,46 @@ CORRIDOR_PROFILES: Dict[str, List[Dict[str, Any]]] = {
 }
 
 
+SIKKIM_PLACE_TOKENS = (
+    "sikkim",
+    "gangtok",
+    "pelling",
+    "namchi",
+    "lachung",
+    "lachen",
+    "tsomgo",
+    "nathula",
+    "zuluk",
+    "ravangla",
+    "yuksom",
+    "singtam",
+    "rangpo",
+    "melli",
+    "jorethang",
+    "rumtek",
+    "yumthang",
+    "gurudongmar",
+)
+
+ENROUTE_PINS_BY_DEST: Dict[str, List[Dict[str, Any]]] = {
+    "darjeeling": [
+        {"name": "Rohini Sunset Viewpoint", "type": "Viewpoint", "lat": 26.8055, "lng": 88.3168, "note": "Clear valley overview along Rohini Road."},
+        {"name": "Makaibari Tea Estate Stop", "type": "Tea Estate", "lat": 26.8685, "lng": 88.2735, "note": "First-flush tasting and clean restroom halt."},
+        {"name": "Batasia Loop & Ghum Station", "type": "Heritage", "lat": 27.0185, "lng": 88.2484, "note": "Iconic mountain loop with Kanchenjunga backdrop."},
+    ],
+    "kalimpong": [
+        {"name": "Coronation Bridge (Sevoke)", "type": "Landmark", "lat": 26.8842, "lng": 88.4728, "note": "Historic Teesta arch bridge before NH10 climb."},
+        {"name": "Lovers Meet Triveni Viewpoint", "type": "Viewpoint", "lat": 27.0245, "lng": 88.3740, "note": "Confluence of Rangeet and Teesta rivers along Peshok ridge."},
+        {"name": "Deolo Hill Park", "type": "Viewpoint", "lat": 27.0872, "lng": 88.5022, "note": "Highest ridge in Kalimpong with panoramic mountain line."},
+    ],
+    "gangtok": [
+        {"name": "Sevoke Kali Mandir & Bridge", "type": "Landmark", "lat": 26.8842, "lng": 88.4728, "note": "Gateway to Teesta gorge; monitor monsoon alerts."},
+        {"name": "Rangpo WB-SK Border Gate", "type": "Checkpost", "lat": 27.1756, "lng": 88.5318, "note": "State entry verification and taxi-union handoff hub."},
+        {"name": "Tashi Viewpoint", "type": "Viewpoint", "lat": 27.3672, "lng": 88.6134, "note": "Prime early-morning Kanchenjunga viewing deck."},
+    ],
+}
+
+
 def _load_seed_data() -> Dict[str, Any]:
     if not SEED_PATH.exists():
         return {}
@@ -190,12 +230,68 @@ def _load_seed_data() -> Dict[str, Any]:
         return {}
 
 
-def _find_seed_corridor_templates(dest_name: str) -> Optional[List[Dict[str, Any]]]:
-    raw = _load_seed_data()
+def _match_seed_destination_ids(
+    dest_name: str,
+    dest_lat: float,
+    dest_lng: float,
+    raw: Dict[str, Any],
+    dest_source: str = "",
+) -> set[str]:
+    """Match seed destination IDs only when both name/intent and <=12 km coordinates agree."""
     dest_lower = (dest_name or "").strip().lower()
+    matched_ids: set[str] = set()
+    for d in raw.get("destinations", []):
+        if not isinstance(d, dict):
+            continue
+        d_id = str(d.get("id") or "").strip().lower()
+        d_name = str(d.get("destination_name") or d.get("name") or "").strip().lower()
+        if not d_id or not is_valid_coord(d.get("lat"), d.get("lng")):
+            continue
+        dist_km = haversine_km(float(dest_lat), float(dest_lng), float(d["lat"]), float(d["lng"]))
+        if dist_km > 12.0:
+            continue
+        name_match = (
+            (d_name and d_name == dest_lower)
+            or (d_id and d_id == dest_lower)
+            or (d_name and d_name in dest_lower)
+            or (dest_lower and len(dest_lower) >= 4 and d_name and dest_lower in d_name)
+            or (dest_lower in ("rishop", "rishyap") and "rishyap" in d_name)
+            or (dest_lower in ("dooars", "gorumara") and "lataguri" in d_name)
+        )
+        if name_match or dest_source == "coords":
+            matched_ids.add(d_id)
+    return matched_ids
+
+
+def _corridor_matches_destination(
+    corridor: Dict[str, Any],
+    dest_name: str,
+    dest_lat: float,
+    dest_lng: float,
+) -> bool:
+    c_dest = str(corridor.get("destination") or "").strip().lower()
+    dest_lower = (dest_name or "").strip().lower()
+    if not c_dest:
+        return False
+    name_ok = (c_dest in dest_lower) or (len(dest_lower) >= 4 and dest_lower in c_dest)
+    if not name_ok:
+        return False
+    routes_list = corridor.get("routes") or []
+    if routes_list and isinstance(routes_list[0], dict):
+        wps = routes_list[0].get("waypoints") or []
+        if wps and len(wps[-1]) >= 2 and is_valid_coord(wps[-1][0], wps[-1][1]):
+            return haversine_km(dest_lat, dest_lng, float(wps[-1][0]), float(wps[-1][1])) <= 12.0
+    return False
+
+
+def _find_seed_corridor_templates(
+    dest_name: str,
+    dest_lat: float,
+    dest_lng: float,
+) -> Optional[List[Dict[str, Any]]]:
+    raw = _load_seed_data()
     for corridor in raw.get("corridors", []):
-        c_dest = str(corridor.get("destination") or "").strip().lower()
-        if not c_dest or (c_dest not in dest_lower and dest_lower not in c_dest):
+        if not _corridor_matches_destination(corridor, dest_name, dest_lat, dest_lng):
             continue
         base_km = float(corridor.get("distance_km_approx") or 60.0)
         base_min = int(corridor.get("duration_min_approx") or 150)
@@ -221,13 +317,15 @@ def _find_seed_corridor_templates(dest_name: str) -> Optional[List[Dict[str, Any
     return None
 
 
-def _seed_enroute_stops_for_dest(dest_name: str) -> List[Dict[str, Any]]:
+def _seed_enroute_stops_for_dest(
+    dest_name: str,
+    dest_lat: float,
+    dest_lng: float,
+) -> List[Dict[str, Any]]:
     raw = _load_seed_data()
-    dest_lower = (dest_name or "").strip().lower()
     out: List[Dict[str, Any]] = []
     for corridor in raw.get("corridors", []):
-        c_dest = str(corridor.get("destination") or "").strip().lower()
-        if c_dest and (c_dest in dest_lower or dest_lower in c_dest):
+        if _corridor_matches_destination(corridor, dest_name, dest_lat, dest_lng):
             for st in corridor.get("en_route_stops", []) or []:
                 if st.get("name") and is_valid_coord(st.get("lat"), st.get("lng")):
                     out.append({
@@ -258,7 +356,7 @@ def _build_generic_corridors(
     return [
         {
             "id": "primary-highway",
-            "name": f"Primary Corridor: {origin_name} to {dest_name}",
+            "name": f"{origin_name} to {dest_name} Direct Highway",
             "via": [[p_start[0], p_start[1]], [round(mid_lat, 4), round(mid_lng, 4)], [p_end[0], p_end[1]]],
             "distance_km": road_km,
             "duration_min": base_min,
@@ -269,7 +367,7 @@ def _build_generic_corridors(
         },
         {
             "id": "scenic-ridge-alt",
-            "name": f"Alternate Approach: {origin_name} to {dest_name}",
+            "name": "Alternate Route 2 via Regional Road",
             "via": [
                 [p_start[0], p_start[1]],
                 [round(mid_lat + offset, 4), round(mid_lng - offset, 4)],
@@ -284,7 +382,7 @@ def _build_generic_corridors(
         },
         {
             "id": "valley-bypass-alt",
-            "name": f"Bypass Route: {origin_name} to {dest_name}",
+            "name": "Alternate Route 3 via Regional Road",
             "via": [
                 [p_start[0], p_start[1]],
                 [round(mid_lat - offset, 4), round(mid_lng + offset, 4)],
@@ -320,6 +418,8 @@ def _perpendicular_offsets(p_start: Tuple[float, float], p_end: Tuple[float, flo
 def _blend_enroute_stops(
     active_coords: List[List[float]],
     dest_name: str,
+    dest_lat: float,
+    dest_lng: float,
     is_foothill_origin: bool,
 ) -> List[Dict[str, Any]]:
     if not active_coords:
@@ -331,7 +431,7 @@ def _blend_enroute_stops(
     seen: set[str] = set()
 
     if is_foothill_origin:
-        for st in _seed_enroute_stops_for_dest(dest_name):
+        for st in _seed_enroute_stops_for_dest(dest_name, dest_lat, dest_lng):
             key = st["name"].lower()
             if key not in seen:
                 seen.add(key)
@@ -371,31 +471,50 @@ def compute_corridor_routes(
     p_start = (float(orig["lat"]), float(orig["lng"]))
     p_end = (float(dest["lat"]), float(dest["lng"]))
 
-    # Always attempt live OSRM road routing first for any two places
+    # Always attempt live OSRM road routing first for any two resolved points
     direct_osrm = fetch_osrm_routes(p_start[0], p_start[1], p_end[0], p_end[1])
 
     origin_lower = clean_origin.lower()
     dist_from_siliguri = haversine_km(p_start[0], p_start[1], 26.7271, 88.3953)
     is_foothill_origin = (
-        any(k in origin_lower for k in ("siliguri", "bagdogra", "njp", "new jalpaiguri", "matigara", "sukna", "shivmandir", "salugara"))
+        any(
+            k in origin_lower
+            for k in (
+                "siliguri",
+                "bagdogra",
+                "njp",
+                "new jalpaiguri",
+                "matigara",
+                "sukna",
+                "shivmandir",
+                "shiv mandir",
+                "salugara",
+                "darjeeling more",
+                "sevoke",
+                "pradhan nagar",
+            )
+        )
         or dist_from_siliguri <= 35.0
     )
 
-    dest_key = clean_dest.lower()
+    dest_key = f"{clean_dest} {dest.get('name', '')}".lower()
     matched_profile = None
     if is_foothill_origin:
         for k, prof in CORRIDOR_PROFILES.items():
-            if k in dest_key:
+            hub_pt = KNOWN_HUBS.get(k)
+            if k in dest_key and hub_pt and haversine_km(p_end[0], p_end[1], hub_pt[0], hub_pt[1]) <= 12.0:
                 matched_profile = prof
                 break
         if matched_profile is None:
-            matched_profile = _find_seed_corridor_templates(clean_dest)
+            matched_profile = _find_seed_corridor_templates(dest["name"], p_end[0], p_end[1])
+            if matched_profile is None and clean_dest.lower() != str(dest["name"]).lower():
+                matched_profile = _find_seed_corridor_templates(clean_dest, p_end[0], p_end[1])
 
     routes: List[Dict[str, Any]] = []
     source_tag = "regional-hill-geometry"
+    has_live_osrm = False
 
     if matched_profile:
-        # Snap the vetted hill corridors using real origin/dest + intermediate waypoints
         via_lists: List[List[Tuple[float, float]]] = []
         full_waypoints: List[List[Tuple[float, float]]] = []
         for tpl in matched_profile:
@@ -414,6 +533,7 @@ def compute_corridor_routes(
 
         if any(item is not None for item in snapped_list) or direct_osrm:
             source_tag = "osrm-live+regional-profiles"
+            has_live_osrm = True
 
         for idx, tpl in enumerate(matched_profile):
             snapped = snapped_list[idx]
@@ -447,9 +567,10 @@ def compute_corridor_routes(
             })
     elif direct_osrm:
         source_tag = "osrm-live"
+        has_live_osrm = True
         is_hill = max(p_start[0], p_end[0]) > 26.82
-        orig_label = orig["name"] if orig["source"] != "fallback" else clean_origin
-        dest_label = dest["name"] if dest["source"] != "fallback" else clean_dest
+        orig_label = orig["name"] if orig.get("source") != "fallback" else clean_origin
+        dest_label = dest["name"] if dest.get("source") != "fallback" else clean_dest
 
         osrm_candidates: List[Dict[str, Any]] = list(direct_osrm)
         if len(osrm_candidates) < 3 and haversine_km(p_start[0], p_start[1], p_end[0], p_end[1]) >= 3.0:
@@ -476,18 +597,18 @@ def compute_corridor_routes(
                     if len(osrm_candidates) >= 3:
                         break
 
-        route_titles = [
-            f"Primary Corridor: {orig_label} to {dest_label}",
-            f"Alternate Highway: {orig_label} to {dest_label}",
-            f"Bypass Approach: {orig_label} to {dest_label}",
-        ]
         route_ids = ["primary-live", "alternate-live-1", "alternate-live-2"]
         for idx, cand in enumerate(osrm_candidates[:3]):
             r_id = route_ids[idx] if idx < len(route_ids) else f"route-live-{idx}"
             is_blocked = bool(blocked_corridor_id and r_id == blocked_corridor_id)
+            r_title = (
+                f"{orig_label} to {dest_label} Direct Highway"
+                if idx == 0
+                else f"Alternate Route {idx + 1} via Regional Road"
+            )
             routes.append({
                 "id": r_id,
-                "name": route_titles[idx] if idx < len(route_titles) else f"Alternate {idx}: {orig_label} to {dest_label}",
+                "name": r_title,
                 "is_primary": idx == 0,
                 "is_recommended": False,
                 "blocked": is_blocked,
@@ -505,14 +626,13 @@ def compute_corridor_routes(
                 "coordinates": cand["coordinates"],
             })
 
-        # Ensure at least one alternate exists for landslide block simulation if road network yielded 1 path
         if len(routes) == 1:
             fallback_alts = _build_generic_corridors(orig_label, dest_label, p_start, p_end)
             alt_tpl = fallback_alts[1]
             is_blocked = bool(blocked_corridor_id and alt_tpl["id"] == blocked_corridor_id)
             routes.append({
                 "id": alt_tpl["id"],
-                "name": alt_tpl["name"],
+                "name": "Alternate Route 2 via Regional Road",
                 "is_primary": False,
                 "is_recommended": False,
                 "blocked": is_blocked,
@@ -526,7 +646,9 @@ def compute_corridor_routes(
                 "coordinates": alt_tpl["via"],
             })
     else:
-        templates = _build_generic_corridors(clean_origin, clean_dest, p_start, p_end)
+        orig_label = orig["name"] if orig.get("source") != "fallback" else clean_origin
+        dest_label = dest["name"] if dest.get("source") != "fallback" else clean_dest
+        templates = _build_generic_corridors(orig_label, dest_label, p_start, p_end)
         for idx, tpl in enumerate(templates):
             is_blocked = bool(blocked_corridor_id and tpl["id"] == blocked_corridor_id)
             routes.append({
@@ -561,7 +683,9 @@ def compute_corridor_routes(
 
     enroute_stops = _blend_enroute_stops(
         active_route.get("coordinates") or [],
-        clean_dest,
+        dest["name"],
+        p_end[0],
+        p_end[1],
         is_foothill_origin=is_foothill_origin,
     )
 
@@ -573,14 +697,17 @@ def compute_corridor_routes(
             "lat": orig["lat"],
             "lng": orig["lng"],
             "region": orig.get("region", ""),
+            "elevation_m": orig.get("elevation_m"),
         },
         "destination_resolved": {
             "name": dest["name"],
             "lat": dest["lat"],
             "lng": dest["lng"],
             "region": dest.get("region", ""),
+            "elevation_m": dest.get("elevation_m"),
         },
         "routing_source": source_tag,
+        "data_quality": "live-osrm" if has_live_osrm else "estimated-road",
         "detour_notice": detour_notice,
         "active_route_id": active_route["id"],
         "routes": routes,
@@ -591,32 +718,55 @@ def compute_corridor_routes(
 plan_corridor_routes = compute_corridor_routes
 
 
+def _tier_room_rate(destination_name: str) -> int:
+    low = (destination_name or "").strip().lower()
+    if any(k in low for k in ("gangtok", "darjeeling", "pelling", "lachung", "lachen")):
+        return 2800
+    if any(k in low for k in ("kalimpong", "kurseong", "mirik", "lava", "rishop", "rishyap", "zuluk", "pedong", "shillong")):
+        return 2200
+    return 1900
+
+
+def _infer_state_code(place_name: str, region: str = "") -> str:
+    combined = f"{place_name} {region}".lower()
+    if any(tok in combined for tok in SIKKIM_PLACE_TOKENS):
+        return "SK"
+    if "meghalaya" in combined or "shillong" in combined:
+        return "ML"
+    if "assam" in combined or "guwahati" in combined:
+        return "AS"
+    return "WB"
+
+
 def get_enroute_hub(
     destination: str = "Darjeeling",
     lat: Optional[float] = None,
     lng: Optional[float] = None,
 ) -> Dict[str, Any]:
     clean_dest = (destination or "Darjeeling").strip() or "Darjeeling"
-    dest_lower = clean_dest.lower()
     raw = _load_seed_data()
     resolved = resolve_location(clean_dest, lat, lng)
+    dest_name = str(resolved.get("name") or clean_dest)
+    d_lat = round(float(resolved["lat"]), 6)
+    d_lng = round(float(resolved["lng"]), 6)
+    dest_lower = dest_name.lower()
 
-    dest_id = ""
-    for d in raw.get("destinations", []):
-        d_name = str(d.get("name") or "").strip().lower()
-        if d_name and (d_name in dest_lower or dest_lower in d_name):
-            dest_id = str(d.get("id") or "").lower()
-            break
+    matched_ids = _match_seed_destination_ids(
+        dest_name,
+        d_lat,
+        d_lng,
+        raw,
+        dest_source=str(resolved.get("source") or ""),
+    )
 
     food_stops: List[Dict[str, Any]] = []
     stays: List[Dict[str, Any]] = []
     seen_food: set[str] = set()
     seen_stays: set[str] = set()
 
-    # Fetch live nearby cafes and stays from Overpass around resolved coordinates
     with ThreadPoolExecutor(max_workers=2) as pool:
-        cafes_fut = pool.submit(fetch_live_pois, resolved["lat"], resolved["lng"], "cafes", 5000, 4)
-        stays_fut = pool.submit(fetch_live_pois, resolved["lat"], resolved["lng"], "stays", 6000, 4)
+        cafes_fut = pool.submit(fetch_live_pois, d_lat, d_lng, "cafes", 5000, 4)
+        stays_fut = pool.submit(fetch_live_pois, d_lat, d_lng, "stays", 6500, 6)
         live_cafes = cafes_fut.result()
         live_stays = stays_fut.result()
 
@@ -627,18 +777,19 @@ def get_enroute_hub(
         seen_food.add(name.lower())
         cuisine_txt = f" | {cafe['cuisine']}" if cafe.get("cuisine") else ""
         loc_txt = f" in {cafe['locality']}" if cafe.get("locality") else ""
+        tags = ["Veg", "Local"] if ("veg" in name.lower() and "non" not in name.lower()) else ["Veg", "Non-Veg", "Local"]
         food_stops.append({
             "name": name,
             "type": cafe.get("type") or "Cafe & Kitchen",
             "avg_cost_inr": 260 if "cafe" in str(cafe.get("type", "")).lower() else 280,
+            "diet_tags": tags,
+            "food_tags": list(tags),
             "note": f"{cafe.get('type', 'Eatery')}{loc_txt}{cuisine_txt} ({cafe.get('distance_km', 0)} km away).",
             "lat": cafe.get("lat"),
             "lng": cafe.get("lng"),
         })
 
-    base_room_rate = 2800 if any(k in dest_lower for k in ("gangtok", "darjeeling", "pelling", "lachung", "lachen")) else (
-        2200 if any(k in dest_lower for k in ("kalimpong", "kurseong", "mirik", "lava", "rishop", "zuluk")) else 1900
-    )
+    base_room_rate = _tier_room_rate(dest_name)
     for st in live_stays:
         name = str(st.get("name") or "").strip()
         if not name or name.lower() in seen_stays:
@@ -647,10 +798,13 @@ def get_enroute_hub(
         p_type = str(st.get("type") or "Hotel")
         p_low = p_type.lower()
         mult = 1.25 if "resort" in p_low else (0.8 if ("guest" in p_low or "hut" in p_low) else (0.55 if "hostel" in p_low else 1.0))
+        tags = ["Veg", "Local"] if ("guest" in p_low or "homestay" in name.lower()) else ["Veg", "Non-Veg", "Local"]
         stays.append({
             "name": name,
             "tier": p_type,
             "per_night_inr": int(round(base_room_rate * mult)),
+            "diet_tags": tags,
+            "food_tags": list(tags),
             "note": f"{p_type} ({st.get('distance_km', 0)} km from center).",
             "lat": st.get("lat"),
             "lng": st.get("lng"),
@@ -658,28 +812,42 @@ def get_enroute_hub(
 
     for s in raw.get("stays_and_dining", []):
         s_ref = str(s.get("destination_id") or "").lower()
-        if (dest_id and s_ref == dest_id) or (s_ref and s_ref in dest_lower):
-            s_name = str(s.get("name") or f"{clean_dest} Kitchen")
-            if (s.get("category") in ("restaurant", "both") or s.get("has_stay_and_dine")) and s_name.lower() not in seen_food:
-                seen_food.add(s_name.lower())
-                food_stops.append({
-                    "name": s_name,
-                    "type": "Local Dining" if s.get("category") == "restaurant" else "Stay + Dine Kitchen",
-                    "avg_cost_inr": int(s.get("avg_meal_inr") or 240),
-                    "note": f"Tags: {', '.join(s.get('diet_tags') or ['Regional'])}. Regional kitchen listing.",
-                })
-            if int(s.get("avg_stay_inr") or 0) > 0 and s_name.lower() not in seen_stays:
-                seen_stays.add(s_name.lower())
-                stays.append({
-                    "name": s_name,
-                    "tier": "Stay + Dine Combo" if s.get("has_stay_and_dine") else "Budget / Local",
-                    "per_night_inr": int(s.get("avg_stay_inr") or base_room_rate),
-                    "note": f"Meals ~INR {int(s.get('avg_meal_inr') or 250)}; tags: {', '.join(s.get('diet_tags') or ['Local'])}.",
-                })
+        if s_ref not in matched_ids:
+            continue
+        if is_valid_coord(s.get("lat"), s.get("lng")):
+            if haversine_km(d_lat, d_lng, float(s["lat"]), float(s["lng"])) > 15.0:
+                continue
+        s_name = str(s.get("name") or f"{dest_name} Kitchen")
+        tags = list(s.get("diet_tags") or ["Regional"])
+        s_lat = float(s["lat"]) if is_valid_coord(s.get("lat"), s.get("lng")) else d_lat
+        s_lng = float(s["lng"]) if is_valid_coord(s.get("lat"), s.get("lng")) else d_lng
+        if (s.get("category") in ("restaurant", "both") or s.get("has_stay_and_dine")) and s_name.lower() not in seen_food:
+            seen_food.add(s_name.lower())
+            food_stops.append({
+                "name": s_name,
+                "type": "Local Dining" if s.get("category") == "restaurant" else "Stay + Dine Kitchen",
+                "avg_cost_inr": int(s.get("avg_meal_inr") or 240),
+                "diet_tags": tags,
+                "food_tags": list(tags),
+                "lat": s_lat,
+                "lng": s_lng,
+                "note": f"Tags: {', '.join(tags)}. Regional kitchen listing.",
+            })
+        if int(s.get("avg_stay_inr") or 0) > 0 and s_name.lower() not in seen_stays:
+            seen_stays.add(s_name.lower())
+            stays.append({
+                "name": s_name,
+                "tier": "Stay + Dine Combo" if s.get("has_stay_and_dine") else "Budget / Local",
+                "per_night_inr": int(s.get("avg_stay_inr") or base_room_rate),
+                "diet_tags": tags,
+                "food_tags": list(tags),
+                "lat": s_lat,
+                "lng": s_lng,
+                "note": f"Meals ~INR {int(s.get('avg_meal_inr') or 250)}; tags: {', '.join(tags)}.",
+            })
 
     for c in raw.get("corridors", []):
-        c_dest = str(c.get("destination") or "").lower()
-        if c_dest and (c_dest in dest_lower or dest_lower in c_dest):
+        if _corridor_matches_destination(c, dest_name, d_lat, d_lng):
             for st in c.get("en_route_stops", []):
                 st_name = str(st.get("name") or "Corridor Stop")
                 if st_name.lower() not in seen_food and any(
@@ -690,19 +858,59 @@ def get_enroute_hub(
                         "name": st_name,
                         "type": str(st.get("stop_type") or "En-Route Halt"),
                         "avg_cost_inr": 180,
+                        "diet_tags": ["Veg", "Local"],
+                        "food_tags": ["Veg", "Local"],
+                        "lat": st.get("lat") if is_valid_coord(st.get("lat"), st.get("lng")) else d_lat,
+                        "lng": st.get("lng") if is_valid_coord(st.get("lat"), st.get("lng")) else d_lng,
                         "note": str(st.get("note") or "Popular corridor food and tea halt."),
                     })
 
     if not food_stops:
         food_stops = [
-            {"name": f"{clean_dest} Central Tea & Momo Kitchen", "type": "Local Eatery", "avg_cost_inr": 180, "note": "Fresh steamed momos and regional tea halt."},
-            {"name": f"{clean_dest} Thukpa & Thali House", "type": "Hill Dining", "avg_cost_inr": 250, "note": "Hot thukpa, dal-bhat, and quick turnaround."},
+            {
+                "name": f"{dest_name} Central Tea & Momo Kitchen",
+                "type": "Local Eatery",
+                "avg_cost_inr": 180,
+                "diet_tags": ["Veg", "Local"],
+                "food_tags": ["Veg", "Local"],
+                "lat": d_lat,
+                "lng": d_lng,
+                "note": f"Fresh steamed momos and regional tea halt in {dest_name}.",
+            },
+            {
+                "name": f"{dest_name} Thukpa & Thali House",
+                "type": "Hill Dining",
+                "avg_cost_inr": 250,
+                "diet_tags": ["Veg", "Non-Veg", "Local"],
+                "food_tags": ["Veg", "Non-Veg", "Local"],
+                "lat": d_lat,
+                "lng": d_lng,
+                "note": f"Hot thukpa, dal-bhat, and quick turnaround near {dest_name}.",
+            },
         ]
 
     if not stays:
         stays = [
-            {"name": f"{clean_dest} Heritage Homestay", "tier": "Budget / Local", "per_night_inr": int(round(base_room_rate * 0.8)), "note": "Home-cooked dinner option and heater on request."},
-            {"name": f"{clean_dest} Ridge View Boutique", "tier": "Comfort", "per_night_inr": base_room_rate, "note": "Scenic rooms and backup power."},
+            {
+                "name": f"{dest_name} Heritage Homestay",
+                "tier": "Budget / Local",
+                "per_night_inr": int(round(base_room_rate * 0.8)),
+                "diet_tags": ["Veg", "Local"],
+                "food_tags": ["Veg", "Local"],
+                "lat": d_lat,
+                "lng": d_lng,
+                "note": f"Home-cooked dinner option and warm bedding in {dest_name}.",
+            },
+            {
+                "name": f"{dest_name} Valley View Lodge",
+                "tier": "Comfort",
+                "per_night_inr": base_room_rate,
+                "diet_tags": ["Veg", "Non-Veg", "Local"],
+                "food_tags": ["Veg", "Non-Veg", "Local"],
+                "lat": d_lat,
+                "lng": d_lng,
+                "note": f"Scenic mountain rooms and in-house kitchen in {dest_name}.",
+            },
         ]
 
     cab_stands: List[Dict[str, Any]] = []
@@ -719,15 +927,430 @@ def get_enroute_hub(
     if not cab_stands:
         cab_stands = [
             {"stand": "Siliguri Junction / NJP Shared Sumo Counter", "mode": "Shared Seat", "approx_fare_inr": "300 - 450", "note": "Departs every 30-45 mins from 6:30 AM to 3:30 PM."},
-            {"stand": f"{clean_dest} Reserved Cab / SUV Stand", "mode": "Reserved Hill SUV", "approx_fare_inr": "3200 - 4500", "note": "Full-day local sightseeing and point-to-point transfer."},
+            {"stand": f"{dest_name} Reserved Cab / SUV Stand", "mode": "Reserved Hill SUV", "approx_fare_inr": "3200 - 4500", "note": "Full-day local sightseeing and point-to-point transfer."},
         ]
 
     return {
         "destination": clean_dest,
+        "destination_resolved": {
+            "name": dest_name,
+            "lat": d_lat,
+            "lng": d_lng,
+            "region": resolved.get("region", ""),
+        },
         "food_stops": food_stops[:4],
         "stays": stays[:4],
         "cab_stands": cab_stands[:4],
     }
+
+
+def _load_matching_seed_stays_and_dining(
+    dest_name: str,
+    dest_lat: float,
+    dest_lng: float,
+    dest_source: str = "",
+) -> List[Dict[str, Any]]:
+    raw = _load_seed_data()
+    if not raw:
+        return []
+    matched_ids = _match_seed_destination_ids(
+        dest_name,
+        dest_lat,
+        dest_lng,
+        raw,
+        dest_source=dest_source,
+    )
+    if not matched_ids:
+        return []
+
+    found: List[Dict[str, Any]] = []
+    for item in raw.get("stays_and_dining", []) or []:
+        if not isinstance(item, dict):
+            continue
+        ref_id = str(item.get("destination_id") or "").strip().lower()
+        if ref_id not in matched_ids:
+            continue
+        if is_valid_coord(item.get("lat"), item.get("lng")):
+            if haversine_km(dest_lat, dest_lng, float(item["lat"]), float(item["lng"])) > 15.0:
+                continue
+            item_lat = round(float(item["lat"]), 6)
+            item_lng = round(float(item["lng"]), 6)
+            dist_km = haversine_km(dest_lat, dest_lng, item_lat, item_lng)
+        else:
+            item_lat = round(float(dest_lat), 6)
+            item_lng = round(float(dest_lng), 6)
+            dist_km = 0.3
+
+        stay_price = int(item.get("avg_stay_inr") or 0)
+        meal_price = int(item.get("avg_meal_inr") or 240)
+        cat = str(item.get("category") or "both").lower()
+        has_combo = bool(item.get("has_stay_and_dine"))
+        tags = list(item.get("diet_tags") or ["Veg", "Non-Veg", "Local"])
+        note = (
+            "Combined stay and in-house dining option."
+            if has_combo
+            else ("Local specialty dining stop." if cat == "restaurant" else "Regional stay listing.")
+        )
+        found.append({
+            "name": str(item.get("name") or f"{dest_name} Stay"),
+            "stay_inr": stay_price,
+            "meal_inr": meal_price,
+            "diet_tags": tags,
+            "food_tags": list(tags),
+            "has_stay_and_dine": has_combo,
+            "lat": item_lat,
+            "lng": item_lng,
+            "distance_km": dist_km,
+            "note": note,
+        })
+    return found
+
+
+def build_itinerary_details(
+    origin: str = "Siliguri",
+    destination: str = "Darjeeling",
+    days: int = 3,
+    budget_inr: int = 12000,
+    food_pref: str = "All",
+    stay_and_dine_only: bool = False,
+    origin_lat: Optional[float] = None,
+    origin_lng: Optional[float] = None,
+    dest_lat: Optional[float] = None,
+    dest_lng: Optional[float] = None,
+    travelers: int = 2,
+) -> Dict[str, Any]:
+    clean_origin = (origin or "Siliguri").strip() or "Siliguri"
+    clean_dest = (destination or "Darjeeling").strip() or "Darjeeling"
+    safe_days = max(1, min(10, int(days)))
+    safe_pax = max(1, int(travelers or 2))
+
+    orig = resolve_location(clean_origin, origin_lat, origin_lng)
+    dest = resolve_location(clean_dest, dest_lat, dest_lng)
+
+    o_lat, o_lng = round(float(orig["lat"]), 6), round(float(orig["lng"]), 6)
+    d_lat, d_lng = round(float(dest["lat"]), 6), round(float(dest["lng"]), 6)
+    dest_label = str(dest.get("name") or clean_dest)
+    orig_label = str(orig.get("name") or clean_origin)
+
+    origin_state = _infer_state_code(orig_label, str(orig.get("region") or ""))
+    dest_state = _infer_state_code(dest_label, str(dest.get("region") or ""))
+    dest_elev = int(dest.get("elevation_m") or (1500 if d_lat > 26.86 else 140))
+
+    mid_lat = round((o_lat + d_lat) / 2.0, 5)
+    mid_lng = round((o_lng + d_lng) / 2.0, 5)
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        stays_fut = pool.submit(fetch_live_pois, d_lat, d_lng, "stays", 6500, 6)
+        cafes_fut = pool.submit(fetch_live_pois, d_lat, d_lng, "cafes", 5000, 4)
+        stops_fut = pool.submit(fetch_live_pois, mid_lat, mid_lng, "stops", 9000, 5)
+        live_stays = stays_fut.result()
+        live_cafes = cafes_fut.result()
+        live_stops = stops_fut.result()
+
+    # WB / SK border taxi handoff detection
+    crosses_wb_sk = (origin_state != dest_state) and ("SK" in (origin_state, dest_state))
+    wb_sk_alert = {
+        "active": crosses_wb_sk,
+        "title": "State Taxi Union (WB / SK) Border Handoff Alert",
+        "message": (
+            f"Crossing between {origin_state} ({orig_label}) and {dest_state} ({dest_label}). "
+            "West Bengal-registered cabs generally drop at Rangpo/Melli or require an SK-plated local vehicle for Sikkim sightseeing circuits."
+        )
+        if crosses_wb_sk
+        else "Intra-state corridor: no interstate WB/SK taxi union switch required.",
+    }
+
+    origin_lower = clean_origin.lower()
+    needs_return_buffer = (
+        any(k in origin_lower for k in ("siliguri", "bagdogra", "njp", "new jalpaiguri"))
+        and dest_elev >= 600
+    )
+    buffer_mins = 90 if dest_elev >= 1600 else 60
+    return_buffer_alert = {
+        "active": needs_return_buffer,
+        "recommended_buffer_min": buffer_mins if needs_return_buffer else 30,
+        "title": "NJP / Bagdogra Return Buffer Advisory",
+        "message": (
+            f"Add a {buffer_mins}-minute hill-descent buffer when returning from {dest_label} to {orig_label} "
+            "to absorb railway crossings, hill congestion, and afternoon mist."
+        )
+        if needs_return_buffer
+        else f"Standard 30-minute departure margin is sufficient for {dest_label} to {orig_label}.",
+    }
+
+    cafe_name = live_cafes[0]["name"] if live_cafes else f"{dest_label} local kitchen"
+    mid_stop_name = live_stops[0]["name"] if live_stops else "scenic en-route viewpoint & tea break"
+
+    day_plans: List[Dict[str, Any]] = []
+    if safe_days == 1:
+        day_plans.append({
+            "day": 1,
+            "title": f"Same-Day Express Loop: {orig_label} to {dest_label}",
+            "best_hours": "6:00 AM - 5:30 PM",
+            "rush_level": "Moderate",
+            "stops": [
+                f"Depart {orig_label} by 6:00 AM for clear corridor transit ({safe_pax} pax)",
+                f"En-route pause near {mid_stop_name}",
+                f"Explore {dest_label} center, stop at {cafe_name}, and begin return before 4:30 PM",
+            ],
+        })
+    else:
+        for d_idx in range(1, safe_days + 1):
+            if d_idx == 1:
+                day_plans.append({
+                    "day": d_idx,
+                    "title": f"Transit & Arrival ({orig_label} -> {dest_label})",
+                    "best_hours": "6:30 AM - 4:30 PM",
+                    "rush_level": "Moderate",
+                    "stops": [
+                        f"Early pickup from {orig_label} before peak corridor traffic",
+                        f"Mid-corridor break at {mid_stop_name}",
+                        f"Check-in at {dest_label} and relaxed evening stroll near {cafe_name}",
+                    ],
+                })
+            elif d_idx == safe_days:
+                day_plans.append({
+                    "day": d_idx,
+                    "title": f"Morning Views & Buffer-Protected Return to {orig_label}",
+                    "best_hours": "5:30 AM - 3:30 PM",
+                    "rush_level": "Low",
+                    "stops": [
+                        f"Early morning walk and local market stop in {dest_label}",
+                        f"Checkout by 10:30 AM with +{buffer_mins} min descent margin",
+                        f"Safe arrival back at {orig_label} hub",
+                    ],
+                })
+            else:
+                alt_stop = live_stops[min(d_idx - 1, len(live_stops) - 1)]["name"] if live_stops else f"{dest_label} main ridge viewpoint"
+                alt_cafe = live_cafes[min(d_idx - 1, len(live_cafes) - 1)]["name"] if live_cafes else f"{dest_label} neighborhood eatery"
+                day_plans.append({
+                    "day": d_idx,
+                    "title": f"Local Exploration & Cultural Circuit (Day {d_idx})",
+                    "best_hours": "7:00 AM - 4:00 PM",
+                    "rush_level": "Peak" if d_idx == 2 else "Low",
+                    "stops": [
+                        f"Morning golden-window visit around {alt_stop}",
+                        "Explore local heritage trails and artisan stops before midday peak",
+                        f"Afternoon meal and walk near {alt_cafe}",
+                    ],
+                })
+
+    tier_rate = _tier_room_rate(dest_label)
+    raw_places: List[Dict[str, Any]] = []
+    seen_places: set[str] = set()
+
+    for idx, st in enumerate(live_stays):
+        name = str(st.get("name") or "").strip()
+        if not name or name.lower() in seen_places:
+            continue
+        seen_places.add(name.lower())
+        p_type = str(st.get("type") or "Hotel")
+        p_low = p_type.lower()
+        if "resort" in p_low:
+            rate = int(round(tier_rate * 1.25))
+            has_dine = True
+        elif "guest" in p_low or "hut" in p_low or "homestay" in name.lower():
+            rate = int(round(tier_rate * 0.8))
+            has_dine = True
+        elif "hostel" in p_low:
+            rate = int(round(tier_rate * 0.55))
+            has_dine = False
+        else:
+            rate = tier_rate
+            has_dine = (idx % 2 == 0)
+
+        loc_part = f" in {st['locality']}" if st.get("locality") else ""
+        diet_tags = ["Veg", "Local"] if ("guest" in p_low or idx % 3 == 1) else ["Veg", "Non-Veg", "Local"]
+        raw_places.append({
+            "name": name,
+            "stay_inr": rate,
+            "meal_inr": 260 if rate <= 2200 else 340,
+            "diet_tags": diet_tags,
+            "food_tags": list(diet_tags),
+            "has_stay_and_dine": has_dine,
+            "lat": st.get("lat"),
+            "lng": st.get("lng"),
+            "distance_km": st.get("distance_km"),
+            "note": f"{p_type}{loc_part}, {st.get('distance_km', 0)} km from {dest_label} center.",
+        })
+
+    for cafe in live_cafes:
+        name = str(cafe.get("name") or "").strip()
+        if not name or name.lower() in seen_places:
+            continue
+        seen_places.add(name.lower())
+        c_type = str(cafe.get("type") or "Cafe")
+        cuisine = str(cafe.get("cuisine") or "").strip()
+        loc_part = f" in {cafe['locality']}" if cafe.get("locality") else ""
+        c_lower = f"{name} {cuisine}".lower()
+        diet_tags = ["Veg", "Local"] if ("veg" in c_lower and "non" not in c_lower) else ["Veg", "Non-Veg", "Local"]
+        raw_places.append({
+            "name": name,
+            "stay_inr": 0,
+            "meal_inr": 220 if "cafe" in c_type.lower() or "fast" in c_type.lower() else 290,
+            "diet_tags": diet_tags,
+            "food_tags": list(diet_tags),
+            "has_stay_and_dine": False,
+            "lat": cafe.get("lat"),
+            "lng": cafe.get("lng"),
+            "distance_km": cafe.get("distance_km"),
+            "note": (
+                f"{c_type}{loc_part}"
+                + (f" serving {cuisine}" if cuisine else "")
+                + f" ({cafe.get('distance_km', 0)} km from center)."
+            ),
+        })
+
+    # Merge seed stays ONLY when destination matches by name AND <= 12 km coordinates
+    if not any(int(p.get("stay_inr") or 0) > 0 for p in raw_places) or len(raw_places) < 2:
+        for seed_item in _load_matching_seed_stays_and_dining(
+            dest_label,
+            d_lat,
+            d_lng,
+            dest_source=str(dest.get("source") or ""),
+        ):
+            s_name = str(seed_item.get("name") or "").strip()
+            if s_name and s_name.lower() not in seen_places:
+                seen_places.add(s_name.lower())
+                raw_places.append(seed_item)
+
+    # Guarantee 2-3 destination-anchored stays when both live POIs and matching seed stays have no rooms
+    if not any(int(p.get("stay_inr") or 0) > 0 for p in raw_places):
+        anchored_stays = [
+            {
+                "name": f"{dest_label} Heritage Homestay",
+                "stay_inr": int(round(tier_rate * 0.78)),
+                "meal_inr": 230,
+                "diet_tags": ["Veg", "Local"],
+                "food_tags": ["Veg", "Local"],
+                "has_stay_and_dine": True,
+                "lat": d_lat,
+                "lng": d_lng,
+                "distance_km": 0.3,
+                "note": f"Home-cooked regional veg meals and warm bedding near {dest_label} center.",
+            },
+            {
+                "name": f"{dest_label} Valley View Lodge",
+                "stay_inr": tier_rate,
+                "meal_inr": 320,
+                "diet_tags": ["Veg", "Non-Veg", "Local"],
+                "food_tags": ["Veg", "Non-Veg", "Local"],
+                "has_stay_and_dine": True,
+                "lat": d_lat,
+                "lng": d_lng,
+                "distance_km": 0.5,
+                "note": f"In-house kitchen serving hot thukpa, local mains, and early breakfast in {dest_label}.",
+            },
+            {
+                "name": f"{dest_label} Central Hill Inn",
+                "stay_inr": int(round(tier_rate * 0.65)),
+                "meal_inr": 190,
+                "diet_tags": ["Veg", "Non-Veg"],
+                "food_tags": ["Veg", "Non-Veg"],
+                "has_stay_and_dine": False,
+                "lat": d_lat,
+                "lng": d_lng,
+                "distance_km": 0.4,
+                "note": f"Clean private rooms close to local eateries in {dest_label}.",
+            },
+        ]
+        for st_item in anchored_stays:
+            if st_item["name"].lower() not in seen_places:
+                seen_places.add(st_item["name"].lower())
+                raw_places.append(st_item)
+
+    pref_clean = (food_pref or "All").strip().lower()
+    rooms = max(1, (safe_pax + 1) // 2)
+    nights = max(1, safe_days - 1)
+    max_nightly = max(1800, int(round((budget_inr / (rooms * nights)) * 0.55)))
+
+    matched_places: List[Dict[str, Any]] = []
+    for p in raw_places:
+        tags_lower = [str(t).lower() for t in p.get("diet_tags", [])]
+        diet_ok = pref_clean in ("all", "") or any(pref_clean in t for t in tags_lower)
+        combo_ok = (not stay_and_dine_only) or bool(p.get("has_stay_and_dine"))
+        if diet_ok and combo_ok:
+            matched_places.append({
+                **p,
+                "within_budget": int(p.get("stay_inr") or 0) <= max_nightly,
+            })
+    if not matched_places:
+        combo_fallback = [p for p in raw_places if (not stay_and_dine_only) or bool(p.get("has_stay_and_dine"))]
+        base_fallback = combo_fallback if combo_fallback else raw_places
+        matched_places = [{**p, "within_budget": int(p.get("stay_inr") or 0) <= max_nightly} for p in base_fallback]
+
+    dist_from_siliguri = haversine_km(o_lat, o_lng, 26.7271, 88.3953)
+    is_foothill_origin = (
+        any(k in origin_lower for k in ("siliguri", "bagdogra", "njp", "new jalpaiguri", "matigara", "sukna", "darjeeling more"))
+        or dist_from_siliguri <= 35.0
+    )
+
+    enroute_pins: List[Dict[str, Any]] = []
+    seen_pins: set[str] = set()
+
+    if is_foothill_origin:
+        seed_pins = _seed_enroute_stops_for_dest(dest_label, d_lat, d_lng)
+        if not seed_pins:
+            dest_key = dest_label.lower()
+            for k, pins in ENROUTE_PINS_BY_DEST.items():
+                hub_pt = KNOWN_HUBS.get(k)
+                if k in dest_key and hub_pt and haversine_km(d_lat, d_lng, hub_pt[0], hub_pt[1]) <= 12.0:
+                    seed_pins = pins
+                    break
+        for sp in (seed_pins or []):
+            key = sp["name"].lower()
+            if key not in seen_pins:
+                seen_pins.add(key)
+                enroute_pins.append(sp)
+
+    for ls in live_stops:
+        key = str(ls.get("name") or "").strip().lower()
+        if not key or key in seen_pins:
+            continue
+        seen_pins.add(key)
+        enroute_pins.append({
+            "name": ls["name"],
+            "type": ls.get("type") or "Viewpoint",
+            "lat": ls["lat"],
+            "lng": ls["lng"],
+            "note": f"{ls.get('type', 'Landmark')} ({ls.get('distance_km', 0)} km from corridor midpoint).",
+        })
+
+    if not enroute_pins:
+        enroute_pins = [
+            {"name": f"{orig_label} Departure Gateway", "type": "Transit Hub", "lat": o_lat, "lng": o_lng, "note": "Fuel & cash checkpoint before departure."},
+            {"name": "Mid-Corridor Tea & View Halt", "type": "Viewpoint", "lat": mid_lat, "lng": mid_lng, "note": "Recommended 20-minute stretch and tea break."},
+            {"name": f"{dest_label} Central Hub", "type": "Destination", "lat": d_lat, "lng": d_lng, "note": "Main local hub and stay cluster."},
+        ]
+
+    return {
+        "origin": clean_origin,
+        "destination": clean_dest,
+        "days": safe_days,
+        "origin_resolved": {
+            "name": orig_label,
+            "lat": o_lat,
+            "lng": o_lng,
+            "state": origin_state,
+            "elevation_m": orig.get("elevation_m"),
+        },
+        "destination_resolved": {
+            "name": dest_label,
+            "lat": d_lat,
+            "lng": d_lng,
+            "state": dest_state,
+            "elevation_m": dest_elev,
+        },
+        "data_quality": "live-poi" if (live_stays or live_cafes) else "regional-anchored",
+        "wb_sk_alert": wb_sk_alert,
+        "return_buffer_alert": return_buffer_alert,
+        "day_plans": day_plans,
+        "stays_and_dining": matched_places[:6],
+        "enroute_pins": enroute_pins[:6],
+    }
+
+
+get_itinerary_logistics = build_itinerary_details
 
 
 _REPLAN_PROFILES: Dict[str, Dict[str, Any]] = {
