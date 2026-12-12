@@ -1,54 +1,43 @@
 ---
 name: pothik-realtime-geo
-description: "Real-time geocoding, OSRM road routing and distance matrices, Overpass POI discovery, market-calibrated NER pricing, and safe SQLite patterns for Pothik FastAPI backend and frontend API wiring. Do not use for visual styling, CSS, or 3D artwork (use pothik-brand-heritage or threejs-skills instead)."
+description: "Real-time NER/India geocoding, Overpass multi-mirror POIs, OSRM routing/matrices, strict budget-ceiling pricing, safe SQLite, and branded ReportLab PDF Trip Pass generation for Pothik backend and API wiring. Do not use for visual styling, CSS, or mobile animations."
 ---
 
-# Pothik Real-Time Geo, Routing, Pricing & SQLite Rules
+# Pothik Real-Time Geo, Routing, Pricing & PDF Rules
 
-Apply this guide when building or modifying FastAPI endpoints (`backend/main.py`), backend engines (`backend/*.py`), or frontend API wiring (`frontend/src/api.js`) for Pothik.
+Apply when modifying FastAPI routes (`backend/main.py`), engines (`backend/*.py`), or frontend API wiring (`frontend/src/api.js`).
 
-## 1. Zero Hardcoded-Stub Override Rule
+## 1. Geocoding & Coordinate Freshness Contract
 
-- **Never silently override user input:** Never replace a user-typed location or live browser GPS coordinates with a hardcoded town (such as silently defaulting to `"Siliguri"` or `"Darjeeling"`) when the backend is online.
-- **Live Search & Reverse Geocoding:** Resolve user location queries through `/api/geo/search` (Photon `https://photon.komoot.io/api/` with OpenStreetMap Nominatim `https://nominatim.openstreetmap.org/search` fallback) and resolve live GPS coordinates through `/api/geo/reverse` (Nominatim `https://nominatim.openstreetmap.org/reverse`).
-- **Propagate Real Coordinates:** Pass resolved `[lat, lng]` coordinates cleanly through:
-  - Corridor & highway routing (`backend/route_engine.py`: `compute_corridor_routes`)
-  - Daily itinerary & logistics (`backend/logistics_pdf_engine.py`: `get_itinerary_logistics`, `get_weather_and_packing`)
-  - Fair Meet-Up optimization (`backend/collab_safety_engine.py`: `solve_fair_meetup`)
-  - Nearby hospitals, police, and washrooms (`backend/collab_safety_engine.py`: `fetch_nearby_safety`)
-- Only use regional seed/hub lookup tables (`KNOWN_HUBS`, `REGIONAL_LOCATIONS`, `north_bengal_seed.json`) as a fallback when online geocoding fails, times out, or returns zero results.
+- **Regional NER/WB Bias:** Constrain Photon (`https://photon.komoot.io/api/`) and Nominatim (`https://nominatim.openstreetmap.org/search`) queries toward West Bengal, Sikkim, and Northeast India (`lat=26.9`, `lon=88.4`, `countrycodes=in`, NER viewbox).
+- **Transit Alias Resolution:** Resolve common regional shorthand cleanly before querying (`NJP -> New Jalpaiguri Railway Station`, `IXB -> Bagdogra Airport`, `Matigara`, `Sevoke Road`, `Darjeeling More`, `Pradhan Nagar`, `City Centre Siliguri`, `Mall Road`, `MG Marg`).
+- **Freshness on Manual Edit:** Clear cached `[lat, lng]` immediately whenever the user manually edits a place input, and auto-resolve via `/api/geo/search` on submit if no dropdown option was clicked.
+- **Zero Hardcoded Overrides:** Never silently replace typed origins or browser GPS (`/api/geo/reverse`) with hardcoded towns when online. Fall back to regional seed hubs (`KNOWN_HUBS`, `north_bengal_seed.json`) only on genuine failures, timeouts, or zero results.
+- **Coordinate Order Invariant:** Leaflet uses `[lat, lng]`; MapLibre GL, GeoJSON, and OSRM URLs use `[lng, lat]`.
 
-## 2. External API Hygiene & Bounded Caching
+## 2. Overpass Multi-Mirror Resilience & Real Centroid Fair Meet-Up
 
-Every outbound HTTP call in Python (`urllib.request` or `httpx`) targeting **Photon**, **Nominatim**, **OSRM Directions**, **OSRM Table**, **Overpass**, or **Open-Meteo** must follow these invariants:
+- **Outbound HTTP Hygiene:** Send `User-Agent: PothikTravelCompanion/1.0`, enforce timeouts `<= 5.0s` (Overpass QL `[timeout:4]`), and guard every Photon, Nominatim, OSRM, Overpass, and Open-Meteo call with bounded thread-safe TTL in-memory caches.
+- **3-Mirror Overpass Failover:** Rotate across `overpass-api.de`, `overpass.kumi.systems`, and `lz4.overpass-api.de`, then fall back to Photon POI search before using curated regional defaults.
+- **Real Centroid Fair Meet-Up (`backend/collab_safety_engine.py`):** In `/api/meetup`, geocode every friend origin first, compute the true geographic centroid, search real cafes/rally hubs around that centroid, and rank via OSRM Table driving minutes. Never collapse non-Siliguri groups to Siliguri hubs.
+- **Hill Routing & Detours (`backend/route_engine.py`):** Request `overview=full&geometries=geojson` from OSRM, cap parallel corridor snaps at `ThreadPoolExecutor(max_workers=3)`, apply a `1.25x` hill duration multiplier (`lat > 26.82` or elevation `> 600m`), and preserve `blocked_corridor_id` detour switching.
 
-1. **Descriptive User-Agent:** Always send `User-Agent: PothikTravelCompanion/1.0`.
-2. **Strict Timeout:** Enforce `timeout <= 5.0` seconds (target `3.0s–4.5s`) on every network request and keep Overpass QL `[timeout:4]` aligned.
-3. **Bounded In-Memory TTL Cache:** Cache geocoding, route geometry, weather, and Overpass responses in a bounded in-memory TTL dict (evicting expired or oldest entries when max size is reached) to avoid rate-limiting and repeated latency.
-4. **Graceful Offline Fallback:** Catch `(urllib.error.URLError, TimeoutError, ValueError, OSError)` or `httpx.HTTPError` cleanly and fall back only on genuine network failures or empty responses.
-5. **Bounded Concurrency:** When snapping multiple corridor alternatives in parallel (`route_engine.py`), cap `ThreadPoolExecutor(max_workers=3)`.
+## 3. Strict Budget-Ceiling & Single-Source Pricing Invariant
 
-## 3. Accurate Road & Hill Modeling
+- **Hard Upper Cap:** Treat `budget_per_person_inr * travelers` (or `total_budget_inr`) as a strict ceiling in `budget_engine.py` and `planner_engine.py`.
+- **Adaptive Tier Fitting:** Dynamically scale transit class (shared Sumo/bus -> hill sedan -> Innova/Bolero SUV -> Tempo Traveller) and stay class (hostel/homestay -> mid hotel -> boutique estate) using `rooms = ceil(travelers / 2)` and `nights = max(0, days - 1)` so outcomes fit inside the entered budget.
+- **Strict Destination Filtering:** Exclude destinations whose minimum viable cost exceeds the budget cap from Vibe and Budget recommendations.
+- **Honest `budget_fit` Recovery:** When an explicitly requested destination exceeds the entered budget, return `budget_fit` (`fits: false`, `shortfall_inr`, `min_viable_per_person_inr`, `suggested_days`, `within_budget_alternatives`) instead of fabricating impossible prices.
+- **Single INR Source of Truth:** Keep Hero KPIs, Explore cards, `BudgetSplitTab`, and PDF export aligned to one INR calculation; convert display currency strictly on the frontend via `formatMoney()`, and keep internal source telemetry strings out of consumer UI.
 
-- **OSRM Road Polylines:** Request `overview=full&geometries=geojson` from `https://router.project-osrm.org/route/v1/driving/...` to compute real road polylines and `distance_km`.
-- **Hill Speed Adjustment Factor:** OSRM assumes flat-highway speeds and consistently underestimates Eastern Himalayan hairpin climbs. Apply a `1.25x` duration multiplier when ascending mountain terrain (`lat > 26.82` or elevation `> 600m`) so ETAs reflect realistic North Bengal, Dooars, and Sikkim hill speeds.
-- **Landslide & Detour Resilience:** Keep `blocked_corridor_id` detour switching functional in `compute_corridor_routes()` and surface realistic regional vehicle advice (e.g., avoiding steep Pankhabari hairpins for Tempo Travellers, Rangpo WB-SK checkpost buffers).
+## 4. Custom Branded ReportLab Trip Pass PDF (`backend/logistics_pdf_engine.py`)
 
-## 4. Transparent Market-Calibrated Pricing (Strictly INR on Backend)
+- **Every-Page Diagonal Watermark:** Use ReportLab `onFirstPage` and `onLaterPages` callbacks to draw a subtle diagonal background watermark (vector Pothik crest + `"POTHIK"` text) across every page.
+- **Header Banner & Body Structure:** Render vector Pothik crest + `"pothik."` wordmark + regional tagline at top, followed by Traveler Details roster, budget-synced Travel Summary & corridor, adapted itinerary, stays, Fair Meet-Up, packing list, and regional helplines.
+- **Closing Provenance Footer:** End with a destination-matched mood-freshening Himalayan quote, warm `"Shubho Jatra / Happy Journey from Team Pothik"`, and `"Generated by <Traveler Name> | <DD Mon YYYY, HH:MM IST>"`.
+- **Glyph & XML Safety:** Pass all dynamic text through `xml_escape` and ASCII-safe helpers (`INR`, `USD`, `-`, `|`) so standard Helvetica fonts never emit square tofu glyphs.
 
-Keep all backend calculations, schemas (`backend/schemas.py`), and SQLite records strictly in **INR**; convert display currency exclusively on the frontend (`PreferencesContext.jsx` `formatMoney()`).
+## 5. SQLite & Auth Safety on Windows (`backend/db.py`, `backend/auth_engine.py`, `backend/main.py`)
 
-- **Transport Scaling (`budget_engine.py`, `planner_engine.py`):** Derive transport estimates from real round-trip OSRM `distance_km`, local sightseeing `days`, and headcount vehicle tier:
-  - `1–2` travelers: shared Sumo / hatchback tier
-  - `3–4` travelers: reserved hill sedan tier
-  - `5–7` travelers: high-clearance Innova / Xylo / Bolero SUV tier
-  - `8+` travelers: Tempo Traveller or multiple hill SUVs (`ceil(travelers / 7)`)
-- **Accommodation Scaling:** Compute rooms needed as `ceil(travelers / 2)` and nights as `max(0, days - 1)`, so `stay_total = daily_stay_inr * ceil(travelers / 2) * max(0, days - 1)`.
-- **Food & Activities Scaling:** Scale per-person dining and sightseeing directly by `travelers * days`.
-- **Zero-Telemetry API Boundary:** Keep backend source tags internal; frontend components (`frontend/src/api.js` consumers) must never surface raw internal telemetry labels to travelers.
-
-## 5. SQLite, Auth & Windows Safety (`backend/db.py`, `backend/auth_engine.py`, `backend/main.py`)
-
-- **Connection Lifecycle:** Obtain connections via `get_connection()` (`sqlite3.connect(DB_PATH, timeout=5.0, check_same_thread=False)`). Always set `conn.row_factory = sqlite3.Row` and close inside `try / finally: conn.close()` to prevent Windows file-lock leaks.
-- **Password Hashing & Session Auth:** Hash passwords with salted PBKDF2-HMAC-SHA256 (`hashlib.pbkdf2_hmac("sha256", ..., 120_000)` + `secrets.token_hex(16)` salt), verify via `hmac.compare_digest`, and issue bearer tokens (`secrets.token_urlsafe(32)`) stored in `user_sessions`.
-- **Clean Auth Errors:** Raise `HTTPException` with `400` (validation/duplicate signup) or `401` (invalid login / missing or expired bearer token) returning concise JSON `{"detail": "..."}` messages parsed by `requestJson()` in `frontend/src/api.js`.
+- **Safe Connection Lifecycle:** Set `conn.row_factory = sqlite3.Row` on `get_connection()` and always close inside `try / finally: conn.close()` to prevent Windows file-lock leaks.
+- **Session & Password Security:** Hash passwords with salted PBKDF2-HMAC-SHA256 (`120_000` iterations + `secrets.token_hex(16)`), verify with `hmac.compare_digest`, issue `secrets.token_urlsafe(32)` bearer tokens, and raise `400`/`401` JSON `{"detail": "..."}` errors.
