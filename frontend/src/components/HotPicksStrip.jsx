@@ -273,13 +273,24 @@ export default function HotPicksStrip({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveFilter(tab.id)}
-                className={`-mb-px border-b-2 pb-3 text-xs transition-colors duration-200 cursor-pointer ${
+                className={`relative pb-3 text-xs transition-colors duration-200 cursor-pointer ${
                   isActive
-                    ? "border-[#C97A1B] font-semibold text-[#132625]"
-                    : "border-transparent font-medium text-[#3B5250] hover:text-[#132625]"
+                    ? "font-semibold text-[#132625]"
+                    : "font-medium text-[#3B5250] hover:text-[#132625]"
                 }`}
               >
                 {tab.label}
+                {isActive && (
+                  <motion.span
+                    layoutId="pothik-hotpicks-underline"
+                    aria-hidden="true"
+                    transition={{
+                      duration: reduceMotion ? 0 : 0.2,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="pointer-events-none absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-[#C97A1B]"
+                  />
+                )}
               </button>
             );
           })}
@@ -323,12 +334,12 @@ export default function HotPicksStrip({
             return (
               <motion.div
                 key={keyId}
-                initial={{ opacity: 0, y: 10 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: "some" }}
                 transition={{
-                  duration: 0.22,
-                  delay: Math.min(idx, 5) * 0.04,
+                  duration: reduceMotion ? 0 : 0.22,
+                  delay: reduceMotion ? 0 : Math.min(idx, 5) * 0.04,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 className="flex"
@@ -421,7 +432,13 @@ export default function HotPicksStrip({
                       className="pothik-btn-primary pothik-tactile-btn group/btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-3.5 py-1.5 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
                     >
                       <span>Plan this spot</span>
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                      <ArrowRight
+                        className={`h-3.5 w-3.5 ${
+                          reduceMotion
+                            ? ""
+                            : "transition-transform duration-200 group-hover/btn:translate-x-1 group-hover:translate-x-1"
+                        }`}
+                      />
                     </button>
                   </div>
                 </article>

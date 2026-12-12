@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Mountain,
   Car,
@@ -25,6 +26,7 @@ import LiveLocationBar from "./LiveLocationBar";
 import ProfileMenu from "./ProfileMenu";
 import PothikSelect from "./PothikSelect";
 import { TopoContourCorner } from "./NatureAccents";
+import { AnimatedNumber } from "./MotionPrimitives";
 
 const CURRENCY_NAMES = {
   INR: "Indian Rupee",
@@ -139,6 +141,7 @@ export default function HeroLanding({
   );
   const [vibeText, setVibeText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sliderActive, setSliderActive] = useState(false);
 
   const originRef = useRef(null);
   const destRef = useRef(null);
@@ -348,6 +351,26 @@ export default function HeroLanding({
     selectedOption?.matched_tier_label ||
     dynamicTierMeta.label;
   const withinUserCap = estPerPerson <= budgetInr;
+
+  const clampedSliderInr = Math.min(25000, Math.max(1000, budgetInr));
+  const sliderPct = Math.max(
+    0,
+    Math.min(100, ((clampedSliderInr - 1000) / (25000 - 1000)) * 100)
+  );
+  const sliderTierShort =
+    dynamicTierMeta.label === "Boutique Hills" ? "Boutique" : dynamicTierMeta.label;
+
+  const formatRoundMoney = useCallback(
+    (n) => formatMoney(Math.round(n)),
+    [formatMoney]
+  );
+  const activeRouteDistIsInt = Number.isInteger(Number(activeRoute?.distance_km));
+  const formatRouteKm = useCallback(
+    (n) => `${activeRouteDistIsInt ? Math.round(n) : n.toFixed(1)} km`,
+    [activeRouteDistIsInt]
+  );
+  const formatRouteHrs = useCallback((n) => `${n.toFixed(1)} hrs`, []);
+  const formatInteger = useCallback((n) => String(Math.round(n)), []);
 
   function resolveSubmitOriginCoords(cleanOriginText) {
     if (hasFiniteCoord(originCoords?.lat, originCoords?.lng)) {
@@ -680,7 +703,12 @@ export default function HeroLanding({
           aria-hidden="true"
         />
 
-        <div className="relative z-10 max-w-2xl pb-6">
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 max-w-2xl pb-6"
+        >
           <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.18em] text-[#FBF9F4]/85">
             পথিক · North Bengal &amp; Eastern Himalayas
           </p>
@@ -708,10 +736,19 @@ export default function HeroLanding({
               Flexible group plan
             </span>
           </div>
-        </div>
+        </motion.div>
       </section>
 
-      <div className="relative z-20 -mt-9 mx-2 sm:mx-6 overflow-visible rounded-2xl border border-[#132625]/12 bg-gradient-to-b from-white to-[#FBF9F4] p-5 shadow-[0_14px_34px_rgba(19,38,37,0.09),inset_0_1px_0_rgba(255,255,255,0.9)]">
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: reduceMotion ? 0 : 0.32,
+          delay: reduceMotion ? 0 : 0.06,
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        className="relative z-20 -mt-9 mx-2 sm:mx-6 overflow-visible rounded-2xl border border-[#132625]/12 bg-gradient-to-b from-white to-[#FBF9F4] p-5 shadow-[0_14px_34px_rgba(19,38,37,0.09),inset_0_1px_0_rgba(255,255,255,0.9)]"
+      >
         {/* Subtle Translucent Darjeeling Tea Steam / Himalayan Pine Motif Watermark */}
         <div
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
@@ -982,8 +1019,8 @@ export default function HeroLanding({
           </label>
 
           {/* Synced Interactive Budget Cap Slider */}
-          <div className="sm:col-span-2 lg:col-span-12 border-t border-[#132625]/10 pt-3.5">
-            <div className="rounded-xl border border-[#132625]/10 bg-[#F1ECE1]/75 px-3.5 py-2.5">
+          <div className="sm:col-span-2 lg:col-span-12 border-t border-[#132625]/10 pt-3.5 overflow-visible">
+            <div className="overflow-visible rounded-xl border border-[#132625]/10 bg-[#F1ECE1]/75 px-3.5 py-2.5">
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#3B5250]">
@@ -1006,16 +1043,51 @@ export default function HeroLanding({
                 </div>
               </div>
 
-              <input
-                type="range"
-                className="pothik-budget-slider w-full"
-                min={1000}
-                max={25000}
-                step={250}
-                value={Math.min(25000, Math.max(1000, budgetInr))}
-                onChange={(e) => handleBudgetSliderChange(e.target.value)}
-                aria-label="Trip budget per person slider"
-              />
+              <div className="relative overflow-visible pt-1">
+                <AnimatePresence>
+                  {sliderActive && (
+                    <motion.div
+                      key="hero-budget-bubble"
+                      initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                      transition={{
+                        duration: reduceMotion ? 0 : 0.14,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      style={{ left: `${sliderPct}%` }}
+                      className="pointer-events-none absolute -top-9 z-30 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[#C97A1B]/40 bg-[#132625] px-2.5 py-1 shadow-[0_8px_18px_rgba(19,38,37,0.22)]"
+                    >
+                      <span className="font-mono-num text-xs font-bold text-[#FBF9F4]">
+                        {formatMoney(budgetInr)}
+                      </span>
+                      <span className="ml-1.5 text-[10px] font-semibold text-[#C97A1B]">
+                        {sliderTierShort}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-r border-[#C97A1B]/40 bg-[#132625]"
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <input
+                  type="range"
+                  className="pothik-budget-slider w-full"
+                  min={1000}
+                  max={25000}
+                  step={250}
+                  value={clampedSliderInr}
+                  onPointerDown={() => setSliderActive(true)}
+                  onPointerUp={() => setSliderActive(false)}
+                  onPointerCancel={() => setSliderActive(false)}
+                  onFocus={() => setSliderActive(true)}
+                  onBlur={() => setSliderActive(false)}
+                  onChange={(e) => handleBudgetSliderChange(e.target.value)}
+                  aria-label="Trip budget per person slider"
+                />
+              </div>
 
               <div className="font-mono-num mt-1 flex items-center justify-between text-[11px] text-[#3B5250]">
                 {[
@@ -1093,7 +1165,7 @@ export default function HeroLanding({
             Match My Vibe
           </button>
         </form>
-      </div>
+      </motion.div>
 
       {/* Borderless Editorial KPI Cards */}
       <div className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
@@ -1109,12 +1181,26 @@ export default function HeroLanding({
               </span>
             </div>
             <p className="font-mono-num mt-2.5 text-xl font-bold text-[#132625] sm:text-2xl">
-              {activeRoute ? `${activeRoute.distance_km} km` : "65–75 km"}
+              {activeRoute && Number.isFinite(Number(activeRoute.distance_km)) ? (
+                <AnimatedNumber
+                  value={Number(activeRoute.distance_km)}
+                  format={formatRouteKm}
+                  durationMs={320}
+                />
+              ) : (
+                "65–75 km"
+              )}
             </p>
             <p className="font-display-italic mt-1 text-xs text-[#1B5E3F]">
               {routePlan?.routes?.length ? (
                 <>
-                  <span className="font-mono-num not-italic font-semibold">{routePlan.routes.length}</span> hill corridors mapped
+                  <AnimatedNumber
+                    value={routePlan.routes.length}
+                    format={formatInteger}
+                    durationMs={260}
+                    className="not-italic font-semibold"
+                  />{" "}
+                  hill corridors mapped
                 </>
               ) : (
                 "Scenic mountain ascent"
@@ -1135,9 +1221,15 @@ export default function HeroLanding({
               </span>
             </div>
             <p className="font-mono-num mt-2.5 text-xl font-bold text-[#132625] sm:text-2xl">
-              {activeRoute
-                ? `${(activeRoute.duration_min / 60).toFixed(1)} hrs`
-                : "2.5–4 hrs"}
+              {activeRoute && Number.isFinite(Number(activeRoute.duration_min)) ? (
+                <AnimatedNumber
+                  value={Number(activeRoute.duration_min) / 60}
+                  format={formatRouteHrs}
+                  durationMs={320}
+                />
+              ) : (
+                "2.5–4 hrs"
+              )}
             </p>
             <p className="font-display-italic mt-1 truncate text-xs text-[#3B5250]">
               {activeRoute ? activeRoute.name.split(" via ")[0] : "Traffic and mist vary"}
@@ -1157,7 +1249,11 @@ export default function HeroLanding({
               </span>
             </div>
             <p className="font-mono-num mt-2.5 text-xl font-bold text-[#132625] sm:text-2xl">
-              {formatMoney(estPerPerson)}
+              <AnimatedNumber
+                value={estPerPerson}
+                format={formatRoundMoney}
+                durationMs={320}
+              />
               <span className="font-sans text-xs font-semibold text-[#3B5250]"> / pax</span>
             </p>
             <p className="font-display-italic mt-1 truncate text-xs text-[#1B5E3F]">
@@ -1168,9 +1264,13 @@ export default function HeroLanding({
                 withinUserCap ? "text-[#1B5E3F]" : "text-[#B83227]"
               }`}
             >
-              {withinUserCap
-                ? `Within ${formatMoney(budgetInr)} cap`
-                : `Over ${formatMoney(budgetInr)} cap`}
+              {withinUserCap ? "Within " : "Over "}
+              <AnimatedNumber
+                value={budgetInr}
+                format={formatRoundMoney}
+                durationMs={260}
+              />{" "}
+              cap
             </p>
             {requestedDestFit && requestedDestFit.fits === false && (
               <p className="mt-0.5 truncate text-[11px] font-medium text-[#8F5310]">
@@ -1196,8 +1296,27 @@ export default function HeroLanding({
               {selectedOption?.destination_name || formDest || "Darjeeling"}
             </p>
             <p className="font-display-italic mt-1 text-xs text-[#3B5250]">
-              <span className="font-mono-num not-italic font-semibold text-[#1B5E3F]">{formTravelers}</span>{" "}
-              {formTravelers === 1 ? "traveler" : "travelers"} · hill-safe pacing
+              <AnimatedNumber
+                value={formTravelers}
+                format={formatInteger}
+                durationMs={240}
+                className="not-italic font-semibold text-[#1B5E3F]"
+              />{" "}
+              {formTravelers === 1 ? "traveler" : "travelers"} ·{" "}
+              <AnimatedNumber
+                value={Math.max(1, Number(formDays) || 1)}
+                format={formatInteger}
+                durationMs={240}
+                className="not-italic font-semibold text-[#132625]"
+              />
+              d ·{" "}
+              <AnimatedNumber
+                value={Math.round(estPerPerson * formTravelers)}
+                format={formatRoundMoney}
+                durationMs={320}
+                className="not-italic font-semibold text-[#132625]"
+              />{" "}
+              group
             </p>
           </div>
         </div>

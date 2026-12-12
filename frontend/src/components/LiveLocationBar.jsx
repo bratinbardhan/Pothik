@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { reverseGeocodeLocation, searchLocations } from "../api";
 import { usePreferences } from "../context/PreferencesContext";
+import { LivePulseBeacon } from "./MotionPrimitives";
 
 const QUICK_AREAS = [
   { label: "Siliguri, West Bengal", locality: "Siliguri", city: "Siliguri", state: "West Bengal", lat: 26.7271, lng: 88.3953 },
@@ -161,13 +162,13 @@ export default function LiveLocationBar({ liveLocation, onLocationChange }) {
         >
           <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1B5E3F]/10 text-[#1B5E3F]">
             <MapPin className="h-3.5 w-3.5" />
-            <span
-              className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border-[1.5px] border-white ${
-                liveLocation?.isGps
-                  ? `bg-[#1B5E3F] ${reduceMotion ? "" : "animate-pulse"}`
-                  : "bg-[#C97A1B]"
-              }`}
-            />
+            <span className="pointer-events-none absolute -right-0.5 -top-0.5 inline-flex">
+              <LivePulseBeacon
+                active={Boolean(liveLocation?.isGps)}
+                tone={liveLocation?.isGps ? "forest" : "gold"}
+                size="sm"
+              />
+            </span>
           </span>
 
           <div className="flex min-w-0 items-center gap-1.5">

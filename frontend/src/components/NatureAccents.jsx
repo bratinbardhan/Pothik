@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "framer-motion";
 import { usePreferences } from "../context/PreferencesContext";
 
 const REGIONAL_FIELD_NOTES = {
@@ -179,7 +180,7 @@ export function ElevationAscentStrip({
   distanceKm = null,
   className = "",
 }) {
-  const { highContrast } = usePreferences();
+  const { highContrast, reduceMotion } = usePreferences();
 
   const oElev = Math.max(0, Number(originElevationM) || 122);
   const dElev = Math.max(0, Number(destinationElevationM) || 1650);
@@ -248,14 +249,35 @@ export function ElevationAscentStrip({
                 strokeWidth="1"
                 strokeDasharray="2 3"
               />
-              <path
+              <motion.path
                 d={pathD}
                 stroke="#1B5E3F"
                 strokeWidth="1.6"
                 strokeLinecap="round"
+                initial={reduceMotion ? false : { pathLength: 0, opacity: 0.35 }}
+                whileInView={{ pathLength: 1, opacity: 1 }}
+                viewport={{ once: true, amount: "some" }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.65,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
               />
               <circle cx="6" cy={startCy} r="2.4" fill="#132625" />
-              <circle cx="174" cy={endCy} r="3" fill="#C97A1B" />
+              <motion.circle
+                cx="174"
+                cy={endCy}
+                r="3"
+                fill="#C97A1B"
+                initial={reduceMotion ? false : { scale: 0.5, opacity: 0 }}
+                whileInView={{ scale: 1, opacity: 1 }}
+                viewport={{ once: true, amount: "some" }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.25,
+                  delay: reduceMotion ? 0 : 0.45,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                style={{ transformBox: "fill-box", transformOrigin: "center" }}
+              />
             </svg>
           )}
           <div className="font-mono-num text-[11px] font-semibold text-[#1B5E3F]">

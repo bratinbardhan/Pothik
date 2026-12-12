@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Compass,
   Sparkles,
@@ -902,89 +903,105 @@ export default function ExploreTab({
         </div>
 
         {/* Requested Destination Shortfall Recovery Banner */}
-        {budgetFitMeta?.requested_destination_fit?.fits === false && (() => {
-          const reqFit = budgetFitMeta.requested_destination_fit;
-          const minViablePp = Math.max(
-            500,
-            Math.round(Number(reqFit.min_viable_per_person_inr || 0))
-          );
-          const enteredPp = Math.max(
-            500,
-            Math.round(Number(reqFit.entered_budget_per_person_inr || safePropPpInr))
-          );
-          const shortfallPp = Math.max(
-            0,
-            Math.round(Number(reqFit.shortfall_per_person_inr || 0))
-          );
-          const suggestedDays = Number(reqFit.suggested_days || 0);
-          const canShortenDays =
-            Number.isFinite(suggestedDays) && suggestedDays >= 1 && suggestedDays < Number(days);
+        <AnimatePresence>
+          {budgetFitMeta?.requested_destination_fit?.fits === false && (() => {
+            const reqFit = budgetFitMeta.requested_destination_fit;
+            const minViablePp = Math.max(
+              500,
+              Math.round(Number(reqFit.min_viable_per_person_inr || 0))
+            );
+            const enteredPp = Math.max(
+              500,
+              Math.round(Number(reqFit.entered_budget_per_person_inr || safePropPpInr))
+            );
+            const shortfallPp = Math.max(
+              0,
+              Math.round(Number(reqFit.shortfall_per_person_inr || 0))
+            );
+            const suggestedDays = Number(reqFit.suggested_days || 0);
+            const canShortenDays =
+              Number.isFinite(suggestedDays) && suggestedDays >= 1 && suggestedDays < Number(days);
 
-          return (
-            <div className="rounded-2xl border border-[#B83227]/30 bg-[#FBF9F4] p-4 sm:p-5 shadow-xs">
-              <div className="flex flex-wrap items-start gap-3">
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#B83227]/25 bg-[#B83227]/10 text-[#B83227]">
-                  <AlertTriangle className="h-4 w-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h4 className="font-display text-base sm:text-lg font-bold text-[#132625]">
-                    {reqFit.destination_name} exceeds your{" "}
-                    <span className="font-mono-num">{formatMoney(enteredPp)}</span>/person budget
-                  </h4>
-                  <p className="mt-1 text-xs sm:text-sm text-[#3B5250]">
-                    Minimum realistic cost for{" "}
-                    <span className="font-mono-num font-semibold text-[#132625]">
-                      {days} {Number(days) === 1 ? "day" : "days"}
-                    </span>{" "}
-                    is{" "}
-                    <span className="font-mono-num font-bold text-[#132625]">
-                      {formatMoney(minViablePp)}/person
-                    </span>{" "}
-                    (shortfall of{" "}
-                    <span className="font-mono-num font-semibold text-[#B83227]">
-                      {formatMoney(shortfallPp)}/person
-                    </span>
-                    ).
-                  </p>
+            return (
+              <motion.div
+                key={`shortfall-${reqFit.destination_name || "dest"}`}
+                initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.22,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="rounded-2xl border border-[#B83227]/30 bg-[#FBF9F4] p-4 sm:p-5 shadow-xs"
+              >
+                <div className="flex flex-wrap items-start gap-3">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#B83227]/25 bg-[#B83227]/10 text-[#B83227]">
+                    <AlertTriangle className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-display text-base sm:text-lg font-bold text-[#132625]">
+                      {reqFit.destination_name} exceeds your{" "}
+                      <span className="font-mono-num">{formatMoney(enteredPp)}</span>/person budget
+                    </h4>
+                    <p className="mt-1 text-xs sm:text-sm text-[#3B5250]">
+                      Minimum realistic cost for{" "}
+                      <span className="font-mono-num font-semibold text-[#132625]">
+                        {days} {Number(days) === 1 ? "day" : "days"}
+                      </span>{" "}
+                      is{" "}
+                      <span className="font-mono-num font-bold text-[#132625]">
+                        {formatMoney(minViablePp)}/person
+                      </span>{" "}
+                      (shortfall of{" "}
+                      <span className="font-mono-num font-semibold text-[#B83227]">
+                        {formatMoney(shortfallPp)}/person
+                      </span>
+                      ).
+                    </p>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onApplySuggestedBudget?.(minViablePp, reqFit.destination_name)
-                      }
-                      className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-3.5 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
-                    >
-                      <span>Raise budget to {formatMoney(minViablePp)}/pax</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-
-                    {canShortenDays && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
                         onClick={() =>
-                          onApplySuggestedDays?.(suggestedDays, reqFit.destination_name)
+                          onApplySuggestedBudget?.(minViablePp, reqFit.destination_name)
                         }
-                        className="pothik-btn-soft inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-[#132625] cursor-pointer"
+                        className="pothik-btn-primary pothik-tactile-btn group/btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-3.5 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
                       >
-                        <span>
-                          Shorten to {suggestedDays}{" "}
-                          {suggestedDays === 1 ? "day" : "days"}
-                        </span>
+                        <span>Raise budget to {formatMoney(minViablePp)}/pax</span>
+                        <ArrowRight
+                          className={`h-3.5 w-3.5 ${
+                            reduceMotion ? "" : "transition-transform duration-200 group-hover/btn:translate-x-1"
+                          }`}
+                        />
                       </button>
+
+                      {canShortenDays && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onApplySuggestedDays?.(suggestedDays, reqFit.destination_name)
+                          }
+                          className="pothik-btn-soft inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-[#132625] cursor-pointer"
+                        >
+                          <span>
+                            Shorten to {suggestedDays}{" "}
+                            {suggestedDays === 1 ? "day" : "days"}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    {normalizedOptions.length > 0 && (
+                      <p className="mt-3 text-xs font-medium text-[#1B5E3F]">
+                        Or choose one of the within-budget destinations below:
+                      </p>
                     )}
                   </div>
-
-                  {normalizedOptions.length > 0 && (
-                    <p className="mt-3 text-xs font-medium text-[#1B5E3F]">
-                      Or choose one of the within-budget destinations below:
-                    </p>
-                  )}
                 </div>
-              </div>
-            </div>
-          );
-        })()}
+              </motion.div>
+            );
+          })()}
+        </AnimatePresence>
 
         {/* Field Note for "Why This Plan?" */}
         {selectedOption && (
@@ -1134,8 +1151,16 @@ export default function ExploreTab({
               const regionalTag = getRegionalTag(opt.destination_name, photoMeta.motif);
 
               return (
-                <article
+                <motion.article
                   key={opt._key}
+                  initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  whileHover={reduceMotion ? undefined : { y: -2 }}
+                  transition={{
+                    duration: reduceMotion ? 0 : 0.22,
+                    delay: reduceMotion ? 0 : Math.min(idx * 0.045, 0.22),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
                   className={`pothik-plate group overflow-visible rounded-2xl ${
                     isSelected ? "border-[#C97A1B] ring-1 ring-[#C97A1B]/40" : ""
                   }`}
@@ -1293,12 +1318,18 @@ export default function ExploreTab({
                           className="pothik-btn-primary pothik-tactile-btn group/btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
                         >
                           <span>Open route &amp; stay</span>
-                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                          <ArrowRight
+                            className={`h-3.5 w-3.5 ${
+                              reduceMotion
+                                ? ""
+                                : "transition-transform duration-200 group-hover/btn:translate-x-1 group-hover:translate-x-1"
+                            }`}
+                          />
                         </button>
                       </div>
                     </div>
                   </div>
-                </article>
+                </motion.article>
               );
             })}
           </div>

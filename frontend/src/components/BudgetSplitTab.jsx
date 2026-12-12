@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Users,
   Plus,
@@ -20,6 +21,7 @@ import {
 import { usePreferences } from "../context/PreferencesContext";
 import PothikSelect from "./PothikSelect";
 import { TopoContourCorner, BotanicalDivider } from "./NatureAccents";
+import { AnimatedNumber } from "./MotionPrimitives";
 
 const EXPENSE_CATEGORIES = ["Transport", "Stay", "Food", "Tickets", "Medical / Buffer", "Other"];
 
@@ -286,7 +288,11 @@ export default function BudgetSplitTab({
   onBudgetSnapshotChange,
   onExpenseSynced,
 }) {
-  const { currency, formatMoney, convertFromDisplayToInr } = usePreferences();
+  const { currency, formatMoney, convertFromDisplayToInr, reduceMotion } = usePreferences();
+  const formatRoundMoney = useCallback(
+    (n) => formatMoney(Math.round(n)),
+    [formatMoney]
+  );
 
   const safeMembers = useMemo(
     () => (members.length > 0 ? members : [{ name: "You", origin: "Siliguri" }]),
@@ -768,7 +774,11 @@ export default function BudgetSplitTab({
 
               <div className="mt-2.5 flex items-baseline gap-2">
                 <span className="font-mono-num text-3xl font-bold tracking-tight text-[#C97A1B] sm:text-4xl">
-                  {formatMoney(totalCost)}
+                  <AnimatedNumber
+                    value={totalCost}
+                    format={formatRoundMoney}
+                    durationMs={260}
+                  />
                 </span>
                 <span className="font-mono-num text-xs text-[#FBF9F4]/75">
                   for {pax} pax · {safeDays}d
@@ -780,50 +790,76 @@ export default function BudgetSplitTab({
                   Per traveler (<span className="font-mono-num">/ {pax}</span>)
                 </span>
                 <span className="font-mono-num text-xl font-bold text-[#C97A1B]">
-                  {formatMoney(livePerPersonInr)}
+                  <AnimatedNumber
+                    value={livePerPersonInr}
+                    format={formatRoundMoney}
+                    durationMs={260}
+                  />
                 </span>
               </div>
 
-              {cleanCapPpInr !== null && (
-                livePerPersonInr <= cleanCapPpInr ? (
-                  <div className="mt-3 rounded-lg border border-[#1B5E3F] bg-[#1B5E3F]/55 px-3 py-2 text-xs text-[#FBF9F4]">
-                    <span className="font-semibold">
-                      Within {formatMoney(cleanCapPpInr)}/pax cap
-                    </span>{" "}
-                    <span className="font-mono-num text-[#F1ECE1]">
-                      ({formatMoney(cleanCapPpInr - livePerPersonInr)} buffer/pax)
-                    </span>
-                  </div>
-                ) : (
-                  <div className="mt-3 rounded-lg border border-[#B83227]/75 bg-[#B83227]/30 px-3 py-2.5 text-xs text-[#FBF9F4]">
-                    <div className="font-semibold text-[#FBF9F4]">
-                      <span className="font-mono-num">
-                        {formatMoney(livePerPersonInr - cleanCapPpInr)}
+              <AnimatePresence mode="wait" initial={false}>
+                {cleanCapPpInr !== null && (
+                  livePerPersonInr <= cleanCapPpInr ? (
+                    <motion.div
+                      key="within-cap"
+                      initial={reduceMotion ? false : { opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                      transition={{
+                        duration: reduceMotion ? 0 : 0.15,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      className="mt-3 rounded-lg border border-[#1B5E3F] bg-[#1B5E3F]/55 px-3 py-2 text-xs text-[#FBF9F4]"
+                    >
+                      <span className="font-semibold">
+                        Within {formatMoney(cleanCapPpInr)}/pax cap
+                      </span>{" "}
+                      <span className="font-mono-num text-[#F1ECE1]">
+                        ({formatMoney(cleanCapPpInr - livePerPersonInr)} buffer/pax)
                       </span>
-                      /pax over your{" "}
-                      <span className="font-mono-num">{formatMoney(cleanCapPpInr)}</span> cap
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {onBudgetCapChange && (
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="over-cap"
+                      initial={reduceMotion ? false : { opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                      transition={{
+                        duration: reduceMotion ? 0 : 0.15,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      className="mt-3 rounded-lg border border-[#B83227]/75 bg-[#B83227]/30 px-3 py-2.5 text-xs text-[#FBF9F4]"
+                    >
+                      <div className="font-semibold text-[#FBF9F4]">
+                        <span className="font-mono-num">
+                          {formatMoney(livePerPersonInr - cleanCapPpInr)}
+                        </span>
+                        /pax over your{" "}
+                        <span className="font-mono-num">{formatMoney(cleanCapPpInr)}</span> cap
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {onBudgetCapChange && (
+                          <button
+                            type="button"
+                            onClick={handleSyncCapToLive}
+                            className="rounded-md border border-white/25 bg-white/12 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/22 cursor-pointer"
+                          >
+                            Sync cap
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={handleSyncCapToLive}
-                          className="rounded-md border border-white/25 bg-white/12 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/22 cursor-pointer"
+                          onClick={handleFitToCap}
+                          className="rounded-md border border-[#C97A1B]/60 bg-[#C97A1B]/30 px-2.5 py-1 text-[11px] font-semibold text-[#FBF9F4] transition-colors hover:bg-[#C97A1B]/50 cursor-pointer"
                         >
-                          Sync cap
+                          Fit to cap
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={handleFitToCap}
-                        className="rounded-md border border-[#C97A1B]/60 bg-[#C97A1B]/30 px-2.5 py-1 text-[11px] font-semibold text-[#FBF9F4] transition-colors hover:bg-[#C97A1B]/50 cursor-pointer"
-                      >
-                        Fit to cap
-                      </button>
-                    </div>
-                  </div>
-                )
-              )}
+                      </div>
+                    </motion.div>
+                  )
+                )}
+              </AnimatePresence>
 
               <div className="font-mono-num mt-3 border-t border-white/15 pt-3 text-xs text-[#FBF9F4]/80">
                 {rooms} {rooms === 1 ? "room" : "rooms"} · {nights}{" "}
@@ -884,7 +920,7 @@ export default function BudgetSplitTab({
                     return (
                       <div
                         key={cat.key}
-                        className={`${cat.barColor} transition-all duration-300`}
+                        className={`${cat.barColor} transition-all duration-300 ease-out`}
                         style={{ width: `${pct.toFixed(1)}%` }}
                         title={`${cat.shortLabel}: ${pct.toFixed(0)}%`}
                       />

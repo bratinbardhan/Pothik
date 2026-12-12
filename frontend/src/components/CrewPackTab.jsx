@@ -41,6 +41,7 @@ import WellnessCareSection from "./WellnessCareSection";
 import PothikSelect from "./PothikSelect";
 import { usePreferences } from "../context/PreferencesContext";
 import { TopoContourCorner, TeaLeafCorner, BotanicalDivider } from "./NatureAccents";
+import { LivePulseBeacon } from "./MotionPrimitives";
 
 const SEASONS = ["Winter / Cool", "Spring / Clear", "Monsoon / Rain", "Autumn / Peak"];
 const AGE_GROUPS = ["Youth", "Family", "Seniors", "Mixed"];
@@ -143,6 +144,8 @@ export default function CrewPackTab({
   const lastChecklistJsonRef = useRef("");
 
   const isPersistedRoom = Boolean(roomInfo?.room_code && roomInfo.room_code !== "LOCAL-DRAFT");
+  const displayedRoomCode = roomInfo?.room_code || resolvedRoomCode;
+  const hasLiveRoom = Boolean(displayedRoomCode && displayedRoomCode !== "LOCAL-DRAFT");
 
   function mergeReplanAdditions(baseList, activeReplan) {
     const additions = Array.isArray(activeReplan?.packing_additions)
@@ -1065,11 +1068,15 @@ export default function CrewPackTab({
 
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="font-mono-num inline-flex items-center gap-1.5 text-xs font-medium text-[#1B5E3F]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#1B5E3F]" aria-hidden="true" />
+                <LivePulseBeacon
+                  active={hasLiveRoom}
+                  tone={hasLiveRoom ? "forest" : "gold"}
+                  size="sm"
+                />
                 {connectedPeers} live
               </span>
               <span className="font-mono-num rounded-md border border-[#132625]/15 bg-[#F1ECE1] px-2.5 py-1 text-xs font-bold text-[#132625]">
-                {roomInfo?.room_code || resolvedRoomCode}
+                {displayedRoomCode}
               </span>
               <button
                 type="button"
@@ -1542,7 +1549,7 @@ export default function CrewPackTab({
             <button
               type="button"
               onClick={handleCopyTripSummary}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#132625]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#132625] transition-colors duration-200 hover:border-[#132625]/30 hover:bg-[#F1ECE1] cursor-pointer"
+              className="pothik-tactile-btn inline-flex items-center gap-1.5 rounded-lg border border-[#132625]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#132625] transition-colors duration-200 hover:border-[#132625]/30 hover:bg-[#F1ECE1] cursor-pointer"
             >
               {summaryCopied ? (
                 <Check className="h-3.5 w-3.5 text-[#1B5E3F]" />
@@ -1555,7 +1562,7 @@ export default function CrewPackTab({
               type="button"
               disabled={exportingPdf}
               onClick={handleDownloadPdf}
-              className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] disabled:opacity-60 cursor-pointer"
             >
               <FileDown className="h-4 w-4" />
               <span>{exportingPdf ? "Preparing PDF..." : "Download Trip Pass (PDF)"}</span>
@@ -1563,7 +1570,7 @@ export default function CrewPackTab({
             <button
               type="button"
               onClick={handlePrintBrief}
-              className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-lg bg-[#132625] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#0D1B1A] cursor-pointer"
+              className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#132625] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#0D1B1A] cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5 text-[#C97A1B]" />
               <span>Print / Save PDF</span>
@@ -1571,7 +1578,7 @@ export default function CrewPackTab({
             <button
               type="button"
               onClick={handleDownloadOfflineText}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#132625]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#132625] transition-colors duration-200 hover:border-[#132625]/30 hover:bg-[#F1ECE1] cursor-pointer"
+              className="pothik-tactile-btn inline-flex items-center gap-1.5 rounded-lg border border-[#132625]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#132625] transition-colors duration-200 hover:border-[#132625]/30 hover:bg-[#F1ECE1] cursor-pointer"
             >
               <Download className="h-3.5 w-3.5 text-[#1B5E3F]" />
               <span>Download Offline (.txt)</span>

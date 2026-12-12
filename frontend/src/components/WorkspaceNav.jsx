@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "framer-motion";
 import {
   Compass,
   Map,
@@ -184,18 +185,29 @@ export function DesktopSidebarNav({
                   onClick={() => onSelectTab?.(item.id)}
                   aria-current={isActive ? "page" : undefined}
                   title={collapsed ? `${item.step} ${item.label}` : undefined}
-                  className={`group relative z-10 flex items-center rounded-2xl border transition-all cursor-pointer ${
+                  className={`group relative z-10 flex items-center rounded-2xl border transition-colors duration-150 cursor-pointer ${
                     collapsed
                       ? "flex-col justify-center gap-1 px-2 py-3.5"
                       : "gap-3.5 px-3.5 py-3.5 text-left"
                   } ${
                     isActive
-                      ? "border-[#132625] bg-[#132625] text-[#FBF9F4] shadow-[0_8px_18px_rgba(19,38,37,0.22)]"
+                      ? "border-transparent bg-transparent text-[#FBF9F4]"
                       : "border-transparent bg-white/80 text-[#132625] hover:border-[#C97A1B]/45 hover:bg-white"
                   }`}
                 >
+                  {isActive && (
+                    <motion.span
+                      layoutId="pothik-desktop-nav-pill"
+                      aria-hidden="true"
+                      transition={{
+                        duration: reduceMotion ? 0 : 0.22,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      className="pointer-events-none absolute inset-0 rounded-2xl border border-[#132625] bg-[#132625] shadow-[0_8px_18px_rgba(19,38,37,0.22)]"
+                    />
+                  )}
                   <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
+                    className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
                       isActive
                         ? "bg-white/15 text-[#C97A1B]"
                         : "bg-[#F1ECE1] text-[#132625]/80 group-hover:bg-[#1B5E3F]/12 group-hover:text-[#1B5E3F]"
@@ -206,14 +218,14 @@ export function DesktopSidebarNav({
 
                   {collapsed ? (
                     <span
-                      className={`font-mono-num text-[11px] font-semibold ${
+                      className={`relative z-10 font-mono-num text-[11px] font-semibold ${
                         isActive ? "text-[#C97A1B]" : "text-[#3B5250]"
                       }`}
                     >
                       {item.step}
                     </span>
                   ) : (
-                    <div className="min-w-0 flex-1">
+                    <div className="relative z-10 min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <div className="truncate text-sm font-bold leading-tight">
                           <span
@@ -289,6 +301,8 @@ export function DesktopSidebarNav({
 }
 
 export function MobileBottomNav({ activeTab = "explore", onSelectTab }) {
+  const { reduceMotion } = usePreferences();
+
   return (
     <nav
       aria-label="Mobile Trip Navigation"
@@ -312,7 +326,15 @@ export function MobileBottomNav({ activeTab = "explore", onSelectTab }) {
               }`}
             >
               {isActive && (
-                <span className="absolute inset-x-4 top-0 h-0.5 rounded-b-full bg-[#C97A1B]" />
+                <motion.span
+                  layoutId="pothik-mobile-nav-pill"
+                  aria-hidden="true"
+                  transition={{
+                    duration: reduceMotion ? 0 : 0.22,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="pointer-events-none absolute inset-x-4 top-0 h-0.5 rounded-full bg-[#C97A1B]"
+                />
               )}
               <Icon
                 className={`h-5 w-5 ${
