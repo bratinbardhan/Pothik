@@ -2430,11 +2430,8 @@ export default function App() {
       </ErrorBoundary>
 
       <MountainFooter
-        onSelectTab={(t) => {
-          setActiveTab(t);
-          document.getElementById('planner-section')?.scrollIntoView({ behavior: 'smooth' });
-        }}
-        onOpenMeetup={() => setMeetupOpen(true)}
+        onNavigateTab={(tabId) => setActiveTab(tabId)}
+        onSelectDestination={handlePlanSpot}
         onOpenSos={() => setSosOpen(true)}
         onOpenAccessibility={() => setA11yOpen(true)}
       />

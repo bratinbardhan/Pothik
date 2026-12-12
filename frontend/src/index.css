@@ -628,3 +628,23 @@ html[data-reduce-motion="true"] .pothik-plate:hover {
     transform: none !important;
   }
 }
+
+/* Phase 5E: High-Contrast Heritage Footer Support */
+html[data-high-contrast="true"] footer .bg-\[\#162A2C\] {
+  background: #0b131a !important;
+}
+
+html[data-high-contrast="true"] footer .text-\[\#FAF8F3\]\/50,
+html[data-high-contrast="true"] footer .text-\[\#FAF8F3\]\/60,
+html[data-high-contrast="true"] footer .text-\[\#FAF8F3\]\/65,
+html[data-high-contrast="true"] footer .text-\[\#FAF8F3\]\/75,
+html[data-high-contrast="true"] footer .text-\[\#FAF8F3\]\/80 {
+  color: #ffffff !important;
+}
+
+html[data-high-contrast="true"] footer article,
+html[data-high-contrast="true"] footer .border-white\/10,
+html[data-high-contrast="true"] footer .border-white\/12,
+html[data-high-contrast="true"] footer .border-white\/15 {
+  border-color: rgba(255, 255, 255, 0.55) !important;
+}

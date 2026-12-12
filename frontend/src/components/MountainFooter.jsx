@@ -1,407 +1,510 @@
 import React from "react";
-import { Mountain, PhoneCall, Compass, ShieldAlert, Eye } from "lucide-react";
+import { motion } from "framer-motion";
+import {
+  ArrowUp,
+  ChevronRight,
+  Compass,
+  Eye,
+  MapPin,
+  Phone,
+  ShieldAlert,
+} from "lucide-react";
+import { usePreferences } from "../context/PreferencesContext";
 
-const WB_HERITAGE_ITEMS = [
+function ToyTrainEmblem() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <path d="M3 21.5H25" stroke="#C87D1E" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M5 17.5H22V12.5H15.5V9.5H9.5V12.5H5V17.5Z" stroke="#FAF8F3" strokeWidth="1.35" strokeLinejoin="round" />
+      <path d="M18.5 12.5V8.5H20.8V12.5" stroke="#C87D1E" strokeWidth="1.35" strokeLinejoin="round" />
+      <path d="M19.5 6.8C20.5 5.4 22.3 5.2 23.4 5.9" stroke="#FAF8F3" strokeOpacity="0.65" strokeWidth="1.2" strokeLinecap="round" />
+      <circle cx="8.5" cy="19.3" r="1.7" stroke="#C87D1E" strokeWidth="1.3" />
+      <circle cx="14" cy="19.3" r="1.7" stroke="#C87D1E" strokeWidth="1.3" />
+      <circle cx="19.5" cy="19.3" r="1.7" stroke="#C87D1E" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+function BengalTigerEmblem() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <path
+        d="M6.5 9.5L4.5 6.5L8.8 7.5C10.3 6.6 12.1 6.2 14 6.2C15.9 6.2 17.7 6.6 19.2 7.5L23.5 6.5L21.5 9.5C22.4 11 22.8 12.8 22.5 14.8C22 18.2 18.6 21.6 14 22.5C9.4 21.6 6 18.2 5.5 14.8C5.2 12.8 5.6 11 6.5 9.5Z"
+        stroke="#FAF8F3"
+        strokeWidth="1.35"
+        strokeLinejoin="round"
+      />
+      <path d="M14 6.5V9.5M10.5 7.5L11.5 10M17.5 7.5L16.5 10" stroke="#C87D1E" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M7 13.5H9.6M18.4 13.5H21" stroke="#C87D1E" strokeWidth="1.25" strokeLinecap="round" />
+      <circle cx="10.8" cy="13.8" r="0.9" fill="#FAF8F3" />
+      <circle cx="17.2" cy="13.8" r="0.9" fill="#FAF8F3" />
+      <path d="M12.5 16.5L14 17.8L15.5 16.5M14 17.8V19.6" stroke="#C87D1E" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function TeaSprigEmblem() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <path d="M14 23V9.5" stroke="#C87D1E" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M14 10C14 7 15.6 5.2 17 4.2C17.4 6.5 16.5 8.8 14 10Z" stroke="#C87D1E" strokeWidth="1.3" fill="#C87D1E" fillOpacity="0.2" />
+      <path d="M14 17.5C9.5 17 6.2 14.4 5.5 10.5C9.4 10.2 12.6 12.6 14 17.5Z" stroke="#FAF8F3" strokeWidth="1.35" strokeLinejoin="round" />
+      <path d="M14 15.5C18.5 15 21.8 12.4 22.5 8.5C18.6 8.2 15.4 10.6 14 15.5Z" stroke="#FAF8F3" strokeWidth="1.35" strokeLinejoin="round" />
+      <path d="M7.5 22.2C10.5 21.4 17.5 21.4 20.5 22.2" stroke="#1F5E3B" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CoronationBridgeEmblem() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <path d="M3 10.5H25" stroke="#FAF8F3" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M6.5 19.5C7.6 13.8 10.4 11 14 11C17.6 11 20.4 13.8 21.5 19.5" stroke="#C87D1E" strokeWidth="1.45" strokeLinecap="round" />
+      <path d="M5.5 10.5V19.5M22.5 10.5V19.5M10.5 10.5V13.4M17.5 10.5V13.4M14 10.5V11.2" stroke="#FAF8F3" strokeWidth="1.25" strokeLinecap="round" />
+      <path d="M3 21.8C6 20.6 9 23 12 21.8C15 20.6 18 23 21 21.8C22.6 21.2 24 21.4 25 21.8" stroke="#1F5E3B" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function MonasteryEmblem() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <path d="M14 4.5V7.5" stroke="#C87D1E" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M8.5 10.8C10.5 9.8 12.2 8.7 14 7.4C15.8 8.7 17.5 9.8 19.5 10.8H8.5Z" stroke="#C87D1E" strokeWidth="1.35" strokeLinejoin="round" />
+      <path d="M5.5 15.2C8.4 14.3 11.2 13.2 14 12.2C16.8 13.2 19.6 14.3 22.5 15.2H5.5Z" stroke="#FAF8F3" strokeWidth="1.35" strokeLinejoin="round" />
+      <path d="M7.5 15.2V21.5H20.5V15.2" stroke="#FAF8F3" strokeWidth="1.35" strokeLinejoin="round" />
+      <path d="M12.2 21.5V17.8H15.8V21.5M4.5 21.5H23.5" stroke="#C87D1E" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function TerracottaCraftEmblem() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <path d="M6.5 22V12.5C6.5 8.5 9.8 5.5 14 5.5C18.2 5.5 21.5 8.5 21.5 12.5V22H6.5Z" stroke="#FAF8F3" strokeWidth="1.35" strokeLinejoin="round" />
+      <path d="M9.8 22V13.8C9.8 11.4 11.7 9.5 14 9.5C16.3 9.5 18.2 11.4 18.2 13.8V22" stroke="#C87D1E" strokeWidth="1.3" />
+      <path d="M14 5.5V9.5M14 13.5L16.2 15.7L14 17.9L11.8 15.7L14 13.5Z" stroke="#C87D1E" strokeWidth="1.25" strokeLinejoin="round" />
+      <path d="M4.5 22H23.5" stroke="#FAF8F3" strokeWidth="1.35" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const HERITAGE_PLATES = [
   {
+    id: "dhr",
     title: "Darjeeling Himalayan Railway",
-    subtitle: "UNESCO Toy Train · Est. 1881",
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <path
-          d="M3 21.5H25"
-          stroke="#FAF8F3"
-          strokeOpacity="0.45"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M5 17.5V12H10.5V9.5H15V12H20.5L22.5 14.5V17.5H5Z"
-          stroke="#FAF8F3"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M18.5 12V8.5M17 8.5H20"
-          stroke="#C87D1E"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M19 6.2C20 4.8 21.8 4.8 23 3.8"
-          stroke="#C87D1E"
-          strokeOpacity="0.8"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <circle cx="8.5" cy="19.5" r="1.8" stroke="#C87D1E" strokeWidth="1.5" />
-        <circle cx="14.2" cy="19.5" r="1.8" stroke="#C87D1E" strokeWidth="1.5" />
-        <circle cx="19.8" cy="19.8" r="1.4" stroke="#C87D1E" strokeWidth="1.5" />
-      </svg>
-    ),
+    meta: "UNESCO · Est. 1881",
+    region: "New Jalpaiguri to Ghoom (2,258 m)",
+    note: "Two-foot narrow-gauge steam trail winding through Batasia Loop and misty pine switchbacks.",
+    Icon: ToyTrainEmblem,
   },
   {
+    id: "dooars",
     title: "Royal Bengal Tiger & Dooars",
-    subtitle: "Gorumara, Jaldapara & Sundarbans",
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <circle
-          cx="14"
-          cy="14"
-          r="10.5"
-          stroke="#FAF8F3"
-          strokeOpacity="0.28"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M9.5 18.2C9.5 15.6 11.4 13.8 14 13.8C16.6 13.8 18.5 15.6 18.5 18.2C18.5 19.9 16.9 20.8 14 20.8C11.1 20.8 9.5 19.9 9.5 18.2Z"
-          stroke="#FAF8F3"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        <ellipse
-          cx="8"
-          cy="12.5"
-          rx="1.2"
-          ry="1.7"
-          transform="rotate(-18 8 12.5)"
-          stroke="#C87D1E"
-          strokeWidth="1.5"
-        />
-        <ellipse
-          cx="11.8"
-          cy="9.8"
-          rx="1.2"
-          ry="1.8"
-          transform="rotate(-6 11.8 9.8)"
-          stroke="#C87D1E"
-          strokeWidth="1.5"
-        />
-        <ellipse
-          cx="16.2"
-          cy="9.8"
-          rx="1.2"
-          ry="1.8"
-          transform="rotate(6 16.2 9.8)"
-          stroke="#C87D1E"
-          strokeWidth="1.5"
-        />
-        <ellipse
-          cx="20"
-          cy="12.5"
-          rx="1.2"
-          ry="1.7"
-          transform="rotate(18 20 12.5)"
-          stroke="#C87D1E"
-          strokeWidth="1.5"
-        />
-      </svg>
-    ),
+    meta: "Gorumara · Jaldapara · Sundarbans",
+    region: "Foothill Sal Forests & Delta",
+    note: "Protected alluvial grasslands, one-horned rhino corridors, and Bengal's iconic tiger habitats.",
+    Icon: BengalTigerEmblem,
   },
   {
-    title: "Darjeeling Tea Estates",
-    subtitle: "First-Flush Hill Gardens",
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <path
-          d="M14 23C14 17 14 11 14 5.5"
-          stroke="#C87D1E"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M14 5.5C12.3 7.8 12.3 10.2 14 11.8C15.7 10.2 15.7 7.8 14 5.5Z"
-          stroke="#C87D1E"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M14 18.5C9.5 18 6 15 5.5 10.5C9.5 10.5 13 13.5 14 18.5Z"
-          stroke="#FAF8F3"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M14 18.5L9 13.6"
-          stroke="#FAF8F3"
-          strokeOpacity="0.45"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M14 16C18.5 15.5 22 12.5 22.5 8C18.5 8 15 11 14 16Z"
-          stroke="#FAF8F3"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M14 16L19 11.1"
-          stroke="#FAF8F3"
-          strokeOpacity="0.45"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-      </svg>
-    ),
+    id: "tea",
+    title: "Darjeeling First-Flush Tea",
+    meta: "GI Heritage · Since 1841",
+    region: "Makaibari · Kurseong · Happy Valley",
+    note: "High-elevation spring leaves hand-plucked across terraced Himalayan slopes above the clouds.",
+    Icon: TeaSprigEmblem,
   },
   {
-    title: "Teesta Coronation Bridge",
-    subtitle: "Sevoke Gateway · 1941",
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <path
-          d="M3 11.5H25"
-          stroke="#FAF8F3"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M5.5 11.5V19.5M22.5 11.5V19.5"
-          stroke="#FAF8F3"
-          strokeOpacity="0.7"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M5.5 19.5Q14 6 22.5 19.5"
-          stroke="#C87D1E"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M9.5 11.5V14.6M14 11.5V12.8M18.5 11.5V14.6"
-          stroke="#FAF8F3"
-          strokeOpacity="0.5"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M3 22C7 20.8 10.5 23.2 14 22C17.5 20.8 21 23.2 25 22"
-          stroke="#C87D1E"
-          strokeOpacity="0.75"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-      </svg>
-    ),
+    id: "coronation",
+    title: "Coronation Bridge & Teesta",
+    meta: "Sevoke Gorge · Built 1941",
+    region: "Gateway to Kalimpong & Sikkim",
+    note: "Iconic reinforced concrete arch spanning the emerald Teesta where plains meet mountain valleys.",
+    Icon: CoronationBridgeEmblem,
+  },
+  {
+    id: "monasteries",
+    title: "Eastern Himalayan Monasteries",
+    meta: "Ghoom · Rumtek · Pemayangtse",
+    region: "Living Buddhist Ridge Craft",
+    note: "Centuries-old hillside gumphas, brass prayer wheels, butter lamps, and quiet cedar courtyards.",
+    Icon: MonasteryEmblem,
+  },
+  {
+    id: "craft",
+    title: "Bengal Terracotta, Silk & Letters",
+    meta: "Bishnupur · Baluchari · Shantiniketan",
+    region: "Timeless Cultural Lineage",
+    note: "From terracotta temple arches and woven silks to the timeless Bengali spirit of wandering.",
+    Icon: TerracottaCraftEmblem,
   },
 ];
 
+const REGIONAL_CIRCUITS = [
+  { name: "Darjeeling", region: "Darjeeling Hills", elevation_m: 2042, lat: 27.041, lng: 88.2663 },
+  { name: "Kurseong", region: "Darjeeling Hills", elevation_m: 1458, lat: 26.8821, lng: 88.2789 },
+  { name: "Mirik", region: "Darjeeling Hills", elevation_m: 1495, lat: 26.8855, lng: 88.1862 },
+  { name: "Kalimpong", region: "Kalimpong Hills", elevation_m: 1247, lat: 27.0594, lng: 88.4695 },
+  { name: "Lataguri", region: "Dooars Forest", elevation_m: 110, lat: 26.7069, lng: 88.7681 },
+  { name: "Gangtok", region: "East Sikkim", elevation_m: 1650, lat: 27.3389, lng: 88.6065 },
+];
+
+const HILL_HELPLINES = [
+  { label: "National Emergency", number: "112" },
+  { label: "West Bengal Tourism", number: "1363" },
+  { label: "Ambulance & Medical", number: "108" },
+  { label: "Sikkim Hill Control", number: "03592-202637" },
+];
+
 export default function MountainFooter({
+  onNavigateTab,
   onSelectTab,
-  onOpenMeetup,
+  onSelectDestination,
   onOpenSos,
   onOpenAccessibility,
 }) {
+  const { highContrast, reduceMotion, currency } = usePreferences();
+
+  function handleScrollTop() {
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+  }
+
+  function handleTabJump(tabId) {
+    const navigate = onNavigateTab || onSelectTab;
+    if (navigate) {
+      navigate(tabId);
+    }
+    const target = document.getElementById("planner-section");
+    if (target) {
+      target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    }
+  }
+
+  function handleCircuitClick(circuit) {
+    if (onSelectDestination) {
+      onSelectDestination({
+        destination_name: circuit.name,
+        region: circuit.region,
+        elevation_m: circuit.elevation_m,
+        lat: circuit.lat,
+        lng: circuit.lng,
+      });
+    } else {
+      handleScrollTop();
+    }
+  }
+
   return (
-    <footer className="relative mt-20 text-[#FAF8F3]">
-      {/* Layered Himalayan Mountain Silhouette */}
-      <div className="pointer-events-none relative -mb-px w-full overflow-hidden leading-none">
+    <footer className="relative mt-16 w-full overflow-hidden text-[#FAF8F3]">
+      {/* Clean 3-Layer Himalayan Mountain Skyline Silhouette (Zero Cartoon Clipart) */}
+      <div
+        className="relative -mb-px w-full select-none bg-transparent leading-none"
+        aria-hidden="true"
+      >
         <svg
-          viewBox="0 0 1440 180"
+          viewBox="0 0 1440 156"
           preserveAspectRatio="none"
-          className="block h-24 w-full sm:h-36"
-          aria-hidden="true"
+          className="block h-24 w-full sm:h-32 lg:h-36"
         >
           <defs>
-            <linearGradient id="pothikDawnRidge" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#C87D1E" stopOpacity="0.32" />
-              <stop offset="50%" stopColor="#1F5E3B" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#162A2C" stopOpacity="0.35" />
+            <linearGradient id="pothik-dawn-glow" x1="0.5" y1="0" x2="0.5" y2="1">
+              <stop offset="0%" stopColor="#C87D1E" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#C87D1E" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="pothik-mid-ridge" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1F5E3B" stopOpacity="0.88" />
+              <stop offset="100%" stopColor="#162A2C" stopOpacity="0.96" />
             </linearGradient>
           </defs>
 
-          {/* Far Snow / Mist Ridge */}
+          {!highContrast && (
+            <ellipse cx="760" cy="76" rx="340" ry="62" fill="url(#pothik-dawn-glow)" />
+          )}
+
+          {/* Far Snow-Haze Kanchenjunga Massif */}
           <path
-            d="M0,130 L120,76 L260,114 L420,46 L590,104 L760,34 L940,98 L1130,42 L1300,92 L1440,56 L1440,180 L0,180 Z"
-            fill="url(#pothikDawnRidge)"
+            d="M0,128 L120,92 L245,112 L380,68 L510,98 L650,42 L760,22 L860,54 L995,86 L1130,52 L1275,92 L1440,72 L1440,156 L0,156 Z"
+            fill="#C87D1E"
+            fillOpacity={highContrast ? "0.2" : "0.26"}
           />
 
-          {/* Mid Tea-Garden & Pine Foothill Ridge */}
+          {/* Mid First-Flush Darjeeling Tea Slopes */}
           <path
-            d="M0,148 L170,96 L330,132 L510,72 L690,126 L880,68 L1080,118 L1260,78 L1440,115 L1440,180 L0,180 Z"
-            fill="#1F5E3B"
-            fillOpacity="0.55"
+            d="M0,136 L145,104 L290,124 L455,84 L610,118 L775,74 L940,108 L1105,78 L1270,114 L1440,94 L1440,156 L0,156 Z"
+            fill="url(#pothik-mid-ridge)"
           />
 
-          {/* Foreground Pine-Slate Mountain Range */}
+          {/* Subtle Morning Mist Veil Between Mid & Foreground Ridges */}
+          {!highContrast && (
+            <path
+              d="M0,138 Q360,114 720,132 T1440,124 L1440,156 L0,156 Z"
+              fill="#FAF8F3"
+              fillOpacity="0.08"
+            />
+          )}
+
+          {/* Foreground Deep Pine-Slate Foothills */}
           <path
-            d="M0,158 L140,118 L295,146 L480,96 L655,140 L840,90 L1025,136 L1215,102 L1370,134 L1440,120 L1440,180 L0,180 Z"
+            d="M0,146 L180,118 L345,138 L535,106 L720,134 L915,104 L1115,134 L1295,112 L1440,132 L1440,156 L0,156 Z"
             fill="#162A2C"
-          />
-
-          {/* Subtle Golden Horizon Highlight */}
-          <path
-            d="M420,46 L465,62 L495,55"
-            stroke="#C87D1E"
-            strokeOpacity="0.6"
-            strokeWidth="2"
-            fill="none"
-          />
-          <path
-            d="M760,34 L805,52 L835,44"
-            stroke="#C87D1E"
-            strokeOpacity="0.6"
-            strokeWidth="2"
-            fill="none"
           />
         </svg>
       </div>
 
-      {/* Main Footer Body */}
-      <div className="bg-[#162A2C]">
-        {/* NER Geometric Weave Accent Bar */}
-        <div className="ner-weave-strip opacity-85" aria-hidden="true" />
+      {/* Main Deep Pine-Slate Footer Body */}
+      <div className="relative bg-[#162A2C] pb-24 pt-10 lg:pb-12">
+        {/* Subtle Ambient Topographic Glow (Disabled in High Contrast) */}
+        {!highContrast && (
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-64 opacity-30"
+            style={{
+              background:
+                "radial-gradient(60% 100% at 50% 0%, rgba(31,94,59,0.45) 0%, rgba(22,42,44,0) 100%)",
+            }}
+            aria-hidden="true"
+          />
+        )}
 
-        {/* Editorial Heritage Strip */}
-        <div className="border-y border-white/10">
-          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-            <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-display text-sm font-semibold tracking-tight text-[#FAF8F3]">
-                Heritage of West Bengal &amp; the Eastern Himalayas
-              </span>
-              <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#C87D1E]/90">
-                Living Landmarks
-              </span>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {WB_HERITAGE_ITEMS.map((item) => (
-                <div
-                  key={item.title}
-                  className="flex items-center gap-3 rounded-xl border border-white/10 px-3.5 py-2.5 transition-colors duration-200 hover:border-[#C87D1E]/45"
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.02]">
-                    {item.icon}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-semibold text-[#FAF8F3]">
-                      {item.title}
-                    </div>
-                    <div className="truncate text-[11px] text-[#FAF8F3]/65">
-                      {item.subtitle}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-            {/* Brand & Regional Heritage */}
-            <div className="md:col-span-5">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 border border-white/15">
-                  <Mountain className="h-5 w-5 text-[#C87D1E]" />
-                </span>
-                <div>
-                  <div className="font-display text-xl font-bold tracking-tight text-white">
-                    pothik<span className="text-[#C87D1E]">.</span>
-                  </div>
-                  <div className="text-xs text-[#FAF8F3]/70">
-                    Adaptive Hill &amp; Local Travel Companion
-                  </div>
-                </div>
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* Section 1: Museum-Editorial Heritage of West Bengal & North Bengal Gallery */}
+          <div className="border-b border-white/10 pb-10">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono-num text-[11px] font-medium uppercase tracking-[0.2em] text-[#C87D1E]">
+                  Cultural Atlas · 21.5°N to 27.9°N
+                </p>
+                <h2 className="font-display mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                  Heritage of West Bengal &amp; the Eastern Himalayas
+                </h2>
               </div>
-              <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#FAF8F3]/80">
-                Built for North Bengal, Dooars, Sikkim, and Northeast India corridors—combining landslide-aware hill routes, transparent group budgets, local care guides, and multi-device crew safety.
+              <p className="font-display-italic max-w-md text-sm text-[#FAF8F3]/75">
+                Rooted in the hills, tea valleys, river bridges, and living craft traditions linking Siliguri, Darjeeling, Dooars, and Sikkim.
               </p>
             </div>
 
-            {/* Quick Navigation */}
-            <div className="md:col-span-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#C87D1E]">
-                Explore Pothik
-              </h3>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-[#FAF8F3]/85">
-                <button
-                  type="button"
-                  onClick={() => onSelectTab?.("explore")}
-                  className="text-left hover:text-[#C87D1E] transition cursor-pointer"
-                >
-                  Discover &amp; Hot Picks
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectTab?.("route")}
-                  className="text-left hover:text-[#C87D1E] transition cursor-pointer"
-                >
-                  Routes &amp; Hill Map
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectTab?.("budget")}
-                  className="text-left hover:text-[#C87D1E] transition cursor-pointer"
-                >
-                  Budget Calculator
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectTab?.("crew")}
-                  className="text-left hover:text-[#C87D1E] transition cursor-pointer"
-                >
-                  Crew, Pack &amp; Care
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenMeetup}
-                  className="inline-flex items-center gap-1 text-left hover:text-[#C87D1E] transition cursor-pointer"
-                >
-                  <Compass className="h-3.5 w-3.5 text-[#C87D1E]" />
-                  Fair Meet-Up
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenAccessibility}
-                  className="inline-flex items-center gap-1 text-left hover:text-[#C87D1E] transition cursor-pointer"
-                >
-                  <Eye className="h-3.5 w-3.5 text-[#C87D1E]" />
-                  Accessibility
-                </button>
-              </div>
-            </div>
-
-            {/* Regional Emergency Quick Strip */}
-            <div className="md:col-span-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#C87D1E]">
-                Hill Safety &amp; Help
-              </h3>
-              <div className="mt-3 space-y-2 text-xs">
-                <div className="flex flex-wrap gap-2">
-                  <a
-                    href="tel:112"
-                    className="font-mono-num inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 font-semibold text-white hover:bg-white/20"
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              {HERITAGE_PLATES.map((plate, idx) => {
+                const Emblem = plate.Icon;
+                return (
+                  <motion.article
+                    key={plate.id}
+                    initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: "some" }}
+                    transition={{ duration: 0.24, delay: reduceMotion ? 0 : idx * 0.04 }}
+                    className="group relative flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition-colors duration-200 hover:border-[#C87D1E]/45 hover:bg-white/[0.055]"
                   >
-                    <PhoneCall className="h-3 w-3 text-[#C87D1E]" />
-                    Emergency 112
-                  </a>
-                  <a
-                    href="tel:1363"
-                    className="font-mono-num inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 font-semibold text-white hover:bg-white/20"
-                  >
-                    <PhoneCall className="h-3 w-3 text-[#C87D1E]" />
-                    Tourist 1363
-                  </a>
-                </div>
-                <button
-                  type="button"
-                  onClick={onOpenSos}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#B83227] px-3 py-1.5 font-bold text-white hover:bg-[#98271E] transition cursor-pointer"
-                >
-                  <ShieldAlert className="h-3.5 w-3.5" />
-                  Open SOS &amp; Hospitals
-                </button>
-              </div>
+                    <div className="flex items-start gap-3.5">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-[#162A2C] transition-colors duration-200 group-hover:border-[#C87D1E]/60">
+                        <Emblem />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <span className="font-mono-num block text-[10px] font-medium uppercase tracking-wider text-[#C87D1E]">
+                          {plate.meta}
+                        </span>
+                        <h3 className="font-display mt-0.5 text-base font-bold leading-snug text-white">
+                          {plate.title}
+                        </h3>
+                        <p className="mt-0.5 text-[11px] font-medium text-[#FAF8F3]/60">
+                          {plate.region}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="mt-3 border-t border-white/8 pt-2.5 text-xs leading-relaxed text-[#FAF8F3]/75">
+                      {plate.note}
+                    </p>
+                  </motion.article>
+                );
+              })}
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-white/15 pt-5 text-[11px] text-[#FAF8F3]/65 sm:flex-row">
-            <span>
-              Pothik · Built by Team CHRONEMICS&apos; for North Bengal, Dooars, Sikkim &amp; NER travelers
-            </span>
-            <span>
-              Indicative fares &amp; converted currencies are estimates; confirm live hill road conditions before departure.
-            </span>
+          {/* Section 2: Balanced 4-Column Expedition Directory */}
+          <div className="grid grid-cols-1 gap-10 py-10 md:grid-cols-2 lg:grid-cols-12">
+            {/* Col 1: Brand Identity & Meaning of Pothik */}
+            <div className="lg:col-span-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#C87D1E]/50 bg-[#1F5E3B]/35">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M3 18L9.5 7.5L14 14L17 10L21 18H3Z" stroke="#FAF8F3" strokeWidth="1.6" strokeLinejoin="round" />
+                    <circle cx="17.5" cy="6.5" r="2" fill="#C87D1E" />
+                  </svg>
+                </span>
+                <div>
+                  <span className="font-display block text-2xl font-bold leading-none text-white">
+                    pothik<span className="text-[#C87D1E]">.</span>
+                  </span>
+                  <span className="font-mono-num mt-0.5 block text-[10px] uppercase tracking-[0.16em] text-[#FAF8F3]/60">
+                    Adaptive Hill Companion
+                  </span>
+                </div>
+              </div>
+
+              <p className="mt-4 text-sm leading-relaxed text-[#FAF8F3]/80">
+                <span className="font-display-italic text-[#FAF8F3]">Pothik (পথিক)</span> means the wayfarer. Built for real road conditions across North Bengal, Dooars, and Sikkim—where mountain weather, tea-estate climbs, and local timing shape every mile.
+              </p>
+
+              <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs text-[#FAF8F3]/80">
+                <MapPin className="h-3.5 w-3.5 text-[#C87D1E]" />
+                <span className="font-mono-num text-[11px]">
+                  26.73°N · 88.40°E · Siliguri Gateway
+                </span>
+              </div>
+            </div>
+
+            {/* Col 2: Quick Regional Circuits */}
+            <div className="lg:col-span-3">
+              <h3 className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C87D1E]">
+                Regional Circuits
+              </h3>
+              <ul className="mt-4 space-y-2">
+                {REGIONAL_CIRCUITS.map((c) => (
+                  <li key={c.name}>
+                    <button
+                      type="button"
+                      onClick={() => handleCircuitClick(c)}
+                      className="group flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs text-[#FAF8F3]/80 transition-colors hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C87D1E]"
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <ChevronRight className="h-3.5 w-3.5 text-[#C87D1E] transition-transform duration-150 group-hover:translate-x-0.5" />
+                        {c.name}
+                      </span>
+                      <span className="font-mono-num text-[10px] text-[#FAF8F3]/50">
+                        {c.elevation_m.toLocaleString("en-IN")}m
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Col 3: Companion Tools */}
+            <div className="lg:col-span-2">
+              <h3 className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C87D1E]">
+                Workspace
+              </h3>
+              <ul className="mt-4 space-y-2.5 text-xs text-[#FAF8F3]/80">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleTabJump("explore")}
+                    className="cursor-pointer rounded transition-colors hover:text-[#C87D1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C87D1E]"
+                  >
+                    01 · Discover Spots
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleTabJump("route")}
+                    className="cursor-pointer rounded transition-colors hover:text-[#C87D1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C87D1E]"
+                  >
+                    02 · 2D / 3D Routes
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleTabJump("budget")}
+                    className="cursor-pointer rounded transition-colors hover:text-[#C87D1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C87D1E]"
+                  >
+                    03 · Budget &amp; Split
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleTabJump("crew")}
+                    className="cursor-pointer rounded transition-colors hover:text-[#C87D1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C87D1E]"
+                  >
+                    04 · Crew &amp; Trip Pass
+                  </button>
+                </li>
+                {onOpenAccessibility && (
+                  <li className="pt-1">
+                    <button
+                      type="button"
+                      onClick={onOpenAccessibility}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded font-medium text-[#FAF8F3]/90 transition-colors hover:text-[#C87D1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C87D1E]"
+                    >
+                      <Eye className="h-3.5 w-3.5 text-[#1F5E3B]" />
+                      Accessibility &amp; Contrast
+                    </button>
+                  </li>
+                )}
+                {onOpenSos && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={onOpenSos}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded font-semibold text-[#F4A097] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C87D1E]"
+                    >
+                      <ShieldAlert className="h-3.5 w-3.5 text-[#B83227]" />
+                      Emergency SOS
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </div>
+
+            {/* Col 4: Hill Emergency Helplines & Responsible Travel */}
+            <div className="lg:col-span-3">
+              <h3 className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C87D1E]">
+                Hill Helplines
+              </h3>
+              <div className="mt-4 divide-y divide-white/10 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-1">
+                {HILL_HELPLINES.map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex items-center justify-between gap-2 py-2 text-xs"
+                  >
+                    <span className="inline-flex items-center gap-1.5 text-[#FAF8F3]/75">
+                      <Phone className="h-3 w-3 text-[#C87D1E]" />
+                      {item.label}
+                    </span>
+                    <a
+                      href={`tel:${item.number.replace(/[^0-9+]/g, "")}`}
+                      className="font-mono-num rounded font-semibold text-white transition-colors hover:text-[#C87D1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C87D1E]"
+                    >
+                      {item.number}
+                    </a>
+                  </div>
+                ))}
+              </div>
+
+              <p className="font-display-italic mt-3.5 text-xs leading-relaxed text-[#FAF8F3]/65">
+                Carry back single-use plastics, respect monastery silence, and keep early departure buffers on monsoon hill roads.
+              </p>
+            </div>
+          </div>
+
+          {/* Section 3: Crisp Bottom Colophon & Back-to-Summit Trigger */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-[#FAF8F3]/65">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="font-semibold text-[#FAF8F3]/90">
+                Pothik · Team CHRONEMICS&apos;
+              </span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                /
+              </span>
+              <span>Crafted in Siliguri, West Bengal</span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                /
+              </span>
+              <span className="font-mono-num inline-flex items-center gap-1 text-[11px]">
+                <Compass className="h-3 w-3 text-[#C87D1E]" />
+                Active Display: {currency || "INR"}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleScrollTop}
+              className="pothik-tactile-btn inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3.5 py-1.5 text-xs font-semibold text-[#FAF8F3] hover:border-[#C87D1E] hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C87D1E]"
+            >
+              <ArrowUp className="h-3.5 w-3.5 text-[#C87D1E]" />
+              Back to summit
+            </button>
           </div>
         </div>
       </div>
