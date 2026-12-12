@@ -93,95 +93,187 @@ const CATEGORY_META = [
   },
 ];
 
-function roundTo500(val) {
-  return Math.round(Number(val || 0) / 500) * 500;
-}
+const TIER_KEYS = ["backpacker", "comfort", "boutique"];
 
-function getDestinationRoomRate(destination = "") {
+const TIER_META = {
+  backpacker: {
+    key: "backpacker",
+    shortLabel: "Backpacker",
+    fullLabel: "Backpacker & Shared Transit",
+    fieldKey: "backpacker",
+  },
+  comfort: {
+    key: "comfort",
+    shortLabel: "Smart Comfort",
+    fullLabel: "Smart Comfort",
+    fieldKey: "comfort",
+  },
+  boutique: {
+    key: "boutique",
+    shortLabel: "Boutique",
+    fullLabel: "Boutique & Heritage",
+    fieldKey: "boutique",
+  },
+};
+
+const TIER_BAND_RATES = {
+  high: { backpacker: 1100, comfort: 2600, boutique: 5200 },
+  mid: { backpacker: 950, comfort: 2100, boutique: 4200 },
+  foothill: { backpacker: 850, comfort: 1850, boutique: 3800 },
+};
+
+const HIGH_BAND_DESTS = ["darjeeling", "gangtok", "pelling", "lachung", "lachen", "tsomgo", "shillong"];
+const MID_BAND_DESTS = [
+  "kalimpong",
+  "kurseong",
+  "mirik",
+  "lava",
+  "rishop",
+  "rishyap",
+  "pedong",
+  "zuluk",
+  "namchi",
+  "ravangla",
+];
+const SIKKIM_PERMIT_DESTS = [
+  "gangtok",
+  "pelling",
+  "lachung",
+  "lachen",
+  "zuluk",
+  "tsomgo",
+  "nathula",
+  "namchi",
+  "ravangla",
+  "sikkim",
+];
+
+function getDestinationRateBand(destination = "") {
   const d = String(destination || "").trim().toLowerCase();
-  const tier1 = ["darjeeling", "gangtok", "pelling", "lachung", "lachen"];
-  const tier2 = ["kalimpong", "kurseong", "mirik", "lava", "rishop", "rishyap", "zuluk"];
-  if (tier1.some((tok) => d.includes(tok))) return 2800;
-  if (tier2.some((tok) => d.includes(tok))) return 2200;
-  return 1900;
+  const isSikkim = SIKKIM_PERMIT_DESTS.some((tok) => d.includes(tok));
+  let band = "foothill";
+  if (HIGH_BAND_DESTS.some((tok) => d.includes(tok))) band = "high";
+  else if (MID_BAND_DESTS.some((tok) => d.includes(tok))) band = "mid";
+  return { isSikkim, rates: TIER_BAND_RATES[band] };
 }
 
-function isSikkimDestination(destination = "") {
-  const d = String(destination || "").trim().toLowerCase();
-  return ["gangtok", "pelling", "lachung", "lachen", "zuluk", "tsomgo", "nathula", "sikkim"].some(
-    (tok) => d.includes(tok)
-  );
-}
-
-function buildTierModels(pax, days, distanceKm = 65, destination = "Darjeeling") {
-  const safePax = Math.max(1, Number(pax) || 1);
-  const safeDays = Math.max(1, Number(days) || 1);
-  const safeDist = Math.max(8, Number(distanceKm) || 65);
+function buildFallbackTierBreakdown(distanceKm, days, travelers, destination, tier) {
+  const safeDays = Math.max(1, Math.min(14, Number(days) || 2));
+  const safePax = Math.max(1, Math.min(24, Number(travelers) || 2));
+  const safeKm = Math.max(5, Number(distanceKm) || 60);
   const nights = Math.max(0, safeDays - 1);
   const rooms = Math.max(1, Math.ceil(safePax / 2));
-  const roundKm = Math.max(16, safeDist * 2);
-  const localKm = nights * 35;
+  const roundKm = Math.max(14, safeKm * 2);
+  const localKm = nights * 30;
+  const { isSikkim, rates } = getDestinationRateBand(destination);
 
-  let transportBudget = 2400;
-  if (safePax <= 2) {
-    transportBudget = Math.max(1200, roundTo500(roundKm * 16 + localKm * 14));
-  } else if (safePax <= 4) {
-    transportBudget = Math.max(2400, roundTo500(roundKm * 22 + Math.max(1, nights) * 1800));
-  } else if (safePax <= 7) {
-    transportBudget = Math.max(3600, roundTo500(roundKm * 28 + Math.max(1, nights) * 2600));
+  let transport = 0;
+  let stay = 0;
+  let food = 0;
+  let activities = 0;
+  let buffer = 0;
+  let vehicleRec = "Shared Sumo / Reserved Hatchback";
+  let stayStyle = "Mid-Range Homestay / Hill Hotel";
+
+  if (tier === "backpacker") {
+    const seatOneWay = Math.max(160, Math.min(950, Math.round(safeKm * 5.5)));
+    const localShared = safePax * (safeDays === 1 ? 140 : safeDays * 180);
+    transport = Math.round(seatOneWay * 2 * safePax + localShared);
+    vehicleRec = safeKm < 25 ? "Shared Auto / Local Bus" : "Shared Sumo / Local Hill Cab";
+    stay = rooms * nights * rates.backpacker;
+    stayStyle = "Verified Local Homestay / Hostel";
+    food = safePax * safeDays * 450;
+    activities = safePax * safeDays * 150 + (isSikkim ? safePax * 350 : 0);
+    buffer = Math.max(200, Math.round(safePax * 150));
+  } else if (tier === "boutique") {
+    if (safePax <= 4) {
+      vehicleRec = "Private Innova Crysta / Hill SUV";
+      transport = Math.max(3200, Math.round(roundKm * 28 + Math.max(1, nights) * 2600));
+    } else {
+      const vehicles = Math.ceil(safePax / 5);
+      vehicleRec = `${vehicles} Private Innova Crysta SUVs`;
+      transport = vehicles * Math.max(3200, Math.round(roundKm * 28 + Math.max(1, nights) * 2600));
+    }
+    stay = rooms * nights * rates.boutique;
+    stayStyle = "Heritage Bungalow / Boutique Tea Estate";
+    food = safePax * safeDays * 1250;
+    activities = safePax * safeDays * 550 + (isSikkim ? safePax * 600 : 0);
+    const sub = transport + stay + food + activities;
+    buffer = Math.max(1000, Math.round(sub * 0.1));
   } else {
-    const vehicles = Math.ceil(safePax / 6);
-    transportBudget = vehicles * Math.max(3600, roundTo500(roundKm * 28 + Math.max(1, nights) * 2600));
+    if (safePax <= 2) {
+      vehicleRec = "Shared Sumo / Reserved Hatchback";
+      transport = Math.max(1100, Math.round(roundKm * 15 + localKm * 13));
+    } else if (safePax <= 4) {
+      vehicleRec = "Reserved Hill Sedan / WagonR";
+      transport = Math.max(2200, Math.round(roundKm * 21 + nights * 1650));
+    } else if (safePax <= 7) {
+      vehicleRec = "Reserved Hill SUV (Innova / Bolero / Xylo)";
+      transport = Math.max(3400, Math.round(roundKm * 27 + nights * 2400));
+    } else {
+      const vehicles = Math.ceil(safePax / 6);
+      vehicleRec = `${vehicles} Hill SUVs / Tempo Traveller`;
+      transport = vehicles * Math.max(3400, Math.round(roundKm * 27 + nights * 2400));
+    }
+    stay = rooms * nights * rates.comfort;
+    stayStyle = "Mid-Range Homestay / Hill Hotel";
+    food = safePax * safeDays * 750;
+    activities = safePax * safeDays * 300 + (isSikkim ? safePax * 450 : 0);
+    const sub = transport + stay + food + activities;
+    buffer = Math.max(500, Math.round(sub * 0.08));
   }
 
-  const roomRate = getDestinationRoomRate(destination);
-  const stayBudget = rooms * nights * roomRate;
-  const foodBudget = safePax * safeDays * 750;
-  const isSikkim = isSikkimDestination(destination);
-  const actBudget = safePax * safeDays * 300 + (isSikkim ? safePax * 400 : 0);
-  const subtotal = transportBudget + stayBudget + foodBudget + actBudget;
-  const bufBudget = Math.max(1000, roundTo500(subtotal * 0.1));
-
-  const budgetDefaults = {
-    transport: transportBudget,
-    accommodation: stayBudget,
-    food: foodBudget,
-    activities: actBudget,
-    buffer: bufBudget,
-  };
-
-  const midDefaults = {
-    transport: Math.max(1500, roundTo500(budgetDefaults.transport * 1.35)),
-    accommodation: roundTo500(budgetDefaults.accommodation * 1.65),
-    food: Math.max(1000, roundTo500(budgetDefaults.food * 1.5)),
-    activities: Math.max(500, Math.round((budgetDefaults.activities * 1.4) / 250) * 250),
-    buffer: Math.max(1000, roundTo500(budgetDefaults.buffer * 1.5)),
-  };
-
-  function makeRange(mid) {
-    const lo = Math.max(0, roundTo500(mid * 0.85));
-    const hi = Math.max(lo + 500, roundTo500(mid * 1.15));
-    return { lo, hi, mid };
-  }
-
+  const total = transport + stay + food + activities + buffer;
   return {
-    budget: {
-      label: "Budget Tier",
-      description: `Homestays, shared rides or compact cabs, and local food (${safePax} pax, ${safeDays} days).`,
-      defaults: budgetDefaults,
-      ranges: Object.fromEntries(Object.entries(budgetDefaults).map(([k, v]) => [k, makeRange(v)])),
-    },
-    midrange: {
-      label: "Mid-Range Tier",
-      description: `Comfort hotels, private SUV, cafe meals, and extra cash buffer (${safePax} pax, ${safeDays} days).`,
-      defaults: midDefaults,
-      ranges: Object.fromEntries(Object.entries(midDefaults).map(([k, v]) => [k, makeRange(v)])),
-    },
+    tier,
+    tier_label: TIER_META[tier].fullLabel,
+    transport_inr: transport,
+    stay_inr: stay,
+    food_inr: food,
+    activities_inr: activities,
+    buffer_inr: buffer,
+    total_inr: total,
+    per_person_inr: Math.ceil(total / safePax),
+    vehicle_recommendation: vehicleRec,
+    stay_style: stayStyle,
   };
+}
+
+function buildFallbackAllTiers(pax, days, distanceKm, destination) {
+  return {
+    backpacker: buildFallbackTierBreakdown(distanceKm, days, pax, destination, "backpacker"),
+    comfort: buildFallbackTierBreakdown(distanceKm, days, pax, destination, "comfort"),
+    boutique: buildFallbackTierBreakdown(distanceKm, days, pax, destination, "boutique"),
+  };
+}
+
+function tierToSliderAmounts(tierData) {
+  if (!tierData) {
+    return { transport: 2000, accommodation: 2600, food: 1500, activities: 600, buffer: 500 };
+  }
+  return {
+    transport: Number(tierData.transport_inr ?? tierData.transport_total_inr ?? 0) || 0,
+    accommodation: Number(tierData.stay_inr ?? tierData.stay_total_inr ?? 0) || 0,
+    food: Number(tierData.food_inr ?? tierData.food_total_inr ?? 0) || 0,
+    activities: Number(tierData.activities_inr ?? tierData.activities_total_inr ?? 0) || 0,
+    buffer: Number(tierData.buffer_inr ?? 0) || 0,
+  };
+}
+
+function getTierCategoryValue(tierData, categoryKey) {
+  if (!tierData) return 0;
+  if (categoryKey === "transport") return Number(tierData.transport_inr ?? 0) || 0;
+  if (categoryKey === "accommodation") return Number(tierData.stay_inr ?? 0) || 0;
+  if (categoryKey === "food") return Number(tierData.food_inr ?? 0) || 0;
+  if (categoryKey === "activities") return Number(tierData.activities_inr ?? 0) || 0;
+  if (categoryKey === "buffer") return Number(tierData.buffer_inr ?? 0) || 0;
+  return 0;
 }
 
 export default function BudgetSplitTab({
   selectedOption = null,
+  budgetCapPerPersonInr = null,
+  onBudgetCapChange,
   days = 3,
   members = [],
   routeDistanceKm = null,
@@ -213,14 +305,30 @@ export default function BudgetSplitTab({
     Number(routeDistanceKm) || Number(activeRoute?.distance_km) || Number(selectedOption?.distance_km) || 65
   );
   const roundedDistKm = Math.round(effectiveDistanceKm);
+  const cleanCapPpInr =
+    Number.isFinite(Number(budgetCapPerPersonInr)) && Number(budgetCapPerPersonInr) > 0
+      ? Math.round(Number(budgetCapPerPersonInr))
+      : null;
 
-  const tierModels = useMemo(
-    () => buildTierModels(pax, safeDays, effectiveDistanceKm, destination),
+  const fallbackAllTiers = useMemo(
+    () => buildFallbackAllTiers(pax, safeDays, effectiveDistanceKm, destination),
     [pax, safeDays, roundedDistKm, destination]
   );
 
-  const [tierKey, setTierKey] = useState("budget");
-  const [amounts, setAmounts] = useState(() => tierModels.budget.defaults);
+  const [manualTier, setManualTier] = useState(null);
+  const [activeTierKey, setActiveTierKey] = useState(() => {
+    const pre = selectedOption?.matched_tier;
+    return pre && TIER_META[pre] ? pre : "comfort";
+  });
+  const [backendTiers, setBackendTiers] = useState(() => selectedOption?.all_tiers || null);
+  const [amounts, setAmounts] = useState(() => {
+    const preTier = selectedOption?.matched_tier;
+    const preData =
+      (preTier && selectedOption?.all_tiers?.[pre]) ||
+      selectedOption?.pricing_breakdown ||
+      fallbackAllTiers[preTier && TIER_META[preTier] ? preTier : "comfort"];
+    return tierToSliderAmounts(preData);
+  });
   const [vehicleInfo, setVehicleInfo] = useState(null);
 
   const [newMemberName, setNewMemberName] = useState("");
@@ -244,12 +352,11 @@ export default function BudgetSplitTab({
   onBudgetSnapshotChangeRef.current = onBudgetSnapshotChange;
   const lastSnapshotJsonRef = useRef("");
   const appliedReplanKeyRef = useRef("");
-  const tierDefaultsRef = useRef(tierModels);
-  tierDefaultsRef.current = tierModels;
+  const userDraggedSlidersRef = useRef(false);
+  const lastEmittedCapRef = useRef(null);
 
-  useEffect(() => {
-    setAmounts(tierDefaultsRef.current[tierKey].defaults);
-  }, [tierKey, pax, safeDays, destination, roundedDistKm]);
+  const externalContextKey = `${pax}|${safeDays}|${destination}|${cleanCapPpInr ?? ""}`;
+  const prevExternalContextKeyRef = useRef(externalContextKey);
 
   useEffect(() => {
     if (!replanState) {
@@ -260,7 +367,8 @@ export default function BudgetSplitTab({
     if (key === appliedReplanKeyRef.current) return;
     appliedReplanKeyRef.current = key;
     if (replanState.budget_adjustment?.suggested_tier === "budget") {
-      setTierKey("budget");
+      userDraggedSlidersRef.current = false;
+      setManualTier("backpacker");
     }
   }, [replanState]);
 
@@ -272,73 +380,53 @@ export default function BudgetSplitTab({
 
   useEffect(() => {
     let cancelled = false;
+    let effectiveTier = manualTier;
+
+    if (prevExternalContextKeyRef.current !== externalContextKey) {
+      prevExternalContextKeyRef.current = externalContextKey;
+      const syncedOwnCap =
+        cleanCapPpInr !== null && lastEmittedCapRef.current === cleanCapPpInr;
+      if (syncedOwnCap) {
+        lastEmittedCapRef.current = null;
+      } else {
+        userDraggedSlidersRef.current = false;
+        if (manualTier !== null) {
+          setManualTier(null);
+          effectiveTier = null;
+        }
+      }
+    }
+
     const payload = {
       members: latestMembersRef.current,
       days: safeDays,
       distance_km: effectiveDistanceKm,
       destination,
+      tier: effectiveTier || "auto",
+      ...(cleanCapPpInr !== null ? { budget_per_person_inr: cleanCapPpInr } : {}),
     };
-    if (
-      selectedOption?.cost_inputs?.base_daily_stay_inr ||
-      selectedOption?.base_daily_stay_inr
-    ) {
-      payload.base_daily_stay_inr = Number(
-        selectedOption?.cost_inputs?.base_daily_stay_inr ?? selectedOption?.base_daily_stay_inr
-      );
-    }
-    if (
-      selectedOption?.cost_inputs?.base_daily_food_per_person_inr ||
-      selectedOption?.base_daily_food_per_person_inr
-    ) {
-      payload.base_daily_food_per_person_inr = Number(
-        selectedOption?.cost_inputs?.base_daily_food_per_person_inr ??
-          selectedOption?.base_daily_food_per_person_inr
-      );
-    }
-    if (
-      selectedOption?.cost_inputs?.base_daily_transport_inr ||
-      selectedOption?.base_daily_transport_inr
-    ) {
-      payload.base_daily_transport_inr = Number(
-        selectedOption?.cost_inputs?.base_daily_transport_inr ??
-          selectedOption?.base_daily_transport_inr
-      );
-    }
-    if (
-      selectedOption?.cost_inputs?.base_activities_per_person_inr !== undefined ||
-      selectedOption?.base_activities_per_person_inr !== undefined
-    ) {
-      const actVal = Number(
-        selectedOption?.cost_inputs?.base_activities_per_person_inr ??
-          selectedOption?.base_activities_per_person_inr
-      );
-      if (Number.isFinite(actVal)) {
-        payload.base_activities_per_person_inr = actVal;
-      }
-    }
 
     recalculateGroupBudget(payload)
       .then((res) => {
-        if (!cancelled && res) {
-          setVehicleInfo(res);
-          onBudgetResultChangeRef.current?.(res);
+        if (cancelled || !res) return;
+        setVehicleInfo(res);
+        if (res.all_tiers) {
+          setBackendTiers(res.all_tiers);
         }
+        const matched =
+          res.matched_tier && TIER_META[res.matched_tier] ? res.matched_tier : "comfort";
+        setActiveTierKey(matched);
+        if (!userDraggedSlidersRef.current) {
+          setAmounts(tierToSliderAmounts(res));
+        }
+        onBudgetResultChangeRef.current?.(res);
       })
       .catch(() => {});
+
     return () => {
       cancelled = true;
     };
-  }, [
-    pax,
-    safeDays,
-    roundedDistKm,
-    destination,
-    membersKey,
-    selectedOption?.base_daily_stay_inr,
-    selectedOption?.base_daily_food_per_person_inr,
-    selectedOption?.base_daily_transport_inr,
-    selectedOption?.base_activities_per_person_inr,
-  ]);
+  }, [pax, safeDays, roundedDistKm, destination, cleanCapPpInr, manualTier]);
 
   const refreshLedger = useCallback(async () => {
     try {
@@ -374,9 +462,21 @@ export default function BudgetSplitTab({
     };
   }, [roomCode, membersKey, roomSyncTick]);
 
+  const effectiveAllTiers = useMemo(() => {
+    return {
+      backpacker: backendTiers?.backpacker || fallbackAllTiers.backpacker,
+      comfort: backendTiers?.comfort || fallbackAllTiers.comfort,
+      boutique: backendTiers?.boutique || fallbackAllTiers.boutique,
+    };
+  }, [backendTiers, fallbackAllTiers]);
+
   const totalCost = CATEGORY_META.reduce((sum, cat) => sum + (Number(amounts[cat.key]) || 0), 0);
-  const perPersonCost = totalCost / Math.max(1, pax);
-  const activeTier = tierModels[tierKey];
+  const livePerPersonInr = Math.ceil(totalCost / Math.max(1, pax));
+  const activeTierMeta = TIER_META[activeTierKey] || TIER_META.comfort;
+  const activeTierData = effectiveAllTiers[activeTierMeta.key];
+  const activeTierDescription = `${activeTierData.stay_style || "Regional stays"} · ${
+    activeTierData.vehicle_recommendation || "Regional hill transit"
+  } (${pax} pax, ${safeDays} ${safeDays === 1 ? "day" : "days"}).`;
 
   const snapshotObj = useMemo(() => {
     const formattedSettlements = (settlement?.settlements || []).map(
@@ -393,9 +493,12 @@ export default function BudgetSplitTab({
         : "Hill SUVs / Tempo Traveller";
     return {
       totalInr: Math.round(Number(totalCost) || 0),
-      perPersonInr: Math.round(Number(perPersonCost) || 0),
-      tierLabel: activeTier.label,
-      vehicleRecommendation: vehicleInfo?.vehicle_recommendation || defaultVehicle,
+      perPersonInr: livePerPersonInr,
+      tierLabel: activeTierMeta.fullLabel,
+      vehicleRecommendation:
+        activeTierData?.vehicle_recommendation ||
+        vehicleInfo?.vehicle_recommendation ||
+        defaultVehicle,
       roomsNeeded: rooms,
       breakdown: {
         transport: Number(amounts.transport) || 0,
@@ -412,8 +515,9 @@ export default function BudgetSplitTab({
     };
   }, [
     totalCost,
-    perPersonCost,
-    activeTier.label,
+    livePerPersonInr,
+    activeTierMeta.fullLabel,
+    activeTierData?.vehicle_recommendation,
     vehicleInfo?.vehicle_recommendation,
     pax,
     rooms,
@@ -432,7 +536,21 @@ export default function BudgetSplitTab({
     onBudgetSnapshotChangeRef.current?.(snapshotObj);
   }, [snapshotObj]);
 
+  function handleSelectTier(nextTier) {
+    if (!TIER_META[nextTier]) return;
+    userDraggedSlidersRef.current = false;
+    setActiveTierKey(nextTier);
+    setAmounts(tierToSliderAmounts(effectiveAllTiers[nextTier]));
+    setManualTier(nextTier);
+  }
+
+  function handleResetTier() {
+    userDraggedSlidersRef.current = false;
+    setAmounts(tierToSliderAmounts(activeTierData));
+  }
+
   function handleApplyReplanSavings() {
+    userDraggedSlidersRef.current = true;
     setAmounts((prev) => {
       const next = {};
       CATEGORY_META.forEach((cat) => {
@@ -444,31 +562,37 @@ export default function BudgetSplitTab({
     });
   }
 
-  const budgetTotalRange = useMemo(() => {
-    const vals = Object.values(tierModels.budget.ranges);
-    return {
-      lo: vals.reduce((s, r) => s + r.lo, 0),
-      hi: vals.reduce((s, r) => s + r.hi, 0),
-    };
-  }, [tierModels]);
-
-  const midTotalRange = useMemo(() => {
-    const vals = Object.values(tierModels.midrange.ranges);
-    return {
-      lo: vals.reduce((s, r) => s + r.lo, 0),
-      hi: vals.reduce((s, r) => s + r.hi, 0),
-    };
-  }, [tierModels]);
-
   function handleSliderChange(key, value) {
+    userDraggedSlidersRef.current = true;
     setAmounts((prev) => ({ ...prev, [key]: Number(value) || 0 }));
   }
 
-  function applyRowMidpoint(key) {
-    const mid = activeTier.ranges[key]?.mid;
-    if (mid !== undefined) {
-      setAmounts((prev) => ({ ...prev, [key]: mid }));
+  function applyRowBaseline(key) {
+    const val = getTierCategoryValue(activeTierData, key);
+    userDraggedSlidersRef.current = true;
+    setAmounts((prev) => ({ ...prev, [key]: val }));
+  }
+
+  function handleSyncCapToLive() {
+    const nextCap = Math.max(500, livePerPersonInr);
+    lastEmittedCapRef.current = nextCap;
+    onBudgetCapChange?.(nextCap);
+  }
+
+  function handleFitToCap() {
+    userDraggedSlidersRef.current = false;
+    if (manualTier !== null) {
+      setManualTier(null);
+      return;
     }
+    const fitKey =
+      ["boutique", "comfort", "backpacker"].find(
+        (k) =>
+          cleanCapPpInr !== null &&
+          Number(effectiveAllTiers[k]?.per_person_inr || 0) <= cleanCapPpInr
+      ) || "backpacker";
+    setActiveTierKey(fitKey);
+    setAmounts(tierToSliderAmounts(effectiveAllTiers[fitKey]));
   }
 
   function handleAddMember(e) {
@@ -537,29 +661,25 @@ export default function BudgetSplitTab({
           </p>
         </div>
 
-        <div className="inline-flex self-start rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3] p-0.5">
-          <button
-            type="button"
-            onClick={() => setTierKey("budget")}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
-              tierKey === "budget"
-                ? "bg-[#162A2C] text-white"
-                : "text-[#162A2C]/75 hover:text-[#162A2C]"
-            }`}
-          >
-            Budget Tier
-          </button>
-          <button
-            type="button"
-            onClick={() => setTierKey("midrange")}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
-              tierKey === "midrange"
-                ? "bg-[#162A2C] text-white"
-                : "text-[#162A2C]/75 hover:text-[#162A2C]"
-            }`}
-          >
-            Mid-Range Tier
-          </button>
+        <div className="inline-flex flex-wrap self-start rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3] p-0.5">
+          {TIER_KEYS.map((tKey) => {
+            const meta = TIER_META[tKey];
+            const isSelected = activeTierKey === tKey;
+            return (
+              <button
+                key={tKey}
+                type="button"
+                onClick={() => handleSelectTier(tKey)}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
+                  isSelected
+                    ? "bg-[#162A2C] text-white"
+                    : "text-[#162A2C]/75 hover:text-[#162A2C]"
+                }`}
+              >
+                {meta.shortLabel}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -572,11 +692,11 @@ export default function BudgetSplitTab({
               <h3 className="font-display text-lg font-bold text-[#162A2C]">
                 Adjust Spend Breakdown (<span className="font-mono-num">{pax}</span> Pax)
               </h3>
-              <p className="mt-0.5 text-xs text-[#162A2C]/65">{activeTier.description}</p>
+              <p className="mt-0.5 text-xs text-[#162A2C]/65">{activeTierDescription}</p>
             </div>
             <button
               type="button"
-              onClick={() => setAmounts(activeTier.defaults)}
+              onClick={handleResetTier}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#162A2C]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#1F5E3B] transition-colors duration-200 hover:border-[#162A2C]/30 hover:bg-[#F2EDE3] cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -587,8 +707,12 @@ export default function BudgetSplitTab({
           <div className="divide-y divide-[#162A2C]/10">
             {CATEGORY_META.map((cat) => {
               const val = Number(amounts[cat.key]) || 0;
-              const range = activeTier.ranges[cat.key];
-              const sliderMax = Math.max(cat.max, val + 5000);
+              const bpVal = getTierCategoryValue(effectiveAllTiers.backpacker, cat.key);
+              const btVal = getTierCategoryValue(effectiveAllTiers.boutique, cat.key);
+              const tierMin = Math.min(bpVal, btVal);
+              const tierMax = Math.max(bpVal, btVal);
+              const sliderMin = Math.min(cat.min, val, tierMin);
+              const sliderMax = Math.max(cat.max, val + 5000, tierMax + 2500);
               return (
                 <div key={cat.key} className="py-4 first:pt-4 last:pb-1">
                   <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
@@ -607,7 +731,7 @@ export default function BudgetSplitTab({
                   <input
                     id={`slider-${cat.key}`}
                     type="range"
-                    min={cat.min}
+                    min={sliderMin}
                     max={sliderMax}
                     step={cat.step}
                     value={val}
@@ -615,9 +739,9 @@ export default function BudgetSplitTab({
                     className="w-full cursor-pointer accent-[#1F5E3B]"
                   />
                   <div className="font-mono-num mt-1 flex justify-between text-[11px] text-[#162A2C]/55">
-                    <span>{formatMoney(cat.min)}</span>
+                    <span>{formatMoney(sliderMin)}</span>
                     <span>
-                      Typical: {formatMoney(range.lo)} – {formatMoney(range.hi)}
+                      Typical: {formatMoney(tierMin)} – {formatMoney(tierMax)}
                     </span>
                     <span>{formatMoney(sliderMax)}</span>
                   </div>
@@ -637,7 +761,7 @@ export default function BudgetSplitTab({
                   Estimated Total (<span className="font-mono-num">{pax}</span> {pax === 1 ? "Person" : "People"})
                 </span>
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#E5B36A]">
-                  {activeTier.label}
+                  {activeTierMeta.fullLabel}
                 </span>
               </div>
 
@@ -655,19 +779,63 @@ export default function BudgetSplitTab({
                   Per traveler (<span className="font-mono-num">/ {pax}</span>)
                 </span>
                 <span className="font-mono-num text-xl font-bold text-[#C87D1E]">
-                  {formatMoney(perPersonCost)}
+                  {formatMoney(livePerPersonInr)}
                 </span>
               </div>
+
+              {cleanCapPpInr !== null && (
+                livePerPersonInr <= cleanCapPpInr ? (
+                  <div className="mt-3 rounded-lg border border-emerald-400/35 bg-[#1B5E3F]/45 px-3 py-2 text-xs text-emerald-100">
+                    <span className="font-semibold">
+                      Within {formatMoney(cleanCapPpInr)}/pax cap
+                    </span>{" "}
+                    <span className="font-mono-num text-emerald-200">
+                      ({formatMoney(cleanCapPpInr - livePerPersonInr)} buffer/pax)
+                    </span>
+                  </div>
+                ) : (
+                  <div className="mt-3 rounded-lg border border-[#B83227]/60 bg-[#B83227]/25 px-3 py-2.5 text-xs text-[#FAF8F3]">
+                    <div className="font-semibold text-[#FFD4CE]">
+                      <span className="font-mono-num">
+                        {formatMoney(livePerPersonInr - cleanCapPpInr)}
+                      </span>
+                      /pax over your{" "}
+                      <span className="font-mono-num">{formatMoney(cleanCapPpInr)}</span> cap
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {onBudgetCapChange && (
+                        <button
+                          type="button"
+                          onClick={handleSyncCapToLive}
+                          className="rounded-md border border-white/25 bg-white/12 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/22 cursor-pointer"
+                        >
+                          Sync cap
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleFitToCap}
+                        className="rounded-md border border-[#C97A1B]/60 bg-[#C97A1B]/30 px-2.5 py-1 text-[11px] font-semibold text-[#FAF8F3] transition-colors hover:bg-[#C97A1B]/50 cursor-pointer"
+                      >
+                        Fit to cap
+                      </button>
+                    </div>
+                  </div>
+                )
+              )}
 
               <div className="font-mono-num mt-3 border-t border-white/15 pt-3 text-xs text-[#FAF8F3]/80">
                 {rooms} {rooms === 1 ? "room" : "rooms"} · {nights}{" "}
                 {nights === 1 ? "night" : "nights"} · {effectiveDistanceKm} km road route
               </div>
 
-              {vehicleInfo?.vehicle_recommendation && (
+              {(activeTierData?.vehicle_recommendation || vehicleInfo?.vehicle_recommendation) && (
                 <div className="mt-2.5 flex items-center gap-2 text-xs text-[#FAF8F3]/85">
                   <Car className="h-4 w-4 shrink-0 text-[#E5B36A]" />
-                  <span>Vehicle fit: {vehicleInfo.vehicle_recommendation}</span>
+                  <span>
+                    Vehicle fit:{" "}
+                    {activeTierData?.vehicle_recommendation || vehicleInfo.vehicle_recommendation}
+                  </span>
                 </div>
               )}
 
@@ -740,63 +908,83 @@ export default function BudgetSplitTab({
             </div>
           </div>
 
-          {/* Clickable Reference Tier Ranges Table */}
+          {/* Clickable Reference Tier Table */}
           <div className="pothik-plate overflow-hidden rounded-2xl">
             <div className="border-b border-[#162A2C]/10 bg-[#F2EDE3] px-5 py-3.5">
               <h3 className="font-display text-base font-bold text-[#162A2C]">
-                Reference Tier Ranges (<span className="font-mono-num">{pax} Pax, {safeDays} Days</span>)
+                Reference Tier Matrix (<span className="font-mono-num">{pax} Pax, {safeDays} Days</span>)
               </h3>
               <p className="mt-0.5 text-xs text-[#162A2C]/65">
-                Click any row to apply its midpoint to the slider.
+                Click any tier header to switch, or click a row to reset that slider.
               </p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-[#162A2C]/10 bg-[#F2EDE3]/60 text-[#162A2C]/70">
-                    <th className="px-4 py-2.5 font-semibold">Category</th>
-                    <th className="px-4 py-2.5 font-semibold">Budget</th>
-                    <th className="px-4 py-2.5 font-semibold">Mid-Range</th>
+                    <th className="px-3 py-2.5 font-semibold">Category</th>
+                    {TIER_KEYS.map((tKey) => (
+                      <th key={tKey} className="px-2.5 py-2.5 font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectTier(tKey)}
+                          className={`text-left transition-colors cursor-pointer ${
+                            activeTierKey === tKey
+                              ? "font-bold text-[#1B5E3F] underline decoration-[#C97A1B] underline-offset-4"
+                              : "hover:text-[#162A2C]"
+                          }`}
+                        >
+                          {TIER_META[tKey].shortLabel}
+                        </button>
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#162A2C]/10">
-                  {CATEGORY_META.map((cat) => {
-                    const br = tierModels.budget.ranges[cat.key];
-                    const mr = tierModels.midrange.ranges[cat.key];
-                    return (
-                      <tr
-                        key={cat.key}
-                        onClick={() => applyRowMidpoint(cat.key)}
-                        className="cursor-pointer transition-colors duration-200 hover:bg-[#F2EDE3]"
-                      >
-                        <td className="px-4 py-2.5 font-medium text-[#162A2C]">
-                          {cat.shortLabel}
+                  {CATEGORY_META.map((cat) => (
+                    <tr
+                      key={cat.key}
+                      onClick={() => applyRowBaseline(cat.key)}
+                      className="cursor-pointer transition-colors duration-200 hover:bg-[#F2EDE3]"
+                    >
+                      <td className="px-3 py-2.5 font-medium text-[#162A2C]">
+                        {cat.shortLabel}
+                      </td>
+                      {TIER_KEYS.map((tKey) => (
+                        <td
+                          key={tKey}
+                          className={`font-mono-num px-2.5 py-2.5 ${
+                            activeTierKey === tKey
+                              ? "bg-[#1B5E3F]/[0.05] font-semibold text-[#132625]"
+                              : "text-[#162A2C]/80"
+                          }`}
+                        >
+                          {formatMoney(getTierCategoryValue(effectiveAllTiers[tKey], cat.key))}
                         </td>
-                        <td className="font-mono-num px-4 py-2.5 text-[#162A2C]/80">
-                          {formatMoney(br.lo)} – {formatMoney(br.hi)}
-                        </td>
-                        <td className="font-mono-num px-4 py-2.5 text-[#162A2C]/80">
-                          {formatMoney(mr.lo)} – {formatMoney(mr.hi)}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                      ))}
+                    </tr>
+                  ))}
                   <tr className="bg-[#F2EDE3]/80 font-bold text-[#162A2C]">
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       Total (<span className="font-mono-num">{pax}</span> Pax)
                     </td>
-                    <td className="font-mono-num px-4 py-3 text-[#1F5E3B]">
-                      {formatMoney(budgetTotalRange.lo)} – {formatMoney(budgetTotalRange.hi)}
-                      <div className="text-[11px] font-normal text-[#162A2C]/70">
-                        (~{formatMoney(budgetTotalRange.lo / pax)} – {formatMoney(budgetTotalRange.hi / pax)}/pax)
-                      </div>
-                    </td>
-                    <td className="font-mono-num px-4 py-3 text-[#1F5E3B]">
-                      {formatMoney(midTotalRange.lo)} – {formatMoney(midTotalRange.hi)}
-                      <div className="text-[11px] font-normal text-[#162A2C]/70">
-                        (~{formatMoney(midTotalRange.lo / pax)} – {formatMoney(midTotalRange.hi / pax)}/pax)
-                      </div>
-                    </td>
+                    {TIER_KEYS.map((tKey) => {
+                      const tObj = effectiveAllTiers[tKey];
+                      return (
+                        <td
+                          key={tKey}
+                          onClick={() => handleSelectTier(tKey)}
+                          className={`font-mono-num px-2.5 py-3 cursor-pointer ${
+                            activeTierKey === tKey ? "text-[#1B5E3F]" : "text-[#132625]"
+                          }`}
+                        >
+                          <div>{formatMoney(tObj?.total_inr || 0)}</div>
+                          <div className="text-[10px] font-normal text-[#162A2C]/70">
+                            {formatMoney(tObj?.per_person_inr || 0)}/pax
+                          </div>
+                        </td>
+                      );
+                    })}
                   </tr>
                 </tbody>
               </table>

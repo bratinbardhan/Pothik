@@ -50,6 +50,7 @@ export function planByVibe(promptOrPayload) {
 
   const body = {
     prompt: String(raw.prompt || ""),
+    strict_budget: raw.strict_budget !== undefined ? Boolean(raw.strict_budget) : true,
   };
   if (raw.origin) body.origin = String(raw.origin);
   if (isCoord(raw.origin_lat, raw.origin_lng)) {
@@ -62,8 +63,29 @@ export function planByVibe(promptOrPayload) {
   if (raw.travelers !== undefined && raw.travelers !== null && Number.isFinite(Number(raw.travelers))) {
     body.travelers = Math.max(1, Number(raw.travelers));
   }
-  if (raw.budget_inr !== undefined && raw.budget_inr !== null && Number.isFinite(Number(raw.budget_inr))) {
-    body.budget_inr = Math.max(1000, Number(raw.budget_inr));
+  if (
+    raw.budget_per_person_inr !== undefined &&
+    raw.budget_per_person_inr !== null &&
+    Number.isFinite(Number(raw.budget_per_person_inr)) &&
+    Number(raw.budget_per_person_inr) > 0
+  ) {
+    body.budget_per_person_inr = Math.max(500, Math.round(Number(raw.budget_per_person_inr)));
+  }
+  if (
+    raw.total_budget_inr !== undefined &&
+    raw.total_budget_inr !== null &&
+    Number.isFinite(Number(raw.total_budget_inr)) &&
+    Number(raw.total_budget_inr) > 0
+  ) {
+    body.total_budget_inr = Math.max(500, Math.round(Number(raw.total_budget_inr)));
+  }
+  if (
+    raw.budget_inr !== undefined &&
+    raw.budget_inr !== null &&
+    Number.isFinite(Number(raw.budget_inr)) &&
+    Number(raw.budget_inr) > 0
+  ) {
+    body.budget_inr = Math.max(500, Math.round(Number(raw.budget_inr)));
   }
   if (raw.age_group) body.age_group = String(raw.age_group);
   if (raw.food_pref) body.food_pref = String(raw.food_pref);
@@ -75,18 +97,57 @@ export function planByVibe(promptOrPayload) {
 }
 
 export function planByBudget(payload = {}) {
+  const travelers = Math.max(1, Number(payload.travelers) || 2);
+  const days = Math.max(1, Number(payload.days) || 2);
+  const hasPerPerson =
+    payload.budget_per_person_inr !== undefined &&
+    payload.budget_per_person_inr !== null &&
+    Number.isFinite(Number(payload.budget_per_person_inr)) &&
+    Number(payload.budget_per_person_inr) > 0;
+  const hasTotalBudget =
+    payload.total_budget_inr !== undefined &&
+    payload.total_budget_inr !== null &&
+    Number.isFinite(Number(payload.total_budget_inr)) &&
+    Number(payload.total_budget_inr) > 0;
+  const fallbackTotal =
+    payload.budget_inr !== undefined &&
+    payload.budget_inr !== null &&
+    Number.isFinite(Number(payload.budget_inr)) &&
+    Number(payload.budget_inr) > 0
+      ? Math.max(500, Math.round(Number(payload.budget_inr)))
+      : hasTotalBudget
+      ? Math.max(500, Math.round(Number(payload.total_budget_inr)))
+      : hasPerPerson
+      ? Math.max(500, Math.round(Number(payload.budget_per_person_inr) * travelers))
+      : 8000;
+
   const body = {
-    budget_inr: Math.max(1000, Number(payload.budget_inr) || 8000),
-    travelers: Math.max(1, Number(payload.travelers) || 2),
-    days: Math.max(1, Number(payload.days) || 2),
+    budget_inr: fallbackTotal,
+    travelers,
+    days,
     age_group: payload.age_group || "Youth",
     origin: payload.origin || "Siliguri",
     food_pref: payload.food_pref || "All",
     vibe: payload.vibe || "Balanced",
+    strict_budget: payload.strict_budget !== undefined ? Boolean(payload.strict_budget) : true,
   };
   if (isCoord(payload.origin_lat, payload.origin_lng)) {
     body.origin_lat = Number(payload.origin_lat);
     body.origin_lng = Number(payload.origin_lng);
+  }
+  const cleanPreferred = String(payload.preferred_destination || payload.destination || "").trim();
+  if (cleanPreferred) {
+    body.preferred_destination = cleanPreferred;
+  }
+  if (isCoord(payload.dest_lat, payload.dest_lng)) {
+    body.dest_lat = Number(payload.dest_lat);
+    body.dest_lng = Number(payload.dest_lng);
+  }
+  if (hasPerPerson) {
+    body.budget_per_person_inr = Math.max(500, Math.round(Number(payload.budget_per_person_inr)));
+  }
+  if (hasTotalBudget) {
+    body.total_budget_inr = Math.max(500, Math.round(Number(payload.total_budget_inr)));
   }
   return requestJson("/api/plan/budget-options", {
     method: "POST",
@@ -126,6 +187,25 @@ export function recalculateGroupBudget(payload = {}) {
   }
   if (payload.destination) {
     body.destination = String(payload.destination);
+  }
+  if (
+    payload.budget_per_person_inr !== undefined &&
+    payload.budget_per_person_inr !== null &&
+    Number.isFinite(Number(payload.budget_per_person_inr)) &&
+    Number(payload.budget_per_person_inr) > 0
+  ) {
+    body.budget_per_person_inr = Math.max(500, Math.round(Number(payload.budget_per_person_inr)));
+  }
+  if (
+    payload.total_budget_inr !== undefined &&
+    payload.total_budget_inr !== null &&
+    Number.isFinite(Number(payload.total_budget_inr)) &&
+    Number(payload.total_budget_inr) > 0
+  ) {
+    body.total_budget_inr = Math.max(500, Math.round(Number(payload.total_budget_inr)));
+  }
+  if (payload.tier && String(payload.tier).trim()) {
+    body.tier = String(payload.tier).trim();
   }
   return requestJson("/api/budget/recalculate", {
     method: "POST",

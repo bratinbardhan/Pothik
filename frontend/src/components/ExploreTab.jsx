@@ -93,8 +93,29 @@ function getRegionalTag(name = "", fallback = "North Bengal") {
   return fallback;
 }
 
+function formatInrPhrases(text, formatMoney) {
+  return String(text || "").replace(/INR\s*([\d,]+)/gi, (_, numStr) => {
+    const val = Number(numStr.replace(/,/g, ""));
+    return Number.isFinite(val) ? formatMoney(val) : `INR ${numStr}`;
+  });
+}
+
+function promptMentionsBudget(text = "") {
+  const lower = String(text || "").toLowerCase();
+  return (
+    /\b\d+(?:\.\d+)?\s*k\b/.test(lower) ||
+    /(?:rs\.?|inr|\u20b9|rupees|budget|under|within|around|below|max|upto|up\s+to)\s*[:\-]?\s*\d[\d,]{2,6}/.test(
+      lower
+    ) ||
+    /\b\d[\d,]{2,6}\s*(?:rs\.?|inr|\u20b9|rupees|budget|total|per\s*(?:person|pax|head|traveler|traveller)|\/\s*(?:pax|person|head|pp)|\beach\b|\bpp\b)/.test(
+      lower
+    ) ||
+    /\bfor\s+(?:around\s+|about\s+)?\d[\d,]{3,6}\b/.test(lower)
+  );
+}
+
 function humanizeWhyChosen(opt, formatMoney) {
-  const raw = String(opt?.why_chosen || "").trim();
+  const raw = formatInrPhrases(String(opt?.why_chosen || "").trim(), formatMoney);
   const lower = raw.toLowerCase();
   const perPerson = Number(opt?.per_person_inr || 0);
   const fitText = opt?.within_budget ? "comfortably inside budget" : "slightly above target budget";
@@ -186,10 +207,14 @@ function normalizeOption(raw, idx) {
     fit_badge:
       raw?.fit_label ||
       raw?.budget_status ||
-      raw?.budget_fit ||
+      raw?.matched_tier_label ||
       raw?.badge ||
-      (raw?.within_budget === false ? "Stretch Fit" : "Budget Fit"),
-    within_budget: raw?.within_budget !== false,
+      (raw?.fits_budget === false || raw?.within_budget === false ? "Above Budget" : "Within Budget"),
+    within_budget: raw?.fits_budget !== false && raw?.within_budget !== false,
+    matched_tier_label: raw?.matched_tier_label || raw?.fit_label || "Smart Comfort",
+    vehicle_recommendation: raw?.vehicle_recommendation || raw?.recommended_vehicle || "",
+    stay_style: raw?.stay_style || raw?.stay_highlight?.name || "",
+    remaining_budget_inr: Number(raw?.remaining_budget_inr || 0),
     estimated_total_inr: Number.isFinite(totalCost) ? totalCost : 0,
     per_person_inr: Number.isFinite(perPerson) ? perPerson : 0,
     why_chosen: whyText || "Fits your days, group budget, and hill drive cleanly.",
@@ -213,8 +238,16 @@ function normalizeOption(raw, idx) {
 }
 
 export default function ExploreTab({
+  initialOptions,
   tripOptions = [],
   selectedOption = null,
+  budgetPerPersonInr = 5000,
+  onBudgetPerPersonChange,
+  budgetFitMeta = null,
+  onBudgetFitMetaChange,
+  onOptionsChange,
+  onApplySuggestedBudget,
+  onApplySuggestedDays,
   onOptionsGenerated,
   onSelectOption,
   onPlanSpot,
@@ -239,11 +272,20 @@ export default function ExploreTab({
   const resolvedPropOrigin = String(
     propOrigin || liveLocation?.city || initialOrigin || "Siliguri"
   ).trim() || "Siliguri";
+  const safePropPpInr = Math.max(500, Math.round(Number(budgetPerPersonInr) || 5000));
 
+  const incomingOptions = initialOptions !== undefined ? initialOptions : tripOptions;
+  const [options, setOptions] = useState(() =>
+    Array.isArray(incomingOptions) ? incomingOptions : []
+  );
   const [prompt, setPrompt] = useState("");
-  const [budgetInr, setBudgetInr] = useState(12000);
-  const [displayBudget, setDisplayBudget] = useState(() => convertInrToDisplay(12000));
+  const [budgetInr, setBudgetInr] = useState(() => safePropPpInr * resolvedPropTravelers);
+  const [displayBudget, setDisplayBudget] = useState(() =>
+    String(convertInrToDisplay(safePropPpInr * resolvedPropTravelers))
+  );
   const prevCurrencyRef = useRef(currency);
+  const prevPropGroupBudgetRef = useRef(safePropPpInr * resolvedPropTravelers);
+  const lastEmittedPpRef = useRef(null);
   const [days, setDays] = useState(resolvedPropDays);
   const [travelers, setTravelers] = useState(resolvedPropTravelers);
   const [origin, setOrigin] = useState(resolvedPropOrigin);
@@ -269,11 +311,31 @@ export default function ExploreTab({
   }, [origin, liveLocation?.city]);
 
   useEffect(() => {
-    if (prevCurrencyRef.current !== currency) {
-      prevCurrencyRef.current = currency;
-      setDisplayBudget(convertInrToDisplay(budgetInr));
+    if (Array.isArray(incomingOptions)) {
+      setOptions(incomingOptions);
     }
-  }, [currency, budgetInr, convertInrToDisplay]);
+  }, [incomingOptions]);
+
+  useEffect(() => {
+    const expectedGroupInr = safePropPpInr * Math.max(1, Number(travelers) || 1);
+    const groupChanged = prevPropGroupBudgetRef.current !== expectedGroupInr;
+    const currencyChanged = prevCurrencyRef.current !== currency;
+
+    if (groupChanged) {
+      prevPropGroupBudgetRef.current = expectedGroupInr;
+      if (lastEmittedPpRef.current === safePropPpInr) {
+        lastEmittedPpRef.current = null;
+      } else {
+        setBudgetInr(expectedGroupInr);
+        setDisplayBudget(String(convertInrToDisplay(expectedGroupInr)));
+      }
+    }
+    if (currencyChanged) {
+      prevCurrencyRef.current = currency;
+      const targetGroup = groupChanged ? expectedGroupInr : budgetInr;
+      setDisplayBudget(String(convertInrToDisplay(targetGroup)));
+    }
+  }, [safePropPpInr, travelers, currency, budgetInr, convertInrToDisplay]);
 
   useEffect(() => {
     setDays(resolvedPropDays);
@@ -313,10 +375,11 @@ export default function ExploreTab({
     setLoading(true);
     setError("");
     try {
-      const currentOrigin = liveLocation?.city || origin || "Siliguri";
+      const currentOrigin = origin || liveLocation?.city || "Siliguri";
       const currentPax = Math.max(1, Number(travelers) || 2);
       const currentDays = Math.max(1, Number(days) || 3);
       const liveCoords = getActiveOriginCoords(currentOrigin);
+      const hasPromptBudget = promptMentionsBudget(cleaned);
 
       const data = await planByVibe({
         prompt: cleaned,
@@ -325,12 +388,20 @@ export default function ExploreTab({
           ? { origin_lat: liveCoords.lat, origin_lng: liveCoords.lng }
           : {}),
         travelers: currentPax,
+        budget_per_person_inr: hasPromptBudget ? null : safePropPpInr,
+        strict_budget: true,
       });
       const parsed = data?.parsed || data?.parsed_intent || {};
+      const parsedPpInr = Number(parsed.budget_per_person_inr || 0);
+      if (Number.isFinite(parsedPpInr) && parsedPpInr > 0) {
+        const clampedPp = Math.max(500, Math.round(parsedPpInr));
+        lastEmittedPpRef.current = clampedPp;
+        onBudgetPerPersonChange?.(clampedPp);
+      }
       if (parsed.budget_inr) {
         const nextInr = Number(parsed.budget_inr);
         setBudgetInr(nextInr);
-        setDisplayBudget(convertInrToDisplay(nextInr));
+        setDisplayBudget(String(convertInrToDisplay(nextInr)));
       }
       const nextDays = Number(parsed.days);
       if (Number.isFinite(nextDays) && nextDays >= 1 && nextDays <= 7) {
@@ -364,10 +435,19 @@ export default function ExploreTab({
       const resolvedPax = Number.isFinite(nextPax) && nextPax >= 1 ? nextPax : currentPax;
       const resolvedOrigin = parsed.origin || currentOrigin;
       const normalized = (data?.options || []).map(normalizeOption);
+      const nextFitMeta = {
+        budget_fit: data?.budget_fit || null,
+        requested_destination_fit: data?.requested_destination_fit || null,
+      };
+      setOptions(normalized);
+      onOptionsChange?.(normalized);
+      onBudgetFitMetaChange?.(nextFitMeta);
       onOptionsGenerated?.(normalized, {
         days: resolvedDays,
         travelers: resolvedPax,
         origin: resolvedOrigin,
+        budgetPerPersonInr: parsedPpInr > 0 ? Math.max(500, Math.round(parsedPpInr)) : undefined,
+        budgetFitMeta: nextFitMeta,
       });
       if (normalized.length > 0) {
         onSelectOption?.(normalized[0], {
@@ -393,15 +473,22 @@ export default function ExploreTab({
       const parsedDisplay = Number(displayBudget);
       const resolvedBudgetInr =
         Number.isFinite(parsedDisplay) && parsedDisplay > 0
-          ? Math.max(1000, convertFromDisplayToInr(parsedDisplay))
-          : Math.max(1000, Number(budgetInr) || 10000);
+          ? Math.max(500, currency === "INR" ? Math.round(parsedDisplay) : convertFromDisplayToInr(parsedDisplay))
+          : Math.max(500, Number(budgetInr) || safePropPpInr * Math.max(1, Number(travelers) || 1));
       const activeOrig = origin || liveLocation?.city || "Siliguri";
       const liveCoords = getActiveOriginCoords(activeOrig);
       const safePax = Math.max(1, Math.min(12, Number(travelers) || 1));
       const safeDays = Math.max(1, Number(days) || 1);
+      const resolvedPerPersonInr = Math.max(500, Math.round(resolvedBudgetInr / safePax));
+
+      lastEmittedPpRef.current = resolvedPerPersonInr;
+      onBudgetPerPersonChange?.(resolvedPerPersonInr);
 
       const payload = {
         budget_inr: resolvedBudgetInr,
+        total_budget_inr: resolvedBudgetInr,
+        budget_per_person_inr: resolvedPerPersonInr,
+        strict_budget: true,
         travelers: safePax,
         days: safeDays,
         age_group: ageGroup,
@@ -417,10 +504,19 @@ export default function ExploreTab({
       if (safePax !== resolvedPropTravelers) onTravelersChange?.(safePax);
       if (safeDays !== resolvedPropDays) onDaysChange?.(safeDays);
       const normalized = (data?.options || []).map(normalizeOption);
+      const nextFitMeta = {
+        budget_fit: data?.budget_fit || null,
+        requested_destination_fit: data?.requested_destination_fit || null,
+      };
+      setOptions(normalized);
+      onOptionsChange?.(normalized);
+      onBudgetFitMetaChange?.(nextFitMeta);
       onOptionsGenerated?.(normalized, {
         days: payload.days,
         travelers: payload.travelers,
         origin: payload.origin,
+        budgetPerPersonInr: resolvedPerPersonInr,
+        budgetFitMeta: nextFitMeta,
       });
       if (normalized.length > 0) {
         onSelectOption?.(normalized[0], {
@@ -438,9 +534,10 @@ export default function ExploreTab({
     }
   }
 
-  const normalizedOptions = (tripOptions || []).map(normalizeOption);
+  const normalizedOptions = (options || []).map(normalizeOption);
   const perTravelerEstInr = Math.round(
-    (Number(budgetInr) || 12000) / Math.max(1, Number(travelers) || 1)
+    (Number(budgetInr) || safePropPpInr * Math.max(1, Number(travelers) || 1)) /
+      Math.max(1, Number(travelers) || 1)
   );
 
   function handlePickHotSpot(pick) {
@@ -610,7 +707,7 @@ export default function ExploreTab({
               Group budget ({currency})
               <input
                 type="number"
-                min={currency === "INR" || currency === "JPY" ? 1000 : 1}
+                min={currency === "INR" || currency === "JPY" ? 500 : 1}
                 step={1}
                 value={displayBudget}
                 onChange={(e) => {
@@ -618,7 +715,17 @@ export default function ExploreTab({
                   setDisplayBudget(val);
                   const num = Number(val);
                   if (Number.isFinite(num) && num > 0) {
-                    setBudgetInr(convertFromDisplayToInr(num));
+                    const nextGroup =
+                      currency === "INR"
+                        ? Math.max(500, Math.round(num))
+                        : Math.max(500, convertFromDisplayToInr(num));
+                    setBudgetInr(nextGroup);
+                    const nextPp = Math.max(
+                      500,
+                      Math.round(nextGroup / Math.max(1, Number(travelers) || 1))
+                    );
+                    lastEmittedPpRef.current = nextPp;
+                    onBudgetPerPersonChange?.(nextPp);
                   }
                 }}
                 className="font-mono-num mt-1 h-[42px] w-full rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#162A2C] transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
@@ -758,7 +865,7 @@ export default function ExploreTab({
 
       {/* Pick a Hill Town + Quiet Field Note */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-xl font-bold tracking-tight text-[#162A2C]">
               Pick a hill town (<span className="font-mono-num">{normalizedOptions.length}</span>)
@@ -767,16 +874,114 @@ export default function ExploreTab({
               Select a town to inspect its road corridors, homestays, and per-person split.
             </p>
           </div>
-          {!selectedOption && (
-            <button
-              type="button"
-              onClick={onOpenExplain}
-              className="pothik-link-underline text-xs font-semibold text-[#162A2C] transition-colors duration-200 hover:text-[#C87D1E] cursor-pointer"
-            >
-              Why This Plan?
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#1B5E3F]/25 bg-[#F1ECE1] px-3 py-1 text-xs font-semibold text-[#132625]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1B5E3F]" aria-hidden="true" />
+              <span>
+                Showing only trips within{" "}
+                <span className="font-mono-num font-bold text-[#1B5E3F]">
+                  {formatMoney(safePropPpInr)}/person
+                </span>{" "}
+                · <span className="font-mono-num">{days}d</span> ·{" "}
+                <span className="font-mono-num">{travelers}</span> pax
+              </span>
+            </div>
+            {!selectedOption && (
+              <button
+                type="button"
+                onClick={onOpenExplain}
+                className="pothik-link-underline text-xs font-semibold text-[#162A2C] transition-colors duration-200 hover:text-[#C87D1E] cursor-pointer"
+              >
+                Why This Plan?
+              </button>
+            )}
+          </div>
         </div>
+
+        {/* Requested Destination Shortfall Recovery Banner */}
+        {budgetFitMeta?.requested_destination_fit?.fits === false && (() => {
+          const reqFit = budgetFitMeta.requested_destination_fit;
+          const minViablePp = Math.max(
+            500,
+            Math.round(Number(reqFit.min_viable_per_person_inr || 0))
+          );
+          const enteredPp = Math.max(
+            500,
+            Math.round(Number(reqFit.entered_budget_per_person_inr || safePropPpInr))
+          );
+          const shortfallPp = Math.max(
+            0,
+            Math.round(Number(reqFit.shortfall_per_person_inr || 0))
+          );
+          const suggestedDays = Number(reqFit.suggested_days || 0);
+          const canShortenDays =
+            Number.isFinite(suggestedDays) && suggestedDays >= 1 && suggestedDays < Number(days);
+
+          return (
+            <div className="rounded-2xl border border-[#B83227]/30 bg-[#FBF9F4] p-4 sm:p-5 shadow-xs">
+              <div className="flex flex-wrap items-start gap-3">
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#B83227]/25 bg-[#B83227]/10 text-[#B83227]">
+                  <AlertTriangle className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-display text-base sm:text-lg font-bold text-[#132625]">
+                    {reqFit.destination_name} exceeds your{" "}
+                    <span className="font-mono-num">{formatMoney(enteredPp)}</span>/person budget
+                  </h4>
+                  <p className="mt-1 text-xs sm:text-sm text-[#3B5250]">
+                    Minimum realistic cost for{" "}
+                    <span className="font-mono-num font-semibold text-[#132625]">
+                      {days} {Number(days) === 1 ? "day" : "days"}
+                    </span>{" "}
+                    is{" "}
+                    <span className="font-mono-num font-bold text-[#132625]">
+                      {formatMoney(minViablePp)}/person
+                    </span>{" "}
+                    (shortfall of{" "}
+                    <span className="font-mono-num font-semibold text-[#B83227]">
+                      {formatMoney(shortfallPp)}/person
+                    </span>
+                    ).
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onApplySuggestedBudget?.(minViablePp, reqFit.destination_name)
+                      }
+                      className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#154A31] cursor-pointer"
+                    >
+                      <span>Raise budget to {formatMoney(minViablePp)}/pax</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+
+                    {canShortenDays && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onApplySuggestedDays?.(suggestedDays, reqFit.destination_name)
+                        }
+                        className="pothik-btn-soft inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-[#132625] cursor-pointer"
+                      >
+                        <span>
+                          Shorten to {suggestedDays}{" "}
+                          {suggestedDays === 1 ? "day" : "days"}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  {normalizedOptions.length > 0 && (
+                    <p className="mt-3 text-xs font-medium text-[#1B5E3F]">
+                      Or choose one of the within-budget destinations below:
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Field Note for "Why This Plan?" */}
         {selectedOption && (
@@ -801,9 +1006,119 @@ export default function ExploreTab({
         )}
 
         {normalizedOptions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#162A2C]/20 bg-[#F2EDE3]/70 p-8 text-center text-xs sm:text-sm text-[#162A2C]/70">
-            Write a trip note above or click Generate Options to compare hill towns from {origin}.
-          </div>
+          budgetFitMeta?.budget_fit?.fits_any === false ? (() => {
+            const bFit = budgetFitMeta.budget_fit;
+            const minRegional = Math.max(
+              500,
+              Math.round(
+                Number(bFit.min_regional_per_person_inr || bFit.min_viable_per_person_inr || 0)
+              )
+            );
+            const enteredPp = Math.max(
+              500,
+              Math.round(Number(bFit.entered_budget_per_person_inr || safePropPpInr))
+            );
+            const closest = Array.isArray(bFit.closest_options) ? bFit.closest_options : [];
+
+            return (
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-[#C97A1B]/35 bg-[#F1ECE1]/90 p-5 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h4 className="font-display text-lg font-bold text-[#132625]">
+                        No regional trips fit{" "}
+                        <span className="font-mono-num">{formatMoney(enteredPp)}</span>/person for{" "}
+                        <span className="font-mono-num">{days}</span>{" "}
+                        {Number(days) === 1 ? "day" : "days"}
+                      </h4>
+                      <p className="mt-1 text-xs sm:text-sm text-[#3B5250]">
+                        Regional hill and foothill trips for this duration start around{" "}
+                        <span className="font-mono-num font-bold text-[#132625]">
+                          {formatMoney(minRegional)}/person
+                        </span>
+                        .
+                      </p>
+                    </div>
+                    {minRegional > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onApplySuggestedBudget?.(minRegional)}
+                        className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#154A31] cursor-pointer"
+                      >
+                        <span>Adjust budget to {formatMoney(minRegional)}/pax</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {closest.length > 0 && (
+                  <div className="rounded-2xl border border-[#132625]/12 bg-white p-5">
+                    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#132625]/10 pb-2.5">
+                      <h5 className="font-display text-base font-bold text-[#132625]">
+                        Closest options (above your current cap)
+                      </h5>
+                      <span className="text-[11px] font-medium text-[#3B5250]">
+                        Raise your budget cap to unlock one of these routes
+                      </span>
+                    </div>
+                    <div className="divide-y divide-[#132625]/10">
+                      {closest.map((cOpt, cIdx) => {
+                        const minPp = Math.max(
+                          500,
+                          Math.round(
+                            Number(cOpt.min_viable_per_person_inr || cOpt.per_person_inr || 0)
+                          )
+                        );
+                        const sfPp = Math.max(
+                          1,
+                          Math.round(Number(cOpt.shortfall_per_person_inr || minPp - enteredPp))
+                        );
+                        return (
+                          <div
+                            key={cOpt.destination_id || cOpt.destination_name || cIdx}
+                            className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-display text-sm font-bold text-[#132625]">
+                                  {cOpt.destination_name}
+                                </span>
+                                <span className="rounded-full border border-[#B83227]/25 bg-[#B83227]/8 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[#B83227]">
+                                  +{formatMoney(sfPp)}/pax needed
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-xs text-[#3B5250]">
+                                {cOpt.region} · Starts at{" "}
+                                <span className="font-mono-num font-semibold text-[#132625]">
+                                  {formatMoney(minPp)}/pax
+                                </span>{" "}
+                                ({cOpt.matched_tier_label || "Backpacker"})
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onApplySuggestedBudget?.(minPp, cOpt.destination_name)
+                              }
+                              className="pothik-btn-soft inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#1B5E3F] cursor-pointer"
+                            >
+                              <span>Raise budget &amp; plan</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })() : (
+            <div className="rounded-xl border border-dashed border-[#162A2C]/20 bg-[#F2EDE3]/70 p-8 text-center text-xs sm:text-sm text-[#162A2C]/70">
+              Write a trip note above or click Generate Options to compare hill towns from {origin}.
+            </div>
+          )
         ) : (
           <div className="grid grid-cols-1 gap-4">
             {normalizedOptions.map((opt, idx) => {
@@ -860,18 +1175,25 @@ export default function ExploreTab({
                                 {opt.destination_name}
                               </h4>
                               <span
-                                className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                                  opt.within_budget ? "text-[#1F5E3B]" : "text-[#B83227]"
+                                className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                                  opt.within_budget
+                                    ? "border-[#1B5E3F]/25 bg-[#1B5E3F]/8 text-[#1B5E3F]"
+                                    : "border-[#B83227]/25 bg-[#B83227]/8 text-[#B83227]"
                                 }`}
                               >
                                 <span
                                   className={`h-1.5 w-1.5 rounded-full ${
-                                    opt.within_budget ? "bg-[#1F5E3B]" : "bg-[#B83227]"
+                                    opt.within_budget ? "bg-[#1B5E3F]" : "bg-[#B83227]"
                                   }`}
                                   aria-hidden="true"
                                 />
-                                {opt.fit_badge}
+                                {opt.matched_tier_label || opt.fit_badge}
                               </span>
+                              {Number(opt.remaining_budget_inr) > 0 && (
+                                <span className="font-mono-num rounded-full border border-[#C97A1B]/30 bg-[#C97A1B]/10 px-2 py-0.5 text-[11px] font-semibold text-[#9A5D12]">
+                                  Saves {formatMoney(opt.remaining_budget_inr)}
+                                </span>
+                              )}
                               {isSelected && (
                                 <span className="text-xs font-semibold text-[#C87D1E]">
                                   · Active
@@ -908,7 +1230,7 @@ export default function ExploreTab({
                             </div>
                             {opt.per_person_inr > 0 && (
                               <div className="font-mono-num text-xs font-medium text-[#1F5E3B]">
-                                {formatMoney(opt.per_person_inr)} / traveler
+                                {formatMoney(opt.per_person_inr)} / person
                               </div>
                             )}
                           </div>
@@ -917,6 +1239,11 @@ export default function ExploreTab({
                         <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[#162A2C]/80">
                           {humanizeWhyChosen(opt, formatMoney)}
                         </p>
+                        {(opt.vehicle_recommendation || opt.stay_style) && (
+                          <p className="mt-1 text-xs font-medium text-[#3B5250]">
+                            {[opt.vehicle_recommendation, opt.stay_style].filter(Boolean).join(" · ")}
+                          </p>
+                        )}
                         <p className="font-display-italic mt-1.5 text-xs text-[#1F5E3B]">
                           {getRegionalFieldNote(opt.destination_name, "")}
                         </p>

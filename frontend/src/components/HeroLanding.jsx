@@ -65,7 +65,11 @@ export default function HeroLanding({
   origin = "Siliguri",
   destination = "Darjeeling",
   days = 3,
+  budgetPerPersonInr = 5000,
   budgetPerPerson = 5000,
+  onBudgetPerPersonChange,
+  budgetSnapshot = null,
+  requestedDestFit = null,
   travelers = 2,
   liveLocation = null,
   onLiveLocationChange,
@@ -87,6 +91,7 @@ export default function HeroLanding({
 }) {
   const {
     currency,
+    currencyMeta,
     setCurrency,
     currencyOptions,
     reduceMotion,
@@ -94,6 +99,11 @@ export default function HeroLanding({
     convertInrToDisplay,
     convertFromDisplayToInr,
   } = usePreferences();
+
+  const propBudgetInr = Math.max(
+    500,
+    Math.round(Number(budgetPerPersonInr ?? budgetPerPerson) || 5000)
+  );
 
   const [formOrigin, setFormOrigin] = useState(
     () => liveLocation?.label || origin || "Siliguri"
@@ -121,15 +131,20 @@ export default function HeroLanding({
     Math.max(1, Math.min(12, Number(travelers) || 2))
   );
   const [formDays, setFormDays] = useState(days);
-  const [formBudget, setFormBudget] = useState(() => convertInrToDisplay(budgetPerPerson));
+  const [budgetInr, setBudgetInr] = useState(propBudgetInr);
+  const [formBudget, setFormBudget] = useState(() =>
+    String(
+      currency === "INR" ? propBudgetInr : Math.round(convertInrToDisplay(propBudgetInr))
+    )
+  );
   const [vibeText, setVibeText] = useState("");
   const [busy, setBusy] = useState(false);
 
   const originRef = useRef(null);
   const destRef = useRef(null);
-  const budgetInrRef = useRef(Number(budgetPerPerson) || 5000);
   const prevCurrencyRef = useRef(currency);
-  const prevPropBudgetRef = useRef(budgetPerPerson);
+  const prevPropBudgetRef = useRef(propBudgetInr);
+  const lastEmittedBudgetRef = useRef(null);
   const prevOriginPropRef = useRef(origin);
   const prevLiveLocKeyRef = useRef(
     liveLocation ? `${liveLocation.lat},${liveLocation.lng},${liveLocation.label}` : ""
@@ -177,6 +192,8 @@ export default function HeroLanding({
           lat: Number(selectedOption.lat),
           lng: Number(selectedOption.lng),
         });
+      } else {
+        setDestCoords(null);
       }
     }
   }, [destination, selectedOption?.destination_name, selectedOption?.lat, selectedOption?.lng]);
@@ -191,19 +208,36 @@ export default function HeroLanding({
   }, [travelers]);
 
   useEffect(() => {
-    const propChanged = prevPropBudgetRef.current !== budgetPerPerson;
+    const propChanged = prevPropBudgetRef.current !== propBudgetInr;
     const currencyChanged = prevCurrencyRef.current !== currency;
+
     if (propChanged) {
-      prevPropBudgetRef.current = budgetPerPerson;
-      if (budgetPerPerson) {
-        budgetInrRef.current = Number(budgetPerPerson) || 5000;
-        setFormBudget(convertInrToDisplay(budgetInrRef.current));
+      prevPropBudgetRef.current = propBudgetInr;
+      if (lastEmittedBudgetRef.current === propBudgetInr) {
+        lastEmittedBudgetRef.current = null;
+      } else {
+        setBudgetInr(propBudgetInr);
+        setFormBudget(
+          String(
+            currency === "INR"
+              ? propBudgetInr
+              : Math.round(convertInrToDisplay(propBudgetInr))
+          )
+        );
       }
-    } else if (currencyChanged) {
-      prevCurrencyRef.current = currency;
-      setFormBudget(convertInrToDisplay(budgetInrRef.current));
     }
-  }, [budgetPerPerson, currency, convertInrToDisplay]);
+    if (currencyChanged) {
+      prevCurrencyRef.current = currency;
+      const targetInr = propChanged ? propBudgetInr : budgetInr;
+      setFormBudget(
+        String(
+          currency === "INR"
+            ? targetInr
+            : Math.round(convertInrToDisplay(targetInr))
+        )
+      );
+    }
+  }, [propBudgetInr, currency, budgetInr, convertInrToDisplay]);
 
   useEffect(() => {
     function handleOutside(e) {
@@ -290,12 +324,102 @@ export default function HeroLanding({
     (routePlan?.routes || [])[0] ||
     null;
 
-  const enteredDisplay = Number(formBudget);
-  const enteredInr =
-    Number.isFinite(enteredDisplay) && enteredDisplay > 0
-      ? convertFromDisplayToInr(enteredDisplay)
-      : 5000;
-  const estPerPerson = selectedOption?.per_person_inr || enteredInr;
+  const perDayBudgetInr = budgetInr / Math.max(1, Number(formDays) || 2);
+  const dynamicTierMeta =
+    perDayBudgetInr <= 1800
+      ? {
+          label: "Backpacker",
+          badgeClass: "border-[#1B5E3F]/25 bg-[#1B5E3F]/10 text-[#1B5E3F]",
+        }
+      : perDayBudgetInr <= 4200
+      ? {
+          label: "Smart Comfort",
+          badgeClass: "border-[#C97A1B]/35 bg-[#C97A1B]/12 text-[#9A5D12]",
+        }
+      : {
+          label: "Boutique Hills",
+          badgeClass: "border-[#132625]/25 bg-[#132625]/8 text-[#132625]",
+        };
+
+  const estPerPerson =
+    budgetSnapshot?.perPersonInr ?? selectedOption?.per_person_inr ?? budgetInr;
+  const activeTierLabel =
+    budgetSnapshot?.tierLabel ||
+    selectedOption?.matched_tier_label ||
+    dynamicTierMeta.label;
+  const withinUserCap = estPerPerson <= budgetInr;
+
+  function resolveSubmitOriginCoords(cleanOriginText) {
+    if (hasFiniteCoord(originCoords?.lat, originCoords?.lng)) {
+      return { lat: Number(originCoords.lat), lng: Number(originCoords.lng) };
+    }
+    const cleanLow = String(cleanOriginText || "").trim().toLowerCase();
+    const liveCity = String(liveLocation?.city || "").trim().toLowerCase();
+    const liveLabel = String(liveLocation?.label || "").trim().toLowerCase();
+    const liveLocality = String(liveLocation?.locality || "").trim().toLowerCase();
+    const matchesLive =
+      Boolean(liveLocation) &&
+      (cleanLow === liveCity ||
+        cleanLow === liveLabel ||
+        (liveLocality && cleanLow === liveLocality));
+    if (matchesLive && hasFiniteCoord(liveLocation?.lat, liveLocation?.lng)) {
+      return { lat: Number(liveLocation.lat), lng: Number(liveLocation.lng) };
+    }
+    return { lat: null, lng: null };
+  }
+
+  function handleBudgetInputChange(rawValue) {
+    setFormBudget(rawValue);
+    if (rawValue === "" || rawValue === null) return;
+    const parsed = Number(rawValue);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      const rawInr =
+        currency === "INR"
+          ? Math.round(parsed)
+          : Math.round(convertFromDisplayToInr(parsed));
+      const nextInr = Math.max(500, rawInr);
+      setBudgetInr(nextInr);
+      lastEmittedBudgetRef.current = nextInr;
+      onBudgetPerPersonChange?.(nextInr);
+    }
+  }
+
+  function handleBudgetInputBlur() {
+    const parsed = Number(formBudget);
+    const rawInr =
+      Number.isFinite(parsed) && parsed > 0
+        ? currency === "INR"
+          ? Math.round(parsed)
+          : Math.round(convertFromDisplayToInr(parsed))
+        : budgetInr;
+    const clampedInr = Math.max(500, rawInr || 5000);
+    setBudgetInr(clampedInr);
+    setFormBudget(
+      String(
+        currency === "INR"
+          ? clampedInr
+          : Math.round(convertInrToDisplay(clampedInr))
+      )
+    );
+    if (clampedInr !== propBudgetInr) {
+      lastEmittedBudgetRef.current = clampedInr;
+      onBudgetPerPersonChange?.(clampedInr);
+    }
+  }
+
+  function handleBudgetSliderChange(rawSliderInr) {
+    const nextInr = Math.max(500, Math.round(Number(rawSliderInr) || 5000));
+    setBudgetInr(nextInr);
+    setFormBudget(
+      String(
+        currency === "INR"
+          ? nextInr
+          : Math.round(convertInrToDisplay(nextInr))
+      )
+    );
+    lastEmittedBudgetRef.current = nextInr;
+    onBudgetPerPersonChange?.(nextInr);
+  }
 
   function updateTravelers(delta) {
     const nextCount = Math.max(1, Math.min(12, formTravelers + delta));
@@ -338,21 +462,44 @@ export default function HeroLanding({
     setDestOpen(false);
     setBusy(true);
     try {
+      const cleanOrigin = formOrigin.trim() || liveLocation?.city || "Siliguri";
+      const cleanDest = formDest.trim() || "Darjeeling";
+      const origCoords = resolveSubmitOriginCoords(cleanOrigin);
       const displayVal = Number(formBudget);
-      const budgetInr =
+      const submitBudgetInr =
         Number.isFinite(displayVal) && displayVal > 0
-          ? Math.max(500, convertFromDisplayToInr(displayVal))
-          : Math.max(500, Number(budgetPerPerson) || 5000);
+          ? Math.max(
+              500,
+              currency === "INR"
+                ? Math.round(displayVal)
+                : Math.round(convertFromDisplayToInr(displayVal))
+            )
+          : Math.max(500, Math.round(Number(budgetInr) || 5000));
+      setBudgetInr(submitBudgetInr);
+      setFormBudget(
+        String(
+          currency === "INR"
+            ? submitBudgetInr
+            : Math.round(convertInrToDisplay(submitBudgetInr))
+        )
+      );
+      lastEmittedBudgetRef.current = submitBudgetInr;
+      onBudgetPerPersonChange?.(submitBudgetInr);
+
       await onBuildTrip?.({
-        origin: formOrigin.trim() || liveLocation?.city || "Siliguri",
-        originLat: originCoords?.lat ?? liveLocation?.lat ?? null,
-        originLng: originCoords?.lng ?? liveLocation?.lng ?? null,
-        destination: formDest.trim() || "Darjeeling",
-        destLat: destCoords?.lat ?? null,
-        destLng: destCoords?.lng ?? null,
+        origin: cleanOrigin,
+        originLat: origCoords.lat,
+        originLng: origCoords.lng,
+        destination: cleanDest,
+        destLat: hasFiniteCoord(destCoords?.lat, destCoords?.lng)
+          ? Number(destCoords.lat)
+          : null,
+        destLng: hasFiniteCoord(destCoords?.lat, destCoords?.lng)
+          ? Number(destCoords.lng)
+          : null,
         days: Math.max(1, Number(formDays) || 2),
         travelers: formTravelers,
-        budgetPerPerson: budgetInr,
+        budgetPerPerson: submitBudgetInr,
       });
     } finally {
       setBusy(false);
@@ -366,11 +513,13 @@ export default function HeroLanding({
     setDestOpen(false);
     setBusy(true);
     try {
+      const cleanOrigin = formOrigin.trim() || liveLocation?.city || "Siliguri";
+      const origCoords = resolveSubmitOriginCoords(cleanOrigin);
       await onQuickVibe?.({
         prompt: vibeText.trim(),
-        origin: formOrigin.trim() || liveLocation?.city || "Siliguri",
-        originLat: originCoords?.lat ?? liveLocation?.lat ?? null,
-        originLng: originCoords?.lng ?? liveLocation?.lng ?? null,
+        origin: cleanOrigin,
+        originLat: origCoords.lat,
+        originLng: origCoords.lng,
         travelers: formTravelers,
       });
     } finally {
@@ -816,22 +965,77 @@ export default function HeroLanding({
             <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#162A2C]/65">
               Budget / Person ({currency})
             </span>
-            <input
-              type="number"
-              min={currency === "INR" || currency === "JPY" ? 500 : 1}
-              step={1}
-              value={formBudget}
-              onChange={(e) => {
-                const val = e.target.value;
-                setFormBudget(val);
-                const parsed = Number(val);
-                if (Number.isFinite(parsed) && parsed > 0) {
-                  budgetInrRef.current = convertFromDisplayToInr(parsed);
-                }
-              }}
-              className="font-mono-num h-[42px] w-full rounded-xl border border-[#162A2C]/18 bg-[#FAF8F3] px-3 text-sm font-medium text-[#162A2C] focus:border-[#C87D1E] focus:outline-none"
-            />
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono-num text-xs font-semibold text-[#162A2C]/65">
+                {currencyMeta?.symbol || "₹"}
+              </span>
+              <input
+                type="number"
+                min={currency === "INR" || currency === "JPY" ? 500 : 1}
+                step={1}
+                value={formBudget}
+                onChange={(e) => handleBudgetInputChange(e.target.value)}
+                onBlur={handleBudgetInputBlur}
+                className="font-mono-num h-[42px] w-full rounded-xl border border-[#162A2C]/18 bg-[#FAF8F3] pl-8 pr-3 text-sm font-medium text-[#162A2C] focus:border-[#C87D1E] focus:outline-none"
+              />
+            </div>
           </label>
+
+          {/* Synced Interactive Budget Cap Slider */}
+          <div className="sm:col-span-2 lg:col-span-12 rounded-xl border border-[#162A2C]/10 bg-[#F1ECE1]/70 px-3.5 py-2.5">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#162A2C]/65">
+                  Per-Person Budget Cap
+                </span>
+                <span
+                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${dynamicTierMeta.badgeClass}`}
+                >
+                  {dynamicTierMeta.label}
+                </span>
+                <span className="font-mono-num text-xs font-bold text-[#132625]">
+                  {formatMoney(budgetInr)} / pax
+                </span>
+              </div>
+              <div className="font-mono-num text-xs font-semibold text-[#132625]">
+                Total cap: {formatMoney(budgetInr * formTravelers)}{" "}
+                <span className="font-sans text-[11px] font-medium text-[#162A2C]/60">
+                  (for {formTravelers} pax)
+                </span>
+              </div>
+            </div>
+
+            <input
+              type="range"
+              className="pothik-budget-slider w-full"
+              min={1000}
+              max={25000}
+              step={250}
+              value={Math.min(25000, Math.max(1000, budgetInr))}
+              onChange={(e) => handleBudgetSliderChange(e.target.value)}
+              aria-label="Trip budget per person slider"
+            />
+
+            <div className="font-mono-num mt-1 flex items-center justify-between text-[11px] text-[#162A2C]/65">
+              {[
+                { val: 1500, label: formatMoney(1500) },
+                { val: 6000, label: formatMoney(6000) },
+                { val: 15000, label: formatMoney(15000) },
+                { val: 25000, label: `${formatMoney(25000)}+` },
+              ].map((preset) => (
+                <button
+                  key={preset.val}
+                  type="button"
+                  onClick={() => handleBudgetSliderChange(preset.val)}
+                  className={`rounded px-1 py-0.5 transition-colors hover:text-[#C97A1B] cursor-pointer ${
+                    Math.abs(budgetInr - preset.val) < 250 ? "font-bold text-[#1B5E3F]" : ""
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
           {/* Submit Row */}
           <div className="sm:col-span-1 lg:col-span-12 flex flex-wrap items-end lg:items-center justify-between gap-3 pt-0.5">
@@ -948,10 +1152,24 @@ export default function HeroLanding({
               {formatMoney(estPerPerson)}
               <span className="font-sans text-xs font-semibold text-[#162A2C]/55"> / pax</span>
             </p>
-            <p className="mt-1 text-xs font-medium text-[#1F5E3B]">
-              <span className="font-mono-num">{days}</span>{" "}
-              {Number(days) === 1 ? "day" : "days"} · editable split
+            <p className="mt-1 truncate text-xs font-medium text-[#1B5E3F]">
+              {activeTierLabel}
             </p>
+            <p
+              className={`mt-0.5 text-[11px] font-semibold ${
+                withinUserCap ? "text-[#1B5E3F]" : "text-[#B83227]"
+              }`}
+            >
+              {withinUserCap
+                ? `Within ${formatMoney(budgetInr)} cap`
+                : `Over ${formatMoney(budgetInr)} cap`}
+            </p>
+            {requestedDestFit && requestedDestFit.fits === false && (
+              <p className="mt-0.5 truncate text-[11px] font-medium text-[#9A5D12]">
+                {requestedDestFit.destination_name} starts at{" "}
+                {formatMoney(requestedDestFit.min_viable_per_person_inr)}
+              </p>
+            )}
           </div>
         </div>
 

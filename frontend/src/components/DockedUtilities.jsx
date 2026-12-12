@@ -475,8 +475,11 @@ export function FairMeetupModal({
                         <span className="h-1.5 w-1.5 rounded-full bg-[#1F5E3B]" />
                         Plotted on map
                       </span>
-                      <span className="text-[#162A2C]/60">
-                        Road-time balanced · Ranked by lowest travel-time spread
+                      <span className="text-[#162A2C]/65">
+                        {result.data_quality === "live-matrix"
+                          ? "Live road-time balanced"
+                          : "Road-time balanced"}{" "}
+                        · Ranked by lowest travel-time spread
                       </span>
                     </div>
                     <button
@@ -490,6 +493,27 @@ export function FairMeetupModal({
                       Clear Map Pins
                     </button>
                   </div>
+
+                  {(result.centroid?.label || (Array.isArray(result.origins) && result.origins.length > 0)) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#162A2C]/10 bg-[#F2EDE3]/70 px-3.5 py-2 text-[11px] text-[#162A2C]/80">
+                      {result.centroid?.label && (
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#132625]">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" />
+                          Midpoint zone: {result.centroid.label}
+                        </span>
+                      )}
+                      {Array.isArray(result.origins) && result.origins.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          {result.origins.map((o, oIdx) => (
+                            <span key={`${o.name}-${oIdx}`} className="text-[#3B5250]">
+                              <strong className="font-semibold text-[#132625]">{o.name}:</strong>{" "}
+                              {o.resolved_name || o.location}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <div className="divide-y divide-[#162A2C]/10 overflow-hidden rounded-xl border border-[#162A2C]/12 bg-white">
                     {(result.candidates || []).map((cand, idx) => (
@@ -523,18 +547,28 @@ export function FairMeetupModal({
                         </div>
 
                         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-[#162A2C]/8 pt-2.5 text-[11px] text-[#162A2C]/80">
-                          {(cand.per_friend || []).map((pf, pIdx) => (
-                            <span
-                              key={pIdx}
-                              className="inline-flex items-center gap-1.5"
-                            >
-                              <Clock className="h-3 w-3 shrink-0 text-[#C87D1E]" />
-                              <strong className="font-semibold text-[#162A2C]">{pf.name}</strong>
-                              <span className="text-[#162A2C]/60">({pf.location}):</span>
-                              <span className="font-mono-num font-semibold text-[#162A2C]">{pf.eta_min} min</span>
-                              <span className="font-mono-num text-[#162A2C]/60">({pf.approx_km} km)</span>
-                            </span>
-                          ))}
+                          {(cand.per_friend || []).map((pf, pIdx) => {
+                            const originMeta =
+                              (result.origins || [])[pIdx] ||
+                              (result.origins || []).find(
+                                (o) =>
+                                  String(o?.name || "").toLowerCase() ===
+                                  String(pf?.name || "").toLowerCase()
+                              );
+                            const startLocality = originMeta?.resolved_name || pf.location;
+                            return (
+                              <span
+                                key={pIdx}
+                                className="inline-flex items-center gap-1.5"
+                              >
+                                <Clock className="h-3 w-3 shrink-0 text-[#C87D1E]" />
+                                <strong className="font-semibold text-[#162A2C]">{pf.name}</strong>
+                                <span className="text-[#162A2C]/60">({startLocality}):</span>
+                                <span className="font-mono-num font-semibold text-[#162A2C]">{pf.eta_min} min</span>
+                                <span className="font-mono-num text-[#162A2C]/60">({pf.approx_km} km)</span>
+                              </span>
+                            );
+                          })}
                         </div>
                       </div>
                     ))}
