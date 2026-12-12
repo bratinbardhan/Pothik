@@ -799,3 +799,29 @@ html[data-reduce-motion="true"] .pothik-arrow-glide {
     transform: none !important;
   }
 }
+
+/* Phase 6H: Mobile Scrollbar, Safe-Area & Coarse Touch Ergonomics */
+.pothik-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.pothik-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pothik-safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media (pointer: coarse) {
+  .pothik-budget-slider::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+  }
+
+  .pothik-budget-slider::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+  }
+}

@@ -262,7 +262,7 @@ export function FairMeetupModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#132625]/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-[#132625]/50 p-0 sm:p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Multi-Origin Fair Meet-Up Solver"
@@ -274,16 +274,19 @@ export function FairMeetupModal({
         >
           <motion.div
             key="meetup-panel"
-            initial={{ opacity: 0, y: 8, scale: 0.985 }}
+            initial={{ opacity: 0, y: 14, scale: 0.99 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.985 }}
+            exit={{ opacity: 0, y: 10, scale: 0.99 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#132625]/15 bg-[#FBF9F4] text-[#132625] shadow-[0_24px_54px_rgba(19,38,37,0.24)]"
+            className="pothik-safe-bottom flex max-h-[90dvh] w-full sm:max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-[#132625]/15 bg-[#FBF9F4] text-[#132625] shadow-[0_24px_54px_rgba(19,38,37,0.24)]"
           >
             <div className="h-[3px] w-full shrink-0 bg-[#C97A1B]" aria-hidden="true" />
+            <div className="sm:hidden pt-2.5" aria-hidden="true">
+              <div className="mx-auto h-1 w-10 rounded-full bg-[#132625]/20" />
+            </div>
 
             {/* Uncluttered Editorial Header */}
-            <div className="shrink-0 border-b border-[#132625]/10 px-6 py-4">
+            <div className="shrink-0 border-b border-[#132625]/10 px-4 sm:px-6 py-3.5 sm:py-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#C97A1B]/25 bg-[#C97A1B]/10 text-[#C97A1B]">
@@ -302,21 +305,21 @@ export function FairMeetupModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close fair meet-up dialog"
-                  className="rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
+                  className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-6 py-5">
+            <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5">
               <form onSubmit={handleSolve} className="space-y-4">
                 {/* Segmented Mode Toggle */}
                 <div className="grid grid-cols-2 rounded-xl border border-[#132625]/15 bg-white p-1 text-xs font-semibold">
                   <button
                     type="button"
                     onClick={() => setMode("hangout")}
-                    className={`rounded-lg py-2 transition-colors duration-150 cursor-pointer ${
+                    className={`min-h-[40px] rounded-lg py-2 transition-colors duration-150 cursor-pointer ${
                       mode === "hangout"
                         ? "bg-[#132625] text-[#FBF9F4]"
                         : "text-[#3B5250] hover:text-[#132625]"
@@ -327,7 +330,7 @@ export function FairMeetupModal({
                   <button
                     type="button"
                     onClick={() => setMode("rally")}
-                    className={`rounded-lg py-2 transition-colors duration-150 cursor-pointer ${
+                    className={`min-h-[40px] rounded-lg py-2 transition-colors duration-150 cursor-pointer ${
                       mode === "rally"
                         ? "bg-[#132625] text-[#FBF9F4]"
                         : "text-[#3B5250] hover:text-[#132625]"
@@ -358,7 +361,7 @@ export function FairMeetupModal({
                           onChange={(e) => updateOrigin(idx, "name", e.target.value)}
                           placeholder="Traveler name"
                           aria-label={`Traveler ${idx + 1} name`}
-                          className="sm:col-span-4 rounded-xl border border-[#132625]/18 bg-white px-3 py-2 text-xs text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
+                          className="min-h-[44px] sm:col-span-4 rounded-xl border border-[#132625]/18 bg-white px-3 py-2 text-base sm:text-xs text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
                         />
                         <div className="relative sm:col-span-7">
                           <div className="flex items-center gap-1.5">
@@ -371,7 +374,7 @@ export function FairMeetupModal({
                                 placeholder="Search town or neighborhood..."
                                 aria-label={`Traveler ${idx + 1} starting town`}
                                 autoComplete="off"
-                                className="w-full rounded-xl border border-[#132625]/18 bg-white px-3 py-2 pr-7 text-xs text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
+                                className="min-h-[44px] w-full rounded-xl border border-[#132625]/18 bg-white px-3 py-2 pr-7 text-base sm:text-xs text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
                               />
                               {idx === activeRowIdx && searchingRow && (
                                 <Loader2 className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-[#C97A1B]" />
@@ -383,7 +386,7 @@ export function FairMeetupModal({
                                 onClick={() => applyLiveGpsToRow(idx)}
                                 title="Use my current live location"
                                 aria-label={`Use GPS for traveler ${idx + 1}`}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#1B5E3F]/25 bg-[#1B5E3F]/8 px-2.5 py-2 text-[11px] font-semibold text-[#1B5E3F] transition-colors hover:bg-[#1B5E3F] hover:text-white cursor-pointer"
+                                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-[#1B5E3F]/25 bg-[#1B5E3F]/8 px-3 py-2 text-[11px] font-semibold text-[#1B5E3F] transition-colors hover:bg-[#1B5E3F] hover:text-white cursor-pointer"
                               >
                                 <LocateFixed className="h-3.5 w-3.5" />
                                 <span className="hidden md:inline">Use GPS</span>
@@ -427,7 +430,7 @@ export function FairMeetupModal({
                           disabled={origins.length <= 2}
                           onClick={() => removeFriendRow(idx)}
                           aria-label="Remove origin"
-                          className="sm:col-span-1 flex items-center justify-center rounded-xl border border-[#132625]/15 bg-white py-2 text-[#3B5250] transition-colors hover:border-[#B83227]/40 hover:text-[#B83227] disabled:opacity-35 cursor-pointer"
+                          className="sm:col-span-1 flex min-h-[44px] items-center justify-center rounded-xl border border-[#132625]/15 bg-white py-2 text-[#3B5250] transition-colors hover:border-[#B83227]/40 hover:text-[#B83227] disabled:opacity-35 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -436,11 +439,11 @@ export function FairMeetupModal({
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 pt-1">
                   <button
                     type="button"
                     onClick={addFriendRow}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#132625]/18 bg-white px-3.5 py-2 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/35 hover:bg-[#F1ECE1] cursor-pointer"
+                    className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-[#132625]/18 bg-white px-3.5 py-2 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/35 hover:bg-[#F1ECE1] cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5 text-[#C97A1B]" />
                     Add Origin
@@ -448,7 +451,7 @@ export function FairMeetupModal({
                   <button
                     type="submit"
                     disabled={loading}
-                    className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-xl bg-[#132625] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#0D1B1A] disabled:opacity-60 cursor-pointer"
+                    className="pothik-btn-primary inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-[#132625] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#0D1B1A] disabled:opacity-60 cursor-pointer"
                   >
                     {loading ? (
                       <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -780,7 +783,7 @@ export function SosEmergencyModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#132625]/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-[#132625]/50 p-0 sm:p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Emergency and Group SOS"
@@ -792,16 +795,19 @@ export function SosEmergencyModal({
         >
           <motion.div
             key="sos-panel"
-            initial={{ opacity: 0, y: 8, scale: 0.985 }}
+            initial={{ opacity: 0, y: 14, scale: 0.99 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.985 }}
+            exit={{ opacity: 0, y: 10, scale: 0.99 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#132625]/15 bg-[#FBF9F4] text-[#132625] shadow-[0_24px_54px_rgba(19,38,37,0.24)]"
+            className="pothik-safe-bottom flex max-h-[90dvh] w-full sm:max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-[#132625]/15 bg-[#FBF9F4] text-[#132625] shadow-[0_24px_54px_rgba(19,38,37,0.24)]"
           >
             <div className="h-[3px] w-full shrink-0 bg-[#B83227]" aria-hidden="true" />
+            <div className="sm:hidden pt-2.5" aria-hidden="true">
+              <div className="mx-auto h-1 w-10 rounded-full bg-[#132625]/20" />
+            </div>
 
             {/* Calm High-Clarity Header */}
-            <div className="shrink-0 border-b border-[#132625]/10 px-6 py-4">
+            <div className="shrink-0 border-b border-[#132625]/10 px-4 sm:px-6 py-3.5 sm:py-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#B83227]/20 bg-[#B83227]/8 text-[#B83227]">
@@ -821,7 +827,7 @@ export function SosEmergencyModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close emergency and SOS dialog"
-                  className="rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
+                  className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -829,16 +835,16 @@ export function SosEmergencyModal({
             </div>
 
             {/* Scrollable Safety Body */}
-            <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            <div className="flex-1 space-y-5 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5">
               {/* Primary Action Row */}
               <div className="rounded-xl border border-[#B83227]/25 bg-white p-4">
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5">
                   {!isSosLive ? (
                     <>
                       <button
                         type="button"
                         onClick={triggerLiveSos}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#B83227] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#96261D] cursor-pointer"
+                        className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-[#B83227] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#96261D] cursor-pointer"
                       >
                         <Radio className="h-3.5 w-3.5" />
                         Share Live GPS with Group
@@ -846,7 +852,7 @@ export function SosEmergencyModal({
                       <button
                         type="button"
                         onClick={triggerDemoSos}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#132625]/20 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/40 hover:bg-[#F1ECE1] cursor-pointer"
+                        className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-[#132625]/20 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/40 hover:bg-[#F1ECE1] cursor-pointer"
                       >
                         Use Corridor GPS
                       </button>
@@ -855,7 +861,7 @@ export function SosEmergencyModal({
                     <button
                       type="button"
                       onClick={handleStopSos}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#1B5E3F] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#144830] cursor-pointer"
+                      className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-[#1B5E3F] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#144830] cursor-pointer"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Mark Safe
@@ -866,14 +872,14 @@ export function SosEmergencyModal({
                     href={whatsappHref}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#132625]/18 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/38 hover:bg-[#F1ECE1]"
+                    className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-[#132625]/18 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/38 hover:bg-[#F1ECE1]"
                   >
                     <ExternalLink className="h-3.5 w-3.5 text-[#1B5E3F]" />
                     WhatsApp Location
                   </a>
                   <a
                     href={smsHref}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#132625]/18 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/38 hover:bg-[#F1ECE1]"
+                    className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-[#132625]/18 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/38 hover:bg-[#F1ECE1]"
                   >
                     <PhoneCall className="h-3.5 w-3.5 text-[#C97A1B]" />
                     SMS Location
@@ -923,7 +929,7 @@ export function SosEmergencyModal({
                     <a
                       key={`${c.service}-${c.number}`}
                       href={`tel:${c.number}`}
-                      className={`flex items-center justify-between gap-3 px-4 py-3 text-xs transition-colors hover:bg-[#F1ECE1] ${
+                      className={`flex min-h-[48px] items-center justify-between gap-3 px-4 py-3 text-xs transition-colors hover:bg-[#F1ECE1] ${
                         idx % 2 === 0 ? "sm:border-r sm:border-[#132625]/10" : ""
                       } ${idx >= 2 ? "sm:border-t sm:border-[#132625]/10" : ""}`}
                     >

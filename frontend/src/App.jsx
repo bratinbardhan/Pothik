@@ -2114,7 +2114,7 @@ export default function App() {
       <ErrorBoundary>
         <main
           id="planner-section"
-          className="mx-auto -mt-2 flex w-full max-w-7xl flex-1 items-start gap-6 px-4 pt-4 pb-10 sm:px-6 lg:px-8 scroll-mt-6"
+          className="mx-auto -mt-2 flex w-full max-w-7xl flex-1 items-start gap-6 px-3.5 pt-4 pb-24 sm:px-6 lg:px-8 lg:pb-10 scroll-mt-6"
         >
           <DesktopSidebarNav
             activeTab={activeTab}

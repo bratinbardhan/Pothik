@@ -97,7 +97,7 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#132625]/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-[#132625]/50 p-0 sm:p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Pothik Account Access"
@@ -109,16 +109,19 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
         >
           <motion.div
             key="auth-modal-panel"
-            initial={{ opacity: 0, y: 8, scale: 0.985 }}
+            initial={{ opacity: 0, y: 14, scale: 0.99 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.985 }}
+            exit={{ opacity: 0, y: 10, scale: 0.99 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#132625]/15 bg-[#FBF9F4] text-[#132625] shadow-[0_24px_54px_rgba(19,38,37,0.22)]"
+            className="pothik-safe-bottom max-h-[90dvh] w-full sm:max-w-md overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[#132625]/15 bg-[#FBF9F4] text-[#132625] shadow-[0_24px_54px_rgba(19,38,37,0.22)]"
           >
             <div className="h-[3px] w-full bg-[#132625]" aria-hidden="true" />
+            <div className="sm:hidden pt-2.5" aria-hidden="true">
+              <div className="mx-auto h-1 w-10 rounded-full bg-[#132625]/20" />
+            </div>
 
             {/* Sunlit Editorial Header */}
-            <div className="border-b border-[#132625]/10 px-6 pt-6 pb-4">
+            <div className="border-b border-[#132625]/10 px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-display text-sm font-bold tracking-tight text-[#132625]">
                   pothik<span className="text-[#C97A1B]">.</span>
@@ -127,7 +130,7 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
                   type="button"
                   onClick={onClose}
                   aria-label="Close sign in dialog"
-                  className="rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
+                  className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -144,13 +147,13 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
             </div>
 
             {/* Form Body */}
-            <div className="px-6 pt-4 pb-6">
+            <div className="px-4 sm:px-6 pt-4 pb-6">
               {/* Underline Tab Switcher */}
               <div className="flex items-center gap-6 border-b border-[#132625]/10 text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => switchMode("login")}
-                  className={`-mb-px border-b-2 pb-2.5 transition-colors duration-150 cursor-pointer ${
+                  className={`-mb-px min-h-[44px] border-b-2 pb-2.5 transition-colors duration-150 cursor-pointer ${
                     mode === "login"
                       ? "border-[#132625] text-[#132625]"
                       : "border-transparent text-[#3B5250] hover:text-[#132625]"
@@ -161,7 +164,7 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
                 <button
                   type="button"
                   onClick={() => switchMode("signup")}
-                  className={`-mb-px border-b-2 pb-2.5 transition-colors duration-150 cursor-pointer ${
+                  className={`-mb-px min-h-[44px] border-b-2 pb-2.5 transition-colors duration-150 cursor-pointer ${
                     mode === "signup"
                       ? "border-[#132625] text-[#132625]"
                       : "border-transparent text-[#3B5250] hover:text-[#132625]"
@@ -193,7 +196,7 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
                             if (error) setError("");
                           }}
                           placeholder="Aarav Sen"
-                          className="w-full rounded-xl border border-[#132625]/18 bg-white py-2.5 pl-9 pr-3 text-sm text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
+                          className="min-h-[44px] w-full rounded-xl border border-[#132625]/18 bg-white py-2.5 pl-9 pr-3 text-base sm:text-sm text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -216,7 +219,7 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
                             if (error) setError("");
                           }}
                           placeholder="Siliguri"
-                          className="w-full rounded-xl border border-[#132625]/18 bg-white py-2.5 pl-9 pr-3 text-sm text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
+                          className="min-h-[44px] w-full rounded-xl border border-[#132625]/18 bg-white py-2.5 pl-9 pr-3 text-base sm:text-sm text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -242,7 +245,7 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
                         if (error) setError("");
                       }}
                       placeholder="you@example.com"
-                      className="w-full rounded-xl border border-[#132625]/18 bg-white py-2.5 pl-9 pr-3 text-sm text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
+                      className="min-h-[44px] w-full rounded-xl border border-[#132625]/18 bg-white py-2.5 pl-9 pr-3 text-base sm:text-sm text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -267,7 +270,7 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
                         if (error) setError("");
                       }}
                       placeholder="At least 6 characters"
-                      className="w-full rounded-xl border border-[#132625]/18 bg-white py-2.5 pl-9 pr-3 text-sm text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
+                      className="min-h-[44px] w-full rounded-xl border border-[#132625]/18 bg-white py-2.5 pl-9 pr-3 text-base sm:text-sm text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -282,7 +285,7 @@ export default function AuthModal({ open, initialMode = "login", onClose, onAuth
                 <button
                   type="submit"
                   disabled={loading}
-                  className="pothik-btn-primary mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#132625] px-4 py-2.5 text-sm font-semibold text-[#FBF9F4] hover:bg-[#0D1B1A] disabled:opacity-60 cursor-pointer"
+                  className="pothik-btn-primary mt-1 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#132625] px-4 py-2.5 text-sm font-semibold text-[#FBF9F4] hover:bg-[#0D1B1A] disabled:opacity-60 cursor-pointer"
                 >
                   {mode === "signup" ? <UserPlus className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
                   {loading

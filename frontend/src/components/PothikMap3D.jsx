@@ -650,31 +650,31 @@ export default function PothikMap3D({
       <div ref={containerRef} className="h-full w-full" />
 
       {/* Compact 3D Camera & Surface Controls (Bottom-Left) */}
-      <div className="pointer-events-auto absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-1.5">
-        <div className="inline-flex items-center rounded-full border border-[#162A2C]/15 bg-[#FAF8F3]/95 p-0.5 shadow-md backdrop-blur-md">
+      <div className="pointer-events-auto absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-3.5rem)] flex-wrap items-center gap-1.5">
+        <div className="inline-flex items-center rounded-full border border-[#132625]/15 bg-[#FBF9F4]/95 p-0.5 shadow-md backdrop-blur-md">
           <button
             type="button"
             onClick={() => setSurface("terrain")}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+            className={`inline-flex min-h-[34px] sm:min-h-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
               surface === "terrain"
-                ? "bg-[#162A2C] text-[#FAF8F3]"
-                : "text-[#162A2C]/75 hover:text-[#162A2C]"
+                ? "bg-[#132625] text-[#FBF9F4]"
+                : "text-[#3B5250] hover:text-[#132625]"
             }`}
           >
-            <MapIcon className="h-3 w-3 text-[#C87D1E]" />
-            Terrain
+            <MapIcon className="h-3 w-3 text-[#C97A1B]" />
+            <span>Terrain</span>
           </button>
           <button
             type="button"
             onClick={() => setSurface("satellite")}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+            className={`inline-flex min-h-[34px] sm:min-h-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
               surface === "satellite"
-                ? "bg-[#162A2C] text-[#FAF8F3]"
-                : "text-[#162A2C]/75 hover:text-[#162A2C]"
+                ? "bg-[#1B5E3F] text-[#FBF9F4]"
+                : "text-[#3B5250] hover:text-[#132625]"
             }`}
           >
-            <Satellite className="h-3 w-3 text-[#C87D1E]" />
-            Satellite
+            <Satellite className="h-3 w-3 text-[#C97A1B]" />
+            <span>Satellite</span>
           </button>
         </div>
 
@@ -682,30 +682,36 @@ export default function PothikMap3D({
           type="button"
           onClick={handleTogglePitch}
           title="Toggle 3D tilt angle"
-          className="inline-flex items-center gap-1 rounded-full border border-[#162A2C]/15 bg-[#FAF8F3]/95 px-2.5 py-1 text-[11px] font-bold text-[#162A2C] shadow-md backdrop-blur-md transition hover:border-[#C87D1E] cursor-pointer"
+          aria-label="Toggle 3D tilt angle"
+          className="inline-flex min-h-[34px] sm:min-h-0 items-center gap-1 rounded-full border border-[#132625]/15 bg-[#FBF9F4]/95 px-2.5 py-1 text-[11px] font-bold text-[#132625] shadow-md backdrop-blur-md transition hover:border-[#C97A1B] cursor-pointer"
         >
-          <Mountain className="h-3 w-3 text-[#1F5E3B]" />
-          {steepPitch ? "Tilt 60°" : "Angle 24°"}
+          <Mountain className="h-3 w-3 text-[#1B5E3F]" />
+          <span>
+            <span className="hidden sm:inline">{steepPitch ? "Tilt " : "Angle "}</span>
+            {steepPitch ? "60°" : "24°"}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={handleRotate45}
           title="Rotate 3D view 45 degrees"
-          className="inline-flex items-center gap-1 rounded-full border border-[#162A2C]/15 bg-[#FAF8F3]/95 px-2.5 py-1 text-[11px] font-bold text-[#162A2C] shadow-md backdrop-blur-md transition hover:border-[#C87D1E] cursor-pointer"
+          aria-label="Rotate 3D view 45 degrees"
+          className="inline-flex min-h-[34px] sm:min-h-0 items-center gap-1 rounded-full border border-[#132625]/15 bg-[#FBF9F4]/95 px-2.5 py-1 text-[11px] font-bold text-[#132625] shadow-md backdrop-blur-md transition hover:border-[#C97A1B] cursor-pointer"
         >
-          <RotateCw className="h-3 w-3 text-[#C87D1E]" />
-          Rotate
+          <RotateCw className="h-3 w-3 text-[#C97A1B]" />
+          <span className="hidden sm:inline">Rotate</span>
         </button>
 
         <button
           type="button"
           onClick={handleResetCamera}
           title="Reset 3D camera orientation"
-          className="inline-flex items-center gap-1 rounded-full border border-[#162A2C]/15 bg-[#FAF8F3]/95 px-2.5 py-1 text-[11px] font-bold text-[#162A2C] shadow-md backdrop-blur-md transition hover:border-[#C87D1E] cursor-pointer"
+          aria-label="Reset 3D camera orientation"
+          className="inline-flex min-h-[34px] sm:min-h-0 items-center gap-1 rounded-full border border-[#132625]/15 bg-[#FBF9F4]/95 px-2.5 py-1 text-[11px] font-bold text-[#132625] shadow-md backdrop-blur-md transition hover:border-[#C97A1B] cursor-pointer"
         >
-          <Compass className="h-3 w-3 text-[#162A2C]/70" />
-          Reset
+          <Compass className="h-3 w-3 text-[#3B5250]" />
+          <span className="hidden sm:inline">Reset</span>
         </button>
       </div>
     </div>

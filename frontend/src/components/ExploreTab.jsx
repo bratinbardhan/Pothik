@@ -634,7 +634,7 @@ export default function ExploreTab({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Example: 3 friends from Siliguri for 3 days under 12000, quiet tea garden stay..."
-              className="w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2.5 text-sm text-[#132625] placeholder-[#3B5250]/65 transition-colors duration-200 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
+              className="min-h-[76px] w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2.5 text-base sm:text-sm text-[#132625] placeholder-[#3B5250]/65 transition-colors duration-200 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
             />
 
             <div className="flex flex-wrap gap-1.5">
@@ -643,21 +643,21 @@ export default function ExploreTab({
                   key={chip}
                   type="button"
                   onClick={() => setPrompt(chip)}
-                  className="rounded-md border border-[#132625]/12 bg-white/85 px-2.5 py-1 text-xs font-medium text-[#132625]/85 transition-colors duration-200 hover:border-[#132625]/30 hover:bg-white cursor-pointer"
+                  className="min-h-[38px] rounded-md border border-[#132625]/12 bg-white/85 px-2.5 py-1.5 text-left text-xs font-medium text-[#132625]/85 transition-colors duration-200 hover:border-[#132625]/30 hover:bg-white cursor-pointer"
                 >
                   {chip}
                 </button>
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 pt-1">
               <span className="text-xs text-[#3B5250]">
                 Covers Darjeeling, Kurseong, Kalimpong, Dooars, and Sikkim roads.
               </span>
               <button
                 type="submit"
                 disabled={loading}
-                className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-2 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] disabled:opacity-60 cursor-pointer"
+                className="pothik-btn-primary pothik-tactile-btn inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] disabled:opacity-60 cursor-pointer"
               >
                 {loading ? (
                   <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -705,7 +705,7 @@ export default function ExploreTab({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <label className="text-xs font-medium text-[#132625]/85">
               Group budget ({currency})
               <input
@@ -731,33 +731,35 @@ export default function ExploreTab({
                     onBudgetPerPersonChange?.(nextPp);
                   }
                 }}
-                className="font-mono-num mt-1 h-[42px] w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2.5 text-sm text-[#132625] transition-colors duration-200 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
+                className="font-mono-num mt-1 min-h-[44px] w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2.5 text-base sm:text-sm text-[#132625] transition-colors duration-200 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
               />
             </label>
 
-            <label className="text-xs font-medium text-[#132625]/85">
-              Days
-              <input
-                type="number"
-                min={1}
-                max={14}
-                value={days}
-                onChange={(e) => setDays(e.target.value)}
-                className="font-mono-num mt-1 h-[42px] w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2.5 text-sm text-[#132625] transition-colors duration-200 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
-              />
-            </label>
+            <div className="grid grid-cols-2 gap-3 sm:col-span-1 lg:col-span-2">
+              <label className="text-xs font-medium text-[#132625]/85">
+                Days
+                <input
+                  type="number"
+                  min={1}
+                  max={14}
+                  value={days}
+                  onChange={(e) => setDays(e.target.value)}
+                  className="font-mono-num mt-1 min-h-[44px] w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2.5 text-base sm:text-sm text-[#132625] transition-colors duration-200 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
+                />
+              </label>
 
-            <label className="text-xs font-medium text-[#132625]/85">
-              Travelers
-              <input
-                type="number"
-                min={1}
-                max={12}
-                value={travelers}
-                onChange={(e) => setTravelers(e.target.value)}
-                className="font-mono-num mt-1 h-[42px] w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2.5 text-sm text-[#132625] transition-colors duration-200 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
-              />
-            </label>
+              <label className="text-xs font-medium text-[#132625]/85">
+                Travelers
+                <input
+                  type="number"
+                  min={1}
+                  max={12}
+                  value={travelers}
+                  onChange={(e) => setTravelers(e.target.value)}
+                  className="font-mono-num mt-1 min-h-[44px] w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2.5 text-base sm:text-sm text-[#132625] transition-colors duration-200 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
+                />
+              </label>
+            </div>
 
             <div className="text-xs font-medium text-[#132625]/85">
               <span className="mb-1 block">Starting town</span>
@@ -773,7 +775,7 @@ export default function ExploreTab({
               />
             </div>
 
-            <div className="col-span-2 text-xs font-medium text-[#132625]/85 sm:col-span-1">
+            <div className="text-xs font-medium text-[#132625]/85">
               <span className="mb-1 block">Group type</span>
               <PothikSelect
                 ariaLabel="Group type"
@@ -848,7 +850,7 @@ export default function ExploreTab({
               <button
                 type="submit"
                 disabled={loading}
-                className="pothik-btn-primary pothik-tactile-btn w-full rounded-lg bg-[#C97A1B] px-3.5 py-2.5 text-xs font-semibold text-[#FBF9F4] hover:bg-[#A86515] disabled:opacity-60 cursor-pointer"
+                className="pothik-btn-primary pothik-tactile-btn min-h-[44px] w-full rounded-lg bg-[#C97A1B] px-3.5 py-2.5 text-xs font-semibold text-[#FBF9F4] hover:bg-[#A86515] disabled:opacity-60 cursor-pointer"
               >
                 {loading ? "Finding..." : "Generate Options"}
               </button>
@@ -959,13 +961,13 @@ export default function ExploreTab({
                       ).
                     </p>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                    <div className="mt-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5">
                       <button
                         type="button"
                         onClick={() =>
                           onApplySuggestedBudget?.(minViablePp, reqFit.destination_name)
                         }
-                        className="pothik-btn-primary pothik-tactile-btn group/btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-3.5 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
+                        className="pothik-btn-primary pothik-tactile-btn group/btn inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#1B5E3F] px-3.5 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
                       >
                         <span>Raise budget to {formatMoney(minViablePp)}/pax</span>
                         <ArrowRight
@@ -981,7 +983,7 @@ export default function ExploreTab({
                           onClick={() =>
                             onApplySuggestedDays?.(suggestedDays, reqFit.destination_name)
                           }
-                          className="pothik-btn-soft inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-[#132625] cursor-pointer"
+                          className="pothik-btn-soft inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-[#132625] cursor-pointer"
                         >
                           <span>
                             Shorten to {suggestedDays}{" "}
@@ -1063,7 +1065,7 @@ export default function ExploreTab({
                       <button
                         type="button"
                         onClick={() => onApplySuggestedBudget?.(minRegional)}
-                        className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
+                        className="pothik-btn-primary pothik-tactile-btn inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
                       >
                         <span>Adjust budget to {formatMoney(minRegional)}/pax</span>
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -1097,7 +1099,7 @@ export default function ExploreTab({
                         return (
                           <div
                             key={cOpt.destination_id || cOpt.destination_name || cIdx}
-                            className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+                            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-3 first:pt-1 last:pb-0"
                           >
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
@@ -1121,7 +1123,7 @@ export default function ExploreTab({
                               onClick={() =>
                                 onApplySuggestedBudget?.(minPp, cOpt.destination_name)
                               }
-                              className="pothik-btn-soft inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#1B5E3F] cursor-pointer"
+                              className="pothik-btn-soft inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#1B5E3F] cursor-pointer"
                             >
                               <span>Raise budget &amp; plan</span>
                               <ArrowRight className="h-3.5 w-3.5" />
@@ -1280,7 +1282,7 @@ export default function ExploreTab({
                       </div>
 
                       {/* Tier 3: Hairline Footer with Price, Cushion & Primary CTA */}
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#132625]/10 pt-3">
+                      <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#132625]/10 pt-3">
                         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                           <span className="font-mono-num text-base font-bold text-[#132625]">
                             {formatMoney(opt.per_person_inr || Math.round((opt.estimated_total_inr || 0) / Math.max(1, travelers)))}
@@ -1315,7 +1317,7 @@ export default function ExploreTab({
                               onSelectOption?.(opt, meta);
                             }
                           }}
-                          className="pothik-btn-primary pothik-tactile-btn group/btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
+                          className="pothik-btn-primary pothik-tactile-btn group/btn inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
                         >
                           <span>Open route &amp; stay</span>
                           <ArrowRight

@@ -19,6 +19,7 @@ import {
   Plus,
   LocateFixed,
   Loader2,
+  SlidersHorizontal,
 } from "lucide-react";
 import { usePreferences } from "../context/PreferencesContext";
 import { searchLocations } from "../api";
@@ -142,9 +143,11 @@ export default function HeroLanding({
   const [vibeText, setVibeText] = useState("");
   const [busy, setBusy] = useState(false);
   const [sliderActive, setSliderActive] = useState(false);
+  const [quickSettingsOpen, setQuickSettingsOpen] = useState(false);
 
   const originRef = useRef(null);
   const destRef = useRef(null);
+  const quickSettingsRef = useRef(null);
   const prevCurrencyRef = useRef(currency);
   const prevPropBudgetRef = useRef(propBudgetInr);
   const lastEmittedBudgetRef = useRef(null);
@@ -250,11 +253,15 @@ export default function HeroLanding({
       if (destRef.current && !destRef.current.contains(e.target)) {
         setDestOpen(false);
       }
+      if (quickSettingsRef.current && !quickSettingsRef.current.contains(e.target)) {
+        setQuickSettingsOpen(false);
+      }
     }
     function handleEsc(e) {
       if (e.key === "Escape") {
         setOriginOpen(false);
         setDestOpen(false);
+        setQuickSettingsOpen(false);
       }
     }
     document.addEventListener("mousedown", handleOutside);
@@ -357,6 +364,7 @@ export default function HeroLanding({
     0,
     Math.min(100, ((clampedSliderInr - 1000) / (25000 - 1000)) * 100)
   );
+  const clampedBubblePct = Math.max(12, Math.min(88, sliderPct));
   const sliderTierShort =
     dynamicTierMeta.label === "Boutique Hills" ? "Boutique" : dynamicTierMeta.label;
 
@@ -558,9 +566,9 @@ export default function HeroLanding({
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-6">
-      <header className="relative z-40 flex flex-wrap items-center justify-between gap-3 pb-4">
-        <a href="#top" className="group flex items-center gap-2.5 text-[#132625]">
+    <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3 sm:pt-4 pb-6">
+      <header className="relative z-40 flex items-center justify-between gap-2 pb-3.5 sm:pb-4">
+        <a href="#top" className="group flex shrink-0 items-center gap-2 sm:gap-2.5 text-[#132625]">
           <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#132625]/15 bg-[#F1ECE1] shadow-xs transition group-hover:border-[#C97A1B]/50">
             <svg width="26" height="24" viewBox="0 0 34 30" aria-hidden="true">
               {/* Hand-drawn Himalayan mountain crest */}
@@ -592,12 +600,125 @@ export default function HeroLanding({
               />
             </svg>
           </span>
-          <span className="font-display text-2xl font-bold tracking-tight text-[#132625]">
+          <span className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#132625]">
             pothik<span className="text-[#C97A1B]">.</span>
           </span>
         </a>
 
-        <div className="flex flex-wrap items-center gap-2.5 text-sm">
+        {/* Uncluttered Mobile Header Controls (< 640px): SOS, Quick Settings, Profile/Sign In */}
+        <div ref={quickSettingsRef} className="relative flex sm:hidden shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenSos}
+            className={`pothik-sos-btn inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#B83227] px-2.5 text-xs font-bold text-white hover:bg-[#96261D] cursor-pointer ${
+              activeSos ? "pothik-sos-active" : ""
+            }`}
+          >
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+            <span>{activeSos ? "SOS!" : "SOS"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setQuickSettingsOpen((prev) => !prev)}
+            aria-label="Currency and display settings"
+            aria-expanded={quickSettingsOpen}
+            className={`flex h-10 w-10 items-center justify-center rounded-full border transition cursor-pointer ${
+              quickSettingsOpen
+                ? "border-[#C97A1B] bg-[#F1ECE1] text-[#132625]"
+                : "border-[#132625]/15 bg-[#FBF9F4] text-[#132625] hover:border-[#C97A1B]/50"
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4 text-[#C97A1B]" />
+          </button>
+
+          {authUser ? (
+            <ProfileMenu
+              user={authUser}
+              liveLocation={liveLocation}
+              activeRoomCode={activeRoomCode}
+              travelers={formTravelers}
+              onOpenAccessibility={onOpenAccessibility}
+              onGoToCrew={onGoToCrew}
+              onLogout={onLogout}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => onOpenAuth?.("login")}
+              className="pothik-btn-primary pothik-tactile-btn inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#132625] px-3 text-xs font-semibold text-[#FBF9F4] hover:bg-[#0D1B1A] cursor-pointer"
+            >
+              <LogIn className="h-3.5 w-3.5 text-[#C97A1B]" />
+              <span>Sign In</span>
+            </button>
+          )}
+
+          <AnimatePresence>
+            {quickSettingsOpen && (
+              <motion.div
+                key="mobile-quick-settings"
+                initial={reduceMotion ? false : { opacity: 0, y: -4, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                transition={{ duration: reduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+                role="dialog"
+                aria-label="Currency and accessibility settings"
+                className="absolute right-0 top-full z-50 mt-2 w-[min(18rem,calc(100vw-1.75rem))] rounded-2xl border border-[#132625]/15 bg-[#FBF9F4] p-3.5 shadow-xl"
+              >
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-[#3B5250]">
+                    Display Currency
+                  </span>
+                  <span className="font-mono-num text-[11px] font-bold text-[#1B5E3F]">
+                    {currencyMeta?.label || currency}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {currencyOptions.map((c) => {
+                    const isActive = currency === c.code;
+                    return (
+                      <button
+                        key={c.code}
+                        type="button"
+                        onClick={() => setCurrency(c.code)}
+                        className={`flex min-h-[40px] items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                          isActive
+                            ? "border-[#132625] bg-[#132625] text-[#FBF9F4]"
+                            : "border-[#132625]/15 bg-white text-[#132625] hover:border-[#C97A1B]"
+                        }`}
+                      >
+                        <span
+                          className={`font-mono-num text-[11px] ${
+                            isActive ? "text-[#C97A1B]" : "text-[#1B5E3F]"
+                          }`}
+                        >
+                          {c.symbol}
+                        </span>
+                        <span>{c.code}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="mt-3 border-t border-[#132625]/10 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickSettingsOpen(false);
+                      onOpenAccessibility?.();
+                    }}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#132625]/15 bg-[#F1ECE1] px-3.5 py-2 text-xs font-bold text-[#132625] transition hover:border-[#C97A1B] hover:bg-white cursor-pointer"
+                  >
+                    <Eye className="h-4 w-4 text-[#C97A1B]" />
+                    <span>Accessibility &amp; Display</span>
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Desktop Header Controls (>= 640px) */}
+        <div className="hidden sm:flex flex-wrap items-center gap-2.5 text-sm">
           <button
             type="button"
             onClick={() => handleNavClick("explore")}
@@ -683,7 +804,7 @@ export default function HeroLanding({
 
       <section
         id="top"
-        className="group relative flex min-h-[340px] flex-col justify-center overflow-hidden rounded-[28px] bg-[#132625] p-7 text-[#FBF9F4] shadow-md sm:p-11"
+        className="group relative flex min-h-[250px] sm:min-h-[340px] flex-col justify-center overflow-hidden rounded-[24px] sm:rounded-[28px] bg-[#132625] p-5 pb-11 text-[#FBF9F4] shadow-md sm:p-11"
       >
         <div
           className={`pointer-events-none absolute inset-0 bg-cover bg-[center_46%] ${
@@ -712,7 +833,7 @@ export default function HeroLanding({
           <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.18em] text-[#FBF9F4]/85">
             পথিক · North Bengal &amp; Eastern Himalayas
           </p>
-          <h1 className="mt-3 text-3xl font-bold leading-[1.06] tracking-tight text-white sm:text-5xl">
+          <h1 className="mt-3 text-3xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl">
             The hills are calling.
             <br />
             Let&apos;s plan{" "}
@@ -747,7 +868,7 @@ export default function HeroLanding({
           delay: reduceMotion ? 0 : 0.06,
           ease: [0.22, 1, 0.36, 1],
         }}
-        className="relative z-20 -mt-9 mx-2 sm:mx-6 overflow-visible rounded-2xl border border-[#132625]/12 bg-gradient-to-b from-white to-[#FBF9F4] p-5 shadow-[0_14px_34px_rgba(19,38,37,0.09),inset_0_1px_0_rgba(255,255,255,0.9)]"
+        className="relative z-20 -mt-7 sm:-mt-9 mx-1 sm:mx-6 overflow-visible rounded-2xl border border-[#132625]/12 bg-gradient-to-b from-white to-[#FBF9F4] p-4 sm:p-6 shadow-[0_14px_34px_rgba(19,38,37,0.09),inset_0_1px_0_rgba(255,255,255,0.9)]"
       >
         {/* Subtle Translucent Darjeeling Tea Steam / Himalayan Pine Motif Watermark */}
         <div
@@ -811,7 +932,7 @@ export default function HeroLanding({
                 }}
                 placeholder="Siliguri, Bagdogra, any town..."
                 autoComplete="off"
-                className="w-full rounded-xl border border-[#132625]/18 bg-[#FBF9F4] py-2.5 pl-9 pr-8 text-sm font-medium text-[#132625] transition-colors focus:border-[#C97A1B] focus:bg-white focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-[#132625]/18 bg-[#FBF9F4] py-2.5 pl-9 pr-8 text-base sm:text-sm font-medium text-[#132625] transition-colors focus:border-[#C97A1B] focus:bg-white focus:outline-none"
               />
               {originSearching && (
                 <Loader2 className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#C97A1B]" />
@@ -885,7 +1006,7 @@ export default function HeroLanding({
                 }}
                 placeholder="Darjeeling, Gangtok, Mirik..."
                 autoComplete="off"
-                className="w-full rounded-xl border border-[#132625]/18 bg-[#FBF9F4] py-2.5 pl-9 pr-8 text-sm font-medium text-[#132625] transition-colors focus:border-[#C97A1B] focus:bg-white focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-[#132625]/18 bg-[#FBF9F4] py-2.5 pl-9 pr-8 text-base sm:text-sm font-medium text-[#132625] transition-colors focus:border-[#C97A1B] focus:bg-white focus:outline-none"
               />
               {destSearching && (
                 <Loader2 className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#C97A1B]" />
@@ -944,61 +1065,65 @@ export default function HeroLanding({
             )}
           </div>
 
-          {/* Travelers Stepper */}
-          <div className="lg:col-span-2">
-            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#3B5250]">
-              Travelers
-            </span>
-            <div className="flex h-[42px] items-center justify-between rounded-xl border border-[#132625]/18 bg-[#FBF9F4] px-1.5">
-              <button
-                type="button"
-                aria-label="Decrease travelers"
-                onClick={() => updateTravelers(-1)}
-                disabled={formTravelers <= 1}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-[#132625] transition hover:bg-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <Minus className="h-3.5 w-3.5" />
-              </button>
-              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#132625]">
-                <Users className="h-3.5 w-3.5 text-[#C97A1B]" />
-                <span className="font-mono-num">{formTravelers}</span>
+          {/* Travelers + Trip Duration paired 2-col sub-row on mobile */}
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-4 lg:gap-3.5">
+            {/* Travelers Stepper */}
+            <div>
+              <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#3B5250]">
+                Travelers
               </span>
-              <button
-                type="button"
-                aria-label="Increase travelers"
-                onClick={() => updateTravelers(1)}
-                disabled={formTravelers >= 12}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-[#132625] transition hover:bg-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
+              <div className="flex h-[44px] items-center justify-between rounded-xl border border-[#132625]/18 bg-[#FBF9F4] px-1">
+                <button
+                  type="button"
+                  aria-label="Decrease travelers"
+                  onClick={() => updateTravelers(-1)}
+                  disabled={formTravelers <= 1}
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-[#132625] transition hover:bg-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#132625]">
+                  <Users className="h-3.5 w-3.5 text-[#C97A1B]" />
+                  <span className="font-mono-num">{formTravelers}</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label="Increase travelers"
+                  onClick={() => updateTravelers(1)}
+                  disabled={formTravelers >= 12}
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-[#132625] transition hover:bg-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Trip Duration (1 to 7 days) */}
+            <div>
+              <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#3B5250]">
+                Trip Duration
+              </span>
+              <PothikSelect
+                ariaLabel="Trip duration"
+                value={formDays}
+                onChange={(val) => setFormDays(Number(val))}
+                align="right"
+                options={[
+                  { value: 1, label: "1 day", sublabel: "Same-day hill run" },
+                  { value: 2, label: "2 days / 1 night", sublabel: "Quick weekend" },
+                  { value: 3, label: "3 days / 2 nights", sublabel: "Classic escape" },
+                  { value: 4, label: "4 days / 3 nights", sublabel: "Unhurried hills" },
+                  { value: 5, label: "5 days / 4 nights", sublabel: "Deep valley trail" },
+                  { value: 6, label: "6 days / 5 nights", sublabel: "Multi-hub circuit" },
+                  { value: 7, label: "7 days / 6 nights", sublabel: "Full Himalayan loop" },
+                ]}
+                menuClassName="min-w-[205px]"
+              />
             </div>
           </div>
 
-          {/* Trip Duration (1 to 7 days) */}
-          <div className="lg:col-span-2">
-            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#3B5250]">
-              Trip Duration
-            </span>
-            <PothikSelect
-              ariaLabel="Trip duration"
-              value={formDays}
-              onChange={(val) => setFormDays(Number(val))}
-              options={[
-                { value: 1, label: "1 day", sublabel: "Same-day hill run" },
-                { value: 2, label: "2 days / 1 night", sublabel: "Quick weekend" },
-                { value: 3, label: "3 days / 2 nights", sublabel: "Classic escape" },
-                { value: 4, label: "4 days / 3 nights", sublabel: "Unhurried hills" },
-                { value: 5, label: "5 days / 4 nights", sublabel: "Deep valley trail" },
-                { value: 6, label: "6 days / 5 nights", sublabel: "Multi-hub circuit" },
-                { value: 7, label: "7 days / 6 nights", sublabel: "Full Himalayan loop" },
-              ]}
-              menuClassName="min-w-[205px]"
-            />
-          </div>
-
           {/* Budget / Person */}
-          <label className="lg:col-span-2">
+          <label className="sm:col-span-2 lg:col-span-2">
             <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#3B5250]">
               Budget / Person ({currency})
             </span>
@@ -1013,7 +1138,7 @@ export default function HeroLanding({
                 value={formBudget}
                 onChange={(e) => handleBudgetInputChange(e.target.value)}
                 onBlur={handleBudgetInputBlur}
-                className="font-mono-num h-[42px] w-full rounded-xl border border-[#132625]/18 bg-[#FBF9F4] pl-8 pr-3 text-sm font-medium text-[#132625] transition-colors focus:border-[#C97A1B] focus:bg-white focus:outline-none"
+                className="font-mono-num min-h-[44px] w-full rounded-xl border border-[#132625]/18 bg-[#FBF9F4] pl-8 pr-3 text-base sm:text-sm font-medium text-[#132625] transition-colors focus:border-[#C97A1B] focus:bg-white focus:outline-none"
               />
             </div>
           </label>
@@ -1055,7 +1180,7 @@ export default function HeroLanding({
                         duration: reduceMotion ? 0 : 0.14,
                         ease: [0.22, 1, 0.36, 1],
                       }}
-                      style={{ left: `${sliderPct}%` }}
+                      style={{ left: `${clampedBubblePct}%` }}
                       className="pointer-events-none absolute -top-9 z-30 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[#C97A1B]/40 bg-[#132625] px-2.5 py-1 shadow-[0_8px_18px_rgba(19,38,37,0.22)]"
                     >
                       <span className="font-mono-num text-xs font-bold text-[#FBF9F4]">
@@ -1135,7 +1260,7 @@ export default function HeroLanding({
             <button
               type="submit"
               disabled={busy}
-              className="pothik-btn-crafted pothik-tactile-btn inline-flex h-[42px] w-full lg:w-auto lg:min-w-[205px] items-center justify-center gap-1.5 rounded-xl bg-[#1B5E3F] px-5 text-sm font-bold text-[#FBF9F4] hover:bg-[#132625] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-crafted pothik-tactile-btn inline-flex min-h-[46px] w-full lg:w-auto lg:min-w-[205px] items-center justify-center gap-1.5 rounded-xl bg-[#1B5E3F] px-5 text-sm font-bold text-[#FBF9F4] hover:bg-[#132625] disabled:opacity-60 cursor-pointer"
             >
               {busy ? "Building..." : "Build my trip"}
               <ArrowUpRight className="h-4 w-4" />
@@ -1148,19 +1273,19 @@ export default function HeroLanding({
           className="relative z-10 mt-3.5 flex flex-col gap-2 border-t border-[#132625]/10 pt-3.5 sm:flex-row sm:items-center"
         >
           <div className="relative flex-1">
-            <Sparkles className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#C97A1B]" />
+            <Sparkles className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#C97A1B]" />
             <input
               type="text"
               value={vibeText}
               onChange={(e) => setVibeText(e.target.value)}
               placeholder='Or describe your trip: "3 friends, 3 days under 12000 for calm hill views near Siliguri"'
-              className="w-full rounded-xl border border-[#132625]/12 bg-[#FBF9F4] py-2 pl-9 pr-3 text-xs text-[#132625] placeholder:text-[#3B5250]/65 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-[#132625]/12 bg-[#FBF9F4] py-2 pl-9 pr-3 text-base sm:text-sm text-[#132625] placeholder:text-[#3B5250]/65 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={busy || !vibeText.trim()}
-            className="pothik-btn-crafted pothik-tactile-btn rounded-xl bg-[#C97A1B] px-4 py-2 text-xs font-bold text-[#FBF9F4] hover:bg-[#A86515] disabled:opacity-50 cursor-pointer"
+            className="pothik-btn-crafted pothik-tactile-btn min-h-[44px] w-full sm:w-auto rounded-xl bg-[#C97A1B] px-4 py-2 text-xs font-bold text-[#FBF9F4] hover:bg-[#A86515] disabled:opacity-50 cursor-pointer"
           >
             Match My Vibe
           </button>
@@ -1168,8 +1293,8 @@ export default function HeroLanding({
       </motion.div>
 
       {/* Borderless Editorial KPI Cards */}
-      <div className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <div className="pothik-kpi-card group rounded-2xl p-4 sm:p-5">
+      <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+        <div className="pothik-kpi-card group rounded-2xl p-3.5 sm:p-5">
           <TopoContourCorner />
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
@@ -1209,7 +1334,7 @@ export default function HeroLanding({
           </div>
         </div>
 
-        <div className="pothik-kpi-card group rounded-2xl p-4 sm:p-5">
+        <div className="pothik-kpi-card group rounded-2xl p-3.5 sm:p-5">
           <TopoContourCorner />
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
@@ -1237,7 +1362,7 @@ export default function HeroLanding({
           </div>
         </div>
 
-        <div className="pothik-kpi-card group rounded-2xl p-4 sm:p-5">
+        <div className="pothik-kpi-card group rounded-2xl p-3.5 sm:p-5">
           <TopoContourCorner />
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
@@ -1281,7 +1406,7 @@ export default function HeroLanding({
           </div>
         </div>
 
-        <div className="pothik-kpi-card group rounded-2xl p-4 sm:p-5">
+        <div className="pothik-kpi-card group rounded-2xl p-3.5 sm:p-5">
           <TopoContourCorner />
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">

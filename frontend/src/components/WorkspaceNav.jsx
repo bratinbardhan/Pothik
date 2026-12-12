@@ -306,7 +306,7 @@ export function MobileBottomNav({ activeTab = "explore", onSelectTab }) {
   return (
     <nav
       aria-label="Mobile Trip Navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#132625]/15 bg-[#FBF9F4]/95 backdrop-blur-md shadow-[0_-6px_24px_rgba(19,38,37,0.10)] lg:hidden"
+      className="pothik-safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-[#132625]/12 bg-[#FBF9F4]/95 backdrop-blur-md shadow-[0_-6px_24px_rgba(19,38,37,0.10)] lg:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-4">
         {NAV_ITEMS.map((item) => {
@@ -319,7 +319,7 @@ export function MobileBottomNav({ activeTab = "explore", onSelectTab }) {
               type="button"
               onClick={() => onSelectTab?.(item.id)}
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex min-h-[62px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] transition cursor-pointer ${
+              className={`relative flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] transition cursor-pointer ${
                 isActive
                   ? "font-bold text-[#132625]"
                   : "font-medium text-[#3B5250] hover:text-[#132625]"

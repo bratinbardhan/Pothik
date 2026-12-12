@@ -249,8 +249,8 @@ export default function HotPicksStrip({
   return (
     <section className="space-y-5">
       {/* Open-Canvas Editorial Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#132625]/10">
-        <div className="pb-3.5">
+      <div className="flex flex-col gap-2 border-b border-[#132625]/12 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+        <div className="pb-2 sm:pb-3.5">
           <p className="pothik-eyebrow">
             NEAR {String(areaLabel || "Siliguri").toUpperCase()} · HANDPICKED TRAILS
           </p>
@@ -263,7 +263,11 @@ export default function HotPicksStrip({
         </div>
 
         {/* Crisp Underline Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-5" role="tablist" aria-label="Destination filters">
+        <div
+          className="pothik-no-scrollbar flex w-full items-center gap-5 overflow-x-auto whitespace-nowrap sm:w-auto"
+          role="tablist"
+          aria-label="Destination filters"
+        >
           {FILTER_TABS.map((tab) => {
             const isActive = activeFilter === tab.id;
             return (
@@ -273,7 +277,7 @@ export default function HotPicksStrip({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveFilter(tab.id)}
-                className={`relative pb-3 text-xs transition-colors duration-200 cursor-pointer ${
+                className={`relative inline-flex min-h-[40px] shrink-0 items-center pb-2.5 pt-1 text-xs transition-colors duration-200 cursor-pointer ${
                   isActive
                     ? "font-semibold text-[#132625]"
                     : "font-medium text-[#3B5250] hover:text-[#132625]"
@@ -318,32 +322,36 @@ export default function HotPicksStrip({
       )}
 
       {!loading && !error && filteredPicks.length > 0 && (
-        <div
-          key={activeFilter}
-          className="grid grid-cols-1 gap-5 md:grid-cols-3"
-        >
-          {filteredPicks.slice(0, 6).map((pick, idx) => {
-            const keyId = pick.destination_id || pick.destination_name;
-            const isSelected =
-              activeSelectedDest &&
-              activeSelectedDest.toLowerCase() === pick.destination_name.toLowerCase();
-            const theme = getSpotTheme(pick);
-            const imgFailed = Boolean(failedImages[keyId]);
-            const hasDist = Number.isFinite(Number(pick.distance_km)) && Number(pick.distance_km) > 0;
+        <div className="space-y-2">
+          <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#3B5250] sm:hidden">
+            Swipe to explore nearby hills -&gt;
+          </p>
+          <div
+            key={activeFilter}
+            className="pothik-no-scrollbar -mx-3.5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-3.5 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3"
+          >
+            {filteredPicks.slice(0, 6).map((pick, idx) => {
+              const keyId = pick.destination_id || pick.destination_name;
+              const isSelected =
+                activeSelectedDest &&
+                activeSelectedDest.toLowerCase() === pick.destination_name.toLowerCase();
+              const theme = getSpotTheme(pick);
+              const imgFailed = Boolean(failedImages[keyId]);
+              const hasDist = Number.isFinite(Number(pick.distance_km)) && Number(pick.distance_km) > 0;
 
-            return (
-              <motion.div
-                key={keyId}
-                initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: "some" }}
-                transition={{
-                  duration: reduceMotion ? 0 : 0.22,
-                  delay: reduceMotion ? 0 : Math.min(idx, 5) * 0.04,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="flex"
-              >
+              return (
+                <motion.div
+                  key={keyId}
+                  initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: "some" }}
+                  transition={{
+                    duration: reduceMotion ? 0 : 0.22,
+                    delay: reduceMotion ? 0 : Math.min(idx, 5) * 0.04,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="flex w-[84vw] max-w-[320px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:shrink"
+                >
                 <article
                   className={`pothik-plate group flex w-full flex-col justify-between overflow-visible rounded-2xl ${
                     isSelected ? "border-[#C97A1B] ring-1 ring-[#C97A1B]/40" : ""
@@ -429,7 +437,7 @@ export default function HotPicksStrip({
                     <button
                       type="button"
                       onClick={() => handleClickPlan(pick)}
-                      className="pothik-btn-primary pothik-tactile-btn group/btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-3.5 py-1.5 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
+                      className="pothik-btn-primary pothik-tactile-btn group/btn inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-3.5 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
                     >
                       <span>Plan this spot</span>
                       <ArrowRight
@@ -445,6 +453,7 @@ export default function HotPicksStrip({
               </motion.div>
             );
           })}
+          </div>
         </div>
       )}
     </section>
