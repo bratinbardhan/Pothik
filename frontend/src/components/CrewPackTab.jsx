@@ -560,12 +560,12 @@ export default function CrewPackTab({
   <meta charset="utf-8" />
   <title>Pothik Trip Brief - ${escapeHtml(destination)}</title>
   <style>
-    body { font-family: system-ui, sans-serif; color: #2A4356; background: #FDFBF7; margin: 28px; line-height: 1.5; }
-    h1 { margin: 0 0 4px; font-size: 22px; color: #2A4356; }
+    body { font-family: system-ui, sans-serif; color: #162A2C; background: #FAF8F3; margin: 28px; line-height: 1.5; }
+    h1 { margin: 0 0 4px; font-size: 22px; color: #162A2C; }
     h2 { margin: 20px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #d9d4c7; padding-bottom: 4px; }
     .meta { font-size: 12px; color: #4f6475; }
     .box { background: #ffffff; border: 1px solid #e0dbd0; border-radius: 8px; padding: 12px 14px; margin-top: 8px; font-size: 13px; }
-    .warn { border-left: 4px solid #C0392B; background: #fdf3f2; }
+    .warn { border: 1px solid #B83227; background: #fdf3f2; }
     ul { margin: 6px 0; padding-left: 18px; }
     li { margin: 4px 0; }
     @media print { body { background: #ffffff; margin: 14px; } }
@@ -640,42 +640,42 @@ export default function CrewPackTab({
 
   const outlookLower = String(weatherData?.golden_window?.visibility_outlook || "").toLowerCase();
   const outlookDotColor = outlookLower.includes("high")
-    ? "bg-[#2E6F40]"
+    ? "bg-[#1F5E3B]"
     : outlookLower.includes("cloud")
-    ? "bg-[#C0392B]"
-    : "bg-[#D48822]";
+    ? "bg-[#B83227]"
+    : "bg-[#C87D1E]";
 
   return (
-    <div className="space-y-6 text-[#2A4356]">
+    <div className="space-y-6 text-[#162A2C]">
       {/* Shared Trip Room Card */}
-      <div className="rounded-xl border border-[#2A4356]/12 bg-white p-5 sm:p-6">
+      <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-[#D48822]" />
-              <h2 className="font-display text-xl font-bold tracking-tight text-[#2A4356]">
+              <KeyRound className="h-4 w-4 text-[#C87D1E]" />
+              <h2 className="font-display text-xl font-bold tracking-tight text-[#162A2C]">
                 Shared Trip Room &amp; Crew Sync
               </h2>
             </div>
-            <p className="mt-0.5 text-xs text-[#2A4356]/70">
-              Share one room code for <span className="font-semibold text-[#2A4356]">{destination}</span> so friends see the same checklist and expenses.
+            <p className="mt-0.5 text-xs text-[#162A2C]/70">
+              Share one room code for <span className="font-semibold text-[#162A2C]">{destination}</span> so friends see the same checklist and expenses.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2E6F40] tabular-nums">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#2E6F40]" aria-hidden="true" />
+            <span className="font-mono-num inline-flex items-center gap-1.5 text-xs font-medium text-[#1F5E3B]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1F5E3B]" aria-hidden="true" />
               {connectedPeers} live
             </span>
-            <span className="rounded-md border border-[#2A4356]/15 bg-[#F7F3EA] px-2.5 py-1 font-mono text-xs font-bold text-[#2A4356]">
+            <span className="font-mono-num rounded-md border border-[#162A2C]/15 bg-[#F2EDE3] px-2.5 py-1 text-xs font-bold text-[#162A2C]">
               {roomInfo?.room_code || resolvedRoomCode}
             </span>
             <button
               type="button"
               onClick={handleCopyCode}
-              className="inline-flex items-center gap-1 rounded-md border border-[#2A4356]/15 bg-white px-2.5 py-1 text-xs font-medium text-[#2A4356] transition-colors duration-200 hover:border-[#2A4356]/30 hover:bg-[#F7F3EA] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-[#162A2C]/15 bg-white px-2.5 py-1 text-xs font-medium text-[#162A2C] transition-colors duration-200 hover:border-[#162A2C]/30 hover:bg-[#F2EDE3] cursor-pointer"
             >
-              {copied ? <Check className="h-3 w-3 text-[#2E6F40]" /> : <Copy className="h-3 w-3" />}
+              {copied ? <Check className="h-3 w-3 text-[#1F5E3B]" /> : <Copy className="h-3 w-3" />}
               <span>{copied ? "Copied" : "Copy"}</span>
             </button>
           </div>
@@ -686,60 +686,60 @@ export default function CrewPackTab({
             type="button"
             disabled={loading}
             onClick={handleCreateRoom}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A4356] px-3.5 py-2 text-xs font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#1f3342] disabled:opacity-60 cursor-pointer"
+            className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-lg bg-[#162A2C] px-3.5 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] disabled:opacity-60 cursor-pointer"
           >
             {loading ? (
               <RefreshCw className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Users className="h-3.5 w-3.5 text-[#D48822]" />
+              <Users className="h-3.5 w-3.5 text-[#C87D1E]" />
             )}
             <span>{isPersistedRoom ? "Create New Room Code" : "Create Shared Room"}</span>
           </button>
 
-          <span className="text-xs text-[#2A4356]/70">
+          <span className="text-xs text-[#162A2C]/70">
             Active crew: {members.map((m) => m.name).join(", ")}
           </span>
         </div>
 
-        <form onSubmit={handleJoinRoom} className="mt-4 grid grid-cols-1 gap-2 border-t border-[#2A4356]/10 pt-4 sm:grid-cols-4">
+        <form onSubmit={handleJoinRoom} className="mt-4 grid grid-cols-1 gap-2 border-t border-[#162A2C]/10 pt-4 sm:grid-cols-4">
           <input
             type="text"
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value)}
             placeholder="Room code (e.g. DAR-4821)"
-            className="rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3 py-2 text-xs uppercase transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
+            className="font-mono-num rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs uppercase transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
           />
           <input
             type="text"
             value={joinName}
             onChange={(e) => setJoinName(e.target.value)}
             placeholder="Your name (optional to view)"
-            className="rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
+            className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
           />
           <input
             type="text"
             value={joinOrigin}
             onChange={(e) => setJoinOrigin(e.target.value)}
             placeholder="Starting town"
-            className="rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
+            className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
           />
           <button
             type="submit"
             disabled={loading}
-            className="rounded-lg bg-[#D48822] px-3 py-2 text-xs font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#b8731a] disabled:opacity-60 cursor-pointer"
+            className="pothik-btn-primary rounded-lg bg-[#C87D1E] px-3 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#AE6B17] disabled:opacity-60 cursor-pointer"
           >
             Join / Load Room
           </button>
         </form>
 
         {statusMessage && (
-          <div className="mt-3 rounded-r-lg border-l-2 border-[#2E6F40] bg-[#F7F3EA] px-3.5 py-2 text-xs font-medium text-[#2E6F40]">
+          <div className="mt-3 rounded-lg border border-[#1F5E3B]/25 bg-[#F2EDE3] px-3.5 py-2 text-xs font-medium text-[#1F5E3B]">
             {statusMessage}
           </div>
         )}
 
         {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#C0392B]/25 bg-[#C0392B]/5 px-3 py-2 text-xs text-[#C0392B]">
+          <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#B83227]/25 bg-[#B83227]/5 px-3 py-2 text-xs text-[#B83227]">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -747,16 +747,16 @@ export default function CrewPackTab({
       </div>
 
       {/* Fair Meet-Up & Group Rally Hub */}
-      <div className="rounded-xl border border-[#2A4356]/12 bg-white p-5 sm:p-6">
+      <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 shrink-0 text-[#D48822]" />
-              <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
+              <MapPin className="h-4 w-4 shrink-0 text-[#C87D1E]" />
+              <h3 className="font-display text-lg font-bold tracking-tight text-[#162A2C]">
                 Fair Meet-Up &amp; Rally Point
               </h3>
             </div>
-            <p className="mt-0.5 text-xs text-[#2A4356]/70">
+            <p className="mt-0.5 text-xs text-[#162A2C]/70">
               Find a fair midpoint for friends coming from different towns.
             </p>
           </div>
@@ -764,7 +764,7 @@ export default function CrewPackTab({
           <button
             type="button"
             onClick={onOpenMeetup}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#D48822] px-4 py-2 text-xs font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#b8731a]"
+            className="pothik-btn-primary inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#C87D1E] px-4 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#AE6B17]"
           >
             <Navigation className="h-3.5 w-3.5" />
             <span>{meetupResult?.recommended ? "Recalculate Fair Meet-Up" : "Open Fair Meet-Up Solver"}</span>
@@ -772,26 +772,26 @@ export default function CrewPackTab({
         </div>
 
         {meetupResult?.recommended && (
-          <div className="mt-4 rounded-r-lg border-l-2 border-[#2E6F40] bg-[#F7F3EA] p-4 text-xs">
+          <div className="mt-4 rounded-lg border border-[#1F5E3B]/25 bg-[#F2EDE3] p-4 text-xs">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <div className="text-[11px] font-semibold text-[#2E6F40]">
+                <div className="text-[11px] font-semibold text-[#1F5E3B]">
                   Recommended Rally Hub
                 </div>
-                <div className="font-display mt-0.5 text-base font-bold text-[#2A4356]">
+                <div className="font-display mt-0.5 text-base font-bold text-[#162A2C]">
                   {meetupResult.recommended.name}
                 </div>
                 {meetupResult.recommended.area && (
-                  <div className="text-xs text-[#2A4356]/70">
+                  <div className="text-xs text-[#162A2C]/70">
                     {meetupResult.recommended.area}
                   </div>
                 )}
               </div>
 
-              <div className="text-right text-xs font-semibold text-[#2A4356] tabular-nums">
+              <div className="font-mono-num text-right text-xs font-semibold text-[#162A2C]">
                 <span>Avg {meetupResult.recommended.avg_eta_min} min</span>
-                <span className="mx-1.5 text-[#2A4356]/35">·</span>
-                <span className="text-[#2E6F40]">
+                <span className="mx-1.5 text-[#162A2C]/35">·</span>
+                <span className="text-[#1F5E3B]">
                   Spread {meetupResult.recommended.eta_spread_min} min
                 </span>
               </div>
@@ -799,13 +799,16 @@ export default function CrewPackTab({
 
             {Array.isArray(meetupResult.recommended.per_friend) &&
               meetupResult.recommended.per_friend.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-[#2A4356]/10 pt-3 text-xs text-[#2A4356]/85 tabular-nums">
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-[#162A2C]/10 pt-3 text-xs text-[#162A2C]/85">
                   {meetupResult.recommended.per_friend.map((pf, idx) => (
                     <span key={`${pf.name || "friend"}-${idx}`} className="inline-flex items-center gap-1.5">
-                      <Clock className="h-3 w-3 shrink-0 text-[#D48822]" />
-                      <span className="font-semibold text-[#2A4356]">{pf.name}</span>
-                      {pf.location ? ` (${pf.location})` : ""}: {pf.eta_min} min
-                      {pf.approx_km != null ? ` (${pf.approx_km} km)` : ""}
+                      <Clock className="h-3 w-3 shrink-0 text-[#C87D1E]" />
+                      <span className="font-semibold text-[#162A2C]">{pf.name}</span>
+                      {pf.location ? ` (${pf.location})` : ""}:{" "}
+                      <span className="font-mono-num font-semibold">{pf.eta_min} min</span>
+                      {pf.approx_km != null ? (
+                        <span className="font-mono-num text-[#162A2C]/70">({pf.approx_km} km)</span>
+                      ) : null}
                     </span>
                   ))}
                 </div>
@@ -815,92 +818,95 @@ export default function CrewPackTab({
       </div>
 
       {/* Live Weather, Elevation & Golden Window */}
-      <div className="rounded-xl border border-[#2A4356]/12 bg-white p-5 sm:p-6">
+      <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
         <div>
           <div className="flex items-center gap-2">
-            <CloudSun className="h-4 w-4 text-[#D48822]" />
-            <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
+            <CloudSun className="h-4 w-4 text-[#C87D1E]" />
+            <h3 className="font-display text-lg font-bold tracking-tight text-[#162A2C]">
               Live Weather, Elevation &amp; Golden Window
             </h3>
           </div>
-          <p className="mt-0.5 text-xs text-[#2A4356]/70">
+          <p className="mt-0.5 text-xs text-[#162A2C]/70">
             Local temperatures, rain odds, cash to carry, and morning mountain visibility.
           </p>
         </div>
 
         {weatherLoading && !weatherData ? (
-          <p className="mt-3 text-xs text-[#2A4356]/70">Checking mountain weather...</p>
+          <p className="mt-3 text-xs text-[#162A2C]/70">Checking mountain weather...</p>
         ) : weatherData ? (
           <div className="mt-4 space-y-4 text-xs">
             {/* Hairline-Divided 4-Cell Weather Strip */}
-            <div className="grid grid-cols-2 divide-y divide-[#2A4356]/10 rounded-lg border border-[#2A4356]/10 bg-[#F7F3EA]/65 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="grid grid-cols-2 divide-y divide-[#162A2C]/10 rounded-lg border border-[#162A2C]/10 bg-[#F2EDE3]/65 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
               <div className="p-3.5">
-                <div className="text-[11px] font-medium text-[#2A4356]/60">Condition</div>
-                <div className="font-display mt-0.5 text-sm font-bold text-[#2A4356]">
+                <div className="text-[11px] font-medium text-[#162A2C]/60">Condition</div>
+                <div className="font-display mt-0.5 text-sm font-bold text-[#162A2C]">
                   {weatherData.condition}
                 </div>
-                <div className="mt-0.5 text-xs text-[#2A4356]/75 tabular-nums">
+                <div className="font-mono-num mt-0.5 text-xs text-[#162A2C]/75">
                   {weatherData.min_temp_c}°C – {weatherData.max_temp_c}°C
                 </div>
               </div>
 
               <div className="p-3.5">
-                <div className="flex items-center gap-1 text-[11px] font-medium text-[#2A4356]/60">
-                  <Droplets className="h-3 w-3 text-[#2A4356]" />
+                <div className="flex items-center gap-1 text-[11px] font-medium text-[#162A2C]/60">
+                  <Droplets className="h-3 w-3 text-[#162A2C]" />
                   <span>Rain &amp; Wind</span>
                 </div>
-                <div className="font-display mt-0.5 text-sm font-bold text-[#2A4356] tabular-nums">
+                <div className="font-mono-num mt-0.5 text-sm font-bold text-[#162A2C]">
                   {weatherData.rain_probability_pct}% rain
                 </div>
-                <div className="mt-0.5 flex items-center gap-1 text-xs text-[#2A4356]/75 tabular-nums">
+                <div className="font-mono-num mt-0.5 flex items-center gap-1 text-xs text-[#162A2C]/75">
                   <Wind className="h-3 w-3" />
                   <span>{weatherData.wind_kmh} km/h</span>
                 </div>
               </div>
 
               <div className="p-3.5">
-                <div className="text-[11px] font-medium text-[#2A4356]/60">Elevation</div>
-                <div className="font-display mt-0.5 text-sm font-bold text-[#2A4356] tabular-nums">
+                <div className="text-[11px] font-medium text-[#162A2C]/60">Elevation</div>
+                <div className="font-mono-num mt-0.5 text-sm font-bold text-[#162A2C]">
                   {Number(weatherData.elevation_m || 0).toLocaleString("en-IN")} m
                 </div>
-                <div className="mt-0.5 text-xs font-medium text-[#2E6F40]">
+                <div className="mt-0.5 text-xs font-medium text-[#1F5E3B]">
                   {weatherData.destination}
                 </div>
               </div>
 
               <div className="p-3.5">
-                <div className="flex items-center gap-1 text-[11px] font-medium text-[#2A4356]/60">
-                  <Banknote className="h-3 w-3 text-[#2E6F40]" />
+                <div className="flex items-center gap-1 text-[11px] font-medium text-[#162A2C]/60">
+                  <Banknote className="h-3 w-3 text-[#1F5E3B]" />
                   <span>Cash Buffer</span>
                 </div>
-                <div className="font-display mt-0.5 text-sm font-bold text-[#2E6F40] tabular-nums">
+                <div className="font-mono-num mt-0.5 text-sm font-bold text-[#1F5E3B]">
                   {formatMoney(weatherData.recommended_cash_buffer_inr)}
                 </div>
-                <div className="mt-0.5 text-xs text-[#2A4356]/70">per traveler</div>
+                <div className="mt-0.5 text-xs text-[#162A2C]/70">per traveler</div>
               </div>
             </div>
 
             {weatherData.golden_window && (
-              <div className="rounded-r-lg border-l-2 border-[#D48822] bg-[#F7F3EA] py-3 pl-4 pr-3">
+              <div className="rounded-lg border border-[#C87D1E]/25 bg-[#F2EDE3] px-4 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#2A4356] tabular-nums">
-                    <Sun className="h-4 w-4 text-[#D48822]" />
-                    {weatherData.golden_window.has_kanchenjunga_view
-                      ? "Kanchenjunga Golden Window"
-                      : "Morning Scenic Window"}
-                    : {weatherData.golden_window.best_hours}
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#162A2C]">
+                    <Sun className="h-4 w-4 text-[#C87D1E]" />
+                    <span>
+                      {weatherData.golden_window.has_kanchenjunga_view
+                        ? "Kanchenjunga Golden Window"
+                        : "Morning Scenic Window"}
+                      :{" "}
+                      <span className="font-mono-num">{weatherData.golden_window.best_hours}</span>
+                    </span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2A4356]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#162A2C]">
                     <span className={`h-1.5 w-1.5 rounded-full ${outlookDotColor}`} aria-hidden="true" />
                     {weatherData.golden_window.visibility_outlook}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-[#2A4356]/80">{weatherData.golden_window.tip}</p>
+                <p className="mt-1 text-xs text-[#162A2C]/80">{weatherData.golden_window.tip}</p>
               </div>
             )}
 
             {Array.isArray(weatherData.packing_tips) && weatherData.packing_tips.length > 0 && (
-              <ul className="list-disc space-y-1 pl-4 text-xs text-[#2A4356]/80">
+              <ul className="list-disc space-y-1 pl-4 text-xs text-[#162A2C]/80">
                 {weatherData.packing_tips.map((tip, idx) => (
                   <li key={idx}>{tip}</li>
                 ))}
@@ -908,22 +914,22 @@ export default function CrewPackTab({
             )}
           </div>
         ) : (
-          <p className="mt-3 text-xs text-[#2A4356]/70">
+          <p className="mt-3 text-xs text-[#162A2C]/70">
             Weather summary unavailable right now; packing list remains ready offline.
           </p>
         )}
       </div>
 
       {/* Permits & Checkpost Advisories */}
-      <div className="rounded-xl border border-[#2A4356]/12 bg-white p-5 sm:p-6">
+      <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
         <div className="mb-3.5">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-[#C0392B]" />
-            <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
+            <ShieldAlert className="h-4 w-4 text-[#B83227]" />
+            <h3 className="font-display text-lg font-bold tracking-tight text-[#162A2C]">
               Regional Permits &amp; Checkpost Advisories
             </h3>
           </div>
-          <p className="mt-0.5 text-xs text-[#2A4356]/70">
+          <p className="mt-0.5 text-xs text-[#162A2C]/70">
             Checkpost papers, ID rules, and West Bengal–Sikkim cab handoffs.
           </p>
         </div>
@@ -931,27 +937,31 @@ export default function CrewPackTab({
           {permits.map((p, idx) => (
             <div
               key={idx}
-              className="rounded-r-lg border-l-2 border-[#C0392B] bg-[#F7F3EA]/70 py-2.5 pl-4 pr-3 text-xs"
+              className="rounded-lg border border-[#B83227]/25 bg-[#F2EDE3]/70 px-4 py-2.5 text-xs"
             >
-              <div className="font-semibold text-[#C0392B]">{p.title}</div>
-              <p className="mt-1 text-[#2A4356]">{p.requirement}</p>
-              <p className="mt-0.5 text-[11px] text-[#2A4356]/70">Where: {p.where}</p>
+              <div className="font-semibold text-[#B83227]">{p.title}</div>
+              <p className="mt-1 text-[#162A2C]">{p.requirement}</p>
+              <p className="mt-0.5 text-[11px] text-[#162A2C]/70">Where: {p.where}</p>
             </div>
           ))}
         </div>
       </div>
 
       {/* Hill Packing Checklist */}
-      <div className="rounded-xl border border-[#2A4356]/12 bg-white p-5 sm:p-6">
+      <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
-              <Backpack className="h-4 w-4 text-[#D48822]" />
-              <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356] tabular-nums">
-                Before You Leave: Packing Checklist ({completedCount}/{checklist.length})
+              <Backpack className="h-4 w-4 text-[#C87D1E]" />
+              <h3 className="font-display text-lg font-bold tracking-tight text-[#162A2C]">
+                Before You Leave: Packing Checklist (
+                <span className="font-mono-num">
+                  {completedCount}/{checklist.length}
+                </span>
+                )
               </h3>
             </div>
-            <p className="mt-0.5 text-xs text-[#2A4356]/70">
+            <p className="mt-0.5 text-xs text-[#162A2C]/70">
               Layers and gear matched to season, elevation, and your group.
             </p>
           </div>
@@ -960,7 +970,7 @@ export default function CrewPackTab({
             <select
               value={season}
               onChange={(e) => regenerateForProfile(e.target.value, ageGroup)}
-              className="rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-2.5 py-1.5 text-xs font-medium transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
+              className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-2.5 py-1.5 text-xs font-medium transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
             >
               {SEASONS.map((s) => (
                 <option key={s} value={s}>
@@ -971,7 +981,7 @@ export default function CrewPackTab({
             <select
               value={ageGroup}
               onChange={(e) => regenerateForProfile(season, e.target.value)}
-              className="rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-2.5 py-1.5 text-xs font-medium transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
+              className="rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-2.5 py-1.5 text-xs font-medium transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
             >
               {AGE_GROUPS.map((g) => (
                 <option key={g} value={g}>
@@ -984,13 +994,13 @@ export default function CrewPackTab({
 
         {/* Readiness Progress Bar */}
         <div className="mt-4">
-          <div className="mb-1.5 flex justify-between text-xs text-[#2A4356]/75 tabular-nums">
+          <div className="mb-1.5 flex justify-between text-xs text-[#162A2C]/75">
             <span className="font-medium">Crew Readiness</span>
-            <span className="font-display font-bold text-[#2E6F40]">{progressPct}%</span>
+            <span className="font-mono-num font-bold text-[#1F5E3B]">{progressPct}%</span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#2A4356]/10">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[#162A2C]/10">
             <div
-              className="h-full rounded-full bg-[#2E6F40] transition-all duration-300"
+              className="h-full rounded-full bg-[#1F5E3B] transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -1000,10 +1010,10 @@ export default function CrewPackTab({
           {checklist.map((item) => {
             const priorityColor =
               item.priority === "Mandatory"
-                ? "text-[#C0392B]"
+                ? "text-[#B83227]"
                 : item.priority === "Custom"
-                ? "text-[#2E6F40]"
-                : "text-[#9A5B0E]";
+                ? "text-[#1F5E3B]"
+                : "text-[#9A5D12]";
             return (
               <button
                 key={item.id}
@@ -1011,27 +1021,27 @@ export default function CrewPackTab({
                 onClick={() => handleToggleItem(item.id)}
                 className={`flex w-full items-start justify-between gap-2.5 rounded-lg border p-3 text-left text-xs transition-colors duration-200 cursor-pointer ${
                   item.checked
-                    ? "border-[#2E6F40]/35 bg-[#2E6F40]/[0.04]"
-                    : "border-[#2A4356]/12 bg-white hover:border-[#2A4356]/30 hover:bg-[#F7F3EA]/50"
+                    ? "border-[#1F5E3B]/35 bg-[#1F5E3B]/[0.04]"
+                    : "border-[#162A2C]/12 bg-white hover:border-[#162A2C]/30 hover:bg-[#F2EDE3]/50"
                 }`}
               >
                 <div className="flex min-w-0 items-start gap-2.5">
                   {item.checked ? (
-                    <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-[#2E6F40]" />
+                    <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-[#1F5E3B]" />
                   ) : (
-                    <Square className="mt-0.5 h-4 w-4 shrink-0 text-[#2A4356]/45" />
+                    <Square className="mt-0.5 h-4 w-4 shrink-0 text-[#162A2C]/45" />
                   )}
                   <div className="min-w-0">
                     <div
                       className={
                         item.checked
-                          ? "line-through text-[#2A4356]/50"
-                          : "font-semibold text-[#2A4356]"
+                          ? "line-through text-[#162A2C]/50"
+                          : "font-semibold text-[#162A2C]"
                       }
                     >
                       {item.label}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#2A4356]/60">{item.category}</div>
+                    <div className="mt-0.5 text-[11px] text-[#162A2C]/60">{item.category}</div>
                   </div>
                 </div>
                 <span className={`shrink-0 text-[11px] font-semibold ${priorityColor}`}>
@@ -1048,13 +1058,13 @@ export default function CrewPackTab({
             value={customItem}
             onChange={(e) => setCustomItem(e.target.value)}
             placeholder="Add custom item (e.g. Tripod, Trekking pole)"
-            className="flex-1 rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
+            className="flex-1 rounded-lg border border-[#162A2C]/15 bg-[#F2EDE3]/55 px-3 py-2 text-xs transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1 rounded-lg bg-[#2A4356] px-3.5 py-2 text-xs font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#1f3342] cursor-pointer"
+            className="pothik-btn-primary inline-flex items-center gap-1 rounded-lg bg-[#162A2C] px-3.5 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] cursor-pointer"
           >
-            <Plus className="h-3.5 w-3.5 text-[#D48822]" />
+            <Plus className="h-3.5 w-3.5 text-[#C87D1E]" />
             <span>Add Item</span>
           </button>
         </form>
@@ -1068,16 +1078,16 @@ export default function CrewPackTab({
       />
 
       {/* Offline & Printable Trip Brief */}
-      <div className="rounded-xl border border-[#2A4356]/12 bg-white p-5 sm:p-6">
+      <div className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-[#D48822]" />
-              <h3 className="font-display text-lg font-bold tracking-tight text-[#2A4356]">
+              <FileText className="h-4 w-4 text-[#C87D1E]" />
+              <h3 className="font-display text-lg font-bold tracking-tight text-[#162A2C]">
                 Trip Pass &amp; Offline Brief
               </h3>
             </div>
-            <p className="mt-0.5 text-xs text-[#2A4356]/70">
+            <p className="mt-0.5 text-xs text-[#162A2C]/70">
               Save routes, permits, checklist, and crew splits before heading into weak-signal hills.
             </p>
           </div>
@@ -1086,12 +1096,12 @@ export default function CrewPackTab({
             <button
               type="button"
               onClick={handleCopyTripSummary}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A4356]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#2A4356] transition-colors duration-200 hover:border-[#2A4356]/30 hover:bg-[#F7F3EA] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#162A2C]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#162A2C] transition-colors duration-200 hover:border-[#162A2C]/30 hover:bg-[#F2EDE3] cursor-pointer"
             >
               {summaryCopied ? (
-                <Check className="h-3.5 w-3.5 text-[#2E6F40]" />
+                <Check className="h-3.5 w-3.5 text-[#1F5E3B]" />
               ) : (
-                <Copy className="h-3.5 w-3.5 text-[#D48822]" />
+                <Copy className="h-3.5 w-3.5 text-[#C87D1E]" />
               )}
               <span>{summaryCopied ? "Copied summary" : "Copy trip summary"}</span>
             </button>
@@ -1099,7 +1109,7 @@ export default function CrewPackTab({
               type="button"
               disabled={exportingPdf}
               onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2E6F40] px-4 py-2 text-xs font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#235631] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-lg bg-[#1F5E3B] px-4 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#17482D] disabled:opacity-60 cursor-pointer"
             >
               <FileDown className="h-4 w-4" />
               <span>{exportingPdf ? "Building PDF..." : "Download Trip Pass (PDF)"}</span>
@@ -1107,17 +1117,17 @@ export default function CrewPackTab({
             <button
               type="button"
               onClick={handlePrintBrief}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A4356] px-4 py-2 text-xs font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#1f3342] cursor-pointer"
+              className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-lg bg-[#162A2C] px-4 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] cursor-pointer"
             >
-              <Printer className="h-3.5 w-3.5 text-[#D48822]" />
+              <Printer className="h-3.5 w-3.5 text-[#C87D1E]" />
               <span>Print / Save PDF</span>
             </button>
             <button
               type="button"
               onClick={handleDownloadOfflineText}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A4356]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#2A4356] transition-colors duration-200 hover:border-[#2A4356]/30 hover:bg-[#F7F3EA] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#162A2C]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#162A2C] transition-colors duration-200 hover:border-[#162A2C]/30 hover:bg-[#F2EDE3] cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5 text-[#2E6F40]" />
+              <Download className="h-3.5 w-3.5 text-[#1F5E3B]" />
               <span>Download Offline (.txt)</span>
             </button>
           </div>
@@ -1126,7 +1136,7 @@ export default function CrewPackTab({
         {summaryCopied && (
           <div
             role="status"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-[#2E6F40]/25 bg-[#F7F3EA] px-3 py-1.5 text-xs font-medium text-[#2E6F40]"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-[#1F5E3B]/25 bg-[#F2EDE3] px-3 py-1.5 text-xs font-medium text-[#1F5E3B]"
           >
             <Check className="h-3.5 w-3.5" />
             <span>Trip summary copied to clipboard.</span>

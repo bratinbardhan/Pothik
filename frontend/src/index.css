@@ -1,23 +1,39 @@
 @import "tailwindcss";
 
+:root {
+  --pothik-canvas: #FAF8F3;
+  --pothik-paper: #F2EDE3;
+  --pothik-ink: #162A2C;
+  --pothik-gold: #C87D1E;
+  --pothik-forest: #1F5E3B;
+  --pothik-alert: #B83227;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Ensure cream canvas sits on body so z-0 falling petals are visible around cards */
   body {
-    background-color: #FDFBF7;
-    color: #2A4356;
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--pothik-canvas);
+    color: var(--pothik-ink);
     margin: 0;
     -webkit-font-smoothing: antialiased;
   }
 
+  ::selection {
+    background-color: rgba(200, 125, 30, 0.2);
+    color: #162A2C;
+  }
+
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(42, 67, 86, 0.22) transparent;
+    scrollbar-color: rgba(22, 42, 44, 0.22) transparent;
   }
 
   ::-webkit-scrollbar {
@@ -30,12 +46,12 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background-color: rgba(42, 67, 86, 0.22);
+    background-color: rgba(22, 42, 44, 0.22);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(42, 67, 86, 0.38);
+    background-color: rgba(22, 42, 44, 0.38);
   }
 }
 
@@ -60,7 +76,9 @@ html[data-high-contrast="true"] body {
 }
 
 html[data-high-contrast="true"] .bg-white,
+html[data-high-contrast="true"] .bg-\[\#FAF8F3\],
 html[data-high-contrast="true"] .bg-\[\#FDFBF7\],
+html[data-high-contrast="true"] .bg-\[\#F2EDE3\],
 html[data-high-contrast="true"] .bg-\[\#F6F1E7\],
 html[data-high-contrast="true"] .bg-\[\#F4EFE4\],
 html[data-high-contrast="true"] .bg-\[\#F7F3EA\],
@@ -96,44 +114,51 @@ html[data-reduce-motion="true"] *::after {
   scroll-behavior: auto !important;
 }
 
-/* Ensure cream canvas sits on body so z-0 falling petals are visible around cards */
-body {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  background-color: #FDFBF7;
-  color: #2A4356;
-}
-
-.font-display,
+/* Extend Fraunces editorial serif consistently to h1, h2, h3 & display figures */
 h1,
-h2 {
+h2,
+h3,
+.font-display {
   font-family: 'Fraunces', Georgia, serif;
   letter-spacing: -0.02em;
 }
 
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
 @layer components {
   .pothik-editorial-card {
-    background: #ffffff;
-    border: 1px solid rgba(42, 67, 86, 0.12);
+    background: linear-gradient(180deg, #ffffff 0%, #FAF8F3 100%);
+    border: 1px solid rgba(22, 42, 44, 0.11);
     transition: border-color 0.2s ease, background-color 0.2s ease;
   }
 
   .pothik-editorial-card:hover {
-    border-color: rgba(42, 67, 86, 0.3);
+    border-color: rgba(22, 42, 44, 0.28);
   }
 
   .pothik-btn-crafted {
     position: relative;
-    border: 1px solid rgba(42, 67, 86, 0.16);
-    box-shadow: 0 2px 0 rgba(42, 67, 86, 0.14);
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    border: 1px solid rgba(22, 42, 44, 0.16);
+    box-shadow: 0 2px 0 rgba(22, 42, 44, 0.14);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
   }
 
-  .pothik-btn-crafted:hover {
-    border-color: rgba(42, 67, 86, 0.32);
+  .pothik-btn-crafted:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: rgba(22, 42, 44, 0.3);
+    box-shadow: 0 6px 14px rgba(22, 42, 44, 0.12);
   }
 
-  .pothik-btn-crafted:active {
-    box-shadow: 0 1px 0 rgba(42, 67, 86, 0.16);
+  .pothik-btn-crafted:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: 0 1px 0 rgba(22, 42, 44, 0.16);
   }
 }
 
@@ -217,7 +242,7 @@ h2 {
 }
 
 .pothik-tab-enter {
-  animation: pothik-fade-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pothik-fade-up 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .pothik-card-lift {
@@ -225,71 +250,66 @@ h2 {
 }
 
 .pothik-card-lift:hover {
-  border-color: rgba(42, 67, 86, 0.3);
+  border-color: rgba(22, 42, 44, 0.28);
 }
 
-/* Subtle NER Traditional Geometric Motif Divider (Muga Gold + Tea Green + Slate) */
+/* Subtle NER Traditional Geometric Motif Divider (Muga Gold + First-Flush Green + Pine-Slate) */
 .ner-weave-strip {
   height: 4px;
   width: 100%;
   background: repeating-linear-gradient(
     90deg,
-    #2A4356 0px,
-    #2A4356 18px,
-    #D48822 18px,
-    #D48822 30px,
-    #2E6F40 30px,
-    #2E6F40 44px,
-    #FDFBF7 44px,
-    #FDFBF7 50px
+    #162A2C 0px,
+    #162A2C 18px,
+    #C87D1E 18px,
+    #C87D1E 30px,
+    #1F5E3B 30px,
+    #1F5E3B 44px,
+    #FAF8F3 44px,
+    #FAF8F3 50px
   );
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pothik-petal-wrap,
-  .pothik-petal-sway,
-  .pothik-tab-enter,
-  .creeper-sway-gentle {
-    animation: none !important;
-  }
-}
-
-/* Extend Fraunces editorial serif consistently to h1, h2, h3 & display figures */
-h1,
-h2,
-h3,
-.font-display {
-  font-family: 'Fraunces', Georgia, serif;
-  letter-spacing: -0.02em;
 }
 
 /* Tactile Editorial Primary Button */
 .pothik-btn-primary {
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.pothik-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(22, 42, 44, 0.14);
+}
+
+.pothik-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 /* Tactile Secondary / Parchment Button */
 .pothik-btn-soft {
   background: #ffffff;
-  border: 1px solid rgba(42, 67, 86, 0.15);
+  border: 1px solid rgba(22, 42, 44, 0.15);
   transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
 .pothik-btn-soft:hover {
-  border-color: rgba(42, 67, 86, 0.32);
-  background: #f7f3ea;
+  border-color: rgba(22, 42, 44, 0.32);
+  background: #F2EDE3;
 }
 
 /* Borderless-Left Editorial KPI Card with Expanding Bottom Botanical Sheen */
 .pothik-kpi-card {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, #ffffff 0%, #faf6ee 100%);
-  border: 1px solid rgba(42, 67, 86, 0.11);
-  box-shadow: 0 2px 10px rgba(42, 67, 86, 0.035);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s ease,
-    border-color 0.28s ease;
+  background: linear-gradient(180deg, #ffffff 0%, #FAF8F3 100%);
+  border: 1px solid rgba(22, 42, 44, 0.11);
+  box-shadow: 0 2px 10px rgba(22, 42, 44, 0.035);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease,
+    border-color 0.24s ease;
 }
 
 .pothik-kpi-card::after {
@@ -300,17 +320,17 @@ h3,
   bottom: 0;
   height: 2.5px;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #2e6f40, #d48822);
+  background: linear-gradient(90deg, #1F5E3B, #C87D1E);
   transform: scaleX(0.18);
   opacity: 0.35;
   transform-origin: left center;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
 }
 
 .pothik-kpi-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(212, 136, 34, 0.38);
-  box-shadow: 0 14px 28px rgba(42, 67, 86, 0.09);
+  transform: translateY(-2px);
+  border-color: rgba(200, 125, 30, 0.38);
+  box-shadow: 0 12px 24px rgba(22, 42, 44, 0.08);
 }
 
 .pothik-kpi-card:hover::after {
@@ -350,25 +370,25 @@ h3,
 
 @keyframes pothik-sos-ring {
   0% {
-    box-shadow: 0 0 0 0 rgba(192, 57, 43, 0.42);
+    box-shadow: 0 0 0 0 rgba(184, 50, 39, 0.42);
   }
   70% {
-    box-shadow: 0 0 0 8px rgba(192, 57, 43, 0);
+    box-shadow: 0 0 0 8px rgba(184, 50, 39, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(192, 57, 43, 0);
+    box-shadow: 0 0 0 0 rgba(184, 50, 39, 0);
   }
 }
 
 .pothik-sos-btn {
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.22s ease,
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
     background-color 0.2s ease;
 }
 
 .pothik-sos-btn:hover {
   transform: translateY(-1.5px);
-  box-shadow: 0 8px 18px rgba(192, 57, 43, 0.28);
+  box-shadow: 0 8px 18px rgba(184, 50, 39, 0.28);
 }
 
 .pothik-sos-active {
@@ -376,7 +396,12 @@ h3,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pothik-petal-wrap,
+  .pothik-petal-sway,
+  .pothik-tab-enter,
+  .creeper-sway-gentle,
   .pothik-btn-primary,
+  .pothik-btn-crafted,
   .pothik-kpi-card::after,
   .pothik-modal-enter,
   .pothik-sos-active,

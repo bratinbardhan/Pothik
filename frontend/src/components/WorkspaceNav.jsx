@@ -15,7 +15,7 @@ const NAV_ITEMS = [
     step: "01",
     label: "Discover",
     mobileLabel: "Discover",
-    hint: "Vibe, picks & why",
+    hint: "Vibe, picks & towns",
     icon: Compass,
   },
   {
@@ -71,14 +71,14 @@ export function DesktopSidebarNav({
             <path
               d="M16,-14 C16,2 22,12 19,28 C17,34 15,38 18,44"
               fill="none"
-              stroke="#2E6F40"
+              stroke="#1F5E3B"
               strokeWidth="2.4"
               strokeLinecap="round"
             />
-            <path d="M18,10 C8,6 4,12 10,18 C14,17 17,14 18,10 Z" fill="#2E6F40" />
-            <path d="M19,20 C29,15 35,20 28,27 C24,26 21,23 19,20 Z" fill="#2E6F40" fillOpacity="0.82" />
+            <path d="M18,10 C8,6 4,12 10,18 C14,17 17,14 18,10 Z" fill="#1F5E3B" />
+            <path d="M19,20 C29,15 35,20 28,27 C24,26 21,23 19,20 Z" fill="#1F5E3B" fillOpacity="0.82" />
             <circle cx="15" cy="30" r="3.2" fill="#F2AEBE" />
-            <circle cx="15" cy="30" r="1.2" fill="#D48822" />
+            <circle cx="15" cy="30" r="1.2" fill="#C87D1E" />
           </svg>
 
           {/* Right vine stem (hidden only when tightly collapsed) */}
@@ -87,14 +87,14 @@ export function DesktopSidebarNav({
               <path
                 d="M40,-14 C39,4 34,14 37,29 C39,35 41,39 38,44"
                 fill="none"
-                stroke="#2E6F40"
+                stroke="#1F5E3B"
                 strokeWidth="2.4"
                 strokeLinecap="round"
               />
-              <path d="M38,12 C48,8 52,14 45,20 C41,19 39,16 38,12 Z" fill="#2E6F40" />
-              <path d="M36,22 C26,18 22,24 28,30 C32,29 35,26 36,22 Z" fill="#2E6F40" fillOpacity="0.8" />
+              <path d="M38,12 C48,8 52,14 45,20 C41,19 39,16 38,12 Z" fill="#1F5E3B" />
+              <path d="M36,22 C26,18 22,24 28,30 C32,29 35,26 36,22 Z" fill="#1F5E3B" fillOpacity="0.8" />
               <circle cx="40" cy="31" r="3" fill="#F2AEBE" />
-              <circle cx="40" cy="31" r="1.1" fill="#D48822" />
+              <circle cx="40" cy="31" r="1.1" fill="#C87D1E" />
             </svg>
           )}
         </div>
@@ -103,11 +103,11 @@ export function DesktopSidebarNav({
       {/* Main Grounded Sidebar Card */}
       <aside
         aria-label="Trip Planner Sections"
-        className="relative flex min-h-[480px] flex-col justify-between overflow-hidden rounded-[22px] border border-[#2A4356]/18 bg-gradient-to-b from-[#FFFFFF] via-[#FCF9F2] to-[#F4EFE4] p-4 shadow-[0_14px_34px_rgba(42,67,86,0.08)]"
+        className="relative flex min-h-[480px] flex-col justify-between overflow-hidden rounded-[22px] border border-[#162A2C]/16 bg-gradient-to-b from-[#FFFFFF] via-[#FAF8F3] to-[#F2EDE3] p-4 shadow-[0_14px_34px_rgba(22,42,44,0.08)]"
       >
-        {/* Top Wooden/Gold Trail Signboard Rim */}
+        {/* Top Trail Signboard Rim */}
         <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#2E6F40] via-[#D48822] to-[#2A4356]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#1F5E3B] via-[#C87D1E] to-[#162A2C]"
           aria-hidden="true"
         />
 
@@ -123,12 +123,12 @@ export function DesktopSidebarNav({
             <path
               d="M6,0 C14,26 2,52 12,82 C18,102 6,120 10,140"
               fill="none"
-              stroke="#2E6F40"
+              stroke="#1F5E3B"
               strokeWidth="1.6"
               strokeLinecap="round"
             />
-            <path d="M9,34 C19,29 22,36 14,41 Z" fill="#2E6F40" />
-            <path d="M11,80 C21,76 23,84 15,88 Z" fill="#2E6F40" />
+            <path d="M9,34 C19,29 22,36 14,41 Z" fill="#1F5E3B" />
+            <path d="M11,80 C21,76 23,84 15,88 Z" fill="#1F5E3B" />
             <circle cx="10" cy="112" r="2.6" fill="#EFA1B3" />
           </svg>
         )}
@@ -136,16 +136,16 @@ export function DesktopSidebarNav({
         <div>
           {/* Header Row */}
           <div
-            className={`mb-4 mt-1 flex items-center border-b border-[#2A4356]/12 pb-3 ${
+            className={`mb-4 mt-1 flex items-center border-b border-[#162A2C]/12 pb-3 ${
               collapsed ? "justify-center" : "justify-between px-1"
             }`}
           >
             {!collapsed && (
               <div>
-                <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#2E6F40]">
+                <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#1F5E3B]">
                   Trail Compass
                 </span>
-                <span className="font-display text-base font-bold text-[#2A4356]">
+                <span className="font-display text-base font-bold text-[#162A2C]">
                   Trip Workspace
                 </span>
               </div>
@@ -155,10 +155,10 @@ export function DesktopSidebarNav({
               onClick={onToggleCollapse}
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="rounded-xl border border-[#2A4356]/15 bg-white p-2 text-[#2A4356]/75 shadow-sm transition hover:border-[#D48822] hover:text-[#2A4356]"
+              className="rounded-xl border border-[#162A2C]/15 bg-white p-2 text-[#162A2C]/75 shadow-sm transition hover:border-[#C87D1E] hover:text-[#162A2C] cursor-pointer"
             >
               {collapsed ? (
-                <PanelLeftOpen className="h-4 w-4 text-[#D48822]" />
+                <PanelLeftOpen className="h-4 w-4 text-[#C87D1E]" />
               ) : (
                 <PanelLeftClose className="h-4 w-4" />
               )}
@@ -178,25 +178,21 @@ export function DesktopSidebarNav({
                   onClick={() => onSelectTab?.(item.id)}
                   aria-current={isActive ? "page" : undefined}
                   title={collapsed ? `${item.step} ${item.label}` : undefined}
-                  className={`group relative flex items-center rounded-2xl border transition-all ${
+                  className={`group relative flex items-center rounded-2xl border transition-all cursor-pointer ${
                     collapsed
                       ? "flex-col justify-center gap-1 px-2 py-3.5"
                       : "gap-3.5 px-3.5 py-3.5 text-left"
                   } ${
                     isActive
-                      ? "border-[#2A4356] bg-[#2A4356] text-[#FDFBF7] shadow-[0_8px_18px_rgba(42,67,86,0.22)]"
-                      : "border-transparent bg-white/75 text-[#2A4356] hover:border-[#D48822]/45 hover:bg-white"
+                      ? "border-[#162A2C] bg-[#162A2C] text-[#FAF8F3] shadow-[0_8px_18px_rgba(22,42,44,0.22)]"
+                      : "border-transparent bg-white/75 text-[#162A2C] hover:border-[#C87D1E]/45 hover:bg-white"
                   }`}
                 >
-                  {isActive && !collapsed && (
-                    <span className="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-[#D48822]" />
-                  )}
-
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
                       isActive
-                        ? "bg-white/15 text-[#D48822]"
-                        : "bg-[#F4EFE4] text-[#2A4356]/80 group-hover:bg-[#2E6F40]/12 group-hover:text-[#2E6F40]"
+                        ? "bg-white/15 text-[#C87D1E]"
+                        : "bg-[#F2EDE3] text-[#162A2C]/80 group-hover:bg-[#1F5E3B]/12 group-hover:text-[#1F5E3B]"
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -204,27 +200,32 @@ export function DesktopSidebarNav({
 
                   {collapsed ? (
                     <span
-                      className={`text-[11px] font-extrabold ${
-                        isActive ? "text-[#D48822]" : "text-[#2A4356]/70"
+                      className={`font-mono-num text-[11px] font-semibold ${
+                        isActive ? "text-[#C87D1E]" : "text-[#162A2C]/70"
                       }`}
                     >
                       {item.step}
                     </span>
                   ) : (
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-bold leading-tight">
-                        <span
-                          className={`mr-1.5 text-xs font-extrabold ${
-                            isActive ? "text-[#D48822]" : "text-[#2E6F40]"
-                          }`}
-                        >
-                          {item.step}
-                        </span>
-                        {item.label}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="truncate text-sm font-bold leading-tight">
+                          <span
+                            className={`font-mono-num mr-1.5 text-xs font-semibold ${
+                              isActive ? "text-[#C87D1E]" : "text-[#1F5E3B]"
+                            }`}
+                          >
+                            {item.step}
+                          </span>
+                          {item.label}
+                        </div>
+                        {isActive && (
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C87D1E]" aria-hidden="true" />
+                        )}
                       </div>
                       <div
                         className={`mt-0.5 truncate text-xs ${
-                          isActive ? "text-[#FDFBF7]/75" : "text-[#2A4356]/60"
+                          isActive ? "text-[#FAF8F3]/75" : "text-[#162A2C]/60"
                         }`}
                       >
                         {item.hint}
@@ -237,35 +238,34 @@ export function DesktopSidebarNav({
           </nav>
         </div>
 
-        {/* Grounded Bottom NER Heritage Badge (Darjeeling Tea + Dooars Royal Bengal Tiger Emblem) */}
+        {/* Bottom Regional Trail Badge */}
         {!collapsed ? (
-          <div className="mt-6 rounded-2xl border border-[#2E6F40]/20 bg-[#2E6F40]/8 p-3.5">
+          <div className="mt-6 rounded-2xl border border-[#1F5E3B]/20 bg-[#1F5E3B]/8 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#2E6F40]">
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#1F5E3B]">
                   Northeast Trails
                 </p>
-                <p className="font-display text-xs font-bold text-[#2A4356]">
+                <p className="font-display text-xs font-bold text-[#162A2C]">
                   Tea Hills &amp; Tiger Forests
                 </p>
               </div>
               <svg width="36" height="32" viewBox="0 0 40 36" aria-hidden="true">
-                {/* Darjeeling Tea Leaf + Warm Tiger Stripe Emblem */}
-                <path d="M8,28 C12,14 24,8 34,12 C26,22 18,28 8,28 Z" fill="#2E6F40" fillOpacity="0.88" />
-                <path d="M12,26 C18,18 24,14 31,13" stroke="#FDFBF7" strokeWidth="1.2" fill="none" />
-                <path d="M6,16 C10,10 17,8 22,10" stroke="#D48822" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-                <path d="M5,21 C9,17 13,16 17,17" stroke="#D48822" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+                <path d="M8,28 C12,14 24,8 34,12 C26,22 18,28 8,28 Z" fill="#1F5E3B" fillOpacity="0.88" />
+                <path d="M12,26 C18,18 24,14 31,13" stroke="#FAF8F3" strokeWidth="1.2" fill="none" />
+                <path d="M6,16 C10,10 17,8 22,10" stroke="#C87D1E" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+                <path d="M5,21 C9,17 13,16 17,17" stroke="#C87D1E" strokeWidth="1.8" strokeLinecap="round" fill="none" />
               </svg>
             </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-[#2A4356]/70">
-              Grounded for Siliguri, Darjeeling tea estates, Dooars sanctuaries, and Sikkim passes.
+            <p className="mt-1.5 text-[11px] leading-relaxed text-[#162A2C]/70">
+              Tailored for Siliguri, Darjeeling tea estates, Dooars sanctuaries, and Sikkim passes.
             </p>
           </div>
         ) : (
           <div className="mt-6 flex justify-center pb-1" aria-hidden="true">
             <svg width="28" height="28" viewBox="0 0 40 36">
-              <path d="M8,28 C12,14 24,8 34,12 C26,22 18,28 8,28 Z" fill="#2E6F40" />
-              <path d="M7,16 C12,10 18,8 23,10" stroke="#D48822" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+              <path d="M8,28 C12,14 24,8 34,12 C26,22 18,28 8,28 Z" fill="#1F5E3B" />
+              <path d="M7,16 C12,10 18,8 23,10" stroke="#C87D1E" strokeWidth="2.4" strokeLinecap="round" fill="none" />
             </svg>
           </div>
         )}
@@ -278,7 +278,7 @@ export function MobileBottomNav({ activeTab = "explore", onSelectTab }) {
   return (
     <nav
       aria-label="Mobile Trip Navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#2A4356]/15 bg-[#FDFBF7]/95 backdrop-blur-md shadow-[0_-6px_24px_rgba(42,67,86,0.10)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#162A2C]/15 bg-[#FAF8F3]/95 backdrop-blur-md shadow-[0_-6px_24px_rgba(22,42,44,0.10)] lg:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-4">
         {NAV_ITEMS.map((item) => {
@@ -291,18 +291,18 @@ export function MobileBottomNav({ activeTab = "explore", onSelectTab }) {
               type="button"
               onClick={() => onSelectTab?.(item.id)}
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex min-h-[62px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] transition ${
+              className={`relative flex min-h-[62px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] transition cursor-pointer ${
                 isActive
-                  ? "font-bold text-[#2A4356]"
-                  : "font-medium text-[#2A4356]/60 hover:text-[#2A4356]"
+                  ? "font-bold text-[#162A2C]"
+                  : "font-medium text-[#162A2C]/60 hover:text-[#162A2C]"
               }`}
             >
               {isActive && (
-                <span className="absolute inset-x-4 top-0 h-0.5 rounded-b-full bg-[#D48822]" />
+                <span className="absolute inset-x-4 top-0 h-0.5 rounded-b-full bg-[#C87D1E]" />
               )}
               <Icon
                 className={`h-5 w-5 ${
-                  isActive ? "text-[#D48822]" : "text-[#2A4356]/60"
+                  isActive ? "text-[#C87D1E]" : "text-[#162A2C]/60"
                 }`}
               />
               <span>{item.mobileLabel}</span>

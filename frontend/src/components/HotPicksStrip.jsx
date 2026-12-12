@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { RefreshCw, AlertTriangle, ArrowRight } from "lucide-react";
 import { getTrendingPicks, recordTrendingPick } from "../api";
 import { usePreferences } from "../context/PreferencesContext";
@@ -39,6 +40,24 @@ const LOCAL_SPOT_BLURBS = {
   siliguri: "Foothill gateway connecting NJP, Bagdogra, and every mountain climb.",
 };
 
+const gridVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.045,
+    },
+  },
+};
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 8 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+  },
+};
+
 function getSpotTheme(pick) {
   const meta = getPlacePhotoMeta(pick?.destination_name || "");
   const nameLower = String(pick?.destination_name || "").toLowerCase();
@@ -65,7 +84,7 @@ function getSpotTheme(pick) {
       themeId: "dooars",
       coverUrl: meta.url,
       imagePos: "object-center",
-      backdropClass: "from-[#123322] via-[#1C4A32] to-[#2E6F40]",
+      backdropClass: "from-[#123023] via-[#194730] to-[#1F5E3B]",
       regionTag,
       isForest: true,
     };
@@ -76,7 +95,7 @@ function getSpotTheme(pick) {
       themeId: key.includes("mirik") ? "mirik-tea" : "tea-country",
       coverUrl: meta.url,
       imagePos: key.includes("mirik") ? "object-center" : "object-[center_40%]",
-      backdropClass: "from-[#1A3828] via-[#254E39] to-[#2E6F40]",
+      backdropClass: "from-[#142D23] via-[#1C4231] to-[#1F5E3B]",
       regionTag,
       isForest: false,
     };
@@ -86,7 +105,7 @@ function getSpotTheme(pick) {
     themeId: key.includes("pelling") ? "pelling" : "hill",
     coverUrl: meta.url,
     imagePos: key.includes("pelling") ? "object-[center_35%]" : "object-center",
-    backdropClass: "from-[#1A2D3D] via-[#2A4356] to-[#395064]",
+    backdropClass: "from-[#101F21] via-[#162A2C] to-[#233E41]",
     regionTag,
     isForest: false,
   };
@@ -121,21 +140,21 @@ function SpotSvgFallbackHeader({ theme, gradientId }) {
     >
       <defs>
         <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={theme.isForest ? "#0F3423" : "#1C3242"} />
-          <stop offset="55%" stopColor={theme.isForest ? "#1E5538" : "#2A4356"} />
-          <stop offset="100%" stopColor={theme.isForest ? "#2E6F40" : "#375B4B"} />
+          <stop offset="0%" stopColor={theme.isForest ? "#0F2F21" : "#122224"} />
+          <stop offset="55%" stopColor={theme.isForest ? "#194830" : "#162A2C"} />
+          <stop offset="100%" stopColor={theme.isForest ? "#1F5E3B" : "#24473B"} />
         </linearGradient>
       </defs>
       <rect width="360" height="160" fill={`url(#${gradientId})`} />
-      <circle cx="290" cy="42" r="22" fill="#D48822" fillOpacity="0.2" />
+      <circle cx="290" cy="42" r="22" fill="#C87D1E" fillOpacity="0.2" />
       <path
         d="M0,115 L72,56 L138,104 L214,44 L292,98 L360,64 L360,160 L0,160 Z"
-        fill="#172A38"
+        fill="#101E20"
         fillOpacity="0.65"
       />
       <path
         d="M0,132 Q125,112 250,134 T360,124 L360,160 L0,160 Z"
-        fill="#1E4B2D"
+        fill="#17482D"
         fillOpacity="0.88"
       />
     </svg>
@@ -245,15 +264,15 @@ export default function HotPicksStrip({
         );
 
   return (
-    <section className="rounded-xl border border-[#2A4356]/12 bg-white p-5 sm:p-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#2A4356]/10 pb-0">
+    <section className="rounded-xl border border-[#162A2C]/12 bg-white p-5 sm:p-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#162A2C]/10 pb-0">
         <div className="pb-3.5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9A5B0E]">
-            Near {areaLabel}
-          </p>
-          <h2 className="font-display mt-0.5 text-xl font-bold tracking-tight text-[#2A4356]">
+          <h2 className="font-display text-xl font-bold tracking-tight text-[#162A2C]">
             Places Worth Heading To
           </h2>
+          <p className="mt-0.5 text-xs text-[#162A2C]/65">
+            Within driving reach of {areaLabel}
+          </p>
         </div>
 
         {/* Clean Editorial Underline Tabs */}
@@ -269,8 +288,8 @@ export default function HotPicksStrip({
                 onClick={() => setActiveFilter(tab.id)}
                 className={`-mb-px border-b-2 pb-3 text-xs transition-colors duration-200 cursor-pointer ${
                   isActive
-                    ? "border-[#D48822] font-semibold text-[#2A4356]"
-                    : "border-transparent font-medium text-[#2A4356]/60 hover:text-[#2A4356]"
+                    ? "border-[#C87D1E] font-semibold text-[#162A2C]"
+                    : "border-transparent font-medium text-[#162A2C]/60 hover:text-[#162A2C]"
                 }`}
               >
                 {tab.label}
@@ -281,27 +300,33 @@ export default function HotPicksStrip({
       </div>
 
       {loading && (
-        <div className="mt-5 flex items-center gap-2 rounded-lg border border-[#2A4356]/10 bg-[#F7F3EA] p-4 text-xs text-[#2A4356]/75">
-          <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#D48822]" />
+        <div className="mt-5 flex items-center gap-2 rounded-lg border border-[#162A2C]/10 bg-[#F2EDE3] p-4 text-xs text-[#162A2C]/75">
+          <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#C87D1E]" />
           <span>Checking spots near {areaLabel}...</span>
         </div>
       )}
 
       {!loading && error && (
-        <div className="mt-5 flex items-center gap-2 rounded-lg border border-[#C0392B]/25 bg-[#C0392B]/5 p-4 text-xs text-[#C0392B]">
+        <div className="mt-5 flex items-center gap-2 rounded-lg border border-[#B83227]/25 bg-[#B83227]/5 p-4 text-xs text-[#B83227]">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {!loading && !error && filteredPicks.length === 0 && (
-        <div className="mt-5 rounded-lg border border-dashed border-[#2A4356]/20 bg-[#F7F3EA]/70 p-6 text-center text-xs text-[#2A4356]/70">
+        <div className="mt-5 rounded-lg border border-dashed border-[#162A2C]/20 bg-[#F2EDE3]/70 p-6 text-center text-xs text-[#162A2C]/70">
           No spots match this filter. Select All to see every destination.
         </div>
       )}
 
       {!loading && !error && filteredPicks.length > 0 && (
-        <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
+        <motion.div
+          key={activeFilter}
+          variants={gridVariants}
+          initial="hidden"
+          animate="visible"
+          className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3"
+        >
           {filteredPicks.slice(0, 6).map((pick, idx) => {
             const keyId = pick.destination_id || pick.destination_name;
             const isSelected =
@@ -313,12 +338,13 @@ export default function HotPicksStrip({
             const hasDist = Number.isFinite(Number(pick.distance_km)) && Number(pick.distance_km) > 0;
 
             return (
-              <article
+              <motion.article
                 key={keyId}
+                variants={cardVariants}
                 className={`group/card flex flex-col justify-between overflow-hidden rounded-xl border bg-white transition-colors duration-200 ${
                   isSelected
-                    ? "border-[#D48822] ring-1 ring-[#D48822]/40"
-                    : "border-[#2A4356]/12 hover:border-[#2A4356]/30"
+                    ? "border-[#C87D1E] ring-1 ring-[#C87D1E]/40"
+                    : "border-[#162A2C]/12 hover:border-[#162A2C]/30"
                 }`}
               >
                 <div>
@@ -340,29 +366,29 @@ export default function HotPicksStrip({
                       />
                     )}
 
-                    <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#162634]/70 via-[#162634]/10 to-transparent" />
+                    <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#101E20]/70 via-[#101E20]/10 to-transparent" />
 
-                    <span className="absolute bottom-3 left-3 z-20 rounded-md bg-[#162634]/75 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#FDFBF7] backdrop-blur-xs">
+                    <span className="absolute bottom-3 left-3 z-20 rounded-md bg-[#101E20]/75 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#FAF8F3] backdrop-blur-xs">
                       {theme.regionTag}
                     </span>
                   </div>
 
                   <div className="p-5">
                     <div className="flex items-baseline justify-between gap-3">
-                      <h3 className="font-display text-lg font-bold leading-snug text-[#2A4356]">
+                      <h3 className="font-display text-lg font-bold leading-snug text-[#162A2C]">
                         {pick.destination_name}
                       </h3>
-                      <div className="shrink-0 text-right tabular-nums">
-                        <span className="font-display text-base font-bold text-[#2A4356]">
+                      <div className="shrink-0 text-right">
+                        <span className="font-mono-num text-sm font-bold text-[#162A2C]">
                           {formatMoney(pick.approx_per_person_day_inr || 0)}
                         </span>
-                        <span className="ml-0.5 text-[11px] font-medium text-[#2A4356]/60">
+                        <span className="ml-0.5 text-[11px] font-medium text-[#162A2C]/60">
                           /day
                         </span>
                       </div>
                     </div>
 
-                    <p className="mt-1 truncate text-xs text-[#2A4356]/65 tabular-nums">
+                    <p className="font-mono-num mt-1 truncate text-xs text-[#162A2C]/65">
                       {hasDist ? `${pick.distance_km} km away` : pick.region}
                       {pick.elevation_m
                         ? ` · ${Number(pick.elevation_m).toLocaleString("en-IN")} m`
@@ -370,33 +396,33 @@ export default function HotPicksStrip({
                       {` · ${planCount} active ${planCount === 1 ? "plan" : "plans"}`}
                     </p>
 
-                    <p className="mt-3 text-xs leading-relaxed text-[#2A4356]/80">
+                    <p className="mt-3 text-xs leading-relaxed text-[#162A2C]/80">
                       {getConciseNote(pick)}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-[#2A4356]/10 bg-[#F7F3EA]/65 px-5 py-3">
+                <div className="flex items-center justify-between gap-2 border-t border-[#162A2C]/10 bg-[#F2EDE3]/65 px-5 py-3">
                   <div className="flex items-center gap-2">
                     <RushBadge level={pick.rush_level} />
                     {isSelected && (
-                      <span className="text-xs font-semibold text-[#D48822]">· Selected</span>
+                      <span className="text-xs font-semibold text-[#C87D1E]">· Selected</span>
                     )}
                   </div>
 
                   <button
                     type="button"
                     onClick={() => handleClickPlan(pick)}
-                    className="group inline-flex items-center gap-1.5 rounded-lg bg-[#2A4356] px-3.5 py-1.5 text-xs font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#1e3242] cursor-pointer"
+                    className="pothik-btn-primary group inline-flex items-center gap-1.5 rounded-lg bg-[#162A2C] px-3.5 py-1.5 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] cursor-pointer"
                   >
                     <span>Plan This Spot</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#D48822] transition-transform duration-200 group-hover:translate-x-0.5" />
+                    <ArrowRight className="h-3.5 w-3.5 text-[#C87D1E] transition-transform duration-200 group-hover:translate-x-0.5" />
                   </button>
                 </div>
-              </article>
+              </motion.article>
             );
           })}
-        </div>
+        </motion.div>
       )}
     </section>
   );

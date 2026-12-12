@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import ExploreTab from './components/ExploreTab';
 import RouteLiveTab from './components/RouteLiveTab';
 import BudgetSplitTab from './components/BudgetSplitTab';
@@ -404,6 +405,7 @@ export default function App() {
     formatMoney,
     narrationEnabled,
     speakText,
+    reduceMotion,
   } = usePreferences();
 
   const wsRef = useRef(null);
@@ -1560,9 +1562,9 @@ export default function App() {
   }
 
   return (
-    <>
+    <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
       <CherryBlossomBg />
-      <div className="relative z-10 min-h-screen flex flex-col bg-transparent text-[#2A4356] pb-20 lg:pb-0">
+      <div className="relative z-10 min-h-screen flex flex-col bg-transparent text-[#162A2C] pb-20 lg:pb-0">
       <HeroLanding
         origin={activeOrigin}
         destination={selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'}
@@ -1598,12 +1600,15 @@ export default function App() {
 
       {/* Live SOS Broadcast Banner */}
       {activeSos && (
-        <div className="bg-[#C0392B] text-[#FDFBF7] border-b border-[#922B21]">
+        <div className="bg-[#B83227] text-[#FAF8F3] border-b border-[#8A221A]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 font-semibold">
               <Radio className="w-4 h-4 animate-pulse shrink-0" />
               <span>
-                LIVE SOS ALERT: {activeSos.member_name || 'Crew Member'} at {activeSos.lat}, {activeSos.lng}
+                LIVE SOS ALERT: {activeSos.member_name || 'Crew Member'} at{' '}
+                <span className="font-mono-num">
+                  {activeSos.lat}, {activeSos.lng}
+                </span>
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -1613,7 +1618,7 @@ export default function App() {
                   setLiveMapVisible(true);
                   setLiveMapCollapsed(false);
                 }}
-                className="px-2.5 py-1 rounded bg-[#FDFBF7]/15 hover:bg-[#FDFBF7]/25 font-semibold cursor-pointer"
+                className="px-2.5 py-1 rounded bg-[#FAF8F3]/15 hover:bg-[#FAF8F3]/25 font-semibold cursor-pointer"
               >
                 Show on Map
               </button>
@@ -1621,14 +1626,14 @@ export default function App() {
                 href={`https://maps.google.com/?q=${activeSos.lat},${activeSos.lng}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-2.5 py-1 rounded bg-[#FDFBF7]/15 hover:bg-[#FDFBF7]/25 font-semibold underline"
+                className="px-2.5 py-1 rounded bg-[#FAF8F3]/15 hover:bg-[#FAF8F3]/25 font-semibold underline"
               >
                 Open in Google Maps
               </a>
               <button
                 type="button"
                 onClick={() => setSosOpen(true)}
-                className="px-3 py-1 rounded bg-[#FDFBF7] text-[#C0392B] font-bold hover:bg-[#FDFBF7]/90 cursor-pointer"
+                className="px-3 py-1 rounded bg-[#FAF8F3] text-[#B83227] font-bold hover:bg-[#FAF8F3]/90 cursor-pointer"
               >
                 Open SOS
               </button>
@@ -1653,22 +1658,22 @@ export default function App() {
           <div className="min-w-0 flex-1 space-y-6">
           {/* Collapsible Live Map View when SOS or Fair Meet-Up is active on another tab */}
           {activeTab !== 'route' && (activeSos || meetupResult) && liveMapVisible && (
-            <section className="rounded-2xl border border-[#2A4356]/15 bg-white p-4 sm:p-5 shadow-sm">
+            <section className="rounded-2xl border border-[#162A2C]/15 bg-white p-4 sm:p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <span
                     className={`flex h-8 w-8 items-center justify-center rounded-xl ${
-                      activeSos ? 'bg-[#C0392B]/12 text-[#C0392B]' : 'bg-[#D48822]/15 text-[#D48822]'
+                      activeSos ? 'bg-[#B83227]/12 text-[#B83227]' : 'bg-[#C87D1E]/15 text-[#C87D1E]'
                     }`}
                   >
                     <MapPin className="h-4 w-4" />
                   </span>
                   <div>
-                    <h2 className="text-sm font-bold text-[#2A4356]">
+                    <h2 className="text-sm font-bold text-[#162A2C]">
                       Live Map View{' '}
                       {activeSos ? '— Active SOS Location' : '— Fair Meet-Up Midpoint'}
                     </h2>
-                    <p className="text-xs text-[#2A4356]/70">
+                    <p className="text-xs text-[#162A2C]/70">
                       {activeSos
                         ? `Live alert pin for ${activeSos.member_name || 'Crew Member'} (${activeSos.lat}, ${activeSos.lng})`
                         : `Recommended midpoint: ${meetupResult?.recommended?.name || 'Computed'}`}
@@ -1680,7 +1685,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setLiveMapCollapsed((c) => !c)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#2A4356]/15 bg-[#FDFBF7] px-3 py-1.5 text-xs font-semibold text-[#2A4356] hover:border-[#2A4356]/35 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3 py-1.5 text-xs font-semibold text-[#162A2C] hover:border-[#162A2C]/35 cursor-pointer"
                   >
                     {liveMapCollapsed ? (
                       <>
@@ -1697,7 +1702,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('route')}
-                    className="rounded-xl bg-[#2E6F40] px-3 py-1.5 text-xs font-semibold text-[#FDFBF7] transition hover:bg-[#235631] cursor-pointer"
+                    className="rounded-xl bg-[#1F5E3B] px-3 py-1.5 text-xs font-semibold text-[#FAF8F3] transition hover:bg-[#17482D] cursor-pointer"
                   >
                     Routes &amp; Map
                   </button>
@@ -1705,7 +1710,7 @@ export default function App() {
                     type="button"
                     onClick={() => setLiveMapVisible(false)}
                     aria-label="Close live map view"
-                    className="rounded-xl border border-[#2A4356]/15 bg-[#FDFBF7] p-1.5 text-[#2A4356]/75 hover:border-[#C0392B] hover:text-[#C0392B] cursor-pointer"
+                    className="rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] p-1.5 text-[#162A2C]/75 hover:border-[#B83227] hover:text-[#B83227] cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1733,263 +1738,273 @@ export default function App() {
           )}
 
           {/* Active Section Header */}
-          <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[#2A4356]/10 pb-4">
+          <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[#162A2C]/10 pb-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#D48822]">
+              <span className="font-mono-num text-xs font-semibold uppercase tracking-wider text-[#9A5D12]">
                 {currentTabMeta.label}
               </span>
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#2A4356]">
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#162A2C]">
                 {currentTabMeta.title}
               </h1>
-              <p className="mt-1 max-w-2xl text-sm text-[#2A4356]/75">
+              <p className="mt-1 max-w-2xl text-sm text-[#162A2C]/75">
                 {currentTabMeta.description}
               </p>
             </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#2A4356]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2A4356] shadow-sm">
-              <MapPin className="h-3.5 w-3.5 text-[#2E6F40]" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#162A2C]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#162A2C] shadow-sm">
+              <MapPin className="h-3.5 w-3.5 text-[#1F5E3B]" />
               <span>
-                {selectedOption?.destination_name || 'Darjeeling'} · {tripDays}{' '}
-                {tripDays === 1 ? 'day' : 'days'} · {members.length}{' '}
+                {selectedOption?.destination_name || 'Darjeeling'} ·{' '}
+                <span className="font-mono-num">{tripDays}</span>{' '}
+                {tripDays === 1 ? 'day' : 'days'} ·{' '}
+                <span className="font-mono-num">{members.length}</span>{' '}
                 {members.length === 1 ? 'traveler' : 'travelers'}
               </span>
             </div>
           </header>
 
           {/* Active Tab Content */}
-          <div key={activeTab} className="pothik-tab-enter">
-          {activeTab === 'explore' && (
-            <div className="space-y-6">
-              <ExploreTab
-                tripOptions={tripOptions}
-                selectedOption={selectedOption}
-                onOptionsGenerated={handleOptionsGenerated}
-                onSelectOption={handleSelectOption}
-                onPlanSpot={handlePlanSpot}
-                origin={activeOrigin}
-                liveLocation={liveLocation}
-                originCoords={originCoords}
-                travelers={members.length}
-                days={tripDays}
-                onTravelersChange={handleTravelersChange}
-                onDaysChange={(nextD) => setTripDays(Math.max(1, Number(nextD) || 1))}
-                initialDays={tripDays}
-                initialTravelers={members.length}
-                initialOrigin={activeOrigin}
-                roomCode={activeRoomCode}
-                onOpenExplain={() => setExplainOpen(true)}
-              />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 7 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {activeTab === 'explore' && (
+                <div className="space-y-6">
+                  <ExploreTab
+                    tripOptions={tripOptions}
+                    selectedOption={selectedOption}
+                    onOptionsGenerated={handleOptionsGenerated}
+                    onSelectOption={handleSelectOption}
+                    onPlanSpot={handlePlanSpot}
+                    origin={activeOrigin}
+                    liveLocation={liveLocation}
+                    originCoords={originCoords}
+                    travelers={members.length}
+                    days={tripDays}
+                    onTravelersChange={handleTravelersChange}
+                    onDaysChange={(nextD) => setTripDays(Math.max(1, Number(nextD) || 1))}
+                    initialDays={tripDays}
+                    initialTravelers={members.length}
+                    initialOrigin={activeOrigin}
+                    roomCode={activeRoomCode}
+                    onOpenExplain={() => setExplainOpen(true)}
+                  />
 
-              {selectedDest && (
-                <section className="rounded-2xl bg-[#2A4356] p-5 sm:p-6 text-[#FDFBF7] shadow-sm">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-[#D48822]">
-                        {selectedDest.region}
-                      </div>
-                      <h2 className="mt-0.5 text-xl font-bold">{selectedDest.name}</h2>
-                    </div>
-                    <span className="rounded-full bg-[#2E6F40] px-3 py-1 text-xs font-semibold text-[#FDFBF7]">
-                      {selectedDest.elevation_m} m
-                    </span>
-                  </div>
-                  <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#FDFBF7]/85">
-                    {selectedDest.summary}
-                  </p>
-                  <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[#FDFBF7]/15 pt-4 text-xs sm:grid-cols-4">
-                    <div>
-                      <span className="block text-[#FDFBF7]/65">Typical Daily Base</span>
-                      <span className="font-semibold">
-                        {formatMoney(selectedDest.min_budget_per_day_inr)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block text-[#FDFBF7]/65">Best Months</span>
-                      <span className="font-semibold">{selectedDest.best_months}</span>
-                    </div>
-                    <div className="col-span-2 flex items-center sm:justify-end">
-                      <button
-                        type="button"
-                        onClick={() => handleFocusRegionalHub(selectedDest)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#D48822] px-4 py-2 text-xs font-bold text-[#FDFBF7] transition hover:bg-[#b97319] cursor-pointer"
-                      >
-                        <Navigation className="h-3.5 w-3.5" />
-                        Plan {selectedDest.name} Routes
-                      </button>
-                    </div>
-                  </div>
-                  {selectedDest.permit_required && (
-                    <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#D48822]/40 bg-[#D48822]/20 p-3 text-xs">
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D48822]" />
-                      <span>{selectedDest.permit_notes}</span>
-                    </div>
-                  )}
-                </section>
-              )}
-
-              <section className="rounded-2xl border border-[#2A4356]/15 bg-white p-5 sm:p-6 shadow-sm">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-base font-bold tracking-tight text-[#2A4356]">
-                      Regional Hubs Directory ({destinations.length})
-                    </h2>
-                    <p className="text-xs text-[#2A4356]/70">
-                      Tap any town to load its hill routes, stays, and daily plan.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                  {destinations.map((dest) => {
-                    const isSelected = selectedDest?.id === dest.id;
-                    return (
-                      <button
-                        key={dest.id}
-                        type="button"
-                        onClick={() => handleFocusRegionalHub(dest)}
-                        className={`pothik-card-lift w-full rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
-                          isSelected
-                            ? 'bg-[#FDFBF7] border-[#D48822] ring-1 ring-[#D48822]'
-                            : 'bg-[#FDFBF7]/60 border-[#2A4356]/12 hover:border-[#2E6F40]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <MapPin
-                              className={`h-4 w-4 shrink-0 ${
-                                isSelected ? 'text-[#D48822]' : 'text-[#2A4356]'
-                              }`}
-                            />
-                            <span className="text-sm font-bold text-[#2A4356]">{dest.name}</span>
+                  {selectedDest && (
+                    <section className="rounded-2xl bg-[#162A2C] p-5 sm:p-6 text-[#FAF8F3] shadow-sm">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <div className="text-xs font-semibold uppercase tracking-wider text-[#C87D1E]">
+                            {selectedDest.region}
                           </div>
-                          <span className="text-xs font-semibold text-[#2E6F40]">
-                            {formatMoney(dest.min_budget_per_day_inr)}/day
+                          <h2 className="mt-0.5 text-xl font-bold">{selectedDest.name}</h2>
+                        </div>
+                        <span className="font-mono-num rounded-full bg-[#1F5E3B] px-3 py-1 text-xs font-semibold text-[#FAF8F3]">
+                          {selectedDest.elevation_m} m
+                        </span>
+                      </div>
+                      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#FAF8F3]/85">
+                        {selectedDest.summary}
+                      </p>
+                      <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[#FAF8F3]/15 pt-4 text-xs sm:grid-cols-4">
+                        <div>
+                          <span className="block text-[#FAF8F3]/65">Typical Daily Base</span>
+                          <span className="font-mono-num font-semibold">
+                            {formatMoney(selectedDest.min_budget_per_day_inr)}
                           </span>
                         </div>
-                        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 pl-6 text-xs text-[#2A4356]/70">
-                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                            <span>{dest.region}</span>
-                            <span>·</span>
-                            <span>{dest.elevation_m} m</span>
-                          </div>
-                          <RushBadge level={dest.weekend_rush} />
+                        <div>
+                          <span className="block text-[#FAF8F3]/65">Best Months</span>
+                          <span className="font-semibold">{selectedDest.best_months}</span>
                         </div>
-                      </button>
-                    );
-                  })}
+                        <div className="col-span-2 flex items-center sm:justify-end">
+                          <button
+                            type="button"
+                            onClick={() => handleFocusRegionalHub(selectedDest)}
+                            className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-xl bg-[#C87D1E] px-4 py-2 text-xs font-bold text-[#FAF8F3] hover:bg-[#AE6B17] cursor-pointer"
+                          >
+                            <Navigation className="h-3.5 w-3.5" />
+                            Plan {selectedDest.name} Routes
+                          </button>
+                        </div>
+                      </div>
+                      {selectedDest.permit_required && (
+                        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#C87D1E]/40 bg-[#C87D1E]/20 p-3 text-xs">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#C87D1E]" />
+                          <span>{selectedDest.permit_notes}</span>
+                        </div>
+                      )}
+                    </section>
+                  )}
+
+                  <section className="rounded-2xl border border-[#162A2C]/15 bg-white p-5 sm:p-6 shadow-sm">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-bold tracking-tight text-[#162A2C]">
+                          Regional Hubs Directory ({destinations.length})
+                        </h2>
+                        <p className="text-xs text-[#162A2C]/70">
+                          Tap any town to load its hill routes, stays, and daily plan.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                      {destinations.map((dest) => {
+                        const isSelected = selectedDest?.id === dest.id;
+                        return (
+                          <button
+                            key={dest.id}
+                            type="button"
+                            onClick={() => handleFocusRegionalHub(dest)}
+                            className={`pothik-card-lift w-full rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-[#FAF8F3] border-[#C87D1E] ring-1 ring-[#C87D1E]'
+                                : 'bg-[#FAF8F3]/60 border-[#162A2C]/12 hover:border-[#1F5E3B]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <MapPin
+                                  className={`h-4 w-4 shrink-0 ${
+                                    isSelected ? 'text-[#C87D1E]' : 'text-[#162A2C]'
+                                  }`}
+                                />
+                                <span className="text-sm font-bold text-[#162A2C]">{dest.name}</span>
+                              </div>
+                              <span className="font-mono-num text-xs font-semibold text-[#1F5E3B]">
+                                {formatMoney(dest.min_budget_per_day_inr)}/day
+                              </span>
+                            </div>
+                            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 pl-6 text-xs text-[#162A2C]/70">
+                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                <span>{dest.region}</span>
+                                <span>·</span>
+                                <span className="font-mono-num">{dest.elevation_m} m</span>
+                              </div>
+                              <RushBadge level={dest.weekend_rush} />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
                 </div>
-              </section>
-            </div>
-          )}
+              )}
 
-          {activeTab === 'route' && (
-            <RouteLiveTab
-              origin={activeOrigin || members[0]?.origin || 'Siliguri'}
-              defaultOrigin={activeOrigin || members[0]?.origin || 'Siliguri'}
-              liveLocation={liveLocation}
-              originCoords={originCoords}
-              destCoords={destCoords}
-              selectedDestination={
-                selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'
-              }
-              days={tripDays}
-              members={members}
-              travelers={members.length}
-              budgetInr={
-                budgetResult?.total_trip_inr || selectedOption?.estimated_total_inr || 12000
-              }
-              routePlan={routePlan}
-              activeRouteId={activeRouteId}
-              setActiveRouteId={setActiveRouteId}
-              onRoutePlanChange={setRoutePlan}
-              onActiveRouteChange={setActiveRouteId}
-              onSelectRouteId={setActiveRouteId}
-              enroutePins={enroutePins}
-              onEnroutePinsChange={setEnroutePins}
-              itineraryDetails={itineraryDetails}
-              onItineraryDetailsChange={setItineraryDetails}
-              tripOptions={tripOptions}
-              selectedOption={selectedOption}
-              onSelectOption={handleSelectOption}
-              meetupResult={meetupResult}
-              activeSos={activeSos}
-              onGoToTab={(tabId) => {
-                setActiveTab(tabId);
-                scrollToPlanner();
-              }}
-            />
-          )}
-
-          {activeTab === 'budget' && (
-            <BudgetSplitTab
-              selectedOption={selectedOption}
-              members={members}
-              onMembersChange={setMembers}
-              days={tripDays}
-              onDaysChange={setTripDays}
-              routeDistanceKm={activeRoute?.distance_km ?? selectedOption?.distance_km ?? null}
-              activeRoute={activeRoute}
-              roomCode={activeRoomCode}
-              onRoomCodeChange={(code) => setActiveRoomCode(String(code || '').toUpperCase())}
-              roomSyncTick={roomSyncTick}
-              onBudgetResultChange={setBudgetResult}
-              onExpenseSynced={() => notifyPeerSync('expenses')}
-            />
-          )}
-
-          {activeTab === 'crew' && (
-            <CrewPackTab
-              selectedOption={selectedOption}
-              liveLocation={liveLocation}
-              origin={activeOrigin}
-              routePlan={routePlan}
-              activeRouteId={activeRouteId}
-              days={tripDays}
-              members={members}
-              activeRoomCode={activeRoomCode}
-              roomCode={activeRoomCode}
-              itineraryDetails={itineraryDetails}
-              budgetResult={budgetResult}
-              roomSyncTick={roomSyncTick}
-              connectedPeers={connectedPeers}
-              meetupResult={meetupResult}
-              onOpenMeetup={() => setMeetupOpen(true)}
-              onChecklistSynced={() => notifyPeerSync('checklist')}
-              onRoomSynced={(room) => {
-                if (room?.room_code) setActiveRoomCode(room.room_code);
-                if (Array.isArray(room?.members) && room.members.length > 0) setMembers(room.members);
-                if (room?.days) setTripDays(Number(room.days));
-                if (room?.destination) {
-                  const matchedDest = destinations.find(
-                    (d) =>
-                      String(d.name || '').toLowerCase() ===
-                      String(room.destination || '').toLowerCase()
-                  );
-                  if (matchedDest) {
-                    handleSelectOption(
-                      {
-                        destination_id: matchedDest.id,
-                        destination_name: matchedDest.name,
-                        region: matchedDest.region,
-                        elevation_m: matchedDest.elevation_m,
-                        lat: matchedDest.lat,
-                        lng: matchedDest.lng,
-                        permit_required: matchedDest.permit_required,
-                        permit_notes: matchedDest.permit_notes,
-                      },
-                      { days: room.days }
-                    );
-                  } else {
-                    clearStaleRouteStateIfDestChanged(room.destination);
-                    setSelectedOption((prev) => ({
-                      ...(prev || {}),
-                      destination_name: room.destination,
-                    }));
+              {activeTab === 'route' && (
+                <RouteLiveTab
+                  origin={activeOrigin || members[0]?.origin || 'Siliguri'}
+                  defaultOrigin={activeOrigin || members[0]?.origin || 'Siliguri'}
+                  liveLocation={liveLocation}
+                  originCoords={originCoords}
+                  destCoords={destCoords}
+                  selectedDestination={
+                    selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'
                   }
-                }
-              }}
-            />
-          )}
-          </div>
+                  days={tripDays}
+                  members={members}
+                  travelers={members.length}
+                  budgetInr={
+                    budgetResult?.total_trip_inr || selectedOption?.estimated_total_inr || 12000
+                  }
+                  routePlan={routePlan}
+                  activeRouteId={activeRouteId}
+                  setActiveRouteId={setActiveRouteId}
+                  onRoutePlanChange={setRoutePlan}
+                  onActiveRouteChange={setActiveRouteId}
+                  onSelectRouteId={setActiveRouteId}
+                  enroutePins={enroutePins}
+                  onEnroutePinsChange={setEnroutePins}
+                  itineraryDetails={itineraryDetails}
+                  onItineraryDetailsChange={setItineraryDetails}
+                  tripOptions={tripOptions}
+                  selectedOption={selectedOption}
+                  onSelectOption={handleSelectOption}
+                  meetupResult={meetupResult}
+                  activeSos={activeSos}
+                  onGoToTab={(tabId) => {
+                    setActiveTab(tabId);
+                    scrollToPlanner();
+                  }}
+                />
+              )}
+
+              {activeTab === 'budget' && (
+                <BudgetSplitTab
+                  selectedOption={selectedOption}
+                  members={members}
+                  onMembersChange={setMembers}
+                  days={tripDays}
+                  onDaysChange={setTripDays}
+                  routeDistanceKm={activeRoute?.distance_km ?? selectedOption?.distance_km ?? null}
+                  activeRoute={activeRoute}
+                  roomCode={activeRoomCode}
+                  onRoomCodeChange={(code) => setActiveRoomCode(String(code || '').toUpperCase())}
+                  roomSyncTick={roomSyncTick}
+                  onBudgetResultChange={setBudgetResult}
+                  onExpenseSynced={() => notifyPeerSync('expenses')}
+                />
+              )}
+
+              {activeTab === 'crew' && (
+                <CrewPackTab
+                  selectedOption={selectedOption}
+                  liveLocation={liveLocation}
+                  origin={activeOrigin}
+                  routePlan={routePlan}
+                  activeRouteId={activeRouteId}
+                  days={tripDays}
+                  members={members}
+                  activeRoomCode={activeRoomCode}
+                  roomCode={activeRoomCode}
+                  itineraryDetails={itineraryDetails}
+                  budgetResult={budgetResult}
+                  roomSyncTick={roomSyncTick}
+                  connectedPeers={connectedPeers}
+                  meetupResult={meetupResult}
+                  onOpenMeetup={() => setMeetupOpen(true)}
+                  onChecklistSynced={() => notifyPeerSync('checklist')}
+                  onRoomSynced={(room) => {
+                    if (room?.room_code) setActiveRoomCode(room.room_code);
+                    if (Array.isArray(room?.members) && room.members.length > 0) setMembers(room.members);
+                    if (room?.days) setTripDays(Number(room.days));
+                    if (room?.destination) {
+                      const matchedDest = destinations.find(
+                        (d) =>
+                          String(d.name || '').toLowerCase() ===
+                          String(room.destination || '').toLowerCase()
+                      );
+                      if (matchedDest) {
+                        handleSelectOption(
+                          {
+                            destination_id: matchedDest.id,
+                            destination_name: matchedDest.name,
+                            region: matchedDest.region,
+                            elevation_m: matchedDest.elevation_m,
+                            lat: matchedDest.lat,
+                            lng: matchedDest.lng,
+                            permit_required: matchedDest.permit_required,
+                            permit_notes: matchedDest.permit_notes,
+                          },
+                          { days: room.days }
+                        );
+                      } else {
+                        clearStaleRouteStateIfDestChanged(room.destination);
+                        setSelectedOption((prev) => ({
+                          ...(prev || {}),
+                          destination_name: room.destination,
+                        }));
+                      }
+                    }
+                  }}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
           </div>
         </main>
       </ErrorBoundary>
@@ -2084,6 +2099,6 @@ export default function App() {
         onAuthSuccess={handleAuthSuccess}
       />
       </div>
-    </>
+    </MotionConfig>
   );
 }
