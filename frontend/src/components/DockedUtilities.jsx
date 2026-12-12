@@ -262,7 +262,7 @@ export function FairMeetupModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#101E20]/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#132625]/50 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Multi-Origin Fair Meet-Up Solver"
@@ -278,22 +278,22 @@ export function FairMeetupModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.985 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#162A2C]/15 bg-[#FAF8F3] text-[#162A2C] shadow-[0_24px_54px_rgba(16,30,32,0.24)]"
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#132625]/15 bg-[#FBF9F4] text-[#132625] shadow-[0_24px_54px_rgba(19,38,37,0.24)]"
           >
-            <div className="h-[3px] w-full shrink-0 bg-[#C87D1E]" aria-hidden="true" />
+            <div className="h-[3px] w-full shrink-0 bg-[#C97A1B]" aria-hidden="true" />
 
             {/* Uncluttered Editorial Header */}
-            <div className="shrink-0 border-b border-[#162A2C]/10 px-6 py-4">
+            <div className="shrink-0 border-b border-[#132625]/10 px-6 py-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#C87D1E]/25 bg-[#C87D1E]/10 text-[#C87D1E]">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#C97A1B]/25 bg-[#C97A1B]/10 text-[#C97A1B]">
                     <Compass className="h-4 w-4" />
                   </span>
                   <div>
-                    <h2 className="font-display text-xl font-bold leading-tight text-[#162A2C]">
+                    <h2 className="font-display text-xl font-bold leading-tight text-[#132625]">
                       Fair Meet-Up Solver
                     </h2>
-                    <p className="mt-0.5 text-xs text-[#162A2C]/65">
+                    <p className="mt-0.5 text-xs text-[#3B5250]">
                       Find the fairest midpoint by road time across every traveler&apos;s starting town.
                     </p>
                   </div>
@@ -302,7 +302,7 @@ export function FairMeetupModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close fair meet-up dialog"
-                  className="rounded-lg p-1.5 text-[#162A2C]/55 transition-colors hover:bg-[#162A2C]/8 hover:text-[#162A2C] cursor-pointer"
+                  className="rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -312,14 +312,14 @@ export function FairMeetupModal({
             <div className="flex-1 overflow-y-auto px-6 py-5">
               <form onSubmit={handleSolve} className="space-y-4">
                 {/* Segmented Mode Toggle */}
-                <div className="grid grid-cols-2 rounded-xl border border-[#162A2C]/15 bg-white p-1 text-xs font-semibold">
+                <div className="grid grid-cols-2 rounded-xl border border-[#132625]/15 bg-white p-1 text-xs font-semibold">
                   <button
                     type="button"
                     onClick={() => setMode("hangout")}
                     className={`rounded-lg py-2 transition-colors duration-150 cursor-pointer ${
                       mode === "hangout"
-                        ? "bg-[#162A2C] text-[#FAF8F3]"
-                        : "text-[#162A2C]/65 hover:text-[#162A2C]"
+                        ? "bg-[#132625] text-[#FBF9F4]"
+                        : "text-[#3B5250] hover:text-[#132625]"
                     }`}
                   >
                     Hangout Cafes
@@ -329,8 +329,8 @@ export function FairMeetupModal({
                     onClick={() => setMode("rally")}
                     className={`rounded-lg py-2 transition-colors duration-150 cursor-pointer ${
                       mode === "rally"
-                        ? "bg-[#162A2C] text-[#FAF8F3]"
-                        : "text-[#162A2C]/65 hover:text-[#162A2C]"
+                        ? "bg-[#132625] text-[#FBF9F4]"
+                        : "text-[#3B5250] hover:text-[#132625]"
                     }`}
                   >
                     Trip Rally Hub
@@ -339,7 +339,7 @@ export function FairMeetupModal({
 
                 {/* Origin Rows */}
                 <div ref={rowsContainerRef} className="space-y-2.5">
-                  <div className="hidden grid-cols-12 gap-2 px-1 text-[11px] font-semibold text-[#162A2C]/60 sm:grid">
+                  <div className="hidden grid-cols-12 gap-2 px-1 text-[11px] font-semibold text-[#3B5250] sm:grid">
                     <span className="col-span-4">Traveler</span>
                     <span className="col-span-7">Starting town or area</span>
                     <span className="col-span-1" />
@@ -358,7 +358,7 @@ export function FairMeetupModal({
                           onChange={(e) => updateOrigin(idx, "name", e.target.value)}
                           placeholder="Traveler name"
                           aria-label={`Traveler ${idx + 1} name`}
-                          className="sm:col-span-4 rounded-xl border border-[#162A2C]/18 bg-white px-3 py-2 text-xs text-[#162A2C] transition-colors focus:border-[#162A2C] focus:outline-none"
+                          className="sm:col-span-4 rounded-xl border border-[#132625]/18 bg-white px-3 py-2 text-xs text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
                         />
                         <div className="relative sm:col-span-7">
                           <div className="flex items-center gap-1.5">
@@ -371,10 +371,10 @@ export function FairMeetupModal({
                                 placeholder="Search town or neighborhood..."
                                 aria-label={`Traveler ${idx + 1} starting town`}
                                 autoComplete="off"
-                                className="w-full rounded-xl border border-[#162A2C]/18 bg-white px-3 py-2 pr-7 text-xs text-[#162A2C] transition-colors focus:border-[#162A2C] focus:outline-none"
+                                className="w-full rounded-xl border border-[#132625]/18 bg-white px-3 py-2 pr-7 text-xs text-[#132625] transition-colors focus:border-[#132625] focus:outline-none"
                               />
                               {idx === activeRowIdx && searchingRow && (
-                                <Loader2 className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-[#C87D1E]" />
+                                <Loader2 className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-[#C97A1B]" />
                               )}
                             </div>
                             {showGpsBtn && (
@@ -383,7 +383,7 @@ export function FairMeetupModal({
                                 onClick={() => applyLiveGpsToRow(idx)}
                                 title="Use my current live location"
                                 aria-label={`Use GPS for traveler ${idx + 1}`}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#1F5E3B]/25 bg-[#1F5E3B]/8 px-2.5 py-2 text-[11px] font-semibold text-[#1F5E3B] transition-colors hover:bg-[#1F5E3B] hover:text-white cursor-pointer"
+                                className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#1B5E3F]/25 bg-[#1B5E3F]/8 px-2.5 py-2 text-[11px] font-semibold text-[#1B5E3F] transition-colors hover:bg-[#1B5E3F] hover:text-white cursor-pointer"
                               >
                                 <LocateFixed className="h-3.5 w-3.5" />
                                 <span className="hidden md:inline">Use GPS</span>
@@ -392,10 +392,10 @@ export function FairMeetupModal({
                           </div>
 
                           {showDropdown && (
-                            <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-[#162A2C]/15 bg-white shadow-[0_14px_34px_rgba(16,30,32,0.18)]">
-                              <div className="max-h-44 divide-y divide-[#162A2C]/10 overflow-y-auto">
+                            <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-[#132625]/15 bg-white shadow-[0_14px_34px_rgba(19,38,37,0.18)]">
+                              <div className="max-h-44 divide-y divide-[#132625]/10 overflow-y-auto">
                                 {!searchingRow && suggestions.length === 0 ? (
-                                  <p className="px-3 py-2 text-[11px] text-[#162A2C]/65">
+                                  <p className="px-3 py-2 text-[11px] text-[#3B5250]">
                                     No matching places yet.
                                   </p>
                                 ) : (
@@ -404,14 +404,14 @@ export function FairMeetupModal({
                                       key={`${item.name}-${item.lat}-${sIdx}`}
                                       type="button"
                                       onClick={() => pickSuggestionForRow(idx, item)}
-                                      className="flex w-full items-start gap-2 px-3 py-2 text-left transition-colors hover:bg-[#F2EDE3] cursor-pointer"
+                                      className="flex w-full items-start gap-2 px-3 py-2 text-left transition-colors hover:bg-[#F1ECE1] cursor-pointer"
                                     >
-                                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F5E3B]" />
+                                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1B5E3F]" />
                                       <div className="min-w-0 flex-1">
-                                        <div className="truncate text-xs font-bold text-[#162A2C]">
+                                        <div className="truncate text-xs font-bold text-[#132625]">
                                           {item.name}
                                         </div>
-                                        <div className="truncate text-[11px] text-[#162A2C]/60">
+                                        <div className="truncate text-[11px] text-[#3B5250]">
                                           {item.display_name}
                                         </div>
                                       </div>
@@ -427,7 +427,7 @@ export function FairMeetupModal({
                           disabled={origins.length <= 2}
                           onClick={() => removeFriendRow(idx)}
                           aria-label="Remove origin"
-                          className="sm:col-span-1 flex items-center justify-center rounded-xl border border-[#162A2C]/15 bg-white py-2 text-[#162A2C]/55 transition-colors hover:border-[#B83227]/40 hover:text-[#B83227] disabled:opacity-35 cursor-pointer"
+                          className="sm:col-span-1 flex items-center justify-center rounded-xl border border-[#132625]/15 bg-white py-2 text-[#3B5250] transition-colors hover:border-[#B83227]/40 hover:text-[#B83227] disabled:opacity-35 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -440,15 +440,15 @@ export function FairMeetupModal({
                   <button
                     type="button"
                     onClick={addFriendRow}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#162A2C]/18 bg-white px-3.5 py-2 text-xs font-semibold text-[#162A2C] transition-colors hover:border-[#162A2C]/35 hover:bg-[#F2EDE3] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#132625]/18 bg-white px-3.5 py-2 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/35 hover:bg-[#F1ECE1] cursor-pointer"
                   >
-                    <Plus className="h-3.5 w-3.5 text-[#C87D1E]" />
+                    <Plus className="h-3.5 w-3.5 text-[#C97A1B]" />
                     Add Origin
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-xl bg-[#162A2C] px-4 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] disabled:opacity-60 cursor-pointer"
+                    className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-xl bg-[#132625] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#0D1B1A] disabled:opacity-60 cursor-pointer"
                   >
                     {loading ? (
                       <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -471,11 +471,11 @@ export function FairMeetupModal({
                 <div className="mt-5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#1F5E3B]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#1F5E3B]" />
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#1B5E3F]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#1B5E3F]" />
                         Plotted on map
                       </span>
-                      <span className="text-[#162A2C]/65">
+                      <span className="text-[#3B5250]">
                         {result.data_quality === "live-matrix"
                           ? "Live road-time balanced"
                           : "Road-time balanced"}{" "}
@@ -488,14 +488,14 @@ export function FairMeetupModal({
                         setResult(null);
                         onClearMeetup?.();
                       }}
-                      className="text-xs font-semibold text-[#162A2C]/70 underline underline-offset-2 transition-colors hover:text-[#B83227] cursor-pointer"
+                      className="text-xs font-semibold text-[#3B5250] underline underline-offset-2 transition-colors hover:text-[#B83227] cursor-pointer"
                     >
                       Clear Map Pins
                     </button>
                   </div>
 
                   {(result.centroid?.label || (Array.isArray(result.origins) && result.origins.length > 0)) && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#162A2C]/10 bg-[#F2EDE3]/70 px-3.5 py-2 text-[11px] text-[#162A2C]/80">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#132625]/10 bg-[#F1ECE1]/70 px-3.5 py-2 text-[11px] text-[#132625]/80">
                       {result.centroid?.label && (
                         <span className="inline-flex items-center gap-1.5 font-semibold text-[#132625]">
                           <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" />
@@ -515,38 +515,38 @@ export function FairMeetupModal({
                     </div>
                   )}
 
-                  <div className="divide-y divide-[#162A2C]/10 overflow-hidden rounded-xl border border-[#162A2C]/12 bg-white">
+                  <div className="divide-y divide-[#132625]/10 overflow-hidden rounded-xl border border-[#132625]/12 bg-white">
                     {(result.candidates || []).map((cand, idx) => (
                       <div
                         key={cand.id}
-                        className={`p-4 text-xs ${idx === 0 ? "bg-[#F2EDE3]/75" : "bg-white"}`}
+                        className={`p-4 text-xs ${idx === 0 ? "bg-[#F1ECE1]/75" : "bg-white"}`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="font-display text-base font-bold text-[#162A2C]">
+                              <h3 className="font-display text-base font-bold text-[#132625]">
                                 {cand.name}
                               </h3>
                               {idx === 0 && (
-                                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1F5E3B]">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-[#1F5E3B]" />
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1B5E3F]">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-[#1B5E3F]" />
                                   Fairest Pick
                                 </span>
                               )}
                             </div>
-                            <p className="mt-0.5 text-[11px] text-[#162A2C]/70">
+                            <p className="mt-0.5 text-[11px] text-[#3B5250]">
                               {cand.area} — {cand.note}
                             </p>
                           </div>
                           <div className="font-mono-num shrink-0 text-right">
-                            <div className="font-bold text-[#162A2C]">Avg {cand.avg_eta_min} min</div>
-                            <div className="text-[11px] font-semibold text-[#1F5E3B]">
+                            <div className="font-bold text-[#132625]">Avg {cand.avg_eta_min} min</div>
+                            <div className="text-[11px] font-semibold text-[#1B5E3F]">
                               Spread: {cand.eta_spread_min} min
                             </div>
                           </div>
                         </div>
 
-                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-[#162A2C]/8 pt-2.5 text-[11px] text-[#162A2C]/80">
+                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-[#132625]/8 pt-2.5 text-[11px] text-[#132625]/80">
                           {(cand.per_friend || []).map((pf, pIdx) => {
                             const originMeta =
                               (result.origins || [])[pIdx] ||
@@ -561,11 +561,11 @@ export function FairMeetupModal({
                                 key={pIdx}
                                 className="inline-flex items-center gap-1.5"
                               >
-                                <Clock className="h-3 w-3 shrink-0 text-[#C87D1E]" />
-                                <strong className="font-semibold text-[#162A2C]">{pf.name}</strong>
-                                <span className="text-[#162A2C]/60">({startLocality}):</span>
-                                <span className="font-mono-num font-semibold text-[#162A2C]">{pf.eta_min} min</span>
-                                <span className="font-mono-num text-[#162A2C]/60">({pf.approx_km} km)</span>
+                                <Clock className="h-3 w-3 shrink-0 text-[#C97A1B]" />
+                                <strong className="font-semibold text-[#132625]">{pf.name}</strong>
+                                <span className="text-[#3B5250]">({startLocality}):</span>
+                                <span className="font-mono-num font-semibold text-[#132625]">{pf.eta_min} min</span>
+                                <span className="font-mono-num text-[#3B5250]">({pf.approx_km} km)</span>
                               </span>
                             );
                           })}
@@ -780,7 +780,7 @@ export function SosEmergencyModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#101E20]/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#132625]/50 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Emergency and Group SOS"
@@ -796,24 +796,24 @@ export function SosEmergencyModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.985 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#162A2C]/15 bg-[#FAF8F3] text-[#162A2C] shadow-[0_24px_54px_rgba(16,30,32,0.24)]"
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#132625]/15 bg-[#FBF9F4] text-[#132625] shadow-[0_24px_54px_rgba(19,38,37,0.24)]"
           >
             <div className="h-[3px] w-full shrink-0 bg-[#B83227]" aria-hidden="true" />
 
             {/* Calm High-Clarity Header */}
-            <div className="shrink-0 border-b border-[#162A2C]/10 px-6 py-4">
+            <div className="shrink-0 border-b border-[#132625]/10 px-6 py-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#B83227]/20 bg-[#B83227]/8 text-[#B83227]">
                     <ShieldAlert className="h-4 w-4" />
                   </span>
                   <div>
-                    <h2 className="font-display text-xl font-bold leading-tight text-[#162A2C]">
+                    <h2 className="font-display text-xl font-bold leading-tight text-[#132625]">
                       Emergency &amp; Group SOS
                     </h2>
-                    <p className="mt-0.5 text-xs text-[#162A2C]/65">
+                    <p className="mt-0.5 text-xs text-[#3B5250]">
                       Room:{" "}
-                      <span className="font-mono-num font-semibold text-[#162A2C]">{roomCode}</span>
+                      <span className="font-mono-num font-semibold text-[#132625]">{roomCode}</span>
                     </p>
                   </div>
                 </div>
@@ -821,7 +821,7 @@ export function SosEmergencyModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close emergency and SOS dialog"
-                  className="rounded-lg p-1.5 text-[#162A2C]/55 transition-colors hover:bg-[#162A2C]/8 hover:text-[#162A2C] cursor-pointer"
+                  className="rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -838,7 +838,7 @@ export function SosEmergencyModal({
                       <button
                         type="button"
                         onClick={triggerLiveSos}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#B83227] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#98271E] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#B83227] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#96261D] cursor-pointer"
                       >
                         <Radio className="h-3.5 w-3.5" />
                         Share Live GPS with Group
@@ -846,7 +846,7 @@ export function SosEmergencyModal({
                       <button
                         type="button"
                         onClick={triggerDemoSos}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#162A2C]/20 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#162A2C] transition-colors hover:border-[#162A2C]/40 hover:bg-[#F2EDE3] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#132625]/20 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/40 hover:bg-[#F1ECE1] cursor-pointer"
                       >
                         Use Corridor GPS
                       </button>
@@ -855,7 +855,7 @@ export function SosEmergencyModal({
                     <button
                       type="button"
                       onClick={handleStopSos}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F5E3B] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#17482D] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#1B5E3F] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#144830] cursor-pointer"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Mark Safe
@@ -866,23 +866,23 @@ export function SosEmergencyModal({
                     href={whatsappHref}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#162A2C]/18 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#162A2C] transition-colors hover:border-[#162A2C]/38 hover:bg-[#F2EDE3]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#132625]/18 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/38 hover:bg-[#F1ECE1]"
                   >
-                    <ExternalLink className="h-3.5 w-3.5 text-[#1F5E3B]" />
+                    <ExternalLink className="h-3.5 w-3.5 text-[#1B5E3F]" />
                     WhatsApp Location
                   </a>
                   <a
                     href={smsHref}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#162A2C]/18 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#162A2C] transition-colors hover:border-[#162A2C]/38 hover:bg-[#F2EDE3]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#132625]/18 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/38 hover:bg-[#F1ECE1]"
                   >
-                    <PhoneCall className="h-3.5 w-3.5 text-[#C87D1E]" />
+                    <PhoneCall className="h-3.5 w-3.5 text-[#C97A1B]" />
                     SMS Location
                   </a>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#162A2C]/10 pt-2.5 text-[11px] text-[#162A2C]/70">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#132625]/10 pt-2.5 text-[11px] text-[#3B5250]">
                   <span className="font-mono-num inline-flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-[#C87D1E]" />
+                    <MapPin className="h-3.5 w-3.5 text-[#C97A1B]" />
                     Coordinates: {displayLat}, {displayLng}
                   </span>
                   {isSosLive && (
@@ -894,12 +894,12 @@ export function SosEmergencyModal({
                 </div>
 
                 {statusMsg && (
-                  <p className="mt-2.5 rounded-lg border border-[#162A2C]/10 bg-[#FAF8F3] px-3 py-2 text-xs text-[#162A2C]">
+                  <p className="mt-2.5 rounded-lg border border-[#132625]/10 bg-[#FBF9F4] px-3 py-2 text-xs text-[#132625]">
                     {statusMsg}
                   </p>
                 )}
                 {activeSos && (
-                  <p className="mt-2 rounded-lg border border-[#B83227]/20 bg-[#B83227]/6 px-3 py-2 text-xs text-[#162A2C]">
+                  <p className="mt-2 rounded-lg border border-[#B83227]/20 bg-[#B83227]/6 px-3 py-2 text-xs text-[#132625]">
                     Active alert from <strong>{activeSos.member_name}</strong> at{" "}
                     <span className="font-mono-num">
                       {activeSos.lat}, {activeSos.lng}
@@ -912,24 +912,24 @@ export function SosEmergencyModal({
               {/* Helplines List */}
               <div>
                 <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-display text-base font-bold text-[#162A2C]">
+                  <h3 className="font-display text-base font-bold text-[#132625]">
                     Emergency Helplines
                   </h3>
-                  <span className="text-[11px] text-[#162A2C]/60">Tap any number to dial</span>
+                  <span className="text-[11px] text-[#3B5250]">Tap any number to dial</span>
                 </div>
 
-                <div className="grid grid-cols-1 divide-y divide-[#162A2C]/10 overflow-hidden rounded-xl border border-[#162A2C]/12 bg-white sm:grid-cols-2 sm:divide-y-0">
+                <div className="grid grid-cols-1 divide-y divide-[#132625]/10 overflow-hidden rounded-xl border border-[#132625]/12 bg-white sm:grid-cols-2 sm:divide-y-0">
                   {contacts.map((c, idx) => (
                     <a
                       key={`${c.service}-${c.number}`}
                       href={`tel:${c.number}`}
-                      className={`flex items-center justify-between gap-3 px-4 py-3 text-xs transition-colors hover:bg-[#F2EDE3] ${
-                        idx % 2 === 0 ? "sm:border-r sm:border-[#162A2C]/10" : ""
-                      } ${idx >= 2 ? "sm:border-t sm:border-[#162A2C]/10" : ""}`}
+                      className={`flex items-center justify-between gap-3 px-4 py-3 text-xs transition-colors hover:bg-[#F1ECE1] ${
+                        idx % 2 === 0 ? "sm:border-r sm:border-[#132625]/10" : ""
+                      } ${idx >= 2 ? "sm:border-t sm:border-[#132625]/10" : ""}`}
                     >
                       <div className="min-w-0">
-                        <div className="font-semibold text-[#162A2C]">{c.service}</div>
-                        <div className="mt-0.5 text-[11px] text-[#162A2C]/60">{c.region}</div>
+                        <div className="font-semibold text-[#132625]">{c.service}</div>
+                        <div className="mt-0.5 text-[11px] text-[#3B5250]">{c.region}</div>
                       </div>
                       <span className="font-mono-num inline-flex shrink-0 items-center gap-1.5 font-bold text-[#B83227]">
                         <PhoneCall className="h-3.5 w-3.5" />
@@ -943,14 +943,14 @@ export function SosEmergencyModal({
               {/* Nearby Hospitals, Police & Washrooms */}
               <div>
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="font-display text-base font-bold text-[#162A2C]">
+                  <h3 className="font-display text-base font-bold text-[#132625]">
                     Nearby Hospitals, Police &amp; Washrooms
                   </h3>
-                  {loadingPois && <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#C87D1E]" />}
+                  {loadingPois && <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#C97A1B]" />}
                 </div>
 
                 {safetyPois ? (
-                  <div className="grid grid-cols-1 divide-y divide-[#162A2C]/10 overflow-hidden rounded-xl border border-[#162A2C]/12 bg-white text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                  <div className="grid grid-cols-1 divide-y divide-[#132625]/10 overflow-hidden rounded-xl border border-[#132625]/12 bg-white text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                     {[
                       {
                         title: "Hospitals",
@@ -961,43 +961,43 @@ export function SosEmergencyModal({
                       {
                         title: "Police Posts",
                         icon: ShieldAlert,
-                        iconColor: "text-[#162A2C]",
+                        iconColor: "text-[#132625]",
                         list: safetyPois.police || [],
                       },
                       {
                         title: "Clean Washrooms",
                         icon: MapPin,
-                        iconColor: "text-[#1F5E3B]",
+                        iconColor: "text-[#1B5E3F]",
                         list: safetyPois.toilets || [],
                       },
                     ].map((col) => {
                       const ColIcon = col.icon;
                       return (
                         <div key={col.title} className="p-3.5">
-                          <div className="mb-2.5 flex items-center gap-1.5 border-b border-[#162A2C]/10 pb-2 text-xs font-bold text-[#162A2C]">
+                          <div className="mb-2.5 flex items-center gap-1.5 border-b border-[#132625]/10 pb-2 text-xs font-bold text-[#132625]">
                             <ColIcon className={`h-3.5 w-3.5 shrink-0 ${col.iconColor}`} />
                             <span>{col.title}</span>
                           </div>
-                          <div className="divide-y divide-[#162A2C]/8">
+                          <div className="divide-y divide-[#132625]/8">
                             {col.list.length === 0 ? (
-                              <p className="py-2 text-[11px] text-[#162A2C]/55">
+                              <p className="py-2 text-[11px] text-[#3B5250]">
                                 No listings within range.
                               </p>
                             ) : (
                               col.list.map((item, idx) => (
                                 <div key={idx} className="py-2.5 first:pt-0 last:pb-0">
-                                  <div className="font-semibold leading-snug text-[#162A2C]">
+                                  <div className="font-semibold leading-snug text-[#132625]">
                                     {item.name}
                                   </div>
                                   <div className="mt-1 flex items-center justify-between gap-2 text-[11px]">
-                                    <span className="font-mono-num font-medium text-[#162A2C]/70">
+                                    <span className="font-mono-num font-medium text-[#3B5250]">
                                       {item.distance_km} km
                                     </span>
                                     <a
                                       href={`https://maps.google.com/?q=${item.lat},${item.lng}`}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="font-semibold text-[#162A2C] underline underline-offset-2 transition-colors hover:text-[#C87D1E]"
+                                      className="font-semibold text-[#132625] underline underline-offset-2 transition-colors hover:text-[#C97A1B]"
                                     >
                                       Directions
                                     </a>
@@ -1011,7 +1011,7 @@ export function SosEmergencyModal({
                     })}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-[#162A2C]/12 bg-white px-4 py-4 text-xs text-[#162A2C]/60">
+                  <div className="rounded-xl border border-[#132625]/12 bg-white px-4 py-4 text-xs text-[#3B5250]">
                     Checking nearby hospitals, police posts, and washrooms...
                   </div>
                 )}

@@ -38,15 +38,15 @@ function OptionThumbBackdrop({ theme = "tea", gradientId }) {
     >
       <defs>
         <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={isForest ? "#0F2F21" : "#122224"} />
-          <stop offset="55%" stopColor={isForest ? "#194830" : "#162A2C"} />
-          <stop offset="100%" stopColor={isForest ? "#1F5E3B" : "#24473B"} />
+          <stop offset="0%" stopColor={isForest ? "#0F2B1E" : "#0E1D1C"} />
+          <stop offset="55%" stopColor={isForest ? "#17422D" : "#132625"} />
+          <stop offset="100%" stopColor={isForest ? "#1B5E3F" : "#214238"} />
         </linearGradient>
       </defs>
       <rect width="220" height="180" fill={`url(#${gradientId})`} />
-      <circle cx="176" cy="40" r="18" fill="#C87D1E" fillOpacity="0.22" />
-      <path d="M0,125 L52,66 L104,108 L158,54 L220,98 L220,180 L0,180 Z" fill="#101E20" fillOpacity="0.65" />
-      <path d="M0,152 Q85,134 165,154 T220,144 L220,180 L0,180 Z" fill="#17482D" />
+      <circle cx="176" cy="40" r="18" fill="#C97A1B" fillOpacity="0.22" />
+      <path d="M0,125 L52,66 L104,108 L158,54 L220,98 L220,180 L0,180 Z" fill="#0D1C1B" fillOpacity="0.65" />
+      <path d="M0,152 Q85,134 165,154 T220,144 L220,180 L0,180 Z" fill="#1B5E3F" />
     </svg>
   );
 }
@@ -599,7 +599,7 @@ export default function ExploreTab({
   const cleanedSummaryNote = cleanAiNote(parsedSummary?.ai_note);
 
   return (
-    <div className="space-y-6 text-[#162A2C]">
+    <div className="space-y-7 text-[#132625]">
       <HotPicksStrip
         origin={origin}
         liveLocation={liveLocation}
@@ -611,17 +611,18 @@ export default function ExploreTab({
       />
 
       {/* Handmade Paper Planning Sheet Divided by Subtle Hairlines (overflow-visible for PothikSelect) */}
-      <div className="pothik-paper-panel divide-y divide-[#162A2C]/10 overflow-visible rounded-2xl">
+      <div className="pothik-paper-panel divide-y divide-[#132625]/10 overflow-visible rounded-2xl">
         {/* Top Section: Describe Trip Vibe */}
         <div className="p-5 sm:p-6">
           <div className="mb-3.5">
-            <div className="flex items-center gap-2">
-              <Compass className="h-4 w-4 text-[#C87D1E]" />
-              <h2 className="font-display text-xl font-bold tracking-tight text-[#162A2C]">
+            <p className="pothik-eyebrow">PLAN BY PACE &amp; INTENT</p>
+            <div className="mt-1 flex items-center gap-2">
+              <Compass className="h-4 w-4 text-[#C97A1B]" />
+              <h2 className="font-display text-xl font-bold tracking-tight text-[#132625]">
                 Plan by Trip Vibe
               </h2>
             </div>
-            <p className="mt-1 text-xs sm:text-sm text-[#162A2C]/70">
+            <p className="mt-1 text-xs sm:text-sm text-[#3B5250]">
               Write your trip in plain words — days, friends, budget, and pace.
             </p>
           </div>
@@ -632,7 +633,7 @@ export default function ExploreTab({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Example: 3 friends from Siliguri for 3 days under 12000, quiet tea garden stay..."
-              className="w-full rounded-lg border border-[#162A2C]/15 bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#162A2C] placeholder-[#162A2C]/45 transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2.5 text-sm text-[#132625] placeholder-[#3B5250]/65 transition-colors duration-200 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
             />
 
             <div className="flex flex-wrap gap-1.5">
@@ -641,7 +642,7 @@ export default function ExploreTab({
                   key={chip}
                   type="button"
                   onClick={() => setPrompt(chip)}
-                  className="rounded-md border border-[#162A2C]/12 bg-white/85 px-2.5 py-1 text-xs font-medium text-[#162A2C]/85 transition-colors duration-200 hover:border-[#162A2C]/30 hover:bg-white cursor-pointer"
+                  className="rounded-md border border-[#132625]/12 bg-white/85 px-2.5 py-1 text-xs font-medium text-[#132625]/85 transition-colors duration-200 hover:border-[#132625]/30 hover:bg-white cursor-pointer"
                 >
                   {chip}
                 </button>
@@ -649,18 +650,18 @@ export default function ExploreTab({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <span className="text-xs text-[#162A2C]/65">
+              <span className="text-xs text-[#3B5250]">
                 Covers Darjeeling, Kurseong, Kalimpong, Dooars, and Sikkim roads.
               </span>
               <button
                 type="submit"
                 disabled={loading}
-                className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-2 rounded-lg bg-[#162A2C] px-4 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] disabled:opacity-60 cursor-pointer"
+                className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-2 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] disabled:opacity-60 cursor-pointer"
               >
                 {loading ? (
                   <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Compass className="h-3.5 w-3.5 text-[#C87D1E]" />
+                  <Compass className="h-3.5 w-3.5" />
                 )}
                 <span>{loading ? "Planning..." : "Plan Trip"}</span>
               </button>
@@ -668,8 +669,8 @@ export default function ExploreTab({
           </form>
 
           {parsedSummary && (
-            <div className="font-mono-num mt-4 rounded-lg border border-[#1F5E3B]/25 bg-white/80 px-3.5 py-2.5 text-xs text-[#162A2C]">
-              <span className="font-sans font-semibold text-[#1F5E3B]">Matched for </span>
+            <div className="font-mono-num mt-4 rounded-lg border border-[#1B5E3F]/25 bg-white/80 px-3.5 py-2.5 text-xs text-[#132625]">
+              <span className="font-sans font-semibold text-[#1B5E3F]">Matched for </span>
               {parsedSummary.travelers}{" "}
               {Number(parsedSummary.travelers) === 1 ? "traveler" : "travelers"} ·{" "}
               {parsedSummary.days} {Number(parsedSummary.days) === 1 ? "day" : "days"} from{" "}
@@ -684,26 +685,27 @@ export default function ExploreTab({
         <form onSubmit={handleBudgetSubmit} className="p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4 text-[#C87D1E]" />
-                <h3 className="font-display text-xl font-bold tracking-tight text-[#162A2C]">
+              <p className="pothik-eyebrow">BUDGET &amp; GROUP CONTROLS</p>
+              <div className="mt-1 flex items-center gap-2">
+                <SlidersHorizontal className="h-4 w-4 text-[#C97A1B]" />
+                <h3 className="font-display text-xl font-bold tracking-tight text-[#132625]">
                   Set Budget &amp; Group Details
                 </h3>
               </div>
-              <p className="mt-0.5 text-xs sm:text-sm text-[#162A2C]/70">
+              <p className="mt-0.5 text-xs sm:text-sm text-[#3B5250]">
                 Fine-tune group size, starting town, food preference, and trip mood.
               </p>
             </div>
-            <span className="text-xs font-medium text-[#162A2C]/65">
+            <span className="text-xs font-medium text-[#3B5250]">
               Budget per traveler:{" "}
-              <span className="font-mono-num font-semibold text-[#162A2C]">
+              <span className="font-mono-num font-semibold text-[#132625]">
                 ~{formatMoney(perTravelerEstInr)}
               </span>
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-5">
-            <label className="text-xs font-medium text-[#162A2C]/80">
+            <label className="text-xs font-medium text-[#132625]/85">
               Group budget ({currency})
               <input
                 type="number"
@@ -728,11 +730,11 @@ export default function ExploreTab({
                     onBudgetPerPersonChange?.(nextPp);
                   }
                 }}
-                className="font-mono-num mt-1 h-[42px] w-full rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#162A2C] transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
+                className="font-mono-num mt-1 h-[42px] w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2.5 text-sm text-[#132625] transition-colors duration-200 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
               />
             </label>
 
-            <label className="text-xs font-medium text-[#162A2C]/80">
+            <label className="text-xs font-medium text-[#132625]/85">
               Days
               <input
                 type="number"
@@ -740,11 +742,11 @@ export default function ExploreTab({
                 max={14}
                 value={days}
                 onChange={(e) => setDays(e.target.value)}
-                className="font-mono-num mt-1 h-[42px] w-full rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#162A2C] transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
+                className="font-mono-num mt-1 h-[42px] w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2.5 text-sm text-[#132625] transition-colors duration-200 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
               />
             </label>
 
-            <label className="text-xs font-medium text-[#162A2C]/80">
+            <label className="text-xs font-medium text-[#132625]/85">
               Travelers
               <input
                 type="number"
@@ -752,11 +754,11 @@ export default function ExploreTab({
                 max={12}
                 value={travelers}
                 onChange={(e) => setTravelers(e.target.value)}
-                className="font-mono-num mt-1 h-[42px] w-full rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#162A2C] transition-colors duration-200 focus:border-[#C87D1E] focus:bg-white focus:outline-none"
+                className="font-mono-num mt-1 h-[42px] w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2.5 text-sm text-[#132625] transition-colors duration-200 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
               />
             </label>
 
-            <div className="text-xs font-medium text-[#162A2C]/80">
+            <div className="text-xs font-medium text-[#132625]/85">
               <span className="mb-1 block">Starting town</span>
               <PothikSelect
                 ariaLabel="Starting town"
@@ -770,7 +772,7 @@ export default function ExploreTab({
               />
             </div>
 
-            <div className="col-span-2 text-xs font-medium text-[#162A2C]/80 sm:col-span-1">
+            <div className="col-span-2 text-xs font-medium text-[#132625]/85 sm:col-span-1">
               <span className="mb-1 block">Group type</span>
               <PothikSelect
                 ariaLabel="Group type"
@@ -789,9 +791,9 @@ export default function ExploreTab({
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[#162A2C]/10 pt-4 lg:grid-cols-12 lg:items-end">
+          <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[#132625]/10 pt-4 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-4">
-              <span className="mb-1.5 block text-xs font-medium text-[#162A2C]/80">
+              <span className="mb-1.5 block text-xs font-medium text-[#132625]/85">
                 Food preference
               </span>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Food preference">
@@ -810,7 +812,7 @@ export default function ExploreTab({
             </div>
 
             <div className="lg:col-span-6">
-              <span className="mb-1.5 block text-xs font-medium text-[#162A2C]/80">
+              <span className="mb-1.5 block text-xs font-medium text-[#132625]/85">
                 Trip mood
               </span>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Travel vibe">
@@ -825,13 +827,13 @@ export default function ExploreTab({
                       aria-pressed={isActive}
                       className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors duration-200 cursor-pointer ${
                         isActive
-                          ? "border-[#162A2C] bg-[#162A2C] font-semibold text-white"
-                          : "border-[#162A2C]/15 bg-white font-medium text-[#162A2C]/80 hover:border-[#162A2C]/30 hover:bg-[#F2EDE3]"
+                          ? "border-[#132625] bg-[#132625] font-semibold text-white"
+                          : "border-[#132625]/15 bg-white font-medium text-[#132625]/85 hover:border-[#132625]/30 hover:bg-[#F1ECE1]"
                       }`}
                     >
                       <VibeIcon
                         className={`h-3.5 w-3.5 shrink-0 ${
-                          isActive ? "text-[#C87D1E]" : "text-[#162A2C]/60"
+                          isActive ? "text-[#C97A1B]" : "text-[#3B5250]"
                         }`}
                       />
                       <span>{vOpt.label}</span>
@@ -845,7 +847,7 @@ export default function ExploreTab({
               <button
                 type="submit"
                 disabled={loading}
-                className="pothik-btn-primary pothik-tactile-btn w-full rounded-lg bg-[#C87D1E] px-3.5 py-2.5 text-xs font-semibold text-[#FAF8F3] hover:bg-[#AE6B17] disabled:opacity-60 cursor-pointer"
+                className="pothik-btn-primary pothik-tactile-btn w-full rounded-lg bg-[#C97A1B] px-3.5 py-2.5 text-xs font-semibold text-[#FBF9F4] hover:bg-[#A86515] disabled:opacity-60 cursor-pointer"
               >
                 {loading ? "Finding..." : "Generate Options"}
               </button>
@@ -863,24 +865,25 @@ export default function ExploreTab({
 
       <BotanicalDivider label="Matched Hill Destinations" />
 
-      {/* Pick a Hill Town + Quiet Field Note */}
+      {/* Open-Canvas Header: Pick a Hill Town + Budget Cap Strip */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#132625]/10 pb-3.5">
           <div>
-            <h3 className="font-display text-xl font-bold tracking-tight text-[#162A2C]">
+            <p className="pothik-eyebrow">MATCHED DESTINATIONS · BUDGET-VERIFIED</p>
+            <h3 className="font-display mt-1 text-xl font-bold tracking-tight text-[#132625]">
               Pick a hill town (<span className="font-mono-num">{normalizedOptions.length}</span>)
             </h3>
-            <p className="mt-0.5 text-xs sm:text-sm text-[#162A2C]/70">
+            <p className="mt-0.5 text-xs sm:text-sm text-[#3B5250]">
               Select a town to inspect its road corridors, homestays, and per-person split.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#1B5E3F]/25 bg-[#F1ECE1] px-3 py-1 text-xs font-semibold text-[#132625]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3B5250]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#1B5E3F]" aria-hidden="true" />
               <span>
-                Showing only trips within{" "}
+                Within{" "}
                 <span className="font-mono-num font-bold text-[#1B5E3F]">
-                  {formatMoney(safePropPpInr)}/person
+                  {formatMoney(safePropPpInr)}/pax
                 </span>{" "}
                 · <span className="font-mono-num">{days}d</span> ·{" "}
                 <span className="font-mono-num">{travelers}</span> pax
@@ -890,7 +893,7 @@ export default function ExploreTab({
               <button
                 type="button"
                 onClick={onOpenExplain}
-                className="pothik-link-underline text-xs font-semibold text-[#162A2C] transition-colors duration-200 hover:text-[#C87D1E] cursor-pointer"
+                className="pothik-link-underline text-xs font-semibold text-[#132625] transition-colors duration-200 hover:text-[#C97A1B] cursor-pointer"
               >
                 Why This Plan?
               </button>
@@ -950,7 +953,7 @@ export default function ExploreTab({
                       onClick={() =>
                         onApplySuggestedBudget?.(minViablePp, reqFit.destination_name)
                       }
-                      className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#154A31] cursor-pointer"
+                      className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-3.5 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
                     >
                       <span>Raise budget to {formatMoney(minViablePp)}/pax</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -985,12 +988,12 @@ export default function ExploreTab({
 
         {/* Field Note for "Why This Plan?" */}
         {selectedOption && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-r-xl border-l-2 border-[#C87D1E] bg-[#F2EDE3]/85 px-4 py-3 text-xs">
-            <div className="min-w-0 flex-1 leading-relaxed text-[#162A2C]/85">
-              <span className="font-display-italic text-sm font-medium text-[#9A5D12]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C97A1B]/30 bg-[#F1ECE1]/85 px-4 py-3 text-xs">
+            <div className="min-w-0 flex-1 leading-relaxed text-[#132625]/85">
+              <span className="font-display-italic text-sm font-medium text-[#8F5310]">
                 Field Note —{" "}
               </span>
-              <span className="font-display font-bold text-[#162A2C]">
+              <span className="font-display font-bold text-[#132625]">
                 {selectedOption.destination_name || selectedOption.name || "Active town"}:
               </span>{" "}
               <span>{humanizeWhyChosen(selectedOption, formatMoney)}</span>
@@ -998,7 +1001,7 @@ export default function ExploreTab({
             <button
               type="button"
               onClick={onOpenExplain}
-              className="pothik-link-underline shrink-0 text-xs font-semibold text-[#162A2C] transition-colors duration-200 hover:text-[#C87D1E] cursor-pointer"
+              className="pothik-link-underline shrink-0 text-xs font-semibold text-[#132625] transition-colors duration-200 hover:text-[#C97A1B] cursor-pointer"
             >
               Inspect full breakdown
             </button>
@@ -1043,7 +1046,7 @@ export default function ExploreTab({
                       <button
                         type="button"
                         onClick={() => onApplySuggestedBudget?.(minRegional)}
-                        className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#154A31] cursor-pointer"
+                        className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
                       >
                         <span>Adjust budget to {formatMoney(minRegional)}/pax</span>
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -1115,7 +1118,7 @@ export default function ExploreTab({
               </div>
             );
           })() : (
-            <div className="rounded-xl border border-dashed border-[#162A2C]/20 bg-[#F2EDE3]/70 p-8 text-center text-xs sm:text-sm text-[#162A2C]/70">
+            <div className="rounded-xl border border-dashed border-[#132625]/20 bg-[#F1ECE1]/70 p-8 text-center text-xs sm:text-sm text-[#3B5250]">
               Write a trip note above or click Generate Options to compare hill towns from {origin}.
             </div>
           )
@@ -1134,12 +1137,12 @@ export default function ExploreTab({
                 <article
                   key={opt._key}
                   className={`pothik-plate group overflow-visible rounded-2xl ${
-                    isSelected ? "border-[#C87D1E] ring-1 ring-[#C87D1E]/40" : ""
+                    isSelected ? "border-[#C97A1B] ring-1 ring-[#C97A1B]/40" : ""
                   }`}
                 >
                   <TopoContourCorner />
                   <div className="relative z-10 flex flex-col sm:flex-row">
-                    <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-t-2xl bg-[#162A2C] sm:h-auto sm:w-48 sm:rounded-l-2xl sm:rounded-tr-none">
+                    <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-t-2xl bg-[#132625] sm:h-auto sm:w-52 sm:rounded-l-2xl sm:rounded-tr-none">
                       <OptionThumbBackdrop
                         theme={photoMeta.theme}
                         gradientId={`opt-thumb-${idx}`}
@@ -1160,25 +1163,24 @@ export default function ExploreTab({
                           }`}
                         />
                       )}
-                      <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#101E20]/65 via-transparent to-transparent" />
-                      <span className="absolute bottom-2.5 left-2.5 z-20 rounded-md bg-[#101E20]/75 px-2 py-0.5 text-[11px] font-medium text-[#FAF8F3] backdrop-blur-xs">
+                      <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#132625]/75 via-[#132625]/15 to-transparent" />
+                      <span className="absolute bottom-2.5 left-3 z-20 text-[11px] font-semibold tracking-wide text-[#FBF9F4]">
                         {regionalTag}
                       </span>
                     </div>
 
                     <div className="flex flex-1 flex-col justify-between p-5">
                       <div>
-                        <div className="flex flex-wrap items-baseline justify-between gap-3">
+                        {/* Tier 1: Title, Coordinates, Fitted Tier & Rush */}
+                        <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <div className="flex flex-wrap items-baseline gap-2.5">
-                              <h4 className="font-display text-xl font-bold tracking-tight text-[#162A2C]">
+                              <h4 className="font-display text-xl font-bold tracking-tight text-[#132625]">
                                 {opt.destination_name}
                               </h4>
                               <span
-                                className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                                  opt.within_budget
-                                    ? "border-[#1B5E3F]/25 bg-[#1B5E3F]/8 text-[#1B5E3F]"
-                                    : "border-[#B83227]/25 bg-[#B83227]/8 text-[#B83227]"
+                                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                                  opt.within_budget ? "text-[#1B5E3F]" : "text-[#B83227]"
                                 }`}
                               >
                                 <span
@@ -1189,19 +1191,14 @@ export default function ExploreTab({
                                 />
                                 {opt.matched_tier_label || opt.fit_badge}
                               </span>
-                              {Number(opt.remaining_budget_inr) > 0 && (
-                                <span className="font-mono-num rounded-full border border-[#C97A1B]/30 bg-[#C97A1B]/10 px-2 py-0.5 text-[11px] font-semibold text-[#9A5D12]">
-                                  Saves {formatMoney(opt.remaining_budget_inr)}
-                                </span>
-                              )}
                               {isSelected && (
-                                <span className="text-xs font-semibold text-[#C87D1E]">
+                                <span className="text-xs font-semibold text-[#C97A1B]">
                                   · Active
                                 </span>
                               )}
                             </div>
 
-                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#162A2C]/65">
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#3B5250]">
                               <span>{opt.region}</span>
                               {(opt.lat !== null || opt.elevation_m) && (
                                 <>
@@ -1213,38 +1210,39 @@ export default function ExploreTab({
                                   />
                                 </>
                               )}
-                              {opt.distance_km ? (
-                                <span className="font-mono-num">· {opt.distance_km} km</span>
-                              ) : null}
-                              {opt.travel_time_hr ? (
-                                <span className="font-mono-num">· ~{opt.travel_time_hr} hrs</span>
-                              ) : null}
                               <span aria-hidden="true">·</span>
                               <RushBadge level={opt.rush_level} />
                             </div>
                           </div>
+                        </div>
 
-                          <div className="text-right">
-                            <div className="font-mono-num text-base sm:text-lg font-bold tracking-tight text-[#162A2C]">
-                              {formatMoney(opt.estimated_total_inr)} total
-                            </div>
-                            {opt.per_person_inr > 0 && (
-                              <div className="font-mono-num text-xs font-medium text-[#1F5E3B]">
-                                {formatMoney(opt.per_person_inr)} / person
-                              </div>
-                            )}
+                        {/* Tier 2: Clean 2-Column Monospace Stat Strip + Field Note */}
+                        <div className="mt-3.5 grid grid-cols-1 gap-2 rounded-xl border border-[#132625]/10 bg-[#FBF9F4]/85 px-3.5 py-2.5 sm:grid-cols-2 sm:gap-4">
+                          <div>
+                            <span className="block font-mono-num text-[10px] uppercase tracking-wider text-[#3B5250]">
+                              Road Distance &amp; Drive
+                            </span>
+                            <span className="font-mono-num mt-0.5 block text-xs font-semibold text-[#132625]">
+                              {opt.distance_km ? `${opt.distance_km} km` : "Hill corridor"}
+                              {opt.travel_time_hr ? ` · ~${opt.travel_time_hr} hrs` : ""}
+                            </span>
+                          </div>
+                          <div className="sm:border-l sm:border-[#132625]/10 sm:pl-4">
+                            <span className="block font-mono-num text-[10px] uppercase tracking-wider text-[#3B5250]">
+                              Vehicle &amp; Stay Style
+                            </span>
+                            <span className="mt-0.5 block truncate text-xs font-semibold text-[#132625]">
+                              {[opt.vehicle_recommendation, opt.stay_style]
+                                .filter(Boolean)
+                                .join(" · ") || "Hill cab & verified homestay"}
+                            </span>
                           </div>
                         </div>
 
-                        <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[#162A2C]/80">
+                        <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[#132625]/85">
                           {humanizeWhyChosen(opt, formatMoney)}
                         </p>
-                        {(opt.vehicle_recommendation || opt.stay_style) && (
-                          <p className="mt-1 text-xs font-medium text-[#3B5250]">
-                            {[opt.vehicle_recommendation, opt.stay_style].filter(Boolean).join(" · ")}
-                          </p>
-                        )}
-                        <p className="font-display-italic mt-1.5 text-xs text-[#1F5E3B]">
+                        <p className="font-display-italic mt-1 text-xs text-[#3B5250]">
                           {getRegionalFieldNote(opt.destination_name, "")}
                         </p>
 
@@ -1256,7 +1254,23 @@ export default function ExploreTab({
                         )}
                       </div>
 
-                      <div className="mt-4 flex items-center justify-end border-t border-[#162A2C]/10 pt-3">
+                      {/* Tier 3: Hairline Footer with Price, Cushion & Primary CTA */}
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#132625]/10 pt-3">
+                        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                          <span className="font-mono-num text-base font-bold text-[#132625]">
+                            {formatMoney(opt.per_person_inr || Math.round((opt.estimated_total_inr || 0) / Math.max(1, travelers)))}
+                            <span className="font-sans text-xs font-medium text-[#3B5250]"> / pax</span>
+                          </span>
+                          <span className="font-mono-num text-xs text-[#3B5250]">
+                            ({formatMoney(opt.estimated_total_inr)} total)
+                          </span>
+                          {Number(opt.remaining_budget_inr) > 0 && (
+                            <span className="font-mono-num text-[11px] font-semibold text-[#1B5E3F]">
+                              · Saves {formatMoney(opt.remaining_budget_inr)}
+                            </span>
+                          )}
+                        </div>
+
                         <button
                           type="button"
                           onClick={() => {
@@ -1276,10 +1290,10 @@ export default function ExploreTab({
                               onSelectOption?.(opt, meta);
                             }
                           }}
-                          className="pothik-btn-primary pothik-tactile-btn group/btn inline-flex items-center gap-1.5 rounded-lg bg-[#162A2C] px-4 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] cursor-pointer"
+                          className="pothik-btn-primary pothik-tactile-btn group/btn inline-flex items-center gap-1.5 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] hover:bg-[#132625] cursor-pointer"
                         >
-                          <span>Plan this trip</span>
-                          <ArrowRight className="h-3.5 w-3.5 text-[#C87D1E] transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                          <span>Open route &amp; stay</span>
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
                         </button>
                       </div>
                     </div>

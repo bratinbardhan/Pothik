@@ -153,36 +153,36 @@ export default function LiveLocationBar({ liveLocation, onLocationChange }) {
 
   return (
     <div ref={containerRef} className="relative z-30 mb-3">
-      <div className="flex items-center justify-between gap-2 rounded-full border border-[#162A2C]/10 bg-white/80 px-3 py-1.5 shadow-xs backdrop-blur-sm">
+      <div className="flex items-center justify-between gap-2 rounded-full border border-[#132625]/10 bg-white/80 px-3 py-1.5 shadow-xs backdrop-blur-sm">
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           className="group flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
         >
-          <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1F5E3B]/10 text-[#1F5E3B]">
+          <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1B5E3F]/10 text-[#1B5E3F]">
             <MapPin className="h-3.5 w-3.5" />
             <span
               className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border-[1.5px] border-white ${
                 liveLocation?.isGps
-                  ? `bg-[#1F5E3B] ${reduceMotion ? "" : "animate-pulse"}`
-                  : "bg-[#C87D1E]"
+                  ? `bg-[#1B5E3F] ${reduceMotion ? "" : "animate-pulse"}`
+                  : "bg-[#C97A1B]"
               }`}
             />
           </span>
 
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-xs font-bold text-[#162A2C]">
+            <span className="truncate text-xs font-bold text-[#132625]">
               {primaryLabel}
             </span>
             <ChevronDown
-              className={`h-3.5 w-3.5 shrink-0 text-[#162A2C]/55 transition-transform duration-150 ${
-                open ? "rotate-180 text-[#C87D1E]" : "group-hover:text-[#162A2C]"
+              className={`h-3.5 w-3.5 shrink-0 text-[#3B5250] transition-transform duration-150 ${
+                open ? "rotate-180 text-[#C97A1B]" : "group-hover:text-[#132625]"
               }`}
             />
-            <span className="hidden shrink-0 text-[#162A2C]/30 sm:inline" aria-hidden="true">
+            <span className="hidden shrink-0 text-[#132625]/30 sm:inline" aria-hidden="true">
               ·
             </span>
-            <span className="hidden truncate text-[11px] text-[#162A2C]/55 sm:inline">
+            <span className="hidden truncate text-[11px] text-[#3B5250] sm:inline">
               {shortTag}
             </span>
           </div>
@@ -193,7 +193,7 @@ export default function LiveLocationBar({ liveLocation, onLocationChange }) {
             type="button"
             onClick={handleDetectGps}
             disabled={detecting}
-            className="pothik-tactile-btn inline-flex items-center gap-1 rounded-full border border-[#1F5E3B]/25 bg-[#1F5E3B]/8 px-2.5 py-1 text-[11px] font-semibold text-[#1F5E3B] hover:bg-[#1F5E3B] hover:text-white disabled:opacity-60 cursor-pointer"
+            className="pothik-tactile-btn inline-flex items-center gap-1 rounded-full border border-[#1B5E3F]/25 bg-[#1B5E3F]/8 px-2.5 py-1 text-[11px] font-semibold text-[#1B5E3F] hover:bg-[#1B5E3F] hover:text-white disabled:opacity-60 cursor-pointer"
           >
             {detecting ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -206,7 +206,7 @@ export default function LiveLocationBar({ liveLocation, onLocationChange }) {
           <button
             type="button"
             onClick={() => setOpen((prev) => !prev)}
-            className="pothik-tactile-btn inline-flex items-center gap-1 rounded-full border border-[#162A2C]/15 bg-[#F2EDE3] px-2.5 py-1 text-[11px] font-semibold text-[#162A2C] hover:border-[#C87D1E] hover:bg-white cursor-pointer"
+            className="pothik-tactile-btn inline-flex items-center gap-1 rounded-full border border-[#132625]/15 bg-[#F1ECE1] px-2.5 py-1 text-[11px] font-semibold text-[#132625] hover:border-[#C97A1B] hover:bg-white cursor-pointer"
           >
             <span>Change</span>
           </button>
@@ -214,16 +214,16 @@ export default function LiveLocationBar({ liveLocation, onLocationChange }) {
       </div>
 
       {notice && (
-        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-[#C87D1E]/30 bg-[#FAF8F3] px-3.5 py-2 text-xs text-[#162A2C]">
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-[#C97A1B]/30 bg-[#FBF9F4] px-3.5 py-2 text-xs text-[#132625]">
           <span className="inline-flex items-center gap-1.5">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#C87D1E]" />
+            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" />
             {notice}
           </span>
           <button
             type="button"
             onClick={() => setNotice("")}
             aria-label="Dismiss notice"
-            className="rounded p-0.5 text-[#162A2C]/60 hover:text-[#162A2C] cursor-pointer"
+            className="rounded p-0.5 text-[#3B5250] hover:text-[#132625] cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -238,27 +238,27 @@ export default function LiveLocationBar({ liveLocation, onLocationChange }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.99 }}
             transition={{ duration: reduceMotion ? 0 : 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute left-0 right-0 top-full mt-2 rounded-2xl border border-[#162A2C]/15 bg-[#FAF8F3] p-4 shadow-[0_20px_48px_rgba(16,30,32,0.18)]"
+            className="absolute left-0 right-0 top-full mt-2 rounded-2xl border border-[#132625]/15 bg-[#FBF9F4] p-4 shadow-[0_20px_48px_rgba(19,38,37,0.18)]"
           >
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-[#162A2C]/45" />
+              <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-[#3B5250]" />
               <input
                 type="text"
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search your neighborhood, station, town, or airport..."
-                className="w-full rounded-xl border border-[#162A2C]/18 bg-white py-2 pl-10 pr-9 text-sm text-[#162A2C] placeholder:text-[#162A2C]/45 focus:border-[#C87D1E] focus:outline-none"
+                className="w-full rounded-xl border border-[#132625]/18 bg-white py-2 pl-10 pr-9 text-sm text-[#132625] placeholder:text-[#3B5250]/65 focus:border-[#C97A1B] focus:outline-none"
               />
               {searching && (
-                <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-[#C87D1E]" />
+                <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-[#C97A1B]" />
               )}
             </div>
 
             {query.trim().length >= 2 ? (
-              <div className="mt-3 max-h-56 divide-y divide-[#162A2C]/10 overflow-y-auto rounded-xl border border-[#162A2C]/10 bg-white">
+              <div className="mt-3 max-h-56 divide-y divide-[#132625]/10 overflow-y-auto rounded-xl border border-[#132625]/10 bg-white">
                 {!searching && results.length === 0 ? (
-                  <p className="px-3.5 py-3 text-xs text-[#162A2C]/65">
+                  <p className="px-3.5 py-3 text-xs text-[#3B5250]">
                     No matching locations found. Try a nearby town or landmark name.
                   </p>
                 ) : (
@@ -267,12 +267,12 @@ export default function LiveLocationBar({ liveLocation, onLocationChange }) {
                       key={`${item.name}-${item.lat}-${idx}`}
                       type="button"
                       onClick={() => pickPlace(item)}
-                      className="flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition hover:bg-[#F2EDE3] cursor-pointer"
+                      className="flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition hover:bg-[#F1ECE1] cursor-pointer"
                     >
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1F5E3B]" />
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1B5E3F]" />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs font-bold text-[#162A2C]">{item.name}</div>
-                        <div className="truncate text-[11px] text-[#162A2C]/60">
+                        <div className="truncate text-xs font-bold text-[#132625]">{item.name}</div>
+                        <div className="truncate text-[11px] text-[#3B5250]">
                           {item.display_name}
                         </div>
                       </div>
@@ -282,7 +282,7 @@ export default function LiveLocationBar({ liveLocation, onLocationChange }) {
               </div>
             ) : (
               <div className="mt-3">
-                <p className="mb-2 text-[11px] font-semibold text-[#162A2C]/60">
+                <p className="mb-2 text-[11px] font-semibold text-[#3B5250]">
                   Quick starting areas
                 </p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -297,8 +297,8 @@ export default function LiveLocationBar({ liveLocation, onLocationChange }) {
                         onClick={() => pickPlace(area)}
                         className={`flex items-center justify-between gap-1.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition cursor-pointer ${
                           selected
-                            ? "border-[#1F5E3B] bg-[#1F5E3B]/10 text-[#1F5E3B]"
-                            : "border-[#162A2C]/12 bg-white text-[#162A2C] hover:border-[#C87D1E]"
+                            ? "border-[#1B5E3F] bg-[#1B5E3F]/10 text-[#1B5E3F]"
+                            : "border-[#132625]/12 bg-white text-[#132625] hover:border-[#C97A1B]"
                         }`}
                       >
                         <span className="truncate">{area.city}</span>

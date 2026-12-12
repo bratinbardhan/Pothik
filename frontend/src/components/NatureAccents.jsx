@@ -53,32 +53,32 @@ export function TeaLeafCorner({ className = "", position = "top-right" }) {
       >
         <path
           d="M90,4 C70,12 54,28 38,56"
-          stroke="#1F5E3B"
+          stroke="#1B5E3F"
           strokeWidth="1.25"
           strokeLinecap="round"
         />
         <path
           d="M66,20 C54,12 42,16 38,26 C49,29 60,27 66,20 Z"
-          stroke="#1F5E3B"
+          stroke="#1B5E3F"
           strokeWidth="1.1"
-          fill="#1F5E3B"
+          fill="#1B5E3F"
           fillOpacity="0.16"
         />
         <path
           d="M54,34 C66,30 78,36 74,47 C64,46 57,41 54,34 Z"
-          stroke="#1F5E3B"
+          stroke="#1B5E3F"
           strokeWidth="1.1"
-          fill="#1F5E3B"
+          fill="#1B5E3F"
           fillOpacity="0.12"
         />
         <path
           d="M78,10 C82,22 76,30 68,28 C69,20 73,14 78,10 Z"
-          stroke="#C87D1E"
+          stroke="#C97A1B"
           strokeWidth="1.05"
-          fill="#C87D1E"
+          fill="#C97A1B"
           fillOpacity="0.18"
         />
-        <circle cx="38" cy="56" r="2" fill="#C87D1E" fillOpacity="0.55" />
+        <circle cx="38" cy="56" r="2" fill="#C97A1B" fillOpacity="0.55" />
       </svg>
     </div>
   );
@@ -88,8 +88,8 @@ export function TopoContourCorner({ className = "", tone = "ink" }) {
   const { highContrast } = usePreferences();
   if (highContrast) return null;
 
-  const strokeColor = tone === "light" ? "#FAF8F3" : "#162A2C";
-  const accentColor = "#C87D1E";
+  const strokeColor = tone === "light" ? "#FBF9F4" : "#132625";
+  const accentColor = "#C97A1B";
 
   return (
     <div
@@ -133,19 +133,19 @@ export function BotanicalDivider({ label = "", className = "" }) {
 
   return (
     <div className={`my-1 flex items-center gap-3 ${className}`} aria-hidden={!label}>
-      <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#162A2C]/14 to-[#162A2C]/20" />
+      <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#132625]/14 to-[#132625]/20" />
       {(!highContrast || label) && (
-        <span className="inline-flex items-center gap-2 text-[11px] font-medium text-[#162A2C]/60">
+        <span className="inline-flex items-center gap-2 text-[11px] font-medium text-[#3B5250]">
           {!highContrast && (
             <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true">
-              <path d="M1,5 C4,2 7,2 8,5 C7,8 4,8 1,5 Z" fill="#1F5E3B" fillOpacity="0.65" />
-              <path d="M15,5 C12,2 9,2 8,5 C9,8 12,8 15,5 Z" fill="#C87D1E" fillOpacity="0.7" />
+              <path d="M1,5 C4,2 7,2 8,5 C7,8 4,8 1,5 Z" fill="#1B5E3F" fillOpacity="0.65" />
+              <path d="M15,5 C12,2 9,2 8,5 C9,8 12,8 15,5 Z" fill="#C97A1B" fillOpacity="0.7" />
             </svg>
           )}
           {label ? <span className="font-display-italic text-xs">{label}</span> : null}
         </span>
       )}
-      <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#162A2C]/14 to-[#162A2C]/20" />
+      <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#132625]/14 to-[#132625]/20" />
     </div>
   );
 }
@@ -162,11 +162,121 @@ export function FieldCoordStamp({ lat, lng, elevationM = null, className = "" })
 
   return (
     <span
-      className={`font-mono-num inline-flex items-center gap-1.5 text-[10px] tracking-tight text-[#162A2C]/50 transition-colors duration-300 group-hover:text-[#1F5E3B] ${className}`}
+      className={`font-mono-num inline-flex items-center gap-1.5 text-[10px] tracking-tight text-[#3B5250] transition-colors duration-300 group-hover:text-[#1B5E3F] ${className}`}
     >
       {coordText}
       {coordText && elevationM ? <span aria-hidden="true">/</span> : null}
       {elevationM ? `${Number(elevationM).toLocaleString("en-IN")}m` : ""}
     </span>
+  );
+}
+
+export function ElevationAscentStrip({
+  originName = "Siliguri",
+  originElevationM = 122,
+  destinationName = "Darjeeling",
+  destinationElevationM = 2042,
+  distanceKm = null,
+  className = "",
+}) {
+  const { highContrast } = usePreferences();
+
+  const oElev = Math.max(0, Number(originElevationM) || 122);
+  const dElev = Math.max(0, Number(destinationElevationM) || 1650);
+  const delta = dElev - oElev;
+
+  const climateCue =
+    dElev >= 2200
+      ? "High alpine ridge · thermal layer & warm fleece advised"
+      : dElev >= 1400
+      ? "Cool hill mist · light fleece for early mornings & dusk"
+      : dElev >= 700
+      ? "Mid-hill breeze · pleasant days, crisp evening air"
+      : "Foothill & sal forest belt · breathable cottons & sun protection";
+
+  const ascentReadout =
+    delta > 150
+      ? `+${delta.toLocaleString("en-IN")} m climb`
+      : delta < -150
+      ? `${Math.abs(delta).toLocaleString("en-IN")} m descent`
+      : "Foothill corridor";
+
+  const distVal = Number(distanceKm);
+  const hasDist = Number.isFinite(distVal) && distVal > 0;
+
+  let pathD = "M6,17 C45,12 82,21 122,15 C146,12 162,17 174,16";
+  let startCy = 17;
+  let endCy = 16;
+
+  if (delta > 150) {
+    pathD = "M6,23 C44,22 72,19 102,14 C132,9 152,7 174,5";
+    startCy = 23;
+    endCy = 5;
+  } else if (delta < -150) {
+    pathD = "M6,5 C36,8 62,13 94,17 C128,21 154,23 174,23";
+    startCy = 5;
+    endCy = 23;
+  }
+
+  return (
+    <div
+      className={`rounded-2xl border border-[#132625]/10 bg-[#F1ECE1]/75 px-4 py-3 ${className}`}
+    >
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-baseline gap-2 sm:min-w-[140px]">
+          <span className="font-display text-sm font-bold text-[#132625]">{originName}</span>
+          <span className="font-mono-num text-xs font-semibold text-[#3B5250]">
+            {oElev.toLocaleString("en-IN")} m
+          </span>
+        </div>
+
+        <div className="flex flex-1 flex-col items-center gap-1 px-1">
+          {!highContrast && (
+            <svg
+              viewBox="0 0 180 28"
+              className="h-7 w-full max-w-[220px]"
+              fill="none"
+              aria-hidden="true"
+            >
+              <line
+                x1="6"
+                y1="24"
+                x2="174"
+                y2="24"
+                stroke="#132625"
+                strokeOpacity="0.16"
+                strokeWidth="1"
+                strokeDasharray="2 3"
+              />
+              <path
+                d={pathD}
+                stroke="#1B5E3F"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+              <circle cx="6" cy={startCy} r="2.4" fill="#132625" />
+              <circle cx="174" cy={endCy} r="3" fill="#C97A1B" />
+            </svg>
+          )}
+          <div className="font-mono-num text-[11px] font-semibold text-[#1B5E3F]">
+            {ascentReadout}
+            {hasDist ? (
+              <span className="text-[#3B5250]"> · {distVal} km</span>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="flex items-baseline justify-end gap-2 sm:min-w-[140px]">
+          <span className="font-display text-sm font-bold text-[#132625]">{destinationName}</span>
+          <span className="font-mono-num text-xs font-semibold text-[#C97A1B]">
+            {dElev.toLocaleString("en-IN")} m
+          </span>
+        </div>
+      </div>
+
+      <p className="font-display-italic mt-1.5 border-t border-[#132625]/10 pt-1.5 text-center text-xs text-[#3B5250] sm:text-left">
+        {climateCue}
+      </p>
+    </div>
   );
 }

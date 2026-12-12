@@ -75,15 +75,15 @@ export default function ProfileMenu({
         }}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="inline-flex items-center gap-2 rounded-full border border-[#162A2C]/15 bg-white py-1 pl-1.5 pr-3 text-xs font-bold text-[#162A2C] shadow-sm transition hover:border-[#C87D1E]/60 hover:bg-[#FAF8F3] cursor-pointer"
+        className="inline-flex items-center gap-2 rounded-full border border-[#132625]/15 bg-white py-1 pl-1.5 pr-3 text-xs font-bold text-[#132625] shadow-sm transition hover:border-[#C97A1B]/60 hover:bg-[#FBF9F4] cursor-pointer"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#162A2C] text-[11px] font-bold text-[#C87D1E]">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#132625] text-[11px] font-bold text-[#C97A1B]">
           {initials}
         </span>
         <span className="max-w-[100px] truncate">{firstName}</span>
         <ChevronDown
-          className={`h-3.5 w-3.5 text-[#162A2C]/60 transition-transform duration-200 ${
-            open ? "rotate-180 text-[#C87D1E]" : ""
+          className={`h-3.5 w-3.5 text-[#3B5250] transition-transform duration-200 ${
+            open ? "rotate-180 text-[#C97A1B]" : ""
           }`}
         />
       </button>
@@ -98,25 +98,25 @@ export default function ProfileMenu({
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             role="dialog"
             aria-label="Traveler Profile"
-            className="absolute right-0 top-full mt-2 w-80 overflow-hidden rounded-2xl border border-[#162A2C]/15 bg-[#FAF8F3] text-[#162A2C] shadow-[0_22px_50px_rgba(16,30,32,0.22)]"
+            className="absolute right-0 top-full mt-2 w-80 overflow-hidden rounded-2xl border border-[#132625]/15 bg-[#FBF9F4] text-[#132625] shadow-[0_22px_50px_rgba(19,38,37,0.22)]"
           >
-            <div className="h-1 w-full bg-[#162A2C]" aria-hidden="true" />
+            <div className="h-1 w-full bg-[#132625]" aria-hidden="true" />
 
             {/* Identity Header */}
-            <div className="flex items-start gap-3 border-b border-[#162A2C]/10 bg-white px-5 py-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#162A2C] text-sm font-bold text-[#C87D1E]">
+            <div className="flex items-start gap-3 border-b border-[#132625]/10 bg-white px-5 py-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#132625] text-sm font-bold text-[#C97A1B]">
                 {initials}
               </span>
               <div className="min-w-0 flex-1">
-                <h3 className="font-display truncate text-base font-bold text-[#162A2C]">
+                <h3 className="font-display truncate text-base font-bold text-[#132625]">
                   {user.name}
                 </h3>
-                <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-[#162A2C]/65">
+                <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-[#3B5250]">
                   <Mail className="h-3 w-3 shrink-0" />
                   <span className="truncate">{user.email}</span>
                 </p>
                 {user.home_city && (
-                  <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-[#1F5E3B]">
+                  <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-[#1B5E3F]">
                     <Home className="h-3 w-3 shrink-0" />
                     <span>Home: {user.home_city}</span>
                   </p>
@@ -125,49 +125,49 @@ export default function ProfileMenu({
             </div>
 
             {/* Live Session Summary */}
-            <div className="divide-y divide-[#162A2C]/10 px-5 py-2 text-xs">
+            <div className="divide-y divide-[#132625]/10 px-5 py-2 text-xs">
               <div className="flex items-center justify-between gap-2 py-2.5">
-                <span className="inline-flex items-center gap-1.5 text-[#162A2C]/65">
-                  <MapPin className="h-3.5 w-3.5 text-[#1F5E3B]" />
+                <span className="inline-flex items-center gap-1.5 text-[#3B5250]">
+                  <MapPin className="h-3.5 w-3.5 text-[#1B5E3F]" />
                   Current Area
                 </span>
-                <span className="max-w-[155px] truncate font-semibold text-[#162A2C]">
+                <span className="max-w-[155px] truncate font-semibold text-[#132625]">
                   {liveLocation?.label || user.home_city || "Siliguri"}
                 </span>
               </div>
 
               <div className="flex items-center justify-between gap-2 py-2.5">
-                <span className="inline-flex items-center gap-1.5 text-[#162A2C]/65">
-                  <Users className="h-3.5 w-3.5 text-[#C87D1E]" />
+                <span className="inline-flex items-center gap-1.5 text-[#3B5250]">
+                  <Users className="h-3.5 w-3.5 text-[#C97A1B]" />
                   Trip Room &amp; Group
                 </span>
-                <span className="font-mono-num font-semibold text-[#162A2C]">
+                <span className="font-mono-num font-semibold text-[#132625]">
                   {activeRoomCode} · {travelers} pax
                 </span>
               </div>
 
               <div className="flex items-center justify-between gap-2 py-2.5">
-                <span className="inline-flex items-center gap-1.5 text-[#162A2C]/65">
-                  <Globe className="h-3.5 w-3.5 text-[#162A2C]/70" />
+                <span className="inline-flex items-center gap-1.5 text-[#3B5250]">
+                  <Globe className="h-3.5 w-3.5 text-[#3B5250]" />
                   Display Currency
                 </span>
-                <span className="font-mono-num font-semibold text-[#162A2C]">
+                <span className="font-mono-num font-semibold text-[#132625]">
                   {currencyMeta?.label || "INR (₹)"}
                 </span>
               </div>
             </div>
 
             {/* Quick Actions */}
-            <div className="grid grid-cols-2 gap-2 border-t border-[#162A2C]/10 bg-white/70 px-5 py-3">
+            <div className="grid grid-cols-2 gap-2 border-t border-[#132625]/10 bg-white/70 px-5 py-3">
               <button
                 type="button"
                 onClick={() => {
                   setOpen(false);
                   onGoToCrew?.();
                 }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#162A2C]/15 bg-white px-3 py-2 text-xs font-semibold text-[#162A2C] transition hover:border-[#C87D1E] cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#132625]/15 bg-white px-3 py-2 text-xs font-semibold text-[#132625] transition hover:border-[#C97A1B] cursor-pointer"
               >
-                <Users className="h-3.5 w-3.5 text-[#C87D1E]" />
+                <Users className="h-3.5 w-3.5 text-[#C97A1B]" />
                 Crew Room
               </button>
               <button
@@ -176,15 +176,15 @@ export default function ProfileMenu({
                   setOpen(false);
                   onOpenAccessibility?.();
                 }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#162A2C]/15 bg-white px-3 py-2 text-xs font-semibold text-[#162A2C] transition hover:border-[#C87D1E] cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#132625]/15 bg-white px-3 py-2 text-xs font-semibold text-[#132625] transition hover:border-[#C97A1B] cursor-pointer"
               >
-                <Eye className="h-3.5 w-3.5 text-[#1F5E3B]" />
+                <Eye className="h-3.5 w-3.5 text-[#1B5E3F]" />
                 Accessibility
               </button>
             </div>
 
             {/* In-Card One-Time Sign Out Confirmation */}
-            <div className="border-t border-[#162A2C]/10 bg-[#F2EDE3] px-5 py-3.5">
+            <div className="border-t border-[#132625]/10 bg-[#F1ECE1] px-5 py-3.5">
               {!confirmingLogout ? (
                 <button
                   type="button"
@@ -196,21 +196,21 @@ export default function ProfileMenu({
                 </button>
               ) : (
                 <div className="space-y-2.5">
-                  <p className="text-center text-xs font-semibold text-[#162A2C]">
+                  <p className="text-center text-xs font-semibold text-[#132625]">
                     Sign out of your Pothik account?
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setConfirmingLogout(false)}
-                      className="rounded-xl border border-[#162A2C]/20 bg-white px-3 py-2 text-xs font-semibold text-[#162A2C] transition hover:bg-[#F2EDE3] cursor-pointer"
+                      className="rounded-xl border border-[#132625]/20 bg-white px-3 py-2 text-xs font-semibold text-[#132625] transition hover:bg-[#F1ECE1] cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="button"
                       onClick={handleConfirmLogout}
-                      className="rounded-xl bg-[#B83227] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#98271E] cursor-pointer"
+                      className="rounded-xl bg-[#B83227] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#96261D] cursor-pointer"
                     >
                       Confirm Sign Out
                     </button>

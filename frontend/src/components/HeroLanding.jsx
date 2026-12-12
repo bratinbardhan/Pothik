@@ -334,7 +334,7 @@ export default function HeroLanding({
       : perDayBudgetInr <= 4200
       ? {
           label: "Smart Comfort",
-          badgeClass: "border-[#C97A1B]/35 bg-[#C97A1B]/12 text-[#9A5D12]",
+          badgeClass: "border-[#C97A1B]/35 bg-[#C97A1B]/12 text-[#8F5310]",
         }
       : {
           label: "Boutique Hills",
@@ -537,14 +537,14 @@ export default function HeroLanding({
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-6">
       <header className="relative z-40 flex flex-wrap items-center justify-between gap-3 pb-4">
-        <a href="#top" className="group flex items-center gap-2.5 text-[#162A2C]">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#162A2C]/15 bg-[#F2EDE3] shadow-xs transition group-hover:border-[#C87D1E]/50">
+        <a href="#top" className="group flex items-center gap-2.5 text-[#132625]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#132625]/15 bg-[#F1ECE1] shadow-xs transition group-hover:border-[#C97A1B]/50">
             <svg width="26" height="24" viewBox="0 0 34 30" aria-hidden="true">
               {/* Hand-drawn Himalayan mountain crest */}
               <path
                 d="M3,22 L11.5,8.5 L17.5,17 L22,11.5 L30,22"
                 fill="none"
-                stroke="#162A2C"
+                stroke="#132625"
                 strokeWidth="2.1"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -552,7 +552,7 @@ export default function HeroLanding({
               <path
                 d="M8,22 L12.5,14.5 L16.5,19.5"
                 fill="none"
-                stroke="#C87D1E"
+                stroke="#C97A1B"
                 strokeWidth="1.6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -560,17 +560,17 @@ export default function HeroLanding({
               {/* Subtle hand-drawn Darjeeling tea leaf accent */}
               <path
                 d="M20,25 C23,20 28,18.5 31,20.5 C28.5,24.5 24,26.5 20,25 Z"
-                fill="#1F5E3B"
+                fill="#1B5E3F"
               />
               <path
                 d="M21,25 C19,21 15.5,20 13.5,22 C15.5,24.5 18.5,26 21,25 Z"
-                fill="#1F5E3B"
+                fill="#1B5E3F"
                 fillOpacity="0.72"
               />
             </svg>
           </span>
-          <span className="font-display text-2xl font-bold tracking-tight text-[#162A2C]">
-            pothik<span className="text-[#C87D1E]">.</span>
+          <span className="font-display text-2xl font-bold tracking-tight text-[#132625]">
+            pothik<span className="text-[#C97A1B]">.</span>
           </span>
         </a>
 
@@ -578,20 +578,20 @@ export default function HeroLanding({
           <button
             type="button"
             onClick={() => handleNavClick("explore")}
-            className="hidden sm:inline-block px-2 py-1.5 text-xs font-semibold text-[#162A2C]/75 transition hover:text-[#162A2C] underline-offset-4 hover:underline cursor-pointer"
+            className="hidden sm:inline-block px-2 py-1.5 text-xs font-semibold text-[#3B5250] transition hover:text-[#132625] underline-offset-4 hover:underline cursor-pointer"
           >
             Discover
           </button>
           <button
             type="button"
             onClick={() => handleNavClick("route")}
-            className="hidden sm:inline-block px-2 py-1.5 text-xs font-semibold text-[#162A2C]/75 transition hover:text-[#162A2C] underline-offset-4 hover:underline cursor-pointer"
+            className="hidden sm:inline-block px-2 py-1.5 text-xs font-semibold text-[#3B5250] transition hover:text-[#132625] underline-offset-4 hover:underline cursor-pointer"
           >
             Plan
           </button>
 
           {/* Segmented Parchment Capsule: Currency + Accessibility */}
-          <div className="inline-flex items-center rounded-full border border-[#162A2C]/15 bg-[#F2EDE3] px-1.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
+          <div className="inline-flex items-center rounded-full border border-[#132625]/15 bg-[#F1ECE1] px-1.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
             <PothikSelect
               variant="ghost"
               size="sm"
@@ -608,13 +608,13 @@ export default function HeroLanding({
               }))}
               menuClassName="min-w-[190px]"
             />
-            <span className="mx-1 h-4 w-px bg-[#162A2C]/15" aria-hidden="true" />
+            <span className="mx-1 h-4 w-px bg-[#132625]/15" aria-hidden="true" />
             <button
               type="button"
               onClick={() => onOpenAccessibility?.()}
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[#162A2C] transition hover:bg-white/75 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[#132625] transition hover:bg-white/75 cursor-pointer"
             >
-              <Eye className="h-3.5 w-3.5 text-[#C87D1E]" />
+              <Eye className="h-3.5 w-3.5 text-[#C97A1B]" />
               <span>Accessibility</span>
             </button>
           </div>
@@ -633,9 +633,9 @@ export default function HeroLanding({
             <button
               type="button"
               onClick={() => onOpenAuth?.("login")}
-              className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-full bg-[#162A2C] px-4 py-1.5 text-xs font-semibold text-[#FAF8F3] hover:bg-[#0F1F21] cursor-pointer"
+              className="pothik-btn-primary pothik-tactile-btn inline-flex items-center gap-1.5 rounded-full bg-[#132625] px-4 py-1.5 text-xs font-semibold text-[#FBF9F4] hover:bg-[#0D1B1A] cursor-pointer"
             >
-              <LogIn className="h-3.5 w-3.5 text-[#C87D1E]" />
+              <LogIn className="h-3.5 w-3.5 text-[#C97A1B]" />
               Sign In
             </button>
           )}
@@ -643,7 +643,7 @@ export default function HeroLanding({
           <button
             type="button"
             onClick={onOpenSos}
-            className={`pothik-sos-btn inline-flex items-center gap-1.5 rounded-full bg-[#B83227] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#98271E] cursor-pointer ${
+            className={`pothik-sos-btn inline-flex items-center gap-1.5 rounded-full bg-[#B83227] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#96261D] cursor-pointer ${
               activeSos ? "pothik-sos-active" : ""
             }`}
           >
@@ -660,7 +660,7 @@ export default function HeroLanding({
 
       <section
         id="top"
-        className="group relative flex min-h-[340px] flex-col justify-center overflow-hidden rounded-[28px] bg-[#162A2C] p-7 text-[#FAF8F3] shadow-md sm:p-11"
+        className="group relative flex min-h-[340px] flex-col justify-center overflow-hidden rounded-[28px] bg-[#132625] p-7 text-[#FBF9F4] shadow-md sm:p-11"
       >
         <div
           className={`pointer-events-none absolute inset-0 bg-cover bg-[center_46%] ${
@@ -675,43 +675,43 @@ export default function HeroLanding({
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "linear-gradient(95deg, rgba(16,34,36,0.88) 0%, rgba(16,34,36,0.56) 54%, rgba(16,34,36,0.22) 100%)",
+              "linear-gradient(95deg, rgba(19,38,37,0.88) 0%, rgba(19,38,37,0.56) 54%, rgba(19,38,37,0.22) 100%)",
           }}
           aria-hidden="true"
         />
 
         <div className="relative z-10 max-w-2xl pb-6">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FAF8F3]/80">
-            YOUR LOCAL TRAVEL COMPANION
+          <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.18em] text-[#FBF9F4]/85">
+            পথিক · North Bengal &amp; Eastern Himalayas
           </p>
           <h1 className="mt-3 text-3xl font-bold leading-[1.06] tracking-tight text-white sm:text-5xl">
             The hills are calling.
             <br />
             Let&apos;s plan{" "}
-            <span className="font-display-italic font-medium text-[#FAF8F3]">your escape.</span>
+            <span className="font-display-italic font-medium text-[#FBF9F4]">your escape.</span>
           </h1>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#FAF8F3]/85 sm:text-base">
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#FBF9F4]/85 sm:text-base">
             Build a budget-aware, landslide-resilient trip from your area to the tea gardens, valleys, and Himalayan viewpoints of North Bengal, Dooars, and Sikkim.
           </p>
 
           <div className="mt-6 flex flex-wrap gap-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
-              <Mountain className="h-3.5 w-3.5 text-[#C87D1E]" />
+              <Mountain className="h-3.5 w-3.5 text-[#C97A1B]" />
               Himalayan getaway
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
-              <Car className="h-3.5 w-3.5 text-[#C87D1E]" />
+              <Car className="h-3.5 w-3.5 text-[#C97A1B]" />
               Scenic road journey
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
-              <Compass className="h-3.5 w-3.5 text-[#C87D1E]" />
+              <Compass className="h-3.5 w-3.5 text-[#C97A1B]" />
               Flexible group plan
             </span>
           </div>
         </div>
       </section>
 
-      <div className="relative z-20 -mt-9 mx-2 sm:mx-6 overflow-visible rounded-2xl border border-[#162A2C]/14 bg-gradient-to-b from-white to-[#FAF8F3] p-5 shadow-[0_14px_34px_rgba(22,42,44,0.10)]">
+      <div className="relative z-20 -mt-9 mx-2 sm:mx-6 overflow-visible rounded-2xl border border-[#132625]/12 bg-gradient-to-b from-white to-[#FBF9F4] p-5 shadow-[0_14px_34px_rgba(19,38,37,0.09),inset_0_1px_0_rgba(255,255,255,0.9)]">
         {/* Subtle Translucent Darjeeling Tea Steam / Himalayan Pine Motif Watermark */}
         <div
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
@@ -725,43 +725,43 @@ export default function HeroLanding({
             className="pointer-events-none absolute -right-3 -top-2 opacity-[0.08]"
           >
             {/* Himalayan pine ridge silhouettes */}
-            <path d="M98,118 L114,56 L130,118 Z" fill="#1F5E3B" />
-            <path d="M122,122 L140,42 L158,122 Z" fill="#162A2C" />
-            <path d="M74,122 L88,74 L102,122 Z" fill="#1F5E3B" fillOpacity="0.7" />
+            <path d="M98,118 L114,56 L130,118 Z" fill="#1B5E3F" />
+            <path d="M122,122 L140,42 L158,122 Z" fill="#132625" />
+            <path d="M74,122 L88,74 L102,122 Z" fill="#1B5E3F" fillOpacity="0.7" />
             {/* Rising Darjeeling tea steam curves */}
             <path
               d="M44,82 C36,68 54,54 44,38 C36,24 48,14 54,6"
               fill="none"
-              stroke="#C87D1E"
+              stroke="#C97A1B"
               strokeWidth="2.8"
               strokeLinecap="round"
             />
             <path
               d="M64,86 C56,72 72,58 64,44 C58,32 66,20 72,14"
               fill="none"
-              stroke="#1F5E3B"
+              stroke="#1B5E3F"
               strokeWidth="2.4"
               strokeLinecap="round"
             />
             {/* Tea leaf contour */}
-            <path d="M24,104 C34,88 52,82 68,88 C56,102 40,108 24,104 Z" fill="#1F5E3B" />
+            <path d="M24,104 C34,88 52,82 68,88 C56,102 40,108 24,104 Z" fill="#1B5E3F" />
           </svg>
         </div>
 
         <form
           onSubmit={handleSubmitTrip}
-          className="relative z-20 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end"
+          className="relative z-20 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-12 lg:items-end"
         >
           {/* Starting Point with live search */}
           <div ref={originRef} className="relative lg:col-span-3">
             <label
               htmlFor="pothik-hero-origin"
-              className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#162A2C]/65"
+              className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#3B5250]"
             >
               Starting Point
             </label>
             <div className="relative">
-              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1F5E3B]" />
+              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1B5E3F]" />
               <input
                 id="pothik-hero-origin"
                 type="text"
@@ -774,19 +774,19 @@ export default function HeroLanding({
                 }}
                 placeholder="Siliguri, Bagdogra, any town..."
                 autoComplete="off"
-                className="w-full rounded-xl border border-[#162A2C]/18 bg-[#FAF8F3] py-2.5 pl-9 pr-8 text-sm font-medium text-[#162A2C] focus:border-[#C87D1E] focus:outline-none"
+                className="w-full rounded-xl border border-[#132625]/18 bg-[#FBF9F4] py-2.5 pl-9 pr-8 text-sm font-medium text-[#132625] transition-colors focus:border-[#C97A1B] focus:bg-white focus:outline-none"
               />
               {originSearching && (
-                <Loader2 className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#C87D1E]" />
+                <Loader2 className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#C97A1B]" />
               )}
             </div>
 
             {originOpen && (
-              <div className="pothik-modal-enter absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] shadow-[0_18px_40px_rgba(16,30,32,0.18)]">
+              <div className="pothik-modal-enter absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-[#132625]/15 bg-[#FBF9F4] shadow-[0_18px_40px_rgba(19,38,37,0.18)]">
                 <button
                   type="button"
                   onClick={handleUseLiveLocationInForm}
-                  className="flex w-full items-center gap-2 border-b border-[#162A2C]/10 bg-[#1F5E3B]/8 px-3 py-2 text-left text-xs font-semibold text-[#1F5E3B] transition hover:bg-[#1F5E3B]/14 cursor-pointer"
+                  className="flex w-full items-center gap-2 border-b border-[#132625]/10 bg-[#1B5E3F]/8 px-3 py-2 text-left text-xs font-semibold text-[#1B5E3F] transition hover:bg-[#1B5E3F]/14 cursor-pointer"
                 >
                   <LocateFixed className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">
@@ -795,9 +795,9 @@ export default function HeroLanding({
                 </button>
 
                 {formOrigin.trim().length >= 2 && (
-                  <div className="max-h-52 divide-y divide-[#162A2C]/10 overflow-y-auto bg-white">
+                  <div className="max-h-52 divide-y divide-[#132625]/10 overflow-y-auto bg-white">
                     {!originSearching && originResults.length === 0 ? (
-                      <p className="px-3 py-2.5 text-xs text-[#162A2C]/65">
+                      <p className="px-3 py-2.5 text-xs text-[#3B5250]">
                         Keep typing or submit to resolve this starting area.
                       </p>
                     ) : (
@@ -806,14 +806,14 @@ export default function HeroLanding({
                           key={`${item.name}-${item.lat}-${idx}`}
                           type="button"
                           onClick={() => pickOriginItem(item)}
-                          className="flex w-full items-start gap-2 px-3 py-2 text-left transition hover:bg-[#F2EDE3] cursor-pointer"
+                          className="flex w-full items-start gap-2 px-3 py-2 text-left transition hover:bg-[#F1ECE1] cursor-pointer"
                         >
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F5E3B]" />
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1B5E3F]" />
                           <div className="min-w-0 flex-1">
-                            <div className="truncate text-xs font-bold text-[#162A2C]">
+                            <div className="truncate text-xs font-bold text-[#132625]">
                               {item.name}
                             </div>
-                            <div className="truncate text-[11px] text-[#162A2C]/60">
+                            <div className="truncate text-[11px] text-[#3B5250]">
                               {item.display_name}
                             </div>
                           </div>
@@ -830,12 +830,12 @@ export default function HeroLanding({
           <div ref={destRef} className="relative lg:col-span-3">
             <label
               htmlFor="pothik-hero-dest"
-              className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#162A2C]/65"
+              className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#3B5250]"
             >
               Destination
             </label>
             <div className="relative">
-              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C87D1E]" />
+              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C97A1B]" />
               <input
                 id="pothik-hero-dest"
                 type="text"
@@ -848,19 +848,19 @@ export default function HeroLanding({
                 }}
                 placeholder="Darjeeling, Gangtok, Mirik..."
                 autoComplete="off"
-                className="w-full rounded-xl border border-[#162A2C]/18 bg-[#FAF8F3] py-2.5 pl-9 pr-8 text-sm font-medium text-[#162A2C] focus:border-[#C87D1E] focus:outline-none"
+                className="w-full rounded-xl border border-[#132625]/18 bg-[#FBF9F4] py-2.5 pl-9 pr-8 text-sm font-medium text-[#132625] transition-colors focus:border-[#C97A1B] focus:bg-white focus:outline-none"
               />
               {destSearching && (
-                <Loader2 className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#C87D1E]" />
+                <Loader2 className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#C97A1B]" />
               )}
             </div>
 
             {destOpen && (
-              <div className="pothik-modal-enter absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] shadow-[0_18px_40px_rgba(16,30,32,0.18)]">
+              <div className="pothik-modal-enter absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-[#132625]/15 bg-[#FBF9F4] shadow-[0_18px_40px_rgba(19,38,37,0.18)]">
                 {formDest.trim().length >= 2 ? (
-                  <div className="max-h-56 divide-y divide-[#162A2C]/10 overflow-y-auto bg-white">
+                  <div className="max-h-56 divide-y divide-[#132625]/10 overflow-y-auto bg-white">
                     {!destSearching && destResults.length === 0 ? (
-                      <p className="px-3 py-2.5 text-xs text-[#162A2C]/65">
+                      <p className="px-3 py-2.5 text-xs text-[#3B5250]">
                         No exact match yet. Submit to plan directly to {formDest.trim()}.
                       </p>
                     ) : (
@@ -869,14 +869,14 @@ export default function HeroLanding({
                           key={`${item.name}-${item.lat}-${idx}`}
                           type="button"
                           onClick={() => pickDestItem(item)}
-                          className="flex w-full items-start gap-2 px-3 py-2 text-left transition hover:bg-[#F2EDE3] cursor-pointer"
+                          className="flex w-full items-start gap-2 px-3 py-2 text-left transition hover:bg-[#F1ECE1] cursor-pointer"
                         >
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C87D1E]" />
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C97A1B]" />
                           <div className="min-w-0 flex-1">
-                            <div className="truncate text-xs font-bold text-[#162A2C]">
+                            <div className="truncate text-xs font-bold text-[#132625]">
                               {item.name}
                             </div>
-                            <div className="truncate text-[11px] text-[#162A2C]/60">
+                            <div className="truncate text-[11px] text-[#3B5250]">
                               {item.display_name}
                             </div>
                           </div>
@@ -885,8 +885,8 @@ export default function HeroLanding({
                     )}
                   </div>
                 ) : (
-                  <div className="p-2.5 bg-white">
-                    <p className="mb-1.5 text-[11px] font-semibold text-[#162A2C]/60">
+                  <div className="bg-white p-2.5">
+                    <p className="mb-1.5 text-[11px] font-semibold text-[#3B5250]">
                       Popular hill and forest spots
                     </p>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -895,7 +895,7 @@ export default function HeroLanding({
                           key={spot.name}
                           type="button"
                           onClick={() => pickDestItem(spot)}
-                          className="rounded-lg border border-[#162A2C]/12 bg-[#FAF8F3] px-2.5 py-1.5 text-left text-xs font-semibold text-[#162A2C] transition hover:border-[#C87D1E] cursor-pointer"
+                          className="rounded-lg border border-[#132625]/12 bg-[#FBF9F4] px-2.5 py-1.5 text-left text-xs font-semibold text-[#132625] transition hover:border-[#C97A1B] cursor-pointer"
                         >
                           {spot.name}
                         </button>
@@ -909,21 +909,21 @@ export default function HeroLanding({
 
           {/* Travelers Stepper */}
           <div className="lg:col-span-2">
-            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#162A2C]/65">
+            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#3B5250]">
               Travelers
             </span>
-            <div className="flex h-[42px] items-center justify-between rounded-xl border border-[#162A2C]/18 bg-[#FAF8F3] px-1.5">
+            <div className="flex h-[42px] items-center justify-between rounded-xl border border-[#132625]/18 bg-[#FBF9F4] px-1.5">
               <button
                 type="button"
                 aria-label="Decrease travelers"
                 onClick={() => updateTravelers(-1)}
                 disabled={formTravelers <= 1}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-[#162A2C] transition hover:bg-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-[#132625] transition hover:bg-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
-              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#162A2C]">
-                <Users className="h-3.5 w-3.5 text-[#C87D1E]" />
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#132625]">
+                <Users className="h-3.5 w-3.5 text-[#C97A1B]" />
                 <span className="font-mono-num">{formTravelers}</span>
               </span>
               <button
@@ -931,7 +931,7 @@ export default function HeroLanding({
                 aria-label="Increase travelers"
                 onClick={() => updateTravelers(1)}
                 disabled={formTravelers >= 12}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-[#162A2C] transition hover:bg-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-[#132625] transition hover:bg-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -940,7 +940,7 @@ export default function HeroLanding({
 
           {/* Trip Duration (1 to 7 days) */}
           <div className="lg:col-span-2">
-            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#162A2C]/65">
+            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#3B5250]">
               Trip Duration
             </span>
             <PothikSelect
@@ -962,11 +962,11 @@ export default function HeroLanding({
 
           {/* Budget / Person */}
           <label className="lg:col-span-2">
-            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#162A2C]/65">
+            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#3B5250]">
               Budget / Person ({currency})
             </span>
             <div className="relative">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono-num text-xs font-semibold text-[#162A2C]/65">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono-num text-xs font-semibold text-[#3B5250]">
                 {currencyMeta?.symbol || "₹"}
               </span>
               <input
@@ -976,84 +976,86 @@ export default function HeroLanding({
                 value={formBudget}
                 onChange={(e) => handleBudgetInputChange(e.target.value)}
                 onBlur={handleBudgetInputBlur}
-                className="font-mono-num h-[42px] w-full rounded-xl border border-[#162A2C]/18 bg-[#FAF8F3] pl-8 pr-3 text-sm font-medium text-[#162A2C] focus:border-[#C87D1E] focus:outline-none"
+                className="font-mono-num h-[42px] w-full rounded-xl border border-[#132625]/18 bg-[#FBF9F4] pl-8 pr-3 text-sm font-medium text-[#132625] transition-colors focus:border-[#C97A1B] focus:bg-white focus:outline-none"
               />
             </div>
           </label>
 
           {/* Synced Interactive Budget Cap Slider */}
-          <div className="sm:col-span-2 lg:col-span-12 rounded-xl border border-[#162A2C]/10 bg-[#F1ECE1]/70 px-3.5 py-2.5">
-            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#162A2C]/65">
-                  Per-Person Budget Cap
-                </span>
-                <span
-                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${dynamicTierMeta.badgeClass}`}
-                >
-                  {dynamicTierMeta.label}
-                </span>
-                <span className="font-mono-num text-xs font-bold text-[#132625]">
-                  {formatMoney(budgetInr)} / pax
-                </span>
+          <div className="sm:col-span-2 lg:col-span-12 border-t border-[#132625]/10 pt-3.5">
+            <div className="rounded-xl border border-[#132625]/10 bg-[#F1ECE1]/75 px-3.5 py-2.5">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#3B5250]">
+                    Per-Person Budget Cap
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${dynamicTierMeta.badgeClass}`}
+                  >
+                    {dynamicTierMeta.label}
+                  </span>
+                  <span className="font-mono-num text-xs font-bold text-[#132625]">
+                    {formatMoney(budgetInr)} / pax
+                  </span>
+                </div>
+                <div className="font-mono-num text-xs font-semibold text-[#132625]">
+                  Total cap: {formatMoney(budgetInr * formTravelers)}{" "}
+                  <span className="font-sans text-[11px] font-medium text-[#3B5250]">
+                    (for {formTravelers} pax)
+                  </span>
+                </div>
               </div>
-              <div className="font-mono-num text-xs font-semibold text-[#132625]">
-                Total cap: {formatMoney(budgetInr * formTravelers)}{" "}
-                <span className="font-sans text-[11px] font-medium text-[#162A2C]/60">
-                  (for {formTravelers} pax)
-                </span>
+
+              <input
+                type="range"
+                className="pothik-budget-slider w-full"
+                min={1000}
+                max={25000}
+                step={250}
+                value={Math.min(25000, Math.max(1000, budgetInr))}
+                onChange={(e) => handleBudgetSliderChange(e.target.value)}
+                aria-label="Trip budget per person slider"
+              />
+
+              <div className="font-mono-num mt-1 flex items-center justify-between text-[11px] text-[#3B5250]">
+                {[
+                  { val: 1500, label: formatMoney(1500) },
+                  { val: 6000, label: formatMoney(6000) },
+                  { val: 15000, label: formatMoney(15000) },
+                  { val: 25000, label: `${formatMoney(25000)}+` },
+                ].map((preset) => (
+                  <button
+                    key={preset.val}
+                    type="button"
+                    onClick={() => handleBudgetSliderChange(preset.val)}
+                    className={`rounded px-1 py-0.5 transition-colors hover:text-[#C97A1B] cursor-pointer ${
+                      Math.abs(budgetInr - preset.val) < 250 ? "font-bold text-[#1B5E3F]" : ""
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
               </div>
-            </div>
-
-            <input
-              type="range"
-              className="pothik-budget-slider w-full"
-              min={1000}
-              max={25000}
-              step={250}
-              value={Math.min(25000, Math.max(1000, budgetInr))}
-              onChange={(e) => handleBudgetSliderChange(e.target.value)}
-              aria-label="Trip budget per person slider"
-            />
-
-            <div className="font-mono-num mt-1 flex items-center justify-between text-[11px] text-[#162A2C]/65">
-              {[
-                { val: 1500, label: formatMoney(1500) },
-                { val: 6000, label: formatMoney(6000) },
-                { val: 15000, label: formatMoney(15000) },
-                { val: 25000, label: `${formatMoney(25000)}+` },
-              ].map((preset) => (
-                <button
-                  key={preset.val}
-                  type="button"
-                  onClick={() => handleBudgetSliderChange(preset.val)}
-                  className={`rounded px-1 py-0.5 transition-colors hover:text-[#C97A1B] cursor-pointer ${
-                    Math.abs(budgetInr - preset.val) < 250 ? "font-bold text-[#1B5E3F]" : ""
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              ))}
             </div>
           </div>
 
           {/* Submit Row */}
-          <div className="sm:col-span-1 lg:col-span-12 flex flex-wrap items-end lg:items-center justify-between gap-3 pt-0.5">
-            <p className="hidden lg:block text-xs text-[#162A2C]/65">
+          <div className="sm:col-span-2 lg:col-span-12 flex flex-wrap items-end lg:items-center justify-between gap-3 pt-0.5">
+            <p className="hidden lg:block text-xs text-[#3B5250]">
               Planning from{" "}
-              <span className="font-semibold text-[#162A2C]">
+              <span className="font-semibold text-[#132625]">
                 {formOrigin.trim() || liveLocation?.city || "Siliguri"}
               </span>{" "}
               to{" "}
-              <span className="font-semibold text-[#162A2C]">
+              <span className="font-semibold text-[#132625]">
                 {formDest.trim() || "Darjeeling"}
               </span>{" "}
               ·{" "}
-              <span className="font-mono-num font-semibold text-[#162A2C]">
+              <span className="font-mono-num font-semibold text-[#132625]">
                 {formTravelers}
               </span>{" "}
               {formTravelers === 1 ? "traveler" : "travelers"} ·{" "}
-              <span className="font-mono-num font-semibold text-[#162A2C]">
+              <span className="font-mono-num font-semibold text-[#132625]">
                 {formDays}
               </span>{" "}
               {Number(formDays) === 1 ? "day" : "days"}
@@ -1061,7 +1063,7 @@ export default function HeroLanding({
             <button
               type="submit"
               disabled={busy}
-              className="pothik-btn-crafted pothik-tactile-btn inline-flex h-[42px] w-full lg:w-auto lg:min-w-[200px] items-center justify-center gap-1.5 rounded-xl bg-[#1F5E3B] px-5 text-sm font-bold text-white hover:bg-[#17482D] disabled:opacity-60 cursor-pointer"
+              className="pothik-btn-crafted pothik-tactile-btn inline-flex h-[42px] w-full lg:w-auto lg:min-w-[205px] items-center justify-center gap-1.5 rounded-xl bg-[#1B5E3F] px-5 text-sm font-bold text-[#FBF9F4] hover:bg-[#132625] disabled:opacity-60 cursor-pointer"
             >
               {busy ? "Building..." : "Build my trip"}
               <ArrowUpRight className="h-4 w-4" />
@@ -1071,22 +1073,22 @@ export default function HeroLanding({
 
         <form
           onSubmit={handleVibeSubmit}
-          className="relative z-10 mt-3.5 flex flex-col gap-2 border-t border-[#162A2C]/10 pt-3.5 sm:flex-row sm:items-center"
+          className="relative z-10 mt-3.5 flex flex-col gap-2 border-t border-[#132625]/10 pt-3.5 sm:flex-row sm:items-center"
         >
           <div className="relative flex-1">
-            <Sparkles className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#C87D1E]" />
+            <Sparkles className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#C97A1B]" />
             <input
               type="text"
               value={vibeText}
               onChange={(e) => setVibeText(e.target.value)}
               placeholder='Or describe your trip: "3 friends, 3 days under 12000 for calm hill views near Siliguri"'
-              className="w-full rounded-xl border border-[#162A2C]/12 bg-[#FAF8F3] py-2 pl-9 pr-3 text-xs text-[#162A2C] placeholder:text-[#162A2C]/45 focus:border-[#C87D1E] focus:outline-none"
+              className="w-full rounded-xl border border-[#132625]/12 bg-[#FBF9F4] py-2 pl-9 pr-3 text-xs text-[#132625] placeholder:text-[#3B5250]/65 focus:border-[#C97A1B] focus:bg-white focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={busy || !vibeText.trim()}
-            className="pothik-btn-crafted pothik-tactile-btn rounded-xl bg-[#C87D1E] px-4 py-2 text-xs font-bold text-[#FAF8F3] hover:bg-[#AE6B17] disabled:opacity-50 cursor-pointer"
+            className="pothik-btn-crafted pothik-tactile-btn rounded-xl bg-[#C97A1B] px-4 py-2 text-xs font-bold text-[#FBF9F4] hover:bg-[#A86515] disabled:opacity-50 cursor-pointer"
           >
             Match My Vibe
           </button>
@@ -1099,18 +1101,20 @@ export default function HeroLanding({
           <TopoContourCorner />
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#162A2C]/60">Route distance</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1F5E3B]/10 text-[#1F5E3B] transition-transform duration-300 group-hover:scale-110">
+              <span className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3B5250]">
+                Route distance
+              </span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1B5E3F]/10 text-[#1B5E3F] transition-transform duration-300 group-hover:scale-110">
                 <Route className="h-4 w-4" />
               </span>
             </div>
-            <p className="font-mono-num mt-2.5 text-xl font-bold text-[#162A2C] sm:text-2xl">
+            <p className="font-mono-num mt-2.5 text-xl font-bold text-[#132625] sm:text-2xl">
               {activeRoute ? `${activeRoute.distance_km} km` : "65–75 km"}
             </p>
-            <p className="mt-1 text-xs font-medium text-[#1F5E3B]">
+            <p className="font-display-italic mt-1 text-xs text-[#1B5E3F]">
               {routePlan?.routes?.length ? (
                 <>
-                  <span className="font-mono-num">{routePlan.routes.length}</span> hill corridors mapped
+                  <span className="font-mono-num not-italic font-semibold">{routePlan.routes.length}</span> hill corridors mapped
                 </>
               ) : (
                 "Scenic mountain ascent"
@@ -1123,17 +1127,19 @@ export default function HeroLanding({
           <TopoContourCorner />
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#162A2C]/60">Road journey</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#C87D1E]/12 text-[#C87D1E] transition-transform duration-300 group-hover:scale-110">
+              <span className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3B5250]">
+                Road journey
+              </span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#C97A1B]/12 text-[#C97A1B] transition-transform duration-300 group-hover:scale-110">
                 <Clock className="h-4 w-4" />
               </span>
             </div>
-            <p className="font-mono-num mt-2.5 text-xl font-bold text-[#162A2C] sm:text-2xl">
+            <p className="font-mono-num mt-2.5 text-xl font-bold text-[#132625] sm:text-2xl">
               {activeRoute
                 ? `${(activeRoute.duration_min / 60).toFixed(1)} hrs`
                 : "2.5–4 hrs"}
             </p>
-            <p className="mt-1 truncate text-xs font-medium text-[#1F5E3B]">
+            <p className="font-display-italic mt-1 truncate text-xs text-[#3B5250]">
               {activeRoute ? activeRoute.name.split(" via ")[0] : "Traffic and mist vary"}
             </p>
           </div>
@@ -1143,16 +1149,18 @@ export default function HeroLanding({
           <TopoContourCorner />
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#162A2C]/60">Estimated budget</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#162A2C]/10 text-[#162A2C] transition-transform duration-300 group-hover:scale-110">
+              <span className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3B5250]">
+                Estimated budget
+              </span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#132625]/10 text-[#132625] transition-transform duration-300 group-hover:scale-110">
                 <Wallet className="h-4 w-4" />
               </span>
             </div>
-            <p className="font-mono-num mt-2.5 text-xl font-bold text-[#162A2C] sm:text-2xl">
+            <p className="font-mono-num mt-2.5 text-xl font-bold text-[#132625] sm:text-2xl">
               {formatMoney(estPerPerson)}
-              <span className="font-sans text-xs font-semibold text-[#162A2C]/55"> / pax</span>
+              <span className="font-sans text-xs font-semibold text-[#3B5250]"> / pax</span>
             </p>
-            <p className="mt-1 truncate text-xs font-medium text-[#1B5E3F]">
+            <p className="font-display-italic mt-1 truncate text-xs text-[#1B5E3F]">
               {activeTierLabel}
             </p>
             <p
@@ -1165,7 +1173,7 @@ export default function HeroLanding({
                 : `Over ${formatMoney(budgetInr)} cap`}
             </p>
             {requestedDestFit && requestedDestFit.fits === false && (
-              <p className="mt-0.5 truncate text-[11px] font-medium text-[#9A5D12]">
+              <p className="mt-0.5 truncate text-[11px] font-medium text-[#8F5310]">
                 {requestedDestFit.destination_name} starts at{" "}
                 {formatMoney(requestedDestFit.min_viable_per_person_inr)}
               </p>
@@ -1177,16 +1185,18 @@ export default function HeroLanding({
           <TopoContourCorner />
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#162A2C]/60">Selected town</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1F5E3B]/10 text-[#1F5E3B] transition-transform duration-300 group-hover:scale-110">
+              <span className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3B5250]">
+                Selected town
+              </span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1B5E3F]/10 text-[#1B5E3F] transition-transform duration-300 group-hover:scale-110">
                 <Compass className="h-4 w-4" />
               </span>
             </div>
-            <p className="font-display mt-2.5 truncate text-xl font-bold text-[#162A2C] sm:text-2xl">
+            <p className="font-display mt-2.5 truncate text-xl font-bold text-[#132625] sm:text-2xl">
               {selectedOption?.destination_name || formDest || "Darjeeling"}
             </p>
-            <p className="mt-1 text-xs font-medium text-[#1F5E3B]">
-              <span className="font-mono-num">{formTravelers}</span>{" "}
+            <p className="font-display-italic mt-1 text-xs text-[#3B5250]">
+              <span className="font-mono-num not-italic font-semibold text-[#1B5E3F]">{formTravelers}</span>{" "}
               {formTravelers === 1 ? "traveler" : "travelers"} · hill-safe pacing
             </p>
           </div>

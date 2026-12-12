@@ -2025,11 +2025,11 @@ export default function App() {
         <motion.div
           aria-hidden="true"
           style={{ scaleX: trailScaleX }}
-          className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2.5px] origin-left bg-gradient-to-r from-[#1F5E3B] via-[#C87D1E] to-[#162A2C]"
+          className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2.5px] origin-left bg-gradient-to-r from-[#1B5E3F] via-[#C97A1B] to-[#132625]"
         />
       )}
       <CherryBlossomBg />
-      <div className="relative z-10 min-h-screen flex flex-col overflow-x-clip bg-transparent text-[#162A2C] pb-20 lg:pb-0">
+      <div className="relative z-10 min-h-screen flex flex-col overflow-x-clip bg-transparent text-[#132625] pb-20 lg:pb-0">
       <HeroLanding
         origin={activeOrigin}
         destination={selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'}
@@ -2068,7 +2068,7 @@ export default function App() {
 
       {/* Live SOS Broadcast Banner */}
       {activeSos && (
-        <div className="bg-[#B83227] text-[#FAF8F3] border-b border-[#8A221A]">
+        <div className="bg-[#B83227] text-[#FBF9F4] border-b border-[#96261D]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 font-semibold">
               <Radio className="w-4 h-4 animate-pulse shrink-0" />
@@ -2086,7 +2086,7 @@ export default function App() {
                   setLiveMapVisible(true);
                   setLiveMapCollapsed(false);
                 }}
-                className="px-2.5 py-1 rounded bg-[#FAF8F3]/15 hover:bg-[#FAF8F3]/25 font-semibold cursor-pointer"
+                className="px-2.5 py-1 rounded bg-[#FBF9F4]/15 hover:bg-[#FBF9F4]/25 font-semibold cursor-pointer"
               >
                 Show on Map
               </button>
@@ -2094,14 +2094,14 @@ export default function App() {
                 href={`https://maps.google.com/?q=${activeSos.lat},${activeSos.lng}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-2.5 py-1 rounded bg-[#FAF8F3]/15 hover:bg-[#FAF8F3]/25 font-semibold underline"
+                className="px-2.5 py-1 rounded bg-[#FBF9F4]/15 hover:bg-[#FBF9F4]/25 font-semibold underline"
               >
                 Open in Google Maps
               </a>
               <button
                 type="button"
                 onClick={() => setSosOpen(true)}
-                className="px-3 py-1 rounded bg-[#FAF8F3] text-[#B83227] font-bold hover:bg-[#FAF8F3]/90 cursor-pointer"
+                className="px-3 py-1 rounded bg-[#FBF9F4] text-[#B83227] font-bold hover:bg-[#FBF9F4]/90 cursor-pointer"
               >
                 Open SOS
               </button>
@@ -2126,22 +2126,22 @@ export default function App() {
           <div className="min-w-0 flex-1 space-y-6">
           {/* Collapsible Live Map View when SOS or Fair Meet-Up is active on another tab */}
           {activeTab !== 'route' && (activeSos || meetupResult) && liveMapVisible && (
-            <section className="rounded-2xl border border-[#162A2C]/15 bg-white p-4 sm:p-5 shadow-sm">
+            <section className="rounded-2xl border border-[#132625]/15 bg-white p-4 sm:p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <span
                     className={`flex h-8 w-8 items-center justify-center rounded-xl ${
-                      activeSos ? 'bg-[#B83227]/12 text-[#B83227]' : 'bg-[#C87D1E]/15 text-[#C87D1E]'
+                      activeSos ? 'bg-[#B83227]/12 text-[#B83227]' : 'bg-[#C97A1B]/15 text-[#C97A1B]'
                     }`}
                   >
                     <MapPin className="h-4 w-4" />
                   </span>
                   <div>
-                    <h2 className="text-sm font-bold text-[#162A2C]">
+                    <h2 className="text-sm font-bold text-[#132625]">
                       Live Map View{' '}
                       {activeSos ? '— Active SOS Location' : '— Fair Meet-Up Midpoint'}
                     </h2>
-                    <p className="text-xs text-[#162A2C]/70">
+                    <p className="text-xs text-[#3B5250]">
                       {activeSos
                         ? `Live alert pin for ${activeSos.member_name || 'Crew Member'} (${activeSos.lat}, ${activeSos.lng})`
                         : `Recommended midpoint: ${meetupResult?.recommended?.name || 'Computed'}`}
@@ -2153,7 +2153,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setLiveMapCollapsed((c) => !c)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] px-3 py-1.5 text-xs font-semibold text-[#162A2C] hover:border-[#162A2C]/35 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#132625]/15 bg-[#FBF9F4] px-3 py-1.5 text-xs font-semibold text-[#132625] hover:border-[#132625]/35 cursor-pointer"
                   >
                     {liveMapCollapsed ? (
                       <>
@@ -2170,7 +2170,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('route')}
-                    className="rounded-xl bg-[#1F5E3B] px-3 py-1.5 text-xs font-semibold text-[#FAF8F3] transition hover:bg-[#17482D] cursor-pointer"
+                    className="rounded-xl bg-[#1B5E3F] px-3 py-1.5 text-xs font-semibold text-[#FBF9F4] transition hover:bg-[#132625] cursor-pointer"
                   >
                     Routes &amp; Map
                   </button>
@@ -2178,7 +2178,7 @@ export default function App() {
                     type="button"
                     onClick={() => setLiveMapVisible(false)}
                     aria-label="Close live map view"
-                    className="rounded-xl border border-[#162A2C]/15 bg-[#FAF8F3] p-1.5 text-[#162A2C]/75 hover:border-[#B83227] hover:text-[#B83227] cursor-pointer"
+                    className="rounded-xl border border-[#132625]/15 bg-[#FBF9F4] p-1.5 text-[#3B5250] hover:border-[#B83227] hover:text-[#B83227] cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -2206,20 +2206,20 @@ export default function App() {
           )}
 
           {/* Active Section Header */}
-          <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[#162A2C]/10 pb-4">
+          <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[#132625]/10 pb-4">
             <div>
-              <span className="font-mono-num text-xs font-semibold uppercase tracking-wider text-[#9A5D12]">
+              <span className="font-mono-num text-xs font-semibold uppercase tracking-wider text-[#C97A1B]">
                 {currentTabMeta.label}
               </span>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#162A2C]">
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#132625]">
                 {currentTabMeta.title}
               </h1>
-              <p className="mt-1 max-w-2xl text-sm text-[#162A2C]/75">
+              <p className="mt-1 max-w-2xl text-sm text-[#3B5250]">
                 {currentTabMeta.description}
               </p>
             </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#162A2C]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#162A2C] shadow-sm">
-              <MapPin className="h-3.5 w-3.5 text-[#1F5E3B]" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#132625]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#132625] shadow-sm">
+              <MapPin className="h-3.5 w-3.5 text-[#1B5E3F]" />
               <span>
                 {selectedOption?.destination_name || 'Darjeeling'} ·{' '}
                 <span className="font-mono-num">{tripDays}</span>{' '}
@@ -2270,37 +2270,37 @@ export default function App() {
                   />
 
                   {selectedDest && (
-                    <section className="rounded-2xl bg-[#162A2C] p-5 sm:p-6 text-[#FAF8F3] shadow-sm">
+                    <section className="rounded-2xl bg-[#132625] p-5 sm:p-6 text-[#FBF9F4] shadow-sm">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <div className="text-xs font-semibold uppercase tracking-wider text-[#C87D1E]">
+                          <div className="text-xs font-semibold uppercase tracking-wider text-[#C97A1B]">
                             {selectedDest.region}
                           </div>
                           <h2 className="mt-0.5 text-xl font-bold">{selectedDest.name}</h2>
                         </div>
-                        <span className="font-mono-num rounded-full bg-[#1F5E3B] px-3 py-1 text-xs font-semibold text-[#FAF8F3]">
+                        <span className="font-mono-num rounded-full bg-[#1B5E3F] px-3 py-1 text-xs font-semibold text-[#FBF9F4]">
                           {selectedDest.elevation_m} m
                         </span>
                       </div>
-                      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#FAF8F3]/85">
+                      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#FBF9F4]/85">
                         {selectedDest.summary}
                       </p>
-                      <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[#FAF8F3]/15 pt-4 text-xs sm:grid-cols-4">
+                      <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[#FBF9F4]/15 pt-4 text-xs sm:grid-cols-4">
                         <div>
-                          <span className="block text-[#FAF8F3]/65">Typical Daily Base</span>
+                          <span className="block text-[#FBF9F4]/65">Typical Daily Base</span>
                           <span className="font-mono-num font-semibold">
                             {formatMoney(selectedDest.min_budget_per_day_inr)}
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[#FAF8F3]/65">Best Months</span>
+                          <span className="block text-[#FBF9F4]/65">Best Months</span>
                           <span className="font-semibold">{selectedDest.best_months}</span>
                         </div>
                         <div className="col-span-2 flex items-center sm:justify-end">
                           <button
                             type="button"
                             onClick={() => handleFocusRegionalHub(selectedDest)}
-                            className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-xl bg-[#C87D1E] px-4 py-2 text-xs font-bold text-[#FAF8F3] hover:bg-[#AE6B17] cursor-pointer"
+                            className="pothik-btn-primary inline-flex items-center gap-1.5 rounded-xl bg-[#C97A1B] px-4 py-2 text-xs font-bold text-[#FBF9F4] hover:bg-[#A86515] cursor-pointer"
                           >
                             <Navigation className="h-3.5 w-3.5" />
                             Plan {selectedDest.name} Routes
@@ -2308,21 +2308,21 @@ export default function App() {
                         </div>
                       </div>
                       {selectedDest.permit_required && (
-                        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#C87D1E]/40 bg-[#C87D1E]/20 p-3 text-xs">
-                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#C87D1E]" />
+                        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#C97A1B]/40 bg-[#C97A1B]/20 p-3 text-xs">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#C97A1B]" />
                           <span>{selectedDest.permit_notes}</span>
                         </div>
                       )}
                     </section>
                   )}
 
-                  <section className="rounded-2xl border border-[#162A2C]/15 bg-white p-5 sm:p-6 shadow-sm">
+                  <section className="rounded-2xl border border-[#132625]/15 bg-white p-5 sm:p-6 shadow-sm">
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h2 className="text-base font-bold tracking-tight text-[#162A2C]">
+                        <h2 className="text-base font-bold tracking-tight text-[#132625]">
                           Regional Hubs Directory ({destinations.length})
                         </h2>
-                        <p className="text-xs text-[#162A2C]/70">
+                        <p className="text-xs text-[#3B5250]">
                           Tap any town to load its hill routes, stays, and daily plan.
                         </p>
                       </div>
@@ -2338,24 +2338,24 @@ export default function App() {
                             onClick={() => handleFocusRegionalHub(dest)}
                             className={`pothik-card-lift w-full rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
                               isSelected
-                                ? 'bg-[#FAF8F3] border-[#C87D1E] ring-1 ring-[#C87D1E]'
-                                : 'bg-[#FAF8F3]/60 border-[#162A2C]/12 hover:border-[#1F5E3B]'
+                                ? 'bg-[#FBF9F4] border-[#C97A1B] ring-1 ring-[#C97A1B]'
+                                : 'bg-[#FBF9F4]/60 border-[#132625]/12 hover:border-[#1B5E3F]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
                                 <MapPin
                                   className={`h-4 w-4 shrink-0 ${
-                                    isSelected ? 'text-[#C87D1E]' : 'text-[#162A2C]'
+                                    isSelected ? 'text-[#C97A1B]' : 'text-[#132625]'
                                   }`}
                                 />
-                                <span className="text-sm font-bold text-[#162A2C]">{dest.name}</span>
+                                <span className="text-sm font-bold text-[#132625]">{dest.name}</span>
                               </div>
-                              <span className="font-mono-num text-xs font-semibold text-[#1F5E3B]">
+                              <span className="font-mono-num text-xs font-semibold text-[#1B5E3F]">
                                 {formatMoney(dest.min_budget_per_day_inr)}/day
                               </span>
                             </div>
-                            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 pl-6 text-xs text-[#162A2C]/70">
+                            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 pl-6 text-xs text-[#3B5250]">
                               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                                 <span>{dest.region}</span>
                                 <span>·</span>
