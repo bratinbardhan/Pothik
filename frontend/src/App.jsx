@@ -1366,9 +1366,13 @@ export default function App() {
               selectedOption?.per_person_inr ??
               Math.round((Number(selectedOption?.estimated_total_inr || 0)) / safePax)
           ),
-          tier_label: 'Estimated Plan',
+          tier_label:
+            budgetResult?.matched_tier_label ||
+            selectedOption?.matched_tier_label ||
+            'Smart Comfort',
           vehicle_recommendation:
             budgetResult?.vehicle_recommendation ||
+            selectedOption?.vehicle_recommendation ||
             selectedOption?.recommended_vehicle ||
             (safePax <= 2
               ? 'Shared Sumo / Hatchback Taxi'
@@ -1411,9 +1415,17 @@ export default function App() {
     return {
       destination: destName,
       origin: origName,
+      region: selectedOption?.region || 'North Bengal & Eastern Himalayas',
       days: tripDays,
       travelers: safePax,
       members: members.map((m) => (typeof m === 'string' ? m : m?.name)).filter(Boolean),
+      generated_by: authUser?.name || members?.[0]?.name || 'Pothik Traveler',
+      budget_cap_per_person_inr: tripBudgetPerPersonInr,
+      matched_tier_label:
+        budgetSnapshot?.tierLabel || selectedOption?.matched_tier_label || 'Smart Comfort',
+      vehicle_recommendation:
+        budgetSnapshot?.vehicleRecommendation || selectedOption?.vehicle_recommendation || null,
+      stay_style: selectedOption?.stay_style || null,
       room_code: activeRoomCode || 'LOCAL-DRAFT',
       route_name: activeRoute?.name || null,
       route_distance_km: activeRoute?.distance_km ?? selectedOption?.distance_km ?? null,
@@ -1466,6 +1478,8 @@ export default function App() {
     replanState,
     meetupResult,
     packingChecklist,
+    authUser,
+    tripBudgetPerPersonInr,
   ]);
 
   function clearStaleRouteStateIfDestChanged(nextDestName) {

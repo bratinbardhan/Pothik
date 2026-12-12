@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 import json
+import re
 import sqlite3
 from typing import Optional
 from fastapi import FastAPI, Header, HTTPException, Response, WebSocket, WebSocketDisconnect
@@ -51,10 +52,8 @@ from collab_safety_engine import (
     resolve_sos_events,
     ws_manager,
 )
-from logistics_pdf_engine import (
-    get_weather_and_packing,
-    build_trip_pass_pdf,
-)
+from logistics_pdf_engine import get_weather_and_packing
+from pdf_engine import build_trip_pass_pdf
 
 BASE_DIR = Path(__file__).resolve().parent
 SEED_PATH = BASE_DIR / "data" / "north_bengal_seed.json"
@@ -523,14 +522,15 @@ def itinerary_details_endpoint(req: ItineraryLogisticsRequest):
 
 @app.post("/api/export-pdf")
 def export_pdf_endpoint(req: PdfExportRequest):
-    pdf_bytes = build_trip_pass_pdf(req.model_dump())
-    safe_dest = "".join(ch if ch.isalnum() else "_" for ch in (req.destination or "Trip").strip()).strip("_") or "Trip"
+    payload_dict = req.model_dump() if hasattr(req, "model_dump") else req.dict()
+    pdf_bytes = build_trip_pass_pdf(payload_dict)
+    safe_dest = re.sub(r"[^A-Za-z0-9_-]+", "_", (req.destination or "Trip").strip()).strip("_") or "Trip"
     safe_days = max(1, int(req.days or 1))
-    safe_filename = f"Pothik_{safe_dest}_{safe_days}D_TripPass.pdf"
+    filename = f"Pothik_{safe_dest}_{safe_days}D_TripPass.pdf"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{safe_filename}"'},
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

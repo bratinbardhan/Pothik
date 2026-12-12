@@ -224,6 +224,12 @@ class PdfExportRequest(BaseModel):
     meetup_summary: Optional[Dict[str, Any]] = None
     expenses_total_inr: Optional[int] = None
     settlements: List[Any] = Field(default_factory=list)
+    generated_by: Optional[str] = None
+    region: Optional[str] = None
+    budget_cap_per_person_inr: Optional[int] = None
+    matched_tier_label: Optional[str] = None
+    vehicle_recommendation: Optional[str] = None
+    stay_style: Optional[str] = None
 
 
 class SignupRequest(BaseModel):
