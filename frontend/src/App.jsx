@@ -26,7 +26,7 @@ import {
   planByBudget,
   planByVibe,
   planCorridorRoutes,
-  recalculateBudget,
+  recalculateGroupBudget,
   recordTrendingPick,
 } from './api';
 import {
@@ -57,16 +57,16 @@ const DEFAULT_LIVE_LOCATION = {
   isGps: false,
 };
 
-function hasFiniteCoord(lat, lng) {
+function isCoord(lat, lng) {
+  if (lat === null || lat === undefined || lat === '' || typeof lat === 'boolean') return false;
+  if (lng === null || lng === undefined || lng === '' || typeof lng === 'boolean') return false;
+  const nLat = Number(lat);
+  const nLng = Number(lng);
   return (
-    lat !== null &&
-    lat !== undefined &&
-    lat !== '' &&
-    lng !== null &&
-    lng !== undefined &&
-    lng !== '' &&
-    Number.isFinite(Number(lat)) &&
-    Number.isFinite(Number(lng))
+    Number.isFinite(nLat) &&
+    Number.isFinite(nLng) &&
+    Math.abs(nLat) <= 90 &&
+    Math.abs(nLng) <= 180
   );
 }
 
@@ -75,7 +75,7 @@ function readLiveLocationCache() {
     const raw = localStorage.getItem(LIVE_LOC_STORAGE_KEY);
     if (!raw) return DEFAULT_LIVE_LOCATION;
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || !hasFiniteCoord(parsed.lat, parsed.lng)) {
+    if (!parsed || typeof parsed !== 'object' || !isCoord(parsed.lat, parsed.lng)) {
       return DEFAULT_LIVE_LOCATION;
     }
     return {
@@ -206,12 +206,14 @@ const CORE_TABS = [
 function normalizeHeroOption(raw, idx = 0, ctx = {}) {
   const safeDays = Math.max(1, Number(ctx?.days) || 3);
   const safePax = Math.max(1, Number(ctx?.travelers) || 2);
-  const lat = Number(raw?.lat ?? raw?.latitude ?? raw?.coordinates?.lat ?? raw?.coords?.[0]);
-  const lng = Number(raw?.lng ?? raw?.lon ?? raw?.longitude ?? raw?.coordinates?.lng ?? raw?.coords?.[1]);
-  const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
+  const rawLat = raw?.lat ?? raw?.latitude ?? raw?.coordinates?.lat ?? raw?.coords?.[0];
+  const rawLng = raw?.lng ?? raw?.lon ?? raw?.longitude ?? raw?.coordinates?.lng ?? raw?.coords?.[1];
+  const hasCoords = isCoord(rawLat, rawLng);
   const costInputs = raw?.cost_inputs || {};
   const destName = raw?.destination_name || raw?.name || raw?.destination || `Option ${idx + 1}`;
   const ppDay = Number(raw?.approx_per_person_day_inr || 0);
+  const distKmRaw = raw?.distance_km ?? raw?.road_km;
+  const timeHrRaw = raw?.travel_time_hr ?? raw?.drive_hours;
 
   const estimatedTotalRaw =
     raw?.estimated_total_inr ??
@@ -226,6 +228,11 @@ function normalizeHeroOption(raw, idx = 0, ctx = {}) {
 
   const whyRaw = raw?.why_chosen ?? raw?.why_trending ?? raw?.reason ?? raw?.rationale ?? raw?.summary ?? '';
   const whyText = Array.isArray(whyRaw) ? whyRaw.join(' ') : String(whyRaw);
+
+  const stayRate = costInputs?.base_daily_stay_inr ?? raw?.base_daily_stay_inr;
+  const foodRate = costInputs?.base_daily_food_per_person_inr ?? raw?.base_daily_food_per_person_inr;
+  const transportRate = costInputs?.base_daily_transport_inr ?? raw?.base_daily_transport_inr;
+  const actRate = costInputs?.base_activities_per_person_inr ?? raw?.base_activities_per_person_inr;
 
   return {
     ...raw,
@@ -248,6 +255,14 @@ function normalizeHeroOption(raw, idx = 0, ctx = {}) {
       raw?.pulse_tag ||
       (raw?.within_budget === false ? 'Stretch Fit' : 'Budget Fit'),
     within_budget: raw?.within_budget !== false,
+    distance_km:
+      distKmRaw !== null && distKmRaw !== undefined && Number.isFinite(Number(distKmRaw))
+        ? Number(distKmRaw)
+        : null,
+    travel_time_hr:
+      timeHrRaw !== null && timeHrRaw !== undefined && Number.isFinite(Number(timeHrRaw))
+        ? Number(timeHrRaw)
+        : null,
     estimated_total_inr: Number.isFinite(Number(estimatedTotalRaw)) ? Number(estimatedTotalRaw) : 0,
     per_person_inr: Number.isFinite(Number(perPersonRaw)) ? Number(perPersonRaw) : 0,
     why_chosen: whyText || 'Sized well for your budget, trip length, and hill drive.',
@@ -255,18 +270,15 @@ function normalizeHeroOption(raw, idx = 0, ctx = {}) {
       raw?.permit_note ||
       raw?.border_note ||
       (raw?.permit_required ? raw?.permit_notes || 'Inner Line / regional permit required.' : ''),
-    lat: hasCoords ? lat : null,
-    lng: hasCoords ? lng : null,
-    base_daily_stay_inr: Number(costInputs?.base_daily_stay_inr ?? raw?.base_daily_stay_inr ?? 1800),
-    base_daily_food_per_person_inr: Number(
-      costInputs?.base_daily_food_per_person_inr ?? raw?.base_daily_food_per_person_inr ?? 600
-    ),
-    base_daily_transport_inr: Number(
-      costInputs?.base_daily_transport_inr ?? raw?.base_daily_transport_inr ?? 2400
-    ),
-    base_activities_per_person_inr: Number(
-      costInputs?.base_activities_per_person_inr ?? raw?.base_activities_per_person_inr ?? 350
-    ),
+    lat: hasCoords ? Number(rawLat) : null,
+    lng: hasCoords ? Number(rawLng) : null,
+    base_daily_stay_inr: Number.isFinite(Number(stayRate)) && Number(stayRate) > 0 ? Number(stayRate) : null,
+    base_daily_food_per_person_inr:
+      Number.isFinite(Number(foodRate)) && Number(foodRate) > 0 ? Number(foodRate) : 750,
+    base_daily_transport_inr:
+      Number.isFinite(Number(transportRate)) && Number(transportRate) > 0 ? Number(transportRate) : 2400,
+    base_activities_per_person_inr:
+      Number.isFinite(Number(actRate)) && Number(actRate) >= 0 ? Number(actRate) : 300,
   };
 }
 
@@ -299,11 +311,16 @@ export default function App() {
   );
   const [originCoords, setOriginCoords] = useState(() => {
     const loc = readLiveLocationCache();
-    return hasFiniteCoord(loc.lat, loc.lng)
+    return isCoord(loc.lat, loc.lng)
       ? { lat: Number(loc.lat), lng: Number(loc.lng) }
       : { lat: DEFAULT_LIVE_LOCATION.lat, lng: DEFAULT_LIVE_LOCATION.lng };
   });
-  const [destCoords, setDestCoords] = useState(null);
+  const [destCoords, setDestCoords] = useState(() => {
+    const cached = readOfflineCache().selectedOption;
+    return isCoord(cached?.lat, cached?.lng)
+      ? { lat: Number(cached.lat), lng: Number(cached.lng) }
+      : { lat: 27.041, lng: 88.2663 };
+  });
   const [authToken, setAuthToken] = useState(() => readAuthCache().token);
   const [authUser, setAuthUser] = useState(() => readAuthCache().user);
   const [authOpen, setAuthOpen] = useState(false);
@@ -331,8 +348,9 @@ export default function App() {
         rush_level: 'Moderate',
         lat: 27.041,
         lng: 88.2663,
-        estimated_total_inr: 11400,
-        per_person_inr: 3800,
+        distance_km: 68,
+        estimated_total_inr: 15056,
+        per_person_inr: 7528,
         within_budget: true,
         fit_badge: 'Starter Plan',
         why_chosen:
@@ -340,8 +358,8 @@ export default function App() {
         permit_required: false,
         permit_note:
           'Standard government ID sufficient for Darjeeling town; carry voter ID or passport if crossing toward Sikkim.',
-        base_daily_stay_inr: 1800,
-        base_daily_food_per_person_inr: 600,
+        base_daily_stay_inr: 2800,
+        base_daily_food_per_person_inr: 750,
         base_daily_transport_inr: 2400,
         base_activities_per_person_inr: 300,
       }
@@ -394,19 +412,32 @@ export default function App() {
   latestSyncStateRef.current = { members, tripDays, selectedOption };
   const routePlanDestRef = useRef('');
   routePlanDestRef.current = String(routePlan?.destination || '').trim().toLowerCase();
-  const routeFetchSeqRef = useRef(0);
+  const routeReqIdRef = useRef(0);
+  const lastRouteFetchKeyRef = useRef('');
   const latestRouteContextRef = useRef({
     originCoords,
     destCoords,
     selectedOption,
     travelers: members.length,
+    tripDays,
   });
   latestRouteContextRef.current = {
     originCoords,
     destCoords,
     selectedOption,
     travelers: members.length,
+    tripDays,
   };
+
+  const activeRoute = useMemo(() => {
+    const list = routePlan?.routes || [];
+    return (
+      list.find((r) => r.id === activeRouteId && !r.blocked) ||
+      list.find((r) => r.is_recommended) ||
+      list[0] ||
+      null
+    );
+  }, [routePlan, activeRouteId]);
 
   useEffect(() => {
     try {
@@ -534,41 +565,85 @@ export default function App() {
     };
   }, []);
 
-  async function syncRoutesAndItinerary(
+  function buildRouteFetchKey({
     originName,
+    oLat,
+    oLng,
     destName,
+    dLat,
+    dLng,
     daysCount,
+    travelersCount,
+    blockedId = null,
+  }) {
+    const oLatStr = isCoord(oLat, oLng) ? Number(oLat).toFixed(4) : '';
+    const oLngStr = isCoord(oLat, oLng) ? Number(oLng).toFixed(4) : '';
+    const dLatStr = isCoord(dLat, dLng) ? Number(dLat).toFixed(4) : '';
+    const dLngStr = isCoord(dLat, dLng) ? Number(dLng).toFixed(4) : '';
+    return [
+      String(originName || 'Siliguri').trim().toLowerCase(),
+      oLatStr,
+      oLngStr,
+      String(destName || 'Darjeeling').trim().toLowerCase(),
+      dLatStr,
+      dLngStr,
+      Math.max(1, Number(daysCount) || 3),
+      Math.max(1, Number(travelersCount) || 2),
+      blockedId || '',
+    ].join('|');
+  }
+
+  async function loadTripRouteAndDetails({
+    originName,
+    oLat,
+    oLng,
+    destName,
+    dLat,
+    dLng,
+    daysCount,
+    travelersCount,
     budgetTotalInr,
-    coords = {}
-  ) {
-    const reqId = ++routeFetchSeqRef.current;
+    blockedId = null,
+  }) {
+    const reqId = ++routeReqIdRef.current;
     const ctx = latestRouteContextRef.current;
     const safeOrigin = originName || 'Siliguri';
     const safeDest = destName || 'Darjeeling';
-    const safeDays = Math.max(1, Number(daysCount) || 3);
-    const safeBudget = Math.max(1000, Number(budgetTotalInr) || 12000);
-    const safePax = Math.max(1, Number(coords?.travelers ?? ctx.travelers) || 2);
+    const safeDays = Math.max(1, Number(daysCount ?? ctx.tripDays) || 3);
+    const safePax = Math.max(1, Number(travelersCount ?? ctx.travelers) || 2);
+    const safeBudget = Math.max(
+      1000,
+      Number(budgetTotalInr ?? ctx.selectedOption?.estimated_total_inr) || 12000
+    );
 
-    const origLat = coords?.originLat !== undefined ? coords.originLat : ctx.originCoords?.lat;
-    const origLng = coords?.originLng !== undefined ? coords.originLng : ctx.originCoords?.lng;
+    const origLat = oLat !== undefined ? oLat : ctx.originCoords?.lat;
+    const origLng = oLng !== undefined ? oLng : ctx.originCoords?.lng;
     const destLat =
-      coords?.destLat !== undefined
-        ? coords.destLat
-        : ctx.selectedOption?.lat ?? ctx.destCoords?.lat;
+      dLat !== undefined ? dLat : ctx.selectedOption?.lat ?? ctx.destCoords?.lat;
     const destLng =
-      coords?.destLng !== undefined
-        ? coords.destLng
-        : ctx.selectedOption?.lng ?? ctx.destCoords?.lng;
+      dLng !== undefined ? dLng : ctx.selectedOption?.lng ?? ctx.destCoords?.lng;
+
+    lastRouteFetchKeyRef.current = buildRouteFetchKey({
+      originName: safeOrigin,
+      oLat: origLat,
+      oLng: origLng,
+      destName: safeDest,
+      dLat: destLat,
+      dLng: destLng,
+      daysCount: safeDays,
+      travelersCount: safePax,
+      blockedId,
+    });
 
     const [routesRes, detailsRes] = await Promise.allSettled([
       planCorridorRoutes({
         origin: safeOrigin,
         destination: safeDest,
-        blocked_corridor_id: null,
-        ...(hasFiniteCoord(origLat, origLng)
+        blocked_corridor_id: blockedId ?? null,
+        ...(isCoord(origLat, origLng)
           ? { origin_lat: Number(origLat), origin_lng: Number(origLng) }
           : {}),
-        ...(hasFiniteCoord(destLat, destLng)
+        ...(isCoord(destLat, destLng)
           ? { dest_lat: Number(destLat), dest_lng: Number(destLng) }
           : {}),
       }),
@@ -580,44 +655,103 @@ export default function App() {
         food_pref: 'All',
         stay_and_dine_only: false,
         travelers: safePax,
-        ...(hasFiniteCoord(origLat, origLng)
+        ...(isCoord(origLat, origLng)
           ? { origin_lat: Number(origLat), origin_lng: Number(origLng) }
           : {}),
-        ...(hasFiniteCoord(destLat, destLng)
+        ...(isCoord(destLat, destLng)
           ? { dest_lat: Number(destLat), dest_lng: Number(destLng) }
           : {}),
       }),
     ]);
 
-    if (reqId !== routeFetchSeqRef.current) return;
+    if (reqId !== routeReqIdRef.current) return;
 
-    if (routesRes.status === 'fulfilled' && routesRes.value) {
-      setRoutePlan(routesRes.value);
-      if (routesRes.value.active_route_id) {
-        setActiveRouteId(routesRes.value.active_route_id);
-      } else if (Array.isArray(routesRes.value.routes) && routesRes.value.routes[0]?.id) {
-        setActiveRouteId(routesRes.value.routes[0].id);
+    const routeData = routesRes.status === 'fulfilled' ? routesRes.value : null;
+    const detailsData = detailsRes.status === 'fulfilled' ? detailsRes.value : null;
+
+    let recommendedRoute = null;
+    if (routeData) {
+      setRoutePlan(routeData);
+      const rList = routeData.routes || [];
+      recommendedRoute =
+        rList.find((r) => r.is_recommended && !r.blocked) ||
+        rList.find((r) => !r.blocked) ||
+        rList[0] ||
+        null;
+      const nextActiveId = routeData.active_route_id || recommendedRoute?.id || '';
+      if (nextActiveId) {
+        setActiveRouteId(nextActiveId);
       }
-      const resolvedDest = routesRes.value.destination_resolved;
-      if (resolvedDest && hasFiniteCoord(resolvedDest.lat, resolvedDest.lng)) {
+
+      const resolvedDest = routeData.destination_resolved;
+      if (resolvedDest && isCoord(resolvedDest.lat, resolvedDest.lng)) {
         const rLat = Number(resolvedDest.lat);
         const rLng = Number(resolvedDest.lng);
+        lastRouteFetchKeyRef.current = buildRouteFetchKey({
+          originName: safeOrigin,
+          oLat: origLat,
+          oLng: origLng,
+          destName: safeDest,
+          dLat: rLat,
+          dLng: rLng,
+          daysCount: safeDays,
+          travelersCount: safePax,
+          blockedId,
+        });
+        setDestCoords((prev) => {
+          if (
+            isCoord(prev?.lat, prev?.lng) &&
+            Math.abs(Number(prev.lat) - rLat) < 0.0001 &&
+            Math.abs(Number(prev.lng) - rLng) < 0.0001
+          ) {
+            return prev;
+          }
+          return { lat: rLat, lng: rLng };
+        });
         setSelectedOption((prev) => {
           if (!prev) return prev;
           const sameDest =
             String(prev.destination_name || '').trim().toLowerCase() ===
             safeDest.trim().toLowerCase();
-          if (sameDest && !hasFiniteCoord(prev.lat, prev.lng)) {
-            return { ...prev, lat: rLat, lng: rLng };
-          }
-          return prev;
+          if (!sameDest) return prev;
+          const nextElev =
+            prev.elevation_m ??
+            (Number.isFinite(Number(resolvedDest.elevation_m))
+              ? Number(resolvedDest.elevation_m)
+              : null);
+          const nextDist = recommendedRoute?.distance_km ?? prev.distance_km ?? null;
+          return {
+            ...prev,
+            lat: isCoord(prev.lat, prev.lng) ? Number(prev.lat) : rLat,
+            lng: isCoord(prev.lat, prev.lng) ? Number(prev.lng) : rLng,
+            elevation_m: nextElev,
+            distance_km: nextDist,
+          };
         });
       }
     }
 
-    if (detailsRes.status === 'fulfilled' && detailsRes.value) {
-      setItineraryDetails(detailsRes.value);
-      setEnroutePins(detailsRes.value.enroute_pins || []);
+    const rawPins = [
+      ...(Array.isArray(routeData?.enroute_stops) ? routeData.enroute_stops : []),
+      ...(Array.isArray(detailsData?.enroute_pins) ? detailsData.enroute_pins : []),
+    ];
+    if (rawPins.length > 0) {
+      const seenPins = new Set();
+      const mergedPins = [];
+      for (const pin of rawPins) {
+        const key = String(pin?.name || '').trim().toLowerCase();
+        if (!key || seenPins.has(key) || !isCoord(pin?.lat, pin?.lng)) continue;
+        seenPins.add(key);
+        mergedPins.push(pin);
+        if (mergedPins.length >= 6) break;
+      }
+      setEnroutePins(mergedPins);
+    } else if (detailsData) {
+      setEnroutePins(detailsData.enroute_pins || []);
+    }
+
+    if (detailsData) {
+      setItineraryDetails(detailsData);
     }
   }
 
@@ -625,9 +759,35 @@ export default function App() {
     const destinationName = selectedOption?.destination_name || 'Darjeeling';
     const originName = activeOrigin || 'Siliguri';
     const safeDays = Math.max(1, Number(tripDays) || 3);
+    const safePax = Math.max(1, Number(members.length) || 2);
     const safeBudget = Math.max(1000, Number(selectedOption?.estimated_total_inr) || 12000);
+    const effDestLat = selectedOption?.lat ?? destCoords?.lat ?? null;
+    const effDestLng = selectedOption?.lng ?? destCoords?.lng ?? null;
 
-    syncRoutesAndItinerary(originName, destinationName, safeDays, safeBudget);
+    const nextKey = buildRouteFetchKey({
+      originName,
+      oLat: originCoords?.lat,
+      oLng: originCoords?.lng,
+      destName: destinationName,
+      dLat: effDestLat,
+      dLng: effDestLng,
+      daysCount: safeDays,
+      travelersCount: safePax,
+      blockedId: null,
+    });
+    if (lastRouteFetchKeyRef.current === nextKey) return;
+
+    loadTripRouteAndDetails({
+      originName,
+      oLat: originCoords?.lat,
+      oLng: originCoords?.lng,
+      destName: destinationName,
+      dLat: effDestLat,
+      dLng: effDestLng,
+      daysCount: safeDays,
+      travelersCount: safePax,
+      budgetTotalInr: safeBudget,
+    });
   }, [
     activeOrigin,
     originCoords?.lat,
@@ -893,12 +1053,12 @@ export default function App() {
     if (meta?.travelers) {
       setMembers((prev) => resizeMemberList(prev, meta.travelers, meta.origin || 'Siliguri'));
     }
-    if (hasFiniteCoord(meta?.originLat, meta?.originLng)) {
+    if (isCoord(meta?.originLat, meta?.originLng)) {
       setOriginCoords({ lat: Number(meta.originLat), lng: Number(meta.originLng) });
     }
     const lat = Number(opt?.lat);
     const lng = Number(opt?.lng);
-    if (hasFiniteCoord(opt?.lat, opt?.lng)) {
+    if (isCoord(opt?.lat, opt?.lng)) {
       setDestCoords({ lat, lng });
       const matched = destinations.find(
         (d) =>
@@ -923,7 +1083,7 @@ export default function App() {
         });
       }
       setMapFocus({ lat, lng });
-    } else if (hasFiniteCoord(meta?.destLat, meta?.destLng)) {
+    } else if (isCoord(meta?.destLat, meta?.destLng)) {
       setDestCoords({ lat: Number(meta.destLat), lng: Number(meta.destLng) });
       setMapFocus({ lat: Number(meta.destLat), lng: Number(meta.destLng) });
     } else {
@@ -942,6 +1102,12 @@ export default function App() {
     const safeDays = Math.max(1, Number(meta?.days) || tripDays || 3);
     const safeTravelers = Math.max(1, Number(meta?.travelers) || members.length || 2);
     const safeOrigin = meta?.origin || activeOrigin || 'Siliguri';
+    const useOrigLat = isCoord(meta?.originLat, meta?.originLng)
+      ? Number(meta.originLat)
+      : originCoords?.lat;
+    const useOrigLng = isCoord(meta?.originLat, meta?.originLng)
+      ? Number(meta.originLng)
+      : originCoords?.lng;
 
     const normalized = normalizeHeroOption(optionOrPick, 0, {
       days: safeDays,
@@ -951,7 +1117,7 @@ export default function App() {
     if (meta?.origin) {
       setActiveOrigin(safeOrigin);
     }
-    if (hasFiniteCoord(meta?.originLat, meta?.originLng)) {
+    if (isCoord(meta?.originLat, meta?.originLng)) {
       setOriginCoords({ lat: Number(meta.originLat), lng: Number(meta.originLng) });
     }
 
@@ -968,30 +1134,31 @@ export default function App() {
       // keep silent offline fallback
     }
 
+    const useDestLat = normalized.lat ?? (isCoord(meta?.destLat, meta?.destLng) ? Number(meta.destLat) : null);
+    const useDestLng = normalized.lng ?? (isCoord(meta?.destLat, meta?.destLng) ? Number(meta.destLng) : null);
+
     handleSelectOption(normalized, {
       days: safeDays,
       travelers: safeTravelers,
       origin: safeOrigin,
-      originLat: meta?.originLat,
-      originLng: meta?.originLng,
-      destLat: normalized.lat ?? meta?.destLat,
-      destLng: normalized.lng ?? meta?.destLng,
+      originLat: useOrigLat,
+      originLng: useOrigLng,
+      destLat: useDestLat,
+      destLng: useDestLng,
     });
 
     setActiveTab('route');
-    syncRoutesAndItinerary(
-      safeOrigin,
-      normalized.destination_name,
-      safeDays,
-      normalized.estimated_total_inr || 12000,
-      {
-        originLat: meta?.originLat ?? originCoords?.lat,
-        originLng: meta?.originLng ?? originCoords?.lng,
-        destLat: normalized.lat ?? meta?.destLat,
-        destLng: normalized.lng ?? meta?.destLng,
-        travelers: safeTravelers,
-      }
-    );
+    loadTripRouteAndDetails({
+      originName: safeOrigin,
+      oLat: useOrigLat,
+      oLng: useOrigLng,
+      destName: normalized.destination_name,
+      dLat: useDestLat,
+      dLng: useDestLng,
+      daysCount: safeDays,
+      travelersCount: safeTravelers,
+      budgetTotalInr: normalized.estimated_total_inr || 12000,
+    });
     scrollToPlanner();
   }
 
@@ -1030,11 +1197,14 @@ export default function App() {
   function handleLiveLocationChange(nextLoc) {
     if (!nextLoc) return;
     const prevOriginLower = String(activeOrigin || 'Siliguri').trim().toLowerCase();
-    const nextOriginName = nextLoc.city || nextLoc.label || 'Siliguri';
+    const nextOriginName = nextLoc.city || nextLoc.locality || nextLoc.label || 'Siliguri';
+    const validLocCoords = isCoord(nextLoc.lat, nextLoc.lng);
+    const nextOrigLat = validLocCoords ? Number(nextLoc.lat) : originCoords?.lat;
+    const nextOrigLng = validLocCoords ? Number(nextLoc.lng) : originCoords?.lng;
 
     setLiveLocation(nextLoc);
     setActiveOrigin(nextOriginName);
-    if (hasFiniteCoord(nextLoc.lat, nextLoc.lng)) {
+    if (validLocCoords) {
       setOriginCoords({ lat: Number(nextLoc.lat), lng: Number(nextLoc.lng) });
     }
 
@@ -1048,6 +1218,20 @@ export default function App() {
       }
       return prev;
     });
+
+    if (selectedOption?.destination_name) {
+      loadTripRouteAndDetails({
+        originName: nextOriginName,
+        oLat: nextOrigLat,
+        oLng: nextOrigLng,
+        destName: selectedOption.destination_name,
+        dLat: selectedOption.lat ?? destCoords?.lat ?? null,
+        dLng: selectedOption.lng ?? destCoords?.lng ?? null,
+        daysCount: tripDays,
+        travelersCount: members.length,
+        budgetTotalInr: selectedOption.estimated_total_inr || 12000,
+      });
+    }
   }
 
   function handleTravelersChange(nextCount) {
@@ -1122,22 +1306,22 @@ export default function App() {
     const safeBudgetPerPerson = Math.max(500, Number(budgetPerPerson) || 5000);
     const totalBudgetInr = Math.round(safeBudgetPerPerson * pax);
 
-    const resolvedOrigLat = hasFiniteCoord(originLat, originLng)
+    const resolvedOrigLat = isCoord(originLat, originLng)
       ? Number(originLat)
-      : hasFiniteCoord(originCoords?.lat, originCoords?.lng)
+      : isCoord(originCoords?.lat, originCoords?.lng)
       ? Number(originCoords.lat)
       : null;
-    const resolvedOrigLng = hasFiniteCoord(originLat, originLng)
+    const resolvedOrigLng = isCoord(originLat, originLng)
       ? Number(originLng)
-      : hasFiniteCoord(originCoords?.lat, originCoords?.lng)
+      : isCoord(originCoords?.lat, originCoords?.lng)
       ? Number(originCoords.lng)
       : null;
-    const hasCustomDestCoords = hasFiniteCoord(destLat, destLng);
+    const hasCustomDestCoords = isCoord(destLat, destLng);
 
     setActiveOrigin(safeOrigin);
     setTripDays(safeDays);
     handleTravelersChange(pax);
-    if (hasFiniteCoord(resolvedOrigLat, resolvedOrigLng)) {
+    if (isCoord(resolvedOrigLat, resolvedOrigLng)) {
       setOriginCoords({ lat: resolvedOrigLat, lng: resolvedOrigLng });
     }
     if (hasCustomDestCoords) {
@@ -1165,7 +1349,7 @@ export default function App() {
         days: safeDays,
         age_group: 'Youth',
         origin: safeOrigin,
-        ...(hasFiniteCoord(resolvedOrigLat, resolvedOrigLng)
+        ...(isCoord(resolvedOrigLat, resolvedOrigLng)
           ? { origin_lat: resolvedOrigLat, origin_lng: resolvedOrigLng }
           : {}),
         food_pref: 'All',
@@ -1270,13 +1454,22 @@ export default function App() {
           safeOrigin,
           12
         );
-        recalculateBudget({
+        recalculateGroupBudget({
           members: calcMembers,
           days: safeDays,
-          base_daily_stay_inr: Number(chosenOption.base_daily_stay_inr || 1800),
-          base_daily_food_per_person_inr: Number(chosenOption.base_daily_food_per_person_inr || 600),
-          base_daily_transport_inr: Number(chosenOption.base_daily_transport_inr || 2400),
-          base_activities_per_person_inr: Number(chosenOption.base_activities_per_person_inr || 350),
+          ...(chosenOption.base_daily_stay_inr
+            ? { base_daily_stay_inr: Number(chosenOption.base_daily_stay_inr) }
+            : {}),
+          ...(chosenOption.base_daily_food_per_person_inr
+            ? { base_daily_food_per_person_inr: Number(chosenOption.base_daily_food_per_person_inr) }
+            : {}),
+          ...(chosenOption.base_daily_transport_inr
+            ? { base_daily_transport_inr: Number(chosenOption.base_daily_transport_inr) }
+            : {}),
+          ...(chosenOption.base_activities_per_person_inr !== null &&
+          chosenOption.base_activities_per_person_inr !== undefined
+            ? { base_activities_per_person_inr: Number(chosenOption.base_activities_per_person_inr) }
+            : {}),
           ...(Number.isFinite(Number(chosenOption.distance_km)) && Number(chosenOption.distance_km) > 0
             ? { distance_km: Number(chosenOption.distance_km) }
             : {}),
@@ -1321,7 +1514,7 @@ export default function App() {
     const vibePayload = {
       prompt: cleaned,
       ...(passedOrigin ? { origin: passedOrigin } : {}),
-      ...(hasFiniteCoord(passedOrigLat, passedOrigLng)
+      ...(isCoord(passedOrigLat, passedOrigLng)
         ? { origin_lat: Number(passedOrigLat), origin_lng: Number(passedOrigLng) }
         : {}),
       ...(passedTravelers ? { travelers: passedTravelers } : {}),
@@ -1337,9 +1530,13 @@ export default function App() {
         normalizeHeroOption(opt, idx, { days: nextDays, travelers: nextTravelers })
       );
 
+      const sameOrigin =
+        !passedOrigin || nextOrigin.trim().toLowerCase() === passedOrigin.trim().toLowerCase();
       setActiveOrigin(nextOrigin);
-      if (hasFiniteCoord(passedOrigLat, passedOrigLng)) {
+      if (sameOrigin && isCoord(passedOrigLat, passedOrigLng)) {
         setOriginCoords({ lat: Number(passedOrigLat), lng: Number(passedOrigLng) });
+      } else if (!sameOrigin) {
+        setOriginCoords(null);
       }
       handleOptionsGenerated(normalized, {
         days: nextDays,
@@ -1351,8 +1548,8 @@ export default function App() {
           days: nextDays,
           travelers: nextTravelers,
           origin: nextOrigin,
-          originLat: passedOrigLat,
-          originLng: passedOrigLng,
+          originLat: sameOrigin ? passedOrigLat : null,
+          originLng: sameOrigin ? passedOrigLng : null,
         });
       }
     } catch {
@@ -1521,10 +1718,12 @@ export default function App() {
                     options={tripOptions}
                     selectedOption={selectedOption}
                     onSelectOption={handleSelectOption}
+                    routePlan={routePlan}
                     routes={routePlan?.routes || []}
                     activeRouteId={activeRouteId}
                     onSelectRouteId={setActiveRouteId}
                     enroutePins={enroutePins}
+                    liveLocation={liveLocation}
                     meetupResult={meetupResult}
                     activeSos={activeSos}
                   />
@@ -1566,6 +1765,13 @@ export default function App() {
                 onOptionsGenerated={handleOptionsGenerated}
                 onSelectOption={handleSelectOption}
                 onPlanSpot={handlePlanSpot}
+                origin={activeOrigin}
+                liveLocation={liveLocation}
+                originCoords={originCoords}
+                travelers={members.length}
+                days={tripDays}
+                onTravelersChange={handleTravelersChange}
+                onDaysChange={(nextD) => setTripDays(Math.max(1, Number(nextD) || 1))}
                 initialDays={tripDays}
                 initialTravelers={members.length}
                 initialOrigin={activeOrigin}
@@ -1679,6 +1885,9 @@ export default function App() {
             <RouteLiveTab
               origin={activeOrigin || members[0]?.origin || 'Siliguri'}
               defaultOrigin={activeOrigin || members[0]?.origin || 'Siliguri'}
+              liveLocation={liveLocation}
+              originCoords={originCoords}
+              destCoords={destCoords}
               selectedDestination={
                 selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'
               }
@@ -1717,6 +1926,8 @@ export default function App() {
               onMembersChange={setMembers}
               days={tripDays}
               onDaysChange={setTripDays}
+              routeDistanceKm={activeRoute?.distance_km ?? selectedOption?.distance_km ?? null}
+              activeRoute={activeRoute}
               roomCode={activeRoomCode}
               onRoomCodeChange={(code) => setActiveRoomCode(String(code || '').toUpperCase())}
               roomSyncTick={roomSyncTick}
@@ -1728,10 +1939,13 @@ export default function App() {
           {activeTab === 'crew' && (
             <CrewPackTab
               selectedOption={selectedOption}
+              liveLocation={liveLocation}
+              origin={activeOrigin}
               routePlan={routePlan}
               activeRouteId={activeRouteId}
               days={tripDays}
               members={members}
+              activeRoomCode={activeRoomCode}
               roomCode={activeRoomCode}
               itineraryDetails={itineraryDetails}
               budgetResult={budgetResult}
@@ -1802,6 +2016,8 @@ export default function App() {
         open={meetupOpen}
         onClose={() => setMeetupOpen(false)}
         members={members}
+        liveLocation={liveLocation}
+        originCoords={originCoords}
         onMeetupComputed={(res) => {
           setMeetupResult(res);
           setLiveMapVisible(true);
@@ -1816,9 +2032,16 @@ export default function App() {
         roomCode={activeRoomCode}
         memberName={members[0]?.name || 'You'}
         activeSos={activeSos}
+        liveLocation={liveLocation}
+        originCoords={originCoords}
+        selectedOption={selectedOption}
         defaultCoords={{
-          lat: Number(selectedOption?.lat || selectedDest?.lat || 26.7271),
-          lng: Number(selectedOption?.lng || selectedDest?.lng || 88.3953),
+          lat: Number(
+            liveLocation?.lat ?? originCoords?.lat ?? selectedOption?.lat ?? selectedDest?.lat ?? 26.7271
+          ),
+          lng: Number(
+            liveLocation?.lng ?? originCoords?.lng ?? selectedOption?.lng ?? selectedDest?.lng ?? 88.3953
+          ),
         }}
         onBroadcastSos={(payload) => {
           const nextSos = { ...payload, room_code: activeRoomCode };

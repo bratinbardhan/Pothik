@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Users,
   Plus,
@@ -11,7 +11,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import {
-  recalculateBudget,
+  recalculateGroupBudget,
   listExpenses,
   addExpense,
   deleteExpense,
@@ -38,8 +38,8 @@ const CATEGORY_META = [
     key: "transport",
     label: "1. Transport (Cabs & Sightseeing)",
     desc: "Pickup, drop, and local hill sightseeing cab or shared Sumo",
-    min: 1500,
-    max: 45000,
+    min: 1000,
+    max: 50000,
     step: 500,
     barColor: "bg-amber-400",
     dotColor: "bg-amber-400",
@@ -60,7 +60,7 @@ const CATEGORY_META = [
     key: "food",
     label: "3. Food & Tea Halts",
     desc: "Daily meals, hot momos, thukpa, and roadside tea breaks",
-    min: 1000,
+    min: 500,
     max: 50000,
     step: 500,
     barColor: "bg-sky-400",
@@ -71,8 +71,8 @@ const CATEGORY_META = [
     key: "activities",
     label: "4. Tickets & Entry Fees",
     desc: "Viewpoints, ropeway, tea gardens, and forest safari passes",
-    min: 500,
-    max: 20000,
+    min: 250,
+    max: 25000,
     step: 250,
     barColor: "bg-purple-400",
     dotColor: "bg-purple-400",
@@ -91,37 +91,74 @@ const CATEGORY_META = [
   },
 ];
 
-function buildTierModels(pax, days) {
+function roundTo500(val) {
+  return Math.round(Number(val || 0) / 500) * 500;
+}
+
+function getDestinationRoomRate(destination = "") {
+  const d = String(destination || "").trim().toLowerCase();
+  const tier1 = ["darjeeling", "gangtok", "pelling", "lachung", "lachen"];
+  const tier2 = ["kalimpong", "kurseong", "mirik", "lava", "rishop", "rishyap", "zuluk"];
+  if (tier1.some((tok) => d.includes(tok))) return 2800;
+  if (tier2.some((tok) => d.includes(tok))) return 2200;
+  return 1900;
+}
+
+function isSikkimDestination(destination = "") {
+  const d = String(destination || "").trim().toLowerCase();
+  return ["gangtok", "pelling", "lachung", "lachen", "zuluk", "tsomgo", "nathula", "sikkim"].some(
+    (tok) => d.includes(tok)
+  );
+}
+
+function buildTierModels(pax, days, distanceKm = 65, destination = "Darjeeling") {
   const safePax = Math.max(1, Number(pax) || 1);
   const safeDays = Math.max(1, Number(days) || 1);
+  const safeDist = Math.max(8, Number(distanceKm) || 65);
   const nights = Math.max(0, safeDays - 1);
   const rooms = Math.max(1, Math.ceil(safePax / 2));
+  const roundKm = Math.max(16, safeDist * 2);
+  const localKm = nights * 35;
 
-  const transportBudget = Math.round((2400 * safeDays * (safePax > 4 ? 1.35 : 1.0)) / 500) * 500;
-  const stayBudget = Math.round((1600 * rooms * nights) / 500) * 500;
-  const foodBudget = Math.round((650 * safePax * safeDays) / 500) * 500;
-  const actBudget = Math.round((250 * safePax * safeDays) / 250) * 250;
-  const bufBudget = Math.round((350 * safePax * Math.min(safeDays, 4)) / 500) * 500;
+  let transportBudget = 2400;
+  if (safePax <= 2) {
+    transportBudget = Math.max(1200, roundTo500(roundKm * 16 + localKm * 14));
+  } else if (safePax <= 4) {
+    transportBudget = Math.max(2400, roundTo500(roundKm * 22 + Math.max(1, nights) * 1800));
+  } else if (safePax <= 7) {
+    transportBudget = Math.max(3600, roundTo500(roundKm * 28 + Math.max(1, nights) * 2600));
+  } else {
+    const vehicles = Math.ceil(safePax / 6);
+    transportBudget = vehicles * Math.max(3600, roundTo500(roundKm * 28 + Math.max(1, nights) * 2600));
+  }
+
+  const roomRate = getDestinationRoomRate(destination);
+  const stayBudget = rooms * nights * roomRate;
+  const foodBudget = safePax * safeDays * 750;
+  const isSikkim = isSikkimDestination(destination);
+  const actBudget = safePax * safeDays * 300 + (isSikkim ? safePax * 400 : 0);
+  const subtotal = transportBudget + stayBudget + foodBudget + actBudget;
+  const bufBudget = Math.max(1000, roundTo500(subtotal * 0.1));
 
   const budgetDefaults = {
-    transport: Math.max(2000, transportBudget),
+    transport: transportBudget,
     accommodation: stayBudget,
-    food: Math.max(1000, foodBudget),
-    activities: Math.max(500, actBudget),
-    buffer: Math.max(1000, bufBudget),
+    food: foodBudget,
+    activities: actBudget,
+    buffer: bufBudget,
   };
 
   const midDefaults = {
-    transport: Math.round((budgetDefaults.transport * 1.45) / 500) * 500,
-    accommodation: Math.round((budgetDefaults.accommodation * 1.8) / 500) * 500,
-    food: Math.round((budgetDefaults.food * 1.65) / 500) * 500,
-    activities: Math.round((budgetDefaults.activities * 1.6) / 250) * 250,
-    buffer: Math.round((budgetDefaults.buffer * 1.8) / 500) * 500,
+    transport: Math.max(1500, roundTo500(budgetDefaults.transport * 1.35)),
+    accommodation: roundTo500(budgetDefaults.accommodation * 1.65),
+    food: Math.max(1000, roundTo500(budgetDefaults.food * 1.5)),
+    activities: Math.max(500, Math.round((budgetDefaults.activities * 1.4) / 250) * 250),
+    buffer: Math.max(1000, roundTo500(budgetDefaults.buffer * 1.5)),
   };
 
   function makeRange(mid) {
-    const lo = Math.max(0, Math.round((mid * 0.85) / 500) * 500);
-    const hi = Math.max(lo + 500, Math.round((mid * 1.15) / 500) * 500);
+    const lo = Math.max(0, roundTo500(mid * 0.85));
+    const hi = Math.max(lo + 500, roundTo500(mid * 1.15));
     return { lo, hi, mid };
   }
 
@@ -145,6 +182,8 @@ export default function BudgetSplitTab({
   selectedOption = null,
   days = 3,
   members = [],
+  routeDistanceKm = null,
+  activeRoute = null,
   onMembersChange,
   roomCode = "LOCAL-DRAFT",
   roomSyncTick = 0,
@@ -157,18 +196,33 @@ export default function BudgetSplitTab({
     () => (members.length > 0 ? members : [{ name: "You", origin: "Siliguri" }]),
     [members]
   );
+  const membersKey = safeMembers
+    .map((m) => `${String(m?.name || "").trim()}:${String(m?.origin || "Siliguri").trim()}`)
+    .join("|");
   const pax = safeMembers.length;
   const safeDays = Math.max(1, Number(days) || 1);
+  const nights = Math.max(0, safeDays - 1);
+  const rooms = Math.max(1, Math.ceil(pax / 2));
   const destination = selectedOption?.destination_name || "Darjeeling";
+  const effectiveDistanceKm = Math.max(
+    8,
+    Number(routeDistanceKm) || Number(activeRoute?.distance_km) || Number(selectedOption?.distance_km) || 65
+  );
+  const roundedDistKm = Math.round(effectiveDistanceKm);
 
-  const tierModels = useMemo(() => buildTierModels(pax, safeDays), [pax, safeDays]);
+  const tierModels = useMemo(
+    () => buildTierModels(pax, safeDays, effectiveDistanceKm, destination),
+    [pax, safeDays, roundedDistKm, destination]
+  );
 
   const [tierKey, setTierKey] = useState("budget");
   const [amounts, setAmounts] = useState(() => tierModels.budget.defaults);
   const [vehicleInfo, setVehicleInfo] = useState(null);
 
   const [newMemberName, setNewMemberName] = useState("");
-  const [newMemberOrigin, setNewMemberOrigin] = useState("Siliguri");
+  const [newMemberOrigin, setNewMemberOrigin] = useState(
+    () => safeMembers[0]?.origin || "Siliguri"
+  );
 
   const [expenses, setExpenses] = useState([]);
   const [settlement, setSettlement] = useState(null);
@@ -178,54 +232,126 @@ export default function BudgetSplitTab({
   const [expNote, setExpNote] = useState("");
   const [error, setError] = useState("");
 
+  const latestMembersRef = useRef(safeMembers);
+  latestMembersRef.current = safeMembers;
+  const onBudgetResultChangeRef = useRef(onBudgetResultChange);
+  onBudgetResultChangeRef.current = onBudgetResultChange;
+  const tierDefaultsRef = useRef(tierModels);
+  tierDefaultsRef.current = tierModels;
+
   useEffect(() => {
-    setAmounts(tierModels[tierKey].defaults);
-  }, [tierModels, tierKey]);
+    setAmounts(tierDefaultsRef.current[tierKey].defaults);
+  }, [tierKey, pax, safeDays, destination, roundedDistKm]);
 
   useEffect(() => {
     if (!safeMembers.some((m) => m.name === paidBy)) {
       setPaidBy(safeMembers[0]?.name || "You");
     }
-  }, [safeMembers, paidBy]);
+  }, [membersKey, paidBy]);
 
   useEffect(() => {
-    let active = true;
-    recalculateBudget({
-      members: safeMembers,
+    let cancelled = false;
+    const payload = {
+      members: latestMembersRef.current,
       days: safeDays,
-      base_daily_stay_inr: selectedOption?.base_daily_stay_inr || 1800,
-      base_daily_food_per_person_inr: selectedOption?.base_daily_food_per_person_inr || 600,
-      base_daily_transport_inr: selectedOption?.base_daily_transport_inr || 2400,
-      base_activities_per_person_inr: selectedOption?.base_activities_per_person_inr || 300,
-    })
+      distance_km: effectiveDistanceKm,
+      destination,
+    };
+    if (
+      selectedOption?.cost_inputs?.base_daily_stay_inr ||
+      selectedOption?.base_daily_stay_inr
+    ) {
+      payload.base_daily_stay_inr = Number(
+        selectedOption?.cost_inputs?.base_daily_stay_inr ?? selectedOption?.base_daily_stay_inr
+      );
+    }
+    if (
+      selectedOption?.cost_inputs?.base_daily_food_per_person_inr ||
+      selectedOption?.base_daily_food_per_person_inr
+    ) {
+      payload.base_daily_food_per_person_inr = Number(
+        selectedOption?.cost_inputs?.base_daily_food_per_person_inr ??
+          selectedOption?.base_daily_food_per_person_inr
+      );
+    }
+    if (
+      selectedOption?.cost_inputs?.base_daily_transport_inr ||
+      selectedOption?.base_daily_transport_inr
+    ) {
+      payload.base_daily_transport_inr = Number(
+        selectedOption?.cost_inputs?.base_daily_transport_inr ??
+          selectedOption?.base_daily_transport_inr
+      );
+    }
+    if (
+      selectedOption?.cost_inputs?.base_activities_per_person_inr !== undefined ||
+      selectedOption?.base_activities_per_person_inr !== undefined
+    ) {
+      const actVal = Number(
+        selectedOption?.cost_inputs?.base_activities_per_person_inr ??
+          selectedOption?.base_activities_per_person_inr
+      );
+      if (Number.isFinite(actVal)) {
+        payload.base_activities_per_person_inr = actVal;
+      }
+    }
+
+    recalculateGroupBudget(payload)
       .then((res) => {
-        if (active) {
+        if (!cancelled && res) {
           setVehicleInfo(res);
-          onBudgetResultChange?.(res);
+          onBudgetResultChangeRef.current?.(res);
         }
       })
       .catch(() => {});
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, [safeMembers, safeDays, selectedOption]);
+  }, [
+    pax,
+    safeDays,
+    roundedDistKm,
+    destination,
+    membersKey,
+    selectedOption?.base_daily_stay_inr,
+    selectedOption?.base_daily_food_per_person_inr,
+    selectedOption?.base_daily_transport_inr,
+    selectedOption?.base_activities_per_person_inr,
+  ]);
 
-  async function refreshLedger() {
+  const refreshLedger = useCallback(async () => {
     try {
       const [expRes, setRes] = await Promise.all([
         listExpenses(roomCode),
-        getSettlement(roomCode, safeMembers),
+        getSettlement(roomCode, latestMembersRef.current),
       ]);
       setExpenses(Array.isArray(expRes) ? expRes : expRes?.expenses || []);
       setSettlement(setRes);
     } catch {
       // keep silent if no expenses exist yet
     }
-  }
+  }, [roomCode]);
 
   useEffect(() => {
-    refreshLedger();
-  }, [roomCode, safeMembers, roomSyncTick]);
+    let cancelled = false;
+    async function loadLedger() {
+      try {
+        const [expRes, setRes] = await Promise.all([
+          listExpenses(roomCode),
+          getSettlement(roomCode, latestMembersRef.current),
+        ]);
+        if (cancelled) return;
+        setExpenses(Array.isArray(expRes) ? expRes : expRes?.expenses || []);
+        setSettlement(setRes);
+      } catch {
+        // keep silent if no expenses exist yet
+      }
+    }
+    loadLedger();
+    return () => {
+      cancelled = true;
+    };
+  }, [roomCode, membersKey, roomSyncTick]);
 
   const totalCost = CATEGORY_META.reduce((sum, cat) => sum + (Number(amounts[cat.key]) || 0), 0);
   const perPersonCost = totalCost / Math.max(1, pax);
@@ -281,12 +407,12 @@ export default function BudgetSplitTab({
     }
     setError("");
     try {
-      const inrAmount = currency === "INR" ? Math.round(amt) : Math.max(1, convertFromDisplayToInr(amt));
+      const amountInr = currency === "INR" ? amt : Math.max(1, convertFromDisplayToInr(amt));
       await addExpense({
         room_code: roomCode,
         paid_by: paidBy,
         category: expCategory,
-        amount: inrAmount,
+        amount: amountInr,
         note: expNote.trim() || `${expCategory} expense`,
       });
       setExpAmount("");
@@ -442,12 +568,21 @@ export default function BudgetSplitTab({
               </span>
             </div>
 
+            <div className="mt-3 border-t border-white/15 pt-3 text-xs text-white/80 tabular-nums">
+              {rooms} {rooms === 1 ? "room" : "rooms"} · {nights}{" "}
+              {nights === 1 ? "night" : "nights"} · {effectiveDistanceKm} km road route
+            </div>
+
             {vehicleInfo?.vehicle_recommendation && (
-              <div className="mt-3 flex items-center gap-2 border-t border-white/15 pt-3 text-xs text-white/85">
+              <div className="mt-2.5 flex items-center gap-2 text-xs text-white/85">
                 <Car className="h-4 w-4 shrink-0 text-[#F4C27A]" />
                 <span>Vehicle fit: {vehicleInfo.vehicle_recommendation}</span>
               </div>
             )}
+
+            <p className="mt-2 text-[11px] text-white/60">
+              Market-calibrated regional estimate · drag sliders to adjust
+            </p>
 
             {/* Colorful 5-Segment Cost Breakdown Share Bar */}
             <div className="mt-5 border-t border-white/15 pt-4">

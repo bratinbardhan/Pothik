@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Route,
   AlertTriangle,
@@ -15,6 +15,9 @@ import {
   Wallet,
   ArrowRight,
   Compass,
+  MapPin,
+  ExternalLink,
+  X,
 } from "lucide-react";
 import PothikMap from "./PothikMap";
 import { DietBadge, RushBadge, RiskBadge } from "./SemanticBadges";
@@ -41,6 +44,19 @@ const DISRUPTIONS = [
   "Group Size Changed",
   "Extend Stay",
 ];
+
+function isCoord(lat, lng) {
+  if (lat === null || lat === undefined || lat === "" || typeof lat === "boolean") return false;
+  if (lng === null || lng === undefined || lng === "" || typeof lng === "boolean") return false;
+  const nLat = Number(lat);
+  const nLng = Number(lng);
+  return (
+    Number.isFinite(nLat) &&
+    Number.isFinite(nLng) &&
+    Math.abs(nLat) <= 90 &&
+    Math.abs(nLng) <= 180
+  );
+}
 
 function humanizeStayNote(rawNote, stayAmt = 0, hasCombo = false) {
   const trimmed = String(rawNote || "").trim();
@@ -111,6 +127,9 @@ export default function RouteLiveTab({
   selectedOption = null,
   origin: propOrigin,
   defaultOrigin = "Siliguri",
+  liveLocation = null,
+  originCoords = null,
+  destCoords = null,
   selectedDestination = "Darjeeling",
   days = 3,
   members = [],
@@ -134,7 +153,8 @@ export default function RouteLiveTab({
 }) {
   const { currency, formatMoney } = usePreferences();
   const selectRouteId = onActiveRouteChange || onSelectRouteId || setActiveRouteId;
-  const resolvedInitialOrigin = propOrigin || defaultOrigin || members?.[0]?.origin || "Siliguri";
+  const resolvedInitialOrigin =
+    propOrigin || liveLocation?.city || defaultOrigin || members?.[0]?.origin || "Siliguri";
   const resolvedDestProp = selectedOption?.destination_name || selectedDestination || "Darjeeling";
   const safeDays = Math.max(1, Number(days) || 3);
   const safeTravelers = Math.max(
@@ -152,6 +172,7 @@ export default function RouteLiveTab({
   const [blockedId, setBlockedId] = useState(null);
   const [loadingRoutes, setLoadingRoutes] = useState(false);
   const [routeError, setRouteError] = useState("");
+  const [focusedStay, setFocusedStay] = useState(null);
 
   const [hub, setHub] = useState(null);
   const [details, setDetails] = useState(itineraryDetails);
@@ -166,6 +187,47 @@ export default function RouteLiveTab({
   const [replanning, setReplanning] = useState(false);
 
   const corridorSeqRef = useRef(0);
+  const logisticsSeqRef = useRef(0);
+  const initialLogisticsMountedRef = useRef(false);
+
+  const originChoices = useMemo(() => {
+    const list = [...ORIGINS];
+    const extras = [localOrigin, resolvedInitialOrigin, liveLocation?.city].filter(Boolean);
+    extras.forEach((item) => {
+      const clean = String(item).trim();
+      if (clean && !list.some((o) => o.toLowerCase() === clean.toLowerCase())) {
+        list.unshift(clean);
+      }
+    });
+    return list;
+  }, [localOrigin, resolvedInitialOrigin, liveLocation?.city]);
+
+  function resolveOrigCoords(targetOrigin) {
+    const clean = String(targetOrigin || "").trim().toLowerCase();
+    const matchesAppOrigin =
+      !clean ||
+      clean === String(resolvedInitialOrigin || "").trim().toLowerCase() ||
+      clean === String(liveLocation?.city || "").trim().toLowerCase() ||
+      clean === String(liveLocation?.locality || "").trim().toLowerCase();
+    if (!matchesAppOrigin) return { lat: null, lng: null };
+    const lat = originCoords?.lat ?? liveLocation?.lat ?? null;
+    const lng = originCoords?.lng ?? liveLocation?.lng ?? null;
+    return isCoord(lat, lng) ? { lat: Number(lat), lng: Number(lng) } : { lat: null, lng: null };
+  }
+
+  function resolveDestCoords(targetDest) {
+    const clean = String(targetDest || "").trim().toLowerCase();
+    const matchesAppDest =
+      !clean ||
+      clean === String(resolvedDestProp || "").trim().toLowerCase();
+    if (!matchesAppDest) return { lat: null, lng: null };
+    const lat = destCoords?.lat ?? selectedOption?.lat ?? null;
+    const lng = destCoords?.lng ?? selectedOption?.lng ?? null;
+    return isCoord(lat, lng) ? { lat: Number(lat), lng: Number(lng) } : { lat: null, lng: null };
+  }
+
+  const activeOrigCoordPair = resolveOrigCoords(localOrigin);
+  const activeDestCoordPair = resolveDestCoords(debouncedDest);
 
   useEffect(() => {
     if (resolvedInitialOrigin) {
@@ -184,11 +246,16 @@ export default function RouteLiveTab({
       setDestination(resolvedDestProp);
       setDebouncedDest(resolvedDestProp);
       setBlockedId(null);
+      setFocusedStay(null);
       setLockedDays({});
       setSelectedDayFilter("ALL");
       setReplanResult(null);
     }
   }, [resolvedDestProp]);
+
+  useEffect(() => {
+    setFocusedStay(null);
+  }, [selectedOption?.destination_name, debouncedDest]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -207,7 +274,23 @@ export default function RouteLiveTab({
   }, [safeDays]);
 
   useEffect(() => {
-    let active = true;
+    const matchesPreloaded =
+      !initialLogisticsMountedRef.current &&
+      itineraryDetails &&
+      dietFilter === "All" &&
+      !stayDineOnly &&
+      String(itineraryDetails.origin || "").toLowerCase() === localOrigin.toLowerCase() &&
+      String(itineraryDetails.destination || "").toLowerCase() === debouncedDest.toLowerCase() &&
+      Number(itineraryDetails.days) === safeDays;
+
+    initialLogisticsMountedRef.current = true;
+    if (matchesPreloaded) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const seq = ++logisticsSeqRef.current;
+
     async function loadLogistics() {
       try {
         const res = await getItineraryDetails({
@@ -217,8 +300,15 @@ export default function RouteLiveTab({
           budget_inr: resolvedBudgetInr,
           food_pref: dietFilter,
           stay_and_dine_only: stayDineOnly,
+          travelers: safeTravelers,
+          ...(isCoord(activeOrigCoordPair.lat, activeOrigCoordPair.lng)
+            ? { origin_lat: activeOrigCoordPair.lat, origin_lng: activeOrigCoordPair.lng }
+            : {}),
+          ...(isCoord(activeDestCoordPair.lat, activeDestCoordPair.lng)
+            ? { dest_lat: activeDestCoordPair.lat, dest_lng: activeDestCoordPair.lng }
+            : {}),
         });
-        if (!active) return;
+        if (cancelled || seq !== logisticsSeqRef.current) return;
         setDetails(res);
         onEnroutePinsChange?.(res?.enroute_pins || []);
         onItineraryDetailsChange?.(res || null);
@@ -226,11 +316,24 @@ export default function RouteLiveTab({
         // Keep existing corridor and logistics state if refresh fails
       }
     }
+
     loadLogistics();
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, [localOrigin, debouncedDest, safeDays, resolvedBudgetInr, dietFilter, stayDineOnly]);
+  }, [
+    localOrigin,
+    debouncedDest,
+    safeDays,
+    safeTravelers,
+    resolvedBudgetInr,
+    dietFilter,
+    stayDineOnly,
+    activeOrigCoordPair.lat,
+    activeOrigCoordPair.lng,
+    activeDestCoordPair.lat,
+    activeDestCoordPair.lng,
+  ]);
 
   async function fetchCorridors(
     targetOrigin = localOrigin,
@@ -238,16 +341,22 @@ export default function RouteLiveTab({
     blockCorridor = blockedId
   ) {
     const seq = ++corridorSeqRef.current;
+    const oCoords = resolveOrigCoords(targetOrigin);
+    const dCoords = resolveDestCoords(targetDest);
     setLoadingRoutes(true);
     setRouteError("");
     try {
       const [planRes, hubRes] = await Promise.all([
         planCorridorRoutes({
-          origin: targetOrigin,
-          destination: targetDest,
+          origin: targetOrigin || liveLocation?.city || "Siliguri",
+          origin_lat: oCoords.lat,
+          origin_lng: oCoords.lng,
+          destination: targetDest || selectedOption?.destination_name || "Darjeeling",
+          dest_lat: dCoords.lat,
+          dest_lng: dCoords.lng,
           blocked_corridor_id: blockCorridor,
         }),
-        getEnrouteHub(targetDest),
+        getEnrouteHub(targetDest, dCoords.lat, dCoords.lng),
       ]);
       if (seq !== corridorSeqRef.current) return;
       onRoutePlanChange?.(planRes);
@@ -266,8 +375,37 @@ export default function RouteLiveTab({
   }
 
   useEffect(() => {
+    const hasMatchingPlan =
+      routePlan &&
+      Array.isArray(routePlan.routes) &&
+      routePlan.routes.length > 0 &&
+      !blockedId &&
+      String(routePlan.origin || "").toLowerCase() === localOrigin.toLowerCase() &&
+      String(routePlan.destination || "").toLowerCase() === debouncedDest.toLowerCase();
+
+    if (hasMatchingPlan) {
+      let cancelled = false;
+      getEnrouteHub(debouncedDest, activeDestCoordPair.lat, activeDestCoordPair.lng)
+        .then((hubRes) => {
+          if (!cancelled && hubRes) setHub(hubRes);
+        })
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }
+
     fetchCorridors(localOrigin, debouncedDest, blockedId);
-  }, [localOrigin, debouncedDest, blockedId]);
+    return undefined;
+  }, [
+    localOrigin,
+    debouncedDest,
+    blockedId,
+    activeOrigCoordPair.lat,
+    activeOrigCoordPair.lng,
+    activeDestCoordPair.lat,
+    activeDestCoordPair.lng,
+  ]);
 
   function handleClearBlock() {
     setBlockedId(null);
@@ -436,7 +574,7 @@ export default function RouteLiveTab({
               }}
               className="mt-1 w-full rounded-lg border border-[#2A4356]/15 bg-[#F7F3EA]/55 px-3 py-2 text-sm font-medium text-[#2A4356] transition-colors duration-200 focus:border-[#D48822] focus:bg-white focus:outline-none"
             >
-              {ORIGINS.map((o) => (
+              {originChoices.map((o) => (
                 <option key={o} value={o}>
                   {o}
                 </option>
@@ -561,15 +699,35 @@ export default function RouteLiveTab({
             )}
           </div>
 
-          <div className="mt-4 h-[360px] sm:h-[400px] w-full">
+          {focusedStay && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2E6F40]/25 bg-[#F7F3EA] px-3 py-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#2E6F40]">
+                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                <span>Viewing stay: {focusedStay.name}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setFocusedStay(null)}
+                className="inline-flex items-center gap-1 rounded-md border border-[#2A4356]/15 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#2A4356] transition-colors hover:border-[#2A4356]/35 cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+                <span>Reset to full route</span>
+              </button>
+            </div>
+          )}
+
+          <div id="route-map-container" className="mt-4 h-[360px] sm:h-[400px] w-full">
             <PothikMap
               options={tripOptions}
               selectedOption={selectedOption}
               onSelectOption={onSelectOption}
+              routePlan={routePlan}
               routes={routes}
               activeRouteId={resolvedActiveRouteId}
               onSelectRouteId={selectRouteId}
               enroutePins={resolvedPins}
+              liveLocation={liveLocation}
+              focusedStay={focusedStay}
               meetupResult={meetupResult}
               activeSos={activeSos}
             />
@@ -1079,11 +1237,23 @@ export default function RouteLiveTab({
             </div>
           </div>
 
-          {Array.isArray(details?.stays_and_dining) && details.stays_and_dining.length > 0 ? (
+          {(() => {
+            const staysList =
+              Array.isArray(details?.stays_and_dining) && details.stays_and_dining.length > 0
+                ? details.stays_and_dining
+                : Array.isArray(details?.stays)
+                ? details.stays
+                : [];
+            return staysList.length > 0 ? (
             <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
-              {details.stays_and_dining.map((item, idx) => {
-                const stayAmt = Number(item.stay_inr || 0);
+              {staysList.map((item, idx) => {
+                const stayAmt = Number(item.stay_inr || item.per_night_inr || 0);
                 const mealAmt = Number(item.meal_inr || 240);
+                const hasPin = isCoord(item.lat, item.lng);
+                const isFocused =
+                  focusedStay &&
+                  focusedStay.name === item.name &&
+                  Number(focusedStay.lat) === Number(item.lat);
                 const categoryLabel = item.has_stay_and_dine
                   ? "Stay + Kitchen"
                   : stayAmt > 0
@@ -1097,7 +1267,11 @@ export default function RouteLiveTab({
                 return (
                   <article
                     key={`${item.name}-${idx}`}
-                    className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#2A4356]/12 bg-white transition-colors duration-200 hover:border-[#2A4356]/30"
+                    className={`flex flex-col justify-between overflow-hidden rounded-xl border bg-white transition-colors duration-200 ${
+                      isFocused
+                        ? "border-[#2E6F40] ring-1 ring-[#2E6F40]/40"
+                        : "border-[#2A4356]/12 hover:border-[#2A4356]/30"
+                    }`}
                   >
                     <div>
                       {/* Warm Paper Header Bar */}
@@ -1141,12 +1315,12 @@ export default function RouteLiveTab({
                     </div>
 
                     {/* Hairline Footer */}
-                    <div className="flex items-center justify-between gap-2 border-t border-[#2A4356]/10 px-5 py-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2A4356]/10 px-5 py-3 text-xs">
                       {item.has_stay_and_dine ? (
                         <span className="inline-flex items-center gap-1.5 font-semibold text-[#2E6F40]">
                           <BedDouble className="h-3.5 w-3.5" />
                           <Utensils className="h-3 w-3" />
-                          <span>Stay + Dine available</span>
+                          <span>Stay + Dine</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 font-medium text-[#2A4356]/75">
@@ -1158,16 +1332,44 @@ export default function RouteLiveTab({
                           <span>{stayAmt > 0 ? "Quiet Hill Stay" : "Local Kitchen"}</span>
                         </span>
                       )}
+
+                      {hasPin && (
+                        <div className="flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFocusedStay(item);
+                              document
+                                .getElementById("route-map-container")
+                                ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md border border-[#2E6F40]/30 bg-[#2E6F40]/8 px-2.5 py-1 text-[11px] font-semibold text-[#2E6F40] transition-colors hover:bg-[#2E6F40] hover:text-white cursor-pointer"
+                          >
+                            <MapPin className="h-3 w-3" />
+                            <span>Show on Map</span>
+                          </button>
+                          <a
+                            href={`https://maps.google.com/?q=${Number(item.lat)},${Number(item.lng)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2A4356] underline underline-offset-2 transition-colors hover:text-[#D48822]"
+                          >
+                            <span>Google Maps</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </article>
                 );
               })}
             </div>
-          ) : (
+            ) : (
             <div className="mt-4 rounded-lg border border-dashed border-[#2A4356]/20 bg-[#F7F3EA]/70 p-5 text-xs text-[#2A4356]/70">
               No places match this diet filter. Select All to show every stay and kitchen.
             </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Compact Local Shared Sumo & Hill Cab Directory */}

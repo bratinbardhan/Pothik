@@ -142,9 +142,25 @@ function SpotSvgFallbackHeader({ theme, gradientId }) {
   );
 }
 
+function isCoord(lat, lng) {
+  if (lat === null || lat === undefined || lat === "" || typeof lat === "boolean") return false;
+  if (lng === null || lng === undefined || lng === "" || typeof lng === "boolean") return false;
+  const nLat = Number(lat);
+  const nLng = Number(lng);
+  return (
+    Number.isFinite(nLat) &&
+    Number.isFinite(nLng) &&
+    Math.abs(nLat) <= 90 &&
+    Math.abs(nLng) <= 180
+  );
+}
+
 export default function HotPicksStrip({
   origin = "Siliguri",
+  liveLocation = null,
+  travelers = 2,
   roomCode = "LOCAL-DRAFT",
+  selectedDestination = "",
   selectedDestinationName = "",
   onPlanSpot,
   onPickDestination,
@@ -156,25 +172,31 @@ export default function HotPicksStrip({
   const [error, setError] = useState("");
   const [failedImages, setFailedImages] = useState({});
 
+  const originQuery = liveLocation?.city || origin || "Siliguri";
+  const areaLabel = liveLocation?.locality || liveLocation?.city || origin || "Siliguri";
+  const originLat = isCoord(liveLocation?.lat, liveLocation?.lng) ? Number(liveLocation.lat) : null;
+  const originLng = isCoord(liveLocation?.lat, liveLocation?.lng) ? Number(liveLocation.lng) : null;
+  const activeSelectedDest = selectedDestination || selectedDestinationName || "";
+
   useEffect(() => {
-    let active = true;
+    let cancelled = false;
     async function loadPicks() {
       setLoading(true);
       setError("");
       try {
-        const res = await getTrendingPicks(origin);
-        if (active) setPicks(res?.picks || []);
+        const res = await getTrendingPicks(originQuery, originLat, originLng);
+        if (!cancelled) setPicks(res?.picks || []);
       } catch (err) {
-        if (active) setError(err.message || "Could not load nearby hot picks.");
+        if (!cancelled) setError(err.message || "Could not load nearby hot picks.");
       } finally {
-        if (active) setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     loadPicks();
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, [origin]);
+  }, [originQuery, originLat, originLng]);
 
   function handleClickPlan(pick) {
     const updatedCount = Number(pick.active_plans_count || 0) + 1;
@@ -189,7 +211,12 @@ export default function HotPicksStrip({
     );
 
     if (onPlanSpot) {
-      onPlanSpot(updatedPick);
+      onPlanSpot(updatedPick, {
+        travelers: Math.max(1, Number(travelers) || 2),
+        origin: originQuery,
+        originLat,
+        originLng,
+      });
       return;
     }
 
@@ -198,7 +225,7 @@ export default function HotPicksStrip({
         recordTrendingPick({
           destination_id: pick.destination_id || "",
           destination_name: pick.destination_name,
-          origin,
+          origin: originQuery,
           room_code: roomCode || "LOCAL-DRAFT",
         })
       ).catch(() => {});
@@ -222,7 +249,7 @@ export default function HotPicksStrip({
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#2A4356]/10 pb-0">
         <div className="pb-3.5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9A5B0E]">
-            Field Notes from {origin}
+            Near {areaLabel}
           </p>
           <h2 className="font-display mt-0.5 text-xl font-bold tracking-tight text-[#2A4356]">
             Places Worth Heading To
@@ -256,7 +283,7 @@ export default function HotPicksStrip({
       {loading && (
         <div className="mt-5 flex items-center gap-2 rounded-lg border border-[#2A4356]/10 bg-[#F7F3EA] p-4 text-xs text-[#2A4356]/75">
           <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#D48822]" />
-          <span>Checking spots near {origin}...</span>
+          <span>Checking spots near {areaLabel}...</span>
         </div>
       )}
 
@@ -278,11 +305,12 @@ export default function HotPicksStrip({
           {filteredPicks.slice(0, 6).map((pick, idx) => {
             const keyId = pick.destination_id || pick.destination_name;
             const isSelected =
-              selectedDestinationName &&
-              selectedDestinationName.toLowerCase() === pick.destination_name.toLowerCase();
+              activeSelectedDest &&
+              activeSelectedDest.toLowerCase() === pick.destination_name.toLowerCase();
             const theme = getSpotTheme(pick);
             const imgFailed = Boolean(failedImages[keyId]);
             const planCount = Number(pick.active_plans_count || 0);
+            const hasDist = Number.isFinite(Number(pick.distance_km)) && Number(pick.distance_km) > 0;
 
             return (
               <article
@@ -335,7 +363,7 @@ export default function HotPicksStrip({
                     </div>
 
                     <p className="mt-1 truncate text-xs text-[#2A4356]/65 tabular-nums">
-                      {pick.region}
+                      {hasDist ? `${pick.distance_km} km away` : pick.region}
                       {pick.elevation_m
                         ? ` · ${Number(pick.elevation_m).toLocaleString("en-IN")} m`
                         : ""}
@@ -361,7 +389,7 @@ export default function HotPicksStrip({
                     onClick={() => handleClickPlan(pick)}
                     className="group inline-flex items-center gap-1.5 rounded-lg bg-[#2A4356] px-3.5 py-1.5 text-xs font-semibold text-[#FDFBF7] transition-colors duration-200 hover:bg-[#1e3242] cursor-pointer"
                   >
-                    <span>Plan this trip</span>
+                    <span>Plan This Spot</span>
                     <ArrowRight className="h-3.5 w-3.5 text-[#D48822] transition-transform duration-200 group-hover:translate-x-0.5" />
                   </button>
                 </div>

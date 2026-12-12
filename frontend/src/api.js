@@ -1,5 +1,18 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").trim().replace(/\/+$/, "");
 
+function isCoord(lat, lng) {
+  if (lat === null || lat === undefined || lat === "" || typeof lat === "boolean") return false;
+  if (lng === null || lng === undefined || lng === "" || typeof lng === "boolean") return false;
+  const nLat = Number(lat);
+  const nLng = Number(lng);
+  return (
+    Number.isFinite(nLat) &&
+    Number.isFinite(nLng) &&
+    Math.abs(nLat) <= 90 &&
+    Math.abs(nLng) <= 180
+  );
+}
+
 async function requestJson(path, options = {}) {
   let response;
   try {
@@ -30,29 +43,97 @@ async function requestJson(path, options = {}) {
 }
 
 export function planByVibe(promptOrPayload) {
-  const payload =
+  const raw =
     typeof promptOrPayload === "string"
       ? { prompt: promptOrPayload }
       : { ...(promptOrPayload || {}) };
+
+  const body = {
+    prompt: String(raw.prompt || ""),
+  };
+  if (raw.origin) body.origin = String(raw.origin);
+  if (isCoord(raw.origin_lat, raw.origin_lng)) {
+    body.origin_lat = Number(raw.origin_lat);
+    body.origin_lng = Number(raw.origin_lng);
+  }
+  if (raw.days !== undefined && raw.days !== null && Number.isFinite(Number(raw.days))) {
+    body.days = Math.max(1, Number(raw.days));
+  }
+  if (raw.travelers !== undefined && raw.travelers !== null && Number.isFinite(Number(raw.travelers))) {
+    body.travelers = Math.max(1, Number(raw.travelers));
+  }
+  if (raw.budget_inr !== undefined && raw.budget_inr !== null && Number.isFinite(Number(raw.budget_inr))) {
+    body.budget_inr = Math.max(1000, Number(raw.budget_inr));
+  }
+  if (raw.age_group) body.age_group = String(raw.age_group);
+  if (raw.food_pref) body.food_pref = String(raw.food_pref);
+
   return requestJson("/api/plan/vibe", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   });
 }
 
-export function planByBudget(payload) {
+export function planByBudget(payload = {}) {
+  const body = {
+    budget_inr: Math.max(1000, Number(payload.budget_inr) || 8000),
+    travelers: Math.max(1, Number(payload.travelers) || 2),
+    days: Math.max(1, Number(payload.days) || 2),
+    age_group: payload.age_group || "Youth",
+    origin: payload.origin || "Siliguri",
+    food_pref: payload.food_pref || "All",
+    vibe: payload.vibe || "Balanced",
+  };
+  if (isCoord(payload.origin_lat, payload.origin_lng)) {
+    body.origin_lat = Number(payload.origin_lat);
+    body.origin_lng = Number(payload.origin_lng);
+  }
   return requestJson("/api/plan/budget-options", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   });
 }
 
-export function recalculateBudget(payload) {
+export function recalculateGroupBudget(payload = {}) {
+  const body = {
+    members: Array.isArray(payload.members)
+      ? payload.members.map((m) => ({
+          name: String(m?.name || "Traveler"),
+          origin: String(m?.origin || "Siliguri"),
+        }))
+      : [{ name: "You", origin: "Siliguri" }],
+    days: Math.max(1, Number(payload.days) || 2),
+  };
+  if (payload.base_daily_stay_inr !== undefined && payload.base_daily_stay_inr !== null) {
+    body.base_daily_stay_inr = Number(payload.base_daily_stay_inr);
+  }
+  if (payload.base_daily_food_per_person_inr !== undefined && payload.base_daily_food_per_person_inr !== null) {
+    body.base_daily_food_per_person_inr = Number(payload.base_daily_food_per_person_inr);
+  }
+  if (payload.base_daily_transport_inr !== undefined && payload.base_daily_transport_inr !== null) {
+    body.base_daily_transport_inr = Number(payload.base_daily_transport_inr);
+  }
+  if (payload.base_activities_per_person_inr !== undefined && payload.base_activities_per_person_inr !== null) {
+    body.base_activities_per_person_inr = Number(payload.base_activities_per_person_inr);
+  }
+  if (
+    payload.distance_km !== undefined &&
+    payload.distance_km !== null &&
+    Number.isFinite(Number(payload.distance_km)) &&
+    Number(payload.distance_km) > 0
+  ) {
+    body.distance_km = Number(payload.distance_km);
+  }
+  if (payload.destination) {
+    body.destination = String(payload.destination);
+  }
   return requestJson("/api/budget/recalculate", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   });
 }
+
+export const recalculateBudget = recalculateGroupBudget;
 
 export function listExpenses(roomCode) {
   return requestJson(`/api/expenses/${encodeURIComponent(roomCode)}`);
@@ -84,16 +165,7 @@ export function getTrendingPicks(origin = "Siliguri", lat = null, lng = null) {
   const params = new URLSearchParams({
     origin: origin || "Siliguri",
   });
-  if (
-    lat !== null &&
-    lat !== undefined &&
-    lat !== "" &&
-    lng !== null &&
-    lng !== undefined &&
-    lng !== "" &&
-    Number.isFinite(Number(lat)) &&
-    Number.isFinite(Number(lng))
-  ) {
+  if (isCoord(lat, lng)) {
     params.set("lat", String(Number(lat)));
     params.set("lng", String(Number(lng)));
   }
@@ -105,16 +177,7 @@ export function searchLocations(query, nearLat = null, nearLng = null, limit = 5
     q: String(query || ""),
     limit: String(limit),
   });
-  if (
-    nearLat !== null &&
-    nearLat !== undefined &&
-    nearLat !== "" &&
-    nearLng !== null &&
-    nearLng !== undefined &&
-    nearLng !== "" &&
-    Number.isFinite(Number(nearLat)) &&
-    Number.isFinite(Number(nearLng))
-  ) {
+  if (isCoord(nearLat, nearLng)) {
     params.set("lat", String(Number(nearLat)));
     params.set("lng", String(Number(nearLng)));
   }
@@ -132,15 +195,35 @@ export function recordTrendingPick(payload) {
   });
 }
 
-export function planCorridorRoutes(payload) {
+export function planCorridorRoutes(payload = {}) {
+  const body = {
+    origin: payload.origin || "Siliguri",
+    destination: payload.destination || "Darjeeling",
+    blocked_corridor_id: payload.blocked_corridor_id ?? null,
+  };
+  if (isCoord(payload.origin_lat, payload.origin_lng)) {
+    body.origin_lat = Number(payload.origin_lat);
+    body.origin_lng = Number(payload.origin_lng);
+  }
+  if (isCoord(payload.dest_lat, payload.dest_lng)) {
+    body.dest_lat = Number(payload.dest_lat);
+    body.dest_lng = Number(payload.dest_lng);
+  }
   return requestJson("/api/routes/plan", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   });
 }
 
-export function getEnrouteHub(destination = "Darjeeling") {
-  return requestJson(`/api/routes/enroute?destination=${encodeURIComponent(destination || "Darjeeling")}`);
+export function getEnrouteHub(destination = "Darjeeling", lat = null, lng = null) {
+  const params = new URLSearchParams({
+    destination: destination || "Darjeeling",
+  });
+  if (isCoord(lat, lng)) {
+    params.set("lat", String(Number(lat)));
+    params.set("lng", String(Number(lng)));
+  }
+  return requestJson(`/api/routes/enroute?${params.toString()}`);
 }
 
 export function replanMidTrip(payload) {
@@ -195,13 +278,26 @@ export function getEmergencyDirectory() {
 }
 
 export function getNearbySafety(lat = 26.7271, lng = 88.3953) {
-  return requestJson(`/api/nearby-safety?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
+  const safeLat = isCoord(lat, lng) ? Number(lat) : 26.7271;
+  const safeLng = isCoord(lat, lng) ? Number(lng) : 88.3953;
+  return requestJson(`/api/nearby-safety?lat=${encodeURIComponent(safeLat)}&lng=${encodeURIComponent(safeLng)}`);
 }
 
-export function solveFairMeetup(payload) {
+export function solveFairMeetup(payload = {}) {
+  const origins = Array.isArray(payload.origins)
+    ? payload.origins.map((item, idx) => ({
+        name: String(item?.name || `Friend ${idx + 1}`).trim() || `Friend ${idx + 1}`,
+        location: String(item?.location || "Siliguri").trim() || "Siliguri",
+        lat: isCoord(item?.lat, item?.lng) ? Number(item.lat) : null,
+        lng: isCoord(item?.lat, item?.lng) ? Number(item.lng) : null,
+      }))
+    : [];
   return requestJson("/api/meetup", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      origins,
+      mode: payload.mode || "hangout",
+    }),
   });
 }
 
@@ -211,19 +307,40 @@ export function getRoomWebSocketUrl(roomCode = "LOCAL-DRAFT") {
   return `${wsBase}/ws/rooms/${cleanRoom}`;
 }
 
-export function getWeatherPack(destination = "Darjeeling", days = 3, ageGroup = "Youth") {
+export function getWeatherPack(destination = "Darjeeling", days = 3, ageGroup = "Youth", lat = null, lng = null) {
   const qs = new URLSearchParams({
     destination: destination || "Darjeeling",
     days: String(Math.max(1, Number(days) || 1)),
     age_group: ageGroup || "Youth",
   });
+  if (isCoord(lat, lng)) {
+    qs.set("lat", String(Number(lat)));
+    qs.set("lng", String(Number(lng)));
+  }
   return requestJson(`/api/weather-pack?${qs.toString()}`);
 }
 
-export function getItineraryDetails(payload) {
+export function getItineraryDetails(payload = {}) {
+  const body = {
+    origin: payload.origin || "Siliguri",
+    destination: payload.destination || "Darjeeling",
+    days: Math.max(1, Number(payload.days) || 3),
+    budget_inr: Math.max(1000, Number(payload.budget_inr) || 12000),
+    food_pref: payload.food_pref || "All",
+    stay_and_dine_only: Boolean(payload.stay_and_dine_only),
+    travelers: Math.max(1, Number(payload.travelers) || 2),
+  };
+  if (isCoord(payload.origin_lat, payload.origin_lng)) {
+    body.origin_lat = Number(payload.origin_lat);
+    body.origin_lng = Number(payload.origin_lng);
+  }
+  if (isCoord(payload.dest_lat, payload.dest_lng)) {
+    body.dest_lat = Number(payload.dest_lat);
+    body.dest_lng = Number(payload.dest_lng);
+  }
   return requestJson("/api/itinerary/details", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   });
 }
 

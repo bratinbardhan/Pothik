@@ -15,51 +15,232 @@ import {
   ExternalLink,
   Compass,
   HeartPulse,
+  LocateFixed,
+  Loader2,
 } from "lucide-react";
-import { getEmergencyDirectory, getNearbySafety, solveFairMeetup } from "../api";
+import {
+  getEmergencyDirectory,
+  getNearbySafety,
+  searchLocations,
+  solveFairMeetup,
+} from "../api";
 
-export function FairMeetupModal({ open, onClose, members = [], onMeetupComputed, onClearMeetup }) {
-  const [mode, setMode] = useState("hangout");
-  const [origins, setOrigins] = useState(() =>
-    members.length >= 2
-      ? members.map((m) => ({ name: m.name, location: m.origin || "Siliguri" }))
-      : [
-          { name: "You", location: "Bagdogra" },
-          { name: "Friend 1", location: "NJP" },
-          { name: "Friend 2", location: "Salugara" },
-        ]
+function isCoord(lat, lng) {
+  if (lat === null || lat === undefined || lat === "" || typeof lat === "boolean") return false;
+  if (lng === null || lng === undefined || lng === "" || typeof lng === "boolean") return false;
+  const nLat = Number(lat);
+  const nLng = Number(lng);
+  return (
+    Number.isFinite(nLat) &&
+    Number.isFinite(nLng) &&
+    Math.abs(nLat) <= 90 &&
+    Math.abs(nLng) <= 180
   );
+}
+
+function buildInitialMeetupOrigins(members, liveLocation) {
+  if (Array.isArray(members) && members.length >= 2) {
+    const liveCity = String(liveLocation?.city || "").trim().toLowerCase();
+    const liveLocality = String(liveLocation?.locality || "").trim().toLowerCase();
+    const hasLive = isCoord(liveLocation?.lat, liveLocation?.lng);
+    return members.map((m, idx) => {
+      const orig = String(m?.origin || liveLocation?.city || "Siliguri").trim() || "Siliguri";
+      const origLow = orig.toLowerCase();
+      const useLive =
+        hasLive &&
+        (idx === 0 || (liveCity && origLow === liveCity) || (liveLocality && origLow === liveLocality)) &&
+        (!liveCity || origLow === liveCity || origLow === liveLocality);
+      return {
+        name: String(m?.name || `Friend ${idx + 1}`),
+        location: useLive ? liveLocation?.label || orig : orig,
+        lat: useLive ? Number(liveLocation.lat) : null,
+        lng: useLive ? Number(liveLocation.lng) : null,
+      };
+    });
+  }
+  return [
+    {
+      name: "You",
+      location: liveLocation?.label || liveLocation?.city || "Bagdogra",
+      lat: isCoord(liveLocation?.lat, liveLocation?.lng) ? Number(liveLocation.lat) : null,
+      lng: isCoord(liveLocation?.lat, liveLocation?.lng) ? Number(liveLocation.lng) : null,
+    },
+    { name: "Friend 1", location: "NJP", lat: null, lng: null },
+    { name: "Friend 2", location: "Salugara", lat: null, lng: null },
+  ];
+}
+
+export function FairMeetupModal({
+  open,
+  onClose,
+  members = [],
+  liveLocation = null,
+  originCoords = null,
+  onMeetupComputed,
+  onClearMeetup,
+}) {
+  const [mode, setMode] = useState("hangout");
+  const [origins, setOrigins] = useState(() => buildInitialMeetupOrigins(members, liveLocation));
+  const [activeRowIdx, setActiveRowIdx] = useState(null);
+  const [suggestions, setSuggestions] = useState([]);
+  const [searchingRow, setSearchingRow] = useState(false);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const rowsContainerRef = useRef(null);
+  const latestMembersRef = useRef(members);
+  latestMembersRef.current = members;
+
+  const membersKey = Array.isArray(members)
+    ? members.map((m) => `${String(m?.name || "")}:${String(m?.origin || "")}`).join("|")
+    : "";
 
   useEffect(() => {
-    if (Array.isArray(members) && members.length >= 2) {
-      setOrigins(members.map((m) => ({ name: m.name, location: m.origin || "Siliguri" })));
+    if (Array.isArray(latestMembersRef.current) && latestMembersRef.current.length >= 2) {
+      setOrigins(buildInitialMeetupOrigins(latestMembersRef.current, liveLocation));
     }
-  }, [members]);
+  }, [membersKey, liveLocation?.lat, liveLocation?.lng, liveLocation?.city, liveLocation?.label]);
+
+  useEffect(() => {
+    if (!open) {
+      setActiveRowIdx(null);
+      setSuggestions([]);
+      return undefined;
+    }
+    function handleOutside(e) {
+      if (rowsContainerRef.current && !rowsContainerRef.current.contains(e.target)) {
+        setActiveRowIdx(null);
+      }
+    }
+    function handleEsc(e) {
+      if (e.key === "Escape") {
+        setActiveRowIdx(null);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [open]);
+
+  const activeRowQuery =
+    activeRowIdx !== null && origins[activeRowIdx]
+      ? String(origins[activeRowIdx].location || "").trim()
+      : "";
+  const nearLat = liveLocation?.lat ?? originCoords?.lat ?? null;
+  const nearLng = liveLocation?.lng ?? originCoords?.lng ?? null;
+
+  useEffect(() => {
+    if (!open || activeRowIdx === null || activeRowQuery.length < 2) {
+      setSuggestions([]);
+      setSearchingRow(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setSearchingRow(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchLocations(activeRowQuery, nearLat, nearLng, 5);
+        if (!cancelled) {
+          setSuggestions(Array.isArray(res?.results) ? res.results : []);
+        }
+      } catch {
+        if (!cancelled) setSuggestions([]);
+      } finally {
+        if (!cancelled) setSearchingRow(false);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [open, activeRowIdx, activeRowQuery, nearLat, nearLng]);
 
   if (!open) return null;
 
+  const hasLiveGps = isCoord(liveLocation?.lat, liveLocation?.lng);
+
   function updateOrigin(idx, field, val) {
-    setOrigins((prev) => prev.map((row, i) => (i === idx ? { ...row, [field]: val } : row)));
+    setOrigins((prev) =>
+      prev.map((row, i) => {
+        if (i !== idx) return row;
+        if (field === "location") {
+          return { ...row, location: val, lat: null, lng: null };
+        }
+        return { ...row, [field]: val };
+      })
+    );
+    if (field === "location") {
+      setActiveRowIdx(idx);
+    }
+  }
+
+  function applyLiveGpsToRow(idx) {
+    if (!hasLiveGps) return;
+    setOrigins((prev) =>
+      prev.map((row, i) =>
+        i === idx
+          ? {
+              ...row,
+              location: liveLocation.label || liveLocation.city || "Current Location",
+              lat: Number(liveLocation.lat),
+              lng: Number(liveLocation.lng),
+            }
+          : row
+      )
+    );
+    setActiveRowIdx(null);
+    setSuggestions([]);
+  }
+
+  function pickSuggestionForRow(idx, item) {
+    setOrigins((prev) =>
+      prev.map((row, i) =>
+        i === idx
+          ? {
+              ...row,
+              location: item.display_name || item.name,
+              lat: isCoord(item.lat, item.lng) ? Number(item.lat) : null,
+              lng: isCoord(item.lat, item.lng) ? Number(item.lng) : null,
+            }
+          : row
+      )
+    );
+    setActiveRowIdx(null);
+    setSuggestions([]);
   }
 
   function addFriendRow() {
-    setOrigins((prev) => [...prev, { name: `Friend ${prev.length + 1}`, location: "Siliguri" }]);
+    setOrigins((prev) => [
+      ...prev,
+      { name: `Friend ${prev.length + 1}`, location: "", lat: null, lng: null },
+    ]);
   }
 
   function removeFriendRow(idx) {
     if (origins.length <= 2) return;
     setOrigins((prev) => prev.filter((_, i) => i !== idx));
+    if (activeRowIdx === idx) {
+      setActiveRowIdx(null);
+      setSuggestions([]);
+    }
   }
 
   async function handleSolve(e) {
     e.preventDefault();
+    setActiveRowIdx(null);
     setLoading(true);
     setError("");
     try {
-      const res = await solveFairMeetup({ origins, mode });
+      const cleanedOrigins = origins.map((row, idx) => ({
+        name: String(row.name || `Friend ${idx + 1}`).trim() || `Friend ${idx + 1}`,
+        location: String(row.location || liveLocation?.city || "Siliguri").trim() || "Siliguri",
+        lat: isCoord(row.lat, row.lng) ? Number(row.lat) : null,
+        lng: isCoord(row.lat, row.lng) ? Number(row.lng) : null,
+      }));
+      const res = await solveFairMeetup({ origins: cleanedOrigins, mode });
       setResult(res);
       onMeetupComputed?.(res);
     } catch (err) {
@@ -135,41 +316,102 @@ export function FairMeetupModal({ open, onClose, members = [], onMeetupComputed,
             </div>
 
             {/* Origin Rows */}
-            <div className="space-y-2.5">
+            <div ref={rowsContainerRef} className="space-y-2.5">
               <div className="hidden grid-cols-12 gap-2 px-1 text-[11px] font-semibold text-[#2A4356]/60 sm:grid">
-                <span className="col-span-5">Traveler</span>
-                <span className="col-span-6">Starting town</span>
+                <span className="col-span-4">Traveler</span>
+                <span className="col-span-7">Starting town or area</span>
                 <span className="col-span-1" />
               </div>
-              {origins.map((row, idx) => (
-                <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                  <input
-                    type="text"
-                    value={row.name}
-                    onChange={(e) => updateOrigin(idx, "name", e.target.value)}
-                    placeholder="Traveler name"
-                    aria-label={`Traveler ${idx + 1} name`}
-                    className="sm:col-span-5 rounded-xl border border-[#2A4356]/18 bg-white px-3 py-2 text-xs text-[#2A4356] transition-colors focus:border-[#2A4356] focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={row.location}
-                    onChange={(e) => updateOrigin(idx, "location", e.target.value)}
-                    placeholder="Starting town (e.g. Bagdogra, NJP, Kurseong)"
-                    aria-label={`Traveler ${idx + 1} starting town`}
-                    className="sm:col-span-6 rounded-xl border border-[#2A4356]/18 bg-white px-3 py-2 text-xs text-[#2A4356] transition-colors focus:border-[#2A4356] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={origins.length <= 2}
-                    onClick={() => removeFriendRow(idx)}
-                    aria-label="Remove origin"
-                    className="sm:col-span-1 flex items-center justify-center rounded-xl border border-[#2A4356]/15 bg-white py-2 text-[#2A4356]/55 transition-colors hover:border-[#C0392B]/40 hover:text-[#C0392B] disabled:opacity-35 cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
+              {origins.map((row, idx) => {
+                const showGpsBtn =
+                  hasLiveGps && (idx === 0 || !String(row.location || "").trim());
+                const showDropdown =
+                  idx === activeRowIdx && String(row.location || "").trim().length >= 2;
+
+                return (
+                  <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                    <input
+                      type="text"
+                      value={row.name}
+                      onChange={(e) => updateOrigin(idx, "name", e.target.value)}
+                      placeholder="Traveler name"
+                      aria-label={`Traveler ${idx + 1} name`}
+                      className="sm:col-span-4 rounded-xl border border-[#2A4356]/18 bg-white px-3 py-2 text-xs text-[#2A4356] transition-colors focus:border-[#2A4356] focus:outline-none"
+                    />
+                    <div className="relative sm:col-span-7">
+                      <div className="flex items-center gap-1.5">
+                        <div className="relative flex-1">
+                          <input
+                            type="text"
+                            value={row.location}
+                            onFocus={() => setActiveRowIdx(idx)}
+                            onChange={(e) => updateOrigin(idx, "location", e.target.value)}
+                            placeholder="Search town or neighborhood..."
+                            aria-label={`Traveler ${idx + 1} starting town`}
+                            autoComplete="off"
+                            className="w-full rounded-xl border border-[#2A4356]/18 bg-white px-3 py-2 pr-7 text-xs text-[#2A4356] transition-colors focus:border-[#2A4356] focus:outline-none"
+                          />
+                          {idx === activeRowIdx && searchingRow && (
+                            <Loader2 className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-[#D48822]" />
+                          )}
+                        </div>
+                        {showGpsBtn && (
+                          <button
+                            type="button"
+                            onClick={() => applyLiveGpsToRow(idx)}
+                            title="Use my current live location"
+                            aria-label={`Use GPS for traveler ${idx + 1}`}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#2E6F40]/25 bg-[#2E6F40]/8 px-2.5 py-2 text-[11px] font-semibold text-[#2E6F40] transition-colors hover:bg-[#2E6F40] hover:text-white cursor-pointer"
+                          >
+                            <LocateFixed className="h-3.5 w-3.5" />
+                            <span className="hidden md:inline">Use GPS</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {showDropdown && (
+                        <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-[#2A4356]/15 bg-white shadow-[0_14px_34px_rgba(24,38,50,0.18)]">
+                          <div className="max-h-44 divide-y divide-[#2A4356]/10 overflow-y-auto">
+                            {!searchingRow && suggestions.length === 0 ? (
+                              <p className="px-3 py-2 text-[11px] text-[#2A4356]/65">
+                                No matching places yet.
+                              </p>
+                            ) : (
+                              suggestions.map((item, sIdx) => (
+                                <button
+                                  key={`${item.name}-${item.lat}-${sIdx}`}
+                                  type="button"
+                                  onClick={() => pickSuggestionForRow(idx, item)}
+                                  className="flex w-full items-start gap-2 px-3 py-2 text-left transition-colors hover:bg-[#FAF6EE] cursor-pointer"
+                                >
+                                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2E6F40]" />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="truncate text-xs font-bold text-[#2A4356]">
+                                      {item.name}
+                                    </div>
+                                    <div className="truncate text-[11px] text-[#2A4356]/60">
+                                      {item.display_name}
+                                    </div>
+                                  </div>
+                                </button>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={origins.length <= 2}
+                      onClick={() => removeFriendRow(idx)}
+                      aria-label="Remove origin"
+                      className="sm:col-span-1 flex items-center justify-center rounded-xl border border-[#2A4356]/15 bg-white py-2 text-[#2A4356]/55 transition-colors hover:border-[#C0392B]/40 hover:text-[#C0392B] disabled:opacity-35 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
@@ -211,7 +453,9 @@ export function FairMeetupModal({ open, onClose, members = [], onMeetupComputed,
                     <span className="h-1.5 w-1.5 rounded-full bg-[#2E6F40]" />
                     Plotted on map
                   </span>
-                  <span className="text-[#2A4356]/60">Ranked by lowest travel-time spread</span>
+                  <span className="text-[#2A4356]/60">
+                    Road-time balanced · Ranked by lowest travel-time spread
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -287,52 +531,88 @@ export function SosEmergencyModal({
   roomCode = "LOCAL-DRAFT",
   memberName = "You",
   activeSos = null,
+  liveLocation = null,
+  originCoords = null,
+  selectedOption = null,
   onBroadcastSos,
   onResolveSos,
   defaultCoords = { lat: 26.7271, lng: 88.3953 },
 }) {
+  const priorityLat = isCoord(activeSos?.lat, activeSos?.lng)
+    ? Number(activeSos.lat)
+    : isCoord(liveLocation?.lat, liveLocation?.lng)
+    ? Number(liveLocation.lat)
+    : isCoord(originCoords?.lat, originCoords?.lng)
+    ? Number(originCoords.lat)
+    : isCoord(selectedOption?.lat, selectedOption?.lng)
+    ? Number(selectedOption.lat)
+    : isCoord(defaultCoords?.lat, defaultCoords?.lng)
+    ? Number(defaultCoords.lat)
+    : 26.7271;
+
+  const priorityLng = isCoord(activeSos?.lat, activeSos?.lng)
+    ? Number(activeSos.lng)
+    : isCoord(liveLocation?.lat, liveLocation?.lng)
+    ? Number(liveLocation.lng)
+    : isCoord(originCoords?.lat, originCoords?.lng)
+    ? Number(originCoords.lng)
+    : isCoord(selectedOption?.lat, selectedOption?.lng)
+    ? Number(selectedOption.lng)
+    : isCoord(defaultCoords?.lat, defaultCoords?.lng)
+    ? Number(defaultCoords.lng)
+    : 88.3953;
+
   const [contacts, setContacts] = useState([]);
   const [safetyPois, setSafetyPois] = useState(null);
   const [watching, setWatching] = useState(false);
-  const [coords, setCoords] = useState(defaultCoords);
+  const [coords, setCoords] = useState({ lat: priorityLat, lng: priorityLng });
   const [statusMsg, setStatusMsg] = useState("");
   const [loadingPois, setLoadingPois] = useState(false);
   const watchIdRef = useRef(null);
   const lastPoiCoordsRef = useRef(null);
+  const hasActiveSos = Boolean(activeSos);
 
   useEffect(() => {
-    if (
-      !watching &&
-      !activeSos &&
-      Number.isFinite(Number(defaultCoords?.lat)) &&
-      Number.isFinite(Number(defaultCoords?.lng))
-    ) {
-      setCoords({
-        lat: Number(defaultCoords.lat),
-        lng: Number(defaultCoords.lng),
-      });
+    if (!watching && !hasActiveSos) {
+      setCoords({ lat: priorityLat, lng: priorityLng });
     }
-  }, [defaultCoords?.lat, defaultCoords?.lng, watching, activeSos]);
+  }, [priorityLat, priorityLng, watching, hasActiveSos]);
 
   useEffect(() => {
-    if (!activeSos && watching) {
+    if (!hasActiveSos && watching) {
       if (watchIdRef.current !== null && navigator.geolocation) {
         navigator.geolocation.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
       }
       setWatching(false);
     }
-  }, [activeSos, watching]);
+  }, [hasActiveSos, watching]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
+    let cancelled = false;
+
     getEmergencyDirectory()
-      .then((res) => setContacts(res?.contacts || []))
+      .then((res) => {
+        if (!cancelled) setContacts(res?.contacts || []);
+      })
       .catch(() => {});
-    const targetLat = activeSos?.lat ?? defaultCoords?.lat ?? coords.lat;
-    const targetLng = activeSos?.lng ?? defaultCoords?.lng ?? coords.lng;
-    loadSafetyPois(targetLat, targetLng);
-  }, [open, activeSos?.lat, activeSos?.lng, defaultCoords?.lat, defaultCoords?.lng]);
+
+    lastPoiCoordsRef.current = { lat: priorityLat, lng: priorityLng };
+    setLoadingPois(true);
+    getNearbySafety(priorityLat, priorityLng)
+      .then((res) => {
+        if (!cancelled) setSafetyPois(res);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingPois(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, priorityLat, priorityLng]);
 
   useEffect(() => {
     return () => {
@@ -404,8 +684,8 @@ export function SosEmergencyModal({
 
   function triggerDemoSos() {
     setWatching(true);
-    const lat = Number(defaultCoords.lat || 26.7271);
-    const lng = Number(defaultCoords.lng || 88.3953);
+    const lat = priorityLat;
+    const lng = priorityLng;
     setCoords({ lat, lng });
     setStatusMsg(`Shared corridor pin (${lat}, ${lng}) with room ${roomCode}.`);
     onBroadcastSos?.({ member_name: memberName, lat, lng, accuracy_m: 25 });

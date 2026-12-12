@@ -1,11 +1,21 @@
 import React, { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { usePreferences } from "../context/PreferencesContext";
 
 const DEFAULT_CENTER = [26.92, 88.38];
 
-function isValidCoord(lat, lng) {
-  return Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
+function isCoord(lat, lng) {
+  if (lat === null || lat === undefined || lat === "" || typeof lat === "boolean") return false;
+  if (lng === null || lng === undefined || lng === "" || typeof lng === "boolean") return false;
+  const nLat = Number(lat);
+  const nLng = Number(lng);
+  return (
+    Number.isFinite(nLat) &&
+    Number.isFinite(nLng) &&
+    Math.abs(nLat) <= 90 &&
+    Math.abs(nLng) <= 180
+  );
 }
 
 function escapeHtml(value) {
@@ -32,18 +42,26 @@ export default function PothikMap({
   options = [],
   selectedOption = null,
   onSelectOption,
+  routePlan = null,
   routes = [],
   activeRouteId = "",
   onSelectRouteId,
   enroutePins = [],
+  liveLocation = null,
+  focusedStay = null,
   meetupResult = null,
   activeSos = null,
 }) {
+  const { formatMoney } = usePreferences();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
-  const markerLayerRef = useRef(null);
-  const routeLayerRef = useRef(null);
   const overlayLayerRef = useRef(null);
+  const onSelectRouteIdRef = useRef(onSelectRouteId);
+  const onSelectOptionRef = useRef(onSelectOption);
+  const formatMoneyRef = useRef(formatMoney);
+  onSelectRouteIdRef.current = onSelectRouteId;
+  onSelectOptionRef.current = onSelectOption;
+  formatMoneyRef.current = formatMoney;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -60,8 +78,6 @@ export default function PothikMap({
       maxZoom: 18,
     }).addTo(map);
 
-    routeLayerRef.current = L.layerGroup().addTo(map);
-    markerLayerRef.current = L.layerGroup().addTo(map);
     overlayLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
@@ -71,8 +87,7 @@ export default function PothikMap({
       }
     };
 
-    const resizeTimerShort = setTimeout(invalidateNow, 90);
-    const resizeTimerSettled = setTimeout(invalidateNow, 260);
+    const resizeTimer = setTimeout(invalidateNow, 120);
 
     let observer = null;
     if (typeof ResizeObserver !== "undefined") {
@@ -83,28 +98,27 @@ export default function PothikMap({
     }
 
     return () => {
-      clearTimeout(resizeTimerShort);
-      clearTimeout(resizeTimerSettled);
+      clearTimeout(resizeTimer);
       if (observer) {
         observer.disconnect();
       }
       map.remove();
       mapRef.current = null;
-      routeLayerRef.current = null;
-      markerLayerRef.current = null;
       overlayLayerRef.current = null;
     };
   }, []);
 
   useEffect(() => {
     const map = mapRef.current;
-    const layer = routeLayerRef.current;
+    const layer = overlayLayerRef.current;
     if (!map || !layer) return;
 
     layer.clearLayers();
-    const boundsPts = [];
+
     const activeRoute = resolveActiveRoute(routes, activeRouteId);
     const resolvedActiveId = activeRoute?.id || "";
+    const routePoints = [];
+    const boundsPoints = [];
 
     const ordered = [...(routes || [])].sort((a, b) => {
       const aActive = !a.blocked && a.id === resolvedActiveId ? 1 : 0;
@@ -112,29 +126,34 @@ export default function PothikMap({
       return aActive - bActive;
     });
 
-    let endpointPts = null;
-    let endpointLabel = "";
+    let activePolyPts = null;
 
     ordered.forEach((route) => {
       const pts = (route.coordinates || [])
-        .filter((pt) => Array.isArray(pt) && pt.length >= 2 && isValidCoord(pt[0], pt[1]))
+        .filter((pt) => Array.isArray(pt) && pt.length >= 2 && isCoord(pt[0], pt[1]))
         .map((pt) => [Number(pt[0]), Number(pt[1])]);
 
       if (pts.length < 2) return;
-      pts.forEach((pt) => boundsPts.push(pt));
 
       const isBlocked = Boolean(route.blocked);
       const isActive = !isBlocked && route.id === resolvedActiveId;
+
+      if (isActive) {
+        activePolyPts = pts;
+        pts.forEach((pt) => routePoints.push(pt));
+      } else if (routePoints.length === 0) {
+        pts.forEach((pt) => routePoints.push(pt));
+      }
 
       const style = isBlocked
         ? { color: "#C0392B", weight: 3.5, opacity: 0.78, dashArray: "6 6" }
         : isActive
         ? { color: "#2E6F40", weight: 5, opacity: 0.96 }
-        : { color: "#2A4356", weight: 3.5, opacity: 0.7, dashArray: "8 7" };
+        : { color: "#2A4356", weight: 3.5, opacity: 0.72, dashArray: "8 7" };
 
       const poly = L.polyline(pts, {
         ...style,
-        className: !isBlocked && onSelectRouteId ? "cursor-pointer" : "",
+        className: !isBlocked && onSelectRouteIdRef.current ? "cursor-pointer" : "",
       }).addTo(layer);
 
       const statusLabel = isBlocked
@@ -148,76 +167,28 @@ export default function PothikMap({
         { sticky: true }
       );
 
-      if (!isBlocked && onSelectRouteId) {
-        poly.on("click", () => onSelectRouteId(route.id));
+      if (!isBlocked) {
+        poly.on("click", () => onSelectRouteIdRef.current?.(route.id));
       }
 
       if (isActive) {
         poly.bringToFront();
-        endpointPts = pts;
-        endpointLabel = route.name;
-      } else if (!endpointPts) {
-        endpointPts = pts;
-        endpointLabel = route.name;
       }
     });
 
-    if (endpointPts && endpointPts.length >= 2) {
-      const startPt = endpointPts[0];
-      const endPt = endpointPts[endpointPts.length - 1];
+    routePoints.forEach((pt) => boundsPoints.push(pt));
 
-      L.circleMarker(startPt, {
-        radius: 7,
-        color: "#FFFFFF",
-        weight: 2.5,
-        fillColor: "#2A4356",
-        fillOpacity: 1,
-      })
-        .bindPopup("<strong>Origin Hub</strong>")
-        .addTo(layer);
-
-      L.circleMarker(endPt, {
-        radius: 8.5,
-        color: "#FFFFFF",
-        weight: 2.5,
-        fillColor: "#2E6F40",
-        fillOpacity: 1,
-      })
-        .bindPopup(
-          `<strong>Destination</strong><br/>${escapeHtml(
-            selectedOption?.destination_name || endpointLabel
-          )}`
-        )
-        .addTo(layer);
-    }
-
-    (enroutePins || []).forEach((pin) => {
-      if (isValidCoord(pin.lat, pin.lng)) {
-        boundsPts.push([Number(pin.lat), Number(pin.lng)]);
-      }
-    });
-
-    if (boundsPts.length >= 2 && !activeSos && !meetupResult) {
-      map.invalidateSize({ animate: false });
-      map.fitBounds(L.latLngBounds(boundsPts), { padding: [36, 36], maxZoom: 12 });
-    }
-  }, [routes, activeRouteId, enroutePins, activeSos, meetupResult, selectedOption, onSelectRouteId]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    const layer = markerLayerRef.current;
-    if (!map || !layer) return;
-
-    layer.clearLayers();
-    const validOpts = (options || []).filter((opt) => isValidCoord(opt.lat, opt.lng));
+    // Option markers when browsing destinations or before route selection
     const hasRoutes = Array.isArray(routes) && routes.length > 0;
-
+    const validOpts = (options || []).filter((opt) => isCoord(opt.lat, opt.lng));
     validOpts.forEach((opt) => {
       const isSelected =
         selectedOption &&
         selectedOption.destination_name?.toLowerCase() === opt.destination_name?.toLowerCase();
+      if (hasRoutes && isSelected) return;
 
-      const marker = L.circleMarker([Number(opt.lat), Number(opt.lng)], {
+      const optPt = [Number(opt.lat), Number(opt.lng)];
+      const marker = L.circleMarker(optPt, {
         radius: isSelected ? 9 : 6.5,
         color: "#FFFFFF",
         weight: 2,
@@ -226,35 +197,83 @@ export default function PothikMap({
       }).addTo(layer);
 
       const estText = opt.per_person_inr
-        ? `INR ${Number(opt.per_person_inr).toLocaleString("en-IN")} / person`
+        ? `${formatMoneyRef.current(Number(opt.per_person_inr))} / person`
         : opt.region || "Regional destination";
 
-      marker.bindPopup(`<strong>${escapeHtml(opt.destination_name)}</strong><br/>${escapeHtml(estText)}`);
-      if (onSelectOption) {
-        marker.on("click", () => onSelectOption(opt));
+      marker.bindPopup(
+        `<strong>${escapeHtml(opt.destination_name)}</strong><br/>${escapeHtml(estText)}`
+      );
+      if (onSelectOptionRef.current) {
+        marker.on("click", () => onSelectOptionRef.current?.(opt));
       }
     });
 
-    if (
-      !hasRoutes &&
-      selectedOption &&
-      isValidCoord(selectedOption.lat, selectedOption.lng) &&
-      !activeSos &&
-      !meetupResult
-    ) {
-      map.flyTo([Number(selectedOption.lat), Number(selectedOption.lng)], 11, { duration: 0.6 });
+    // Real route endpoints (derived from active route or resolved geo, fallback to liveLocation/selectedOption)
+    let originPt = null;
+    if (activePolyPts && activePolyPts.length >= 2) {
+      originPt = activePolyPts[0];
+    } else if (isCoord(routePlan?.origin_resolved?.lat, routePlan?.origin_resolved?.lng)) {
+      originPt = [Number(routePlan.origin_resolved.lat), Number(routePlan.origin_resolved.lng)];
+    } else if (isCoord(liveLocation?.lat, liveLocation?.lng)) {
+      originPt = [Number(liveLocation.lat), Number(liveLocation.lng)];
     }
-  }, [options, selectedOption, routes, activeSos, meetupResult, onSelectOption]);
 
-  useEffect(() => {
-    const map = mapRef.current;
-    const layer = overlayLayerRef.current;
-    if (!map || !layer) return;
+    let destPt = null;
+    if (activePolyPts && activePolyPts.length >= 2) {
+      destPt = activePolyPts[activePolyPts.length - 1];
+    } else if (isCoord(routePlan?.destination_resolved?.lat, routePlan?.destination_resolved?.lng)) {
+      destPt = [
+        Number(routePlan.destination_resolved.lat),
+        Number(routePlan.destination_resolved.lng),
+      ];
+    } else if (isCoord(selectedOption?.lat, selectedOption?.lng)) {
+      destPt = [Number(selectedOption.lat), Number(selectedOption.lng)];
+    }
 
-    layer.clearLayers();
+    if (originPt && hasRoutes) {
+      const origLabel =
+        routePlan?.origin_resolved?.name ||
+        routePlan?.origin ||
+        liveLocation?.locality ||
+        liveLocation?.city ||
+        "Starting Hub";
+      L.circleMarker(originPt, {
+        radius: 7,
+        color: "#FFFFFF",
+        weight: 2.5,
+        fillColor: "#2A4356",
+        fillOpacity: 1,
+      })
+        .bindPopup(`<strong>Start</strong><br/>${escapeHtml(origLabel)}`)
+        .addTo(layer);
+    }
 
+    if (destPt) {
+      const destLabel =
+        selectedOption?.destination_name ||
+        routePlan?.destination_resolved?.name ||
+        routePlan?.destination ||
+        activeRoute?.name ||
+        "Destination";
+      L.circleMarker(destPt, {
+        radius: 8.5,
+        color: "#FFFFFF",
+        weight: 2.5,
+        fillColor: "#2E6F40",
+        fillOpacity: 1,
+      })
+        .bindPopup(`<strong>Destination</strong><br/>${escapeHtml(destLabel)}`)
+        .addTo(layer);
+      if (routePoints.length === 0) {
+        boundsPoints.push(destPt);
+      }
+    }
+
+    // En-route stoppages
     (enroutePins || []).forEach((pin) => {
-      if (!isValidCoord(pin.lat, pin.lng)) return;
+      if (!isCoord(pin.lat, pin.lng)) return;
+      const pinPt = [Number(pin.lat), Number(pin.lng)];
+      boundsPoints.push(pinPt);
       const popupHtml = [
         `<div style="min-width:160px">`,
         `<div style="font-weight:700;color:#2A4356;">${escapeHtml(pin.name)}</div>`,
@@ -269,7 +288,7 @@ export default function PothikMap({
         `</div>`,
       ].join("");
 
-      L.circleMarker([Number(pin.lat), Number(pin.lng)], {
+      L.circleMarker(pinPt, {
         radius: 7,
         color: "#FFFFFF",
         weight: 2,
@@ -280,12 +299,43 @@ export default function PothikMap({
         .addTo(layer);
     });
 
+    // Live Location Marker (halo + crisp blue dot)
+    if (isCoord(liveLocation?.lat, liveLocation?.lng)) {
+      const livePt = [Number(liveLocation.lat), Number(liveLocation.lng)];
+      L.circleMarker(livePt, {
+        radius: 14,
+        color: "transparent",
+        fillColor: "#2563EB",
+        fillOpacity: 0.16,
+        interactive: false,
+      }).addTo(layer);
+
+      const modeText = liveLocation.isGps ? "Live GPS" : "Selected starting area";
+      L.circleMarker(livePt, {
+        radius: 6.5,
+        color: "#FFFFFF",
+        weight: 2.5,
+        fillColor: "#2563EB",
+        fillOpacity: 0.95,
+      })
+        .bindPopup(
+          `<strong>${escapeHtml(modeText)}</strong><br/>${escapeHtml(
+            liveLocation.label || liveLocation.city || "Your area"
+          )}`
+        )
+        .addTo(layer);
+
+      if (routePoints.length === 0) {
+        boundsPoints.push(livePt);
+      }
+    }
+
+    // Meetup Pins
     if (meetupResult) {
-      const meetupBounds = [];
       (meetupResult.origins || []).forEach((orig) => {
-        if (!isValidCoord(orig.lat, orig.lng)) return;
+        if (!isCoord(orig.lat, orig.lng)) return;
         const pt = [Number(orig.lat), Number(orig.lng)];
-        meetupBounds.push(pt);
+        boundsPoints.push(pt);
         L.circleMarker(pt, {
           radius: 7,
           color: "#FFFFFF",
@@ -300,10 +350,10 @@ export default function PothikMap({
       });
 
       const rec = meetupResult.recommended;
-      if (rec && isValidCoord(rec.lat, rec.lng)) {
+      if (rec && isCoord(rec.lat, rec.lng)) {
         const recPt = [Number(rec.lat), Number(rec.lng)];
-        meetupBounds.push(recPt);
-        L.circleMarker(recPt, {
+        boundsPoints.push(recPt);
+        const recMarker = L.circleMarker(recPt, {
           radius: 10.5,
           color: "#FFFFFF",
           weight: 2.5,
@@ -313,17 +363,19 @@ export default function PothikMap({
           .bindPopup(
             `<strong>Fair Midpoint: ${escapeHtml(rec.name)}</strong><br/>Avg ${rec.avg_eta_min} min`
           )
-          .addTo(layer)
-          .openPopup();
-      }
-      if (meetupBounds.length >= 2 && !activeSos) {
-        map.invalidateSize({ animate: false });
-        map.fitBounds(L.latLngBounds(meetupBounds), { padding: [36, 36], maxZoom: 12 });
+          .addTo(layer);
+        if (!focusedStay && !activeSos) {
+          recMarker.openPopup();
+        }
       }
     }
 
-    if (activeSos && isValidCoord(activeSos.lat, activeSos.lng)) {
-      const sosPt = [Number(activeSos.lat), Number(activeSos.lng)];
+    // Active SOS Pin
+    let sosPt = null;
+    let sosMarker = null;
+    if (activeSos && isCoord(activeSos.lat, activeSos.lng)) {
+      sosPt = [Number(activeSos.lat), Number(activeSos.lng)];
+      boundsPoints.push(sosPt);
       const pulsingIcon = L.divIcon({
         className: "",
         iconSize: [28, 28],
@@ -332,18 +384,93 @@ export default function PothikMap({
         html: `<span class="relative flex h-7 w-7 items-center justify-center"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C0392B] opacity-75"></span><span class="relative inline-flex h-4 w-4 rounded-full border-2 border-white bg-[#C0392B] shadow-sm"></span></span>`,
       });
 
-      L.marker(sosPt, { icon: pulsingIcon })
+      sosMarker = L.marker(sosPt, { icon: pulsingIcon })
         .bindPopup(
           `<strong>LIVE SOS: ${escapeHtml(activeSos.member_name || "Crew Member")}</strong><br/>${escapeHtml(
             activeSos.lat
           )}, ${escapeHtml(activeSos.lng)}`
         )
-        .addTo(layer)
-        .openPopup();
-
-      map.flyTo(sosPt, 13, { duration: 0.7 });
+        .addTo(layer);
     }
-  }, [enroutePins, meetupResult, activeSos]);
+
+    // Focused Stay Pin
+    let stayPt = null;
+    if (focusedStay && isCoord(focusedStay.lat, focusedStay.lng)) {
+      const sLat = Number(focusedStay.lat);
+      const sLng = Number(focusedStay.lng);
+      stayPt = [sLat, sLng];
+      const stayPrice = Number(focusedStay.stay_inr || focusedStay.per_night_inr || 0);
+      const localityText = focusedStay.locality || focusedStay.note || "";
+      const stayPopup = [
+        `<div style="min-width:170px">`,
+        `<div style="font-weight:700;color:#2A4356;">${escapeHtml(focusedStay.name)}</div>`,
+        localityText
+          ? `<div style="font-size:11px;color:#2A4356;margin-top:3px;">${escapeHtml(
+              localityText
+            )}</div>`
+          : "",
+        stayPrice > 0
+          ? `<div style="font-size:11px;font-weight:700;color:#2E6F40;margin-top:4px;">${escapeHtml(
+              formatMoneyRef.current(stayPrice)
+            )} / night</div>`
+          : "",
+        `<div style="margin-top:6px;"><a href="https://maps.google.com/?q=${sLat},${sLng}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:600;color:#2E6F40;text-decoration:underline;">Open in Google Maps</a></div>`,
+        `</div>`,
+      ].join("");
+
+      const stayMarker = L.circleMarker(stayPt, {
+        radius: 9,
+        color: "#FFFFFF",
+        weight: 3,
+        fillColor: "#2E6F40",
+        fillOpacity: 1,
+      })
+        .bindPopup(stayPopup)
+        .addTo(layer);
+
+      map.invalidateSize({ animate: false });
+      map.flyTo(stayPt, 15, { duration: 0.7 });
+      stayMarker.openPopup();
+      return;
+    }
+
+    if (sosPt && sosMarker) {
+      map.invalidateSize({ animate: false });
+      map.flyTo(sosPt, 13, { duration: 0.7 });
+      sosMarker.openPopup();
+      return;
+    }
+
+    // Smart Bounds Fitting when !focusedStay
+    if (boundsPoints.length >= 2) {
+      const bounds = L.latLngBounds(boundsPoints);
+      const ne = bounds.getNorthEast();
+      const sw = bounds.getSouthWest();
+      map.invalidateSize({ animate: false });
+      if (
+        bounds.isValid() &&
+        (Math.abs(ne.lat - sw.lat) > 1e-6 || Math.abs(ne.lng - sw.lng) > 1e-6)
+      ) {
+        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
+      } else {
+        map.setView(boundsPoints[0], 13);
+      }
+    } else if (boundsPoints.length === 1) {
+      map.invalidateSize({ animate: false });
+      map.setView(boundsPoints[0], 13);
+    }
+  }, [
+    options,
+    selectedOption,
+    routePlan,
+    routes,
+    activeRouteId,
+    enroutePins,
+    liveLocation,
+    focusedStay,
+    meetupResult,
+    activeSos,
+  ]);
 
   const activeRoute = resolveActiveRoute(routes, activeRouteId);
   const alternateCount = Math.max(0, (routes || []).filter((r) => !r.blocked).length - 1);
@@ -364,6 +491,10 @@ export default function PothikMap({
       )}
 
       <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[#2A4356]/15 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-[#2A4356] shadow-sm backdrop-blur-sm">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full border border-white bg-[#2563EB] shadow-xs" />
+          You
+        </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-1.5 w-4 rounded-full bg-[#2E6F40]" />
           Active Route

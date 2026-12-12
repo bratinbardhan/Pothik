@@ -33,7 +33,7 @@ import {
   getSettlement,
   getWeatherPack,
   downloadPdfTripPass,
-  recalculateBudget,
+  recalculateGroupBudget,
   planCorridorRoutes,
   getItineraryDetails,
 } from "../api";
@@ -51,12 +51,28 @@ function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
+function isCoord(lat, lng) {
+  if (lat === null || lat === undefined || lat === "" || typeof lat === "boolean") return false;
+  if (lng === null || lng === undefined || lng === "" || typeof lng === "boolean") return false;
+  const nLat = Number(lat);
+  const nLng = Number(lng);
+  return (
+    Number.isFinite(nLat) &&
+    Number.isFinite(nLng) &&
+    Math.abs(nLat) <= 90 &&
+    Math.abs(nLng) <= 180
+  );
+}
+
 export default function CrewPackTab({
   selectedOption = null,
+  liveLocation = null,
+  origin = "",
   routePlan = null,
   activeRouteId = "",
   days = 3,
   members = [],
+  activeRoomCode = "",
   roomCode = "LOCAL-DRAFT",
   itineraryDetails = null,
   budgetResult = null,
@@ -68,8 +84,26 @@ export default function CrewPackTab({
   onRoomSynced,
 }) {
   const { formatMoney } = usePreferences();
+  const resolvedRoomCode = activeRoomCode || roomCode || "LOCAL-DRAFT";
   const destination = selectedOption?.destination_name || routePlan?.destination || "Darjeeling";
-  const defaultOrigin = routePlan?.origin || members[0]?.origin || "Siliguri";
+  const defaultOrigin =
+    origin || routePlan?.origin || liveLocation?.city || members[0]?.origin || "Siliguri";
+  const safeDays = Math.max(1, Number(days) || 1);
+
+  const resolvedLat = isCoord(selectedOption?.lat, selectedOption?.lng)
+    ? Number(selectedOption.lat)
+    : isCoord(routePlan?.destination_resolved?.lat, routePlan?.destination_resolved?.lng)
+    ? Number(routePlan.destination_resolved.lat)
+    : isCoord(liveLocation?.lat, liveLocation?.lng)
+    ? Number(liveLocation.lat)
+    : null;
+  const resolvedLng = isCoord(selectedOption?.lat, selectedOption?.lng)
+    ? Number(selectedOption.lng)
+    : isCoord(routePlan?.destination_resolved?.lat, routePlan?.destination_resolved?.lng)
+    ? Number(routePlan.destination_resolved.lng)
+    : isCoord(liveLocation?.lat, liveLocation?.lng)
+    ? Number(liveLocation.lng)
+    : null;
 
   const [season, setSeason] = useState(SEASONS[0]);
   const [ageGroup, setAgeGroup] = useState(AGE_GROUPS[0]);
@@ -94,16 +128,16 @@ export default function CrewPackTab({
   const isPersistedRoom = Boolean(roomInfo?.room_code && roomInfo.room_code !== "LOCAL-DRAFT");
 
   useEffect(() => {
-    let active = true;
+    let cancelled = false;
     async function initChecklistOrRoom() {
       setLoading(true);
       setError("");
       try {
-        const cleanRoom = (roomCode || "").trim().toUpperCase();
+        const cleanRoom = (resolvedRoomCode || "").trim().toUpperCase();
         if (cleanRoom && cleanRoom !== "LOCAL-DRAFT") {
           try {
             const existing = await getTripRoom(cleanRoom);
-            if (active && existing) {
+            if (!cancelled && existing) {
               setRoomInfo(existing);
               setChecklist(existing.checklist || []);
               setPermits(existing.permits || []);
@@ -113,32 +147,32 @@ export default function CrewPackTab({
               return;
             }
           } catch {
-            if (active) setRoomInfo(null);
+            if (!cancelled) setRoomInfo(null);
           }
-        } else if (active) {
+        } else if (!cancelled) {
           setRoomInfo(null);
         }
         const generated = await generateSmartChecklist({
           destination,
-          days: Math.max(1, Number(days) || 1),
+          days: safeDays,
           age_group: ageGroup,
           season,
         });
-        if (active) {
+        if (!cancelled) {
           setChecklist(generated?.items || []);
           setPermits(generated?.permits || []);
         }
       } catch (err) {
-        if (active) setError(err.message || "Could not load packing and permit checklist.");
+        if (!cancelled) setError(err.message || "Could not load packing and permit checklist.");
       } finally {
-        if (active) setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     initChecklistOrRoom();
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, [destination, days, roomCode, roomSyncTick]);
+  }, [destination, safeDays, resolvedRoomCode, roomSyncTick]);
 
   async function regenerateForProfile(nextSeason, nextAgeGroup) {
     setSeason(nextSeason);
@@ -167,23 +201,29 @@ export default function CrewPackTab({
   }
 
   useEffect(() => {
-    let active = true;
+    let cancelled = false;
     async function loadWeatherPack() {
       setWeatherLoading(true);
       try {
-        const res = await getWeatherPack(destination, Math.max(1, Number(days) || 1), ageGroup);
-        if (active) setWeatherData(res);
+        const res = await getWeatherPack(
+          destination,
+          safeDays,
+          ageGroup,
+          resolvedLat,
+          resolvedLng
+        );
+        if (!cancelled) setWeatherData(res);
       } catch {
-        if (active) setWeatherData(null);
+        if (!cancelled) setWeatherData(null);
       } finally {
-        if (active) setWeatherLoading(false);
+        if (!cancelled) setWeatherLoading(false);
       }
     }
     loadWeatherPack();
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, [destination, days, ageGroup]);
+  }, [destination, safeDays, ageGroup, resolvedLat, resolvedLng]);
 
   async function handleCreateRoom() {
     setLoading(true);
@@ -280,7 +320,7 @@ export default function CrewPackTab({
   }
 
   function handleCopyCode() {
-    const codeToCopy = roomInfo?.room_code || roomCode;
+    const codeToCopy = roomInfo?.room_code || resolvedRoomCode;
     if (!codeToCopy) return;
     navigator.clipboard?.writeText(codeToCopy).then(() => {
       setCopied(true);
@@ -341,7 +381,7 @@ export default function CrewPackTab({
   }
 
   async function buildBriefData() {
-    const activeCode = roomInfo?.room_code || roomCode || "LOCAL-DRAFT";
+    const activeCode = roomInfo?.room_code || resolvedRoomCode || "LOCAL-DRAFT";
     const activeRoute =
       (routePlan?.routes || []).find((r) => r.id === activeRouteId) ||
       (routePlan?.routes || [])[0] ||
@@ -410,11 +450,20 @@ export default function CrewPackTab({
       let resolvedDayPlans = itineraryDetails?.day_plans || [];
       let resolvedStays = itineraryDetails?.stays_and_dining || [];
       let resolvedBudget = budgetResult;
+      const origLat = isCoord(liveLocation?.lat, liveLocation?.lng) ? Number(liveLocation.lat) : null;
+      const origLng = isCoord(liveLocation?.lat, liveLocation?.lng) ? Number(liveLocation.lng) : null;
 
       const fetchPromises = [];
       if (resolvedRoutes.length === 0) {
         fetchPromises.push(
-          planCorridorRoutes({ origin: defaultOrigin, destination })
+          planCorridorRoutes({
+            origin: defaultOrigin,
+            origin_lat: origLat,
+            origin_lng: origLng,
+            destination,
+            dest_lat: resolvedLat,
+            dest_lng: resolvedLng,
+          })
             .then((res) => {
               resolvedRoutes = res?.routes || [];
             })
@@ -425,8 +474,13 @@ export default function CrewPackTab({
         fetchPromises.push(
           getItineraryDetails({
             origin: defaultOrigin,
+            origin_lat: origLat,
+            origin_lng: origLng,
             destination,
+            dest_lat: resolvedLat,
+            dest_lng: resolvedLng,
             days: safeDays,
+            travelers: safeMembers.length,
             budget_inr: Number(selectedOption?.estimated_total_inr || 12000),
             food_pref: "All",
             stay_and_dine_only: false,
@@ -440,13 +494,26 @@ export default function CrewPackTab({
       }
       if (!resolvedBudget) {
         fetchPromises.push(
-          recalculateBudget({
+          recalculateGroupBudget({
             members: safeMembers,
             days: safeDays,
-            base_daily_stay_inr: Number(selectedOption?.base_daily_stay_inr || 1800),
-            base_daily_food_per_person_inr: Number(selectedOption?.base_daily_food_per_person_inr || 600),
-            base_daily_transport_inr: Number(selectedOption?.base_daily_transport_inr || 2400),
-            base_activities_per_person_inr: Number(selectedOption?.base_activities_per_person_inr || 350),
+            destination,
+            ...(Number.isFinite(Number(selectedOption?.distance_km)) && Number(selectedOption?.distance_km) > 0
+              ? { distance_km: Number(selectedOption.distance_km) }
+              : {}),
+            ...(selectedOption?.base_daily_stay_inr
+              ? { base_daily_stay_inr: Number(selectedOption.base_daily_stay_inr) }
+              : {}),
+            ...(selectedOption?.base_daily_food_per_person_inr
+              ? { base_daily_food_per_person_inr: Number(selectedOption.base_daily_food_per_person_inr) }
+              : {}),
+            ...(selectedOption?.base_daily_transport_inr
+              ? { base_daily_transport_inr: Number(selectedOption.base_daily_transport_inr) }
+              : {}),
+            ...(selectedOption?.base_activities_per_person_inr !== undefined &&
+            selectedOption?.base_activities_per_person_inr !== null
+              ? { base_activities_per_person_inr: Number(selectedOption.base_activities_per_person_inr) }
+              : {}),
           })
             .then((res) => {
               resolvedBudget = res;
@@ -462,7 +529,7 @@ export default function CrewPackTab({
         destination,
         origin: defaultOrigin,
         days: safeDays,
-        room_code: roomInfo?.room_code || roomCode || "LOCAL-DRAFT",
+        room_code: roomInfo?.room_code || resolvedRoomCode || "LOCAL-DRAFT",
         members: safeMembers,
         routes: resolvedRoutes,
         day_plans: resolvedDayPlans,
@@ -601,7 +668,7 @@ export default function CrewPackTab({
               {connectedPeers} live
             </span>
             <span className="rounded-md border border-[#2A4356]/15 bg-[#F7F3EA] px-2.5 py-1 font-mono text-xs font-bold text-[#2A4356]">
-              {roomInfo?.room_code || roomCode}
+              {roomInfo?.room_code || resolvedRoomCode}
             </span>
             <button
               type="button"
@@ -996,8 +1063,8 @@ export default function CrewPackTab({
       {/* Wellness, First Aid & Local Care */}
       <WellnessCareSection
         destination={destination}
-        lat={selectedOption?.lat ?? undefined}
-        lng={selectedOption?.lng ?? undefined}
+        lat={resolvedLat ?? undefined}
+        lng={resolvedLng ?? undefined}
       />
 
       {/* Offline & Printable Trip Brief */}
