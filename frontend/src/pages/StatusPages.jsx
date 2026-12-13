@@ -16,6 +16,7 @@ import {
 import { usePreferences } from "../context/PreferencesContext";
 import usePageMeta from "../hooks/usePageMeta";
 import { LivePulseBeacon } from "../components/MotionPrimitives";
+import PothikLogoMark from "../components/PothikLogoMark";
 
 const HolographicSummit3D = React.lazy(() =>
   import("../components/HolographicSummit3D")
@@ -393,17 +394,7 @@ export function StatusExperiencePage({
           onClick={navigateHome}
           className="inline-flex min-h-[44px] items-center gap-2.5 rounded-full pr-2 text-left transition-opacity hover:opacity-85"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#C97A1B]/55 bg-[#132625]">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M3 18L9.5 7.5L14 14L17 10L21 18H3Z"
-                stroke="#FBF9F4"
-                strokeWidth="1.6"
-                strokeLinejoin="round"
-              />
-              <circle cx="17.5" cy="6.5" r="2" fill="#C97A1B" />
-            </svg>
-          </span>
+          <PothikLogoMark size={38} variant="dark" />
           <span>
             <span className="font-display block text-xl font-bold leading-none text-[#FBF9F4]">
               pothik<span className="text-[#C97A1B]">.</span>

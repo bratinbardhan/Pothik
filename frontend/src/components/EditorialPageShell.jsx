@@ -4,6 +4,7 @@ import { ArrowLeft, BookOpen, Calendar, Compass, ShieldCheck } from "lucide-reac
 import { usePreferences } from "../context/PreferencesContext";
 import usePageMeta from "../hooks/usePageMeta";
 import MountainFooter from "./MountainFooter";
+import PothikLogoMark from "./PothikLogoMark";
 
 const EDITORIAL_NAV_LINKS = [
   { to: "/about", label: "About Pothik" },
@@ -129,17 +130,7 @@ export default function EditorialPageShell({
             to="/"
             className="inline-flex min-h-[44px] items-center gap-2.5 rounded-full pe-2 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B]"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#C97A1B]/60 bg-[#132625]">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M3 18L9.5 7.5L14 14L17 10L21 18H3Z"
-                  stroke="#FBF9F4"
-                  strokeWidth="1.6"
-                  strokeLinejoin="round"
-                />
-                <circle cx="17.5" cy="6.5" r="2" fill="#C97A1B" />
-              </svg>
-            </span>
+            <PothikLogoMark size={38} variant="light" />
             <span>
               <span className="font-display block text-xl font-bold leading-none text-[#132625]">
                 pothik<span className="text-[#C97A1B]">.</span>

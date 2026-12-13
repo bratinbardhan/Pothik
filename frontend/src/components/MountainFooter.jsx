@@ -14,6 +14,7 @@ import { usePreferences } from "../context/PreferencesContext";
 import HeritagePanoramaSvg from "./HeritagePanoramaSvg";
 import { InstallGuideModal } from "./InstallAppPrompt";
 import PothikLinkPreview from "./PothikLinkPreview";
+import PothikLogoMark from "./PothikLogoMark";
 import {
   getPwaSnapshot,
   subscribePwaState,
@@ -354,17 +355,7 @@ export default function MountainFooter({
             {/* Col 1: Brand Identity & Wayfarer Story */}
             <div className="lg:col-span-4">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[#C97A1B]/55 bg-[#1B5E3F]/30 shadow-inner">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path
-                      d="M3 18L9.5 7.5L14 14L17 10L21 18H3Z"
-                      stroke="#FBF9F4"
-                      strokeWidth="1.6"
-                      strokeLinejoin="round"
-                    />
-                    <circle cx="17.5" cy="6.5" r="2" fill="#C97A1B" />
-                  </svg>
-                </span>
+                <PothikLogoMark size={36} variant="dark" />
                 <div>
                   <span className="font-display block text-2xl font-bold leading-none text-white">
                     pothik<span className="text-[#C97A1B]">.</span>
