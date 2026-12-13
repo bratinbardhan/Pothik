@@ -28,6 +28,7 @@ import ProfileMenu from "./ProfileMenu";
 import PothikSelect from "./PothikSelect";
 import { TopoContourCorner } from "./NatureAccents";
 import { AnimatedNumber } from "./MotionPrimitives";
+import PothikLogoMark from "./PothikLogoMark";
 
 const CURRENCY_NAMES = {
   INR: "Indian Rupee",
@@ -569,37 +570,11 @@ export default function HeroLanding({
     <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3 sm:pt-4 pb-6">
       <header className="relative z-40 flex items-center justify-between gap-2 pb-3.5 sm:pb-4">
         <a href="#top" className="group flex shrink-0 items-center gap-2 sm:gap-2.5 text-[#132625]">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#132625]/15 bg-[#F1ECE1] shadow-xs transition group-hover:border-[#C97A1B]/50">
-            <svg width="26" height="24" viewBox="0 0 34 30" aria-hidden="true">
-              {/* Hand-drawn Himalayan mountain crest */}
-              <path
-                d="M3,22 L11.5,8.5 L17.5,17 L22,11.5 L30,22"
-                fill="none"
-                stroke="#132625"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M8,22 L12.5,14.5 L16.5,19.5"
-                fill="none"
-                stroke="#C97A1B"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {/* Subtle hand-drawn Darjeeling tea leaf accent */}
-              <path
-                d="M20,25 C23,20 28,18.5 31,20.5 C28.5,24.5 24,26.5 20,25 Z"
-                fill="#1B5E3F"
-              />
-              <path
-                d="M21,25 C19,21 15.5,20 13.5,22 C15.5,24.5 18.5,26 21,25 Z"
-                fill="#1B5E3F"
-                fillOpacity="0.72"
-              />
-            </svg>
-          </span>
+          <PothikLogoMark
+            size={40}
+            variant="light"
+            className="transition-colors group-hover:border-[#C97A1B]/50"
+          />
           <span className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#132625]">
             pothik<span className="text-[#C97A1B]">.</span>
           </span>
