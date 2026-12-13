@@ -4,7 +4,8 @@ import { usePreferences } from "../context/PreferencesContext";
 
 const TONE_PALETTES = {
   "pine-gold": {
-    wireHex: 0x1b5e3f,
+    wireHex: 0xfbf9f4,
+    wireOpacity: 0.22,
     ridgeHex: 0xc97a1b,
     ringOuterHex: 0xc97a1b,
     ringInnerHex: 0xfbf9f4,
@@ -14,18 +15,20 @@ const TONE_PALETTES = {
     svgSecondary: "#1B5E3F",
   },
   amber: {
-    wireHex: 0xc97a1b,
-    ridgeHex: 0xfbf9f4,
+    wireHex: 0xfbf9f4,
+    wireOpacity: 0.2,
+    ridgeHex: 0xc97a1b,
     ringOuterHex: 0xc97a1b,
-    ringInnerHex: 0x1b5e3f,
+    ringInnerHex: 0xfbf9f4,
     particleHex: 0xfbf9f4,
     coreHex: 0x132625,
     svgPrimary: "#C97A1B",
-    svgSecondary: "#FBF9F4",
+    svgSecondary: "#C97A1B",
   },
   vermilion: {
-    wireHex: 0xb83227,
-    ridgeHex: 0xc97a1b,
+    wireHex: 0xfbf9f4,
+    wireOpacity: 0.2,
+    ridgeHex: 0xb83227,
     ringOuterHex: 0xb83227,
     ringInnerHex: 0xc97a1b,
     particleHex: 0xb83227,
@@ -44,66 +47,63 @@ export function HolographicCompassFallback({
 
   return (
     <div
-      className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl bg-[#132625] ${className}`}
+      className={`relative flex h-full w-full items-center justify-center ${className}`}
       role="img"
       aria-label={`Himalayan brass compass and summit crest${statusCode ? ` for status ${statusCode}` : ""}`}
     >
       <svg
-        viewBox="0 0 260 220"
-        className="h-full w-full max-w-[260px]"
+        viewBox="0 0 320 260"
+        className="h-full w-full max-w-[320px]"
         fill="none"
         aria-hidden="true"
       >
-        {/* Outer Azimuth Compass Ring */}
         <circle
-          cx="130"
-          cy="110"
-          r="84"
+          cx="160"
+          cy="130"
+          r="98"
           stroke={palette.svgPrimary}
-          strokeWidth="1.25"
-          strokeOpacity="0.65"
-          strokeDasharray="4 5"
+          strokeWidth="1.15"
+          strokeOpacity="0.55"
+          strokeDasharray="4 6"
         />
         <circle
-          cx="130"
-          cy="110"
-          r="66"
+          cx="160"
+          cy="130"
+          r="76"
           stroke="#FBF9F4"
-          strokeWidth="1"
-          strokeOpacity="0.32"
+          strokeWidth="0.9"
+          strokeOpacity="0.22"
         />
-        {/* Cardinal Brass Ticks */}
         <path
-          d="M130,18 V30 M130,190 V202 M38,110 H50 M210,110 H222"
+          d="M160,22 V36 M160,224 V238 M52,130 H66 M254,130 H268"
           stroke={palette.svgPrimary}
-          strokeWidth="1.4"
+          strokeWidth="1.35"
           strokeLinecap="round"
         />
-        {/* Wireframe Himalayan Massif */}
         <path
-          d="M42,150 L92,76 L124,116 L156,64 L218,150 Z"
+          d="M64,174 L120,94 L154,136 L190,82 L256,174 Z"
           fill={palette.svgSecondary}
-          fillOpacity="0.16"
+          fillOpacity="0.14"
           stroke="#FBF9F4"
-          strokeWidth="1.4"
+          strokeOpacity="0.72"
+          strokeWidth="1.35"
           strokeLinejoin="round"
         />
         <path
-          d="M92,76 L104,150 M156,64 L148,150 M68,114 L188,114 M56,132 L202,132"
+          d="M120,94 L134,174 M190,82 L180,174 M90,136 L228,136"
           stroke={palette.svgPrimary}
-          strokeWidth="0.95"
-          strokeOpacity="0.65"
+          strokeWidth="0.9"
+          strokeOpacity="0.55"
         />
-        {/* Rising Himalayan Sun Dot */}
-        <circle cx="176" cy="54" r="5" fill={palette.svgPrimary} />
+        <circle cx="212" cy="70" r="5" fill={palette.svgPrimary} />
         <line
-          x1="34"
-          y1="158"
-          x2="226"
-          y2="158"
+          x1="54"
+          y1="182"
+          x2="266"
+          y2="182"
           stroke={palette.svgPrimary}
-          strokeWidth="1.2"
-          strokeOpacity="0.8"
+          strokeWidth="1.1"
+          strokeOpacity="0.65"
         />
       </svg>
     </div>
@@ -115,11 +115,11 @@ export default function HolographicSummit3D({
   statusCode = "",
   className = "",
 }) {
-  const { reduceMotion, highContrast } = usePreferences();
+  const { reduceMotion, highContrast } = usePreferences() || {};
   const mountRef = useRef(null);
   const [webglFailed, setWebglFailed] = useState(false);
 
-  const useFallback = reduceMotion || highContrast || webglFailed;
+  const useFallback = Boolean(reduceMotion) || Boolean(highContrast) || webglFailed;
 
   useEffect(() => {
     if (useFallback) return undefined;
@@ -141,8 +141,8 @@ export default function HolographicSummit3D({
       return undefined;
     }
 
-    const initW = Math.max(180, container.clientWidth || 260);
-    const initH = Math.max(160, container.clientHeight || 220);
+    const initW = Math.max(220, container.clientWidth || 360);
+    const initH = Math.max(200, container.clientHeight || 300);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(initW, initH, false);
     renderer.setClearColor(0x132625, 0);
@@ -152,9 +152,9 @@ export default function HolographicSummit3D({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, initW / initH, 0.1, 100);
-    camera.position.set(0, 2.35, 5.4);
-    camera.lookAt(0, 0.25, 0);
+    const camera = new THREE.PerspectiveCamera(36, initW / initH, 0.1, 100);
+    camera.position.set(0, 2.75, 7.2);
+    camera.lookAt(0, 0.15, 0);
 
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
@@ -162,20 +162,18 @@ export default function HolographicSummit3D({
     const geometriesToDispose = [];
     const materialsToDispose = [];
 
-    // 1. Procedural Twin-Peak Himalayan Massif (Solid Core + Glowing Wireframe)
-    const planeGeo = new THREE.PlaneGeometry(4.4, 3.6, 22, 18);
+    // 1. Procedural Twin-Peak Himalayan Massif (Soft Core + Fine Warm-Ivory Contours)
+    const planeGeo = new THREE.PlaneGeometry(4.2, 3.4, 20, 16);
     planeGeo.rotateX(-Math.PI / 2);
     const posAttr = planeGeo.attributes.position;
     for (let i = 0; i < posAttr.count; i += 1) {
       const x = posAttr.getX(i);
       const z = posAttr.getZ(i);
-      // Twin-peak Kanchenjunga silhouette + subtle foothill undulation
-      const peakA = 1.48 * Math.exp(-((x + 0.65) ** 2 * 1.15 + (z + 0.1) ** 2 * 1.35));
-      const peakB = 1.18 * Math.exp(-((x - 0.85) ** 2 * 1.35 + (z - 0.18) ** 2 * 1.4));
-      const ridge = 0.34 * Math.exp(-((z * 0.9) ** 2) - (x * 0.38) ** 2);
-      const ripple = 0.08 * Math.sin(x * 3.1) * Math.cos(z * 2.7);
-      const edgeFade = Math.max(0, 1 - (x * x) / 5.4 - (z * z) / 3.8);
-      const y = (peakA + peakB + ridge + ripple) * edgeFade - 0.42;
+      const peakA = 1.42 * Math.exp(-((x + 0.62) ** 2 * 1.15 + (z + 0.08) ** 2 * 1.35));
+      const peakB = 1.12 * Math.exp(-((x - 0.82) ** 2 * 1.35 + (z - 0.16) ** 2 * 1.4));
+      const ridge = 0.3 * Math.exp(-((z * 0.9) ** 2) - (x * 0.4) ** 2);
+      const edgeFade = Math.max(0, 1 - (x * x) / 4.8 - (z * z) / 3.4);
+      const y = (peakA + peakB + ridge) * edgeFade - 0.44;
       posAttr.setY(i, y);
     }
     planeGeo.computeVertexNormals();
@@ -184,37 +182,35 @@ export default function HolographicSummit3D({
     const coreMat = new THREE.MeshBasicMaterial({
       color: palette.coreHex,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.86,
       polygonOffset: true,
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
     });
     materialsToDispose.push(coreMat);
-    const coreMesh = new THREE.Mesh(planeGeo, coreMat);
-    rootGroup.add(coreMesh);
+    rootGroup.add(new THREE.Mesh(planeGeo, coreMat));
 
     const wireGeo = new THREE.WireframeGeometry(planeGeo);
     geometriesToDispose.push(wireGeo);
     const wireMat = new THREE.LineBasicMaterial({
       color: palette.wireHex,
       transparent: true,
-      opacity: 0.78,
+      opacity: palette.wireOpacity,
     });
     materialsToDispose.push(wireMat);
-    const wireMesh = new THREE.LineSegments(wireGeo, wireMat);
-    rootGroup.add(wireMesh);
+    rootGroup.add(new THREE.LineSegments(wireGeo, wireMat));
 
-    // Highlight summit crest ridge line
+    // Crisp illuminated summit ridge line
     const crestPts = [];
-    for (let s = 0; s <= 28; s += 1) {
-      const t = s / 28;
-      const x = -1.7 + t * 3.4;
-      const z = -0.05 + Math.sin(t * Math.PI) * 0.12;
-      const peakA = 1.48 * Math.exp(-((x + 0.65) ** 2 * 1.15 + (z + 0.1) ** 2 * 1.35));
-      const peakB = 1.18 * Math.exp(-((x - 0.85) ** 2 * 1.35 + (z - 0.18) ** 2 * 1.4));
-      const ridge = 0.34 * Math.exp(-((z * 0.9) ** 2) - (x * 0.38) ** 2);
-      const edgeFade = Math.max(0, 1 - (x * x) / 5.4 - (z * z) / 3.8);
-      const y = (peakA + peakB + ridge) * edgeFade - 0.39;
+    for (let s = 0; s <= 32; s += 1) {
+      const t = s / 32;
+      const x = -1.65 + t * 3.3;
+      const z = -0.04 + Math.sin(t * Math.PI) * 0.1;
+      const peakA = 1.42 * Math.exp(-((x + 0.62) ** 2 * 1.15 + (z + 0.08) ** 2 * 1.35));
+      const peakB = 1.12 * Math.exp(-((x - 0.82) ** 2 * 1.35 + (z - 0.16) ** 2 * 1.4));
+      const ridge = 0.3 * Math.exp(-((z * 0.9) ** 2) - (x * 0.4) ** 2);
+      const edgeFade = Math.max(0, 1 - (x * x) / 4.8 - (z * z) / 3.4);
+      const y = (peakA + peakB + ridge) * edgeFade - 0.41;
       crestPts.push(new THREE.Vector3(x, y, z));
     }
     const crestGeo = new THREE.BufferGeometry().setFromPoints(crestPts);
@@ -222,35 +218,33 @@ export default function HolographicSummit3D({
     const crestMat = new THREE.LineBasicMaterial({
       color: palette.ridgeHex,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.95,
     });
     materialsToDispose.push(crestMat);
-    const crestLine = new THREE.Line(crestGeo, crestMat);
-    rootGroup.add(crestLine);
+    rootGroup.add(new THREE.Line(crestGeo, crestMat));
 
-    // 2. Counter-Rotating Brass-Gold Azimuth Compass Rings
+    // 2. Counter-Rotating Brass Azimuth Compass Rings
     const outerRingGroup = new THREE.Group();
-    outerRingGroup.position.y = -0.35;
+    outerRingGroup.position.y = -0.4;
     rootGroup.add(outerRingGroup);
 
-    const outerTorusGeo = new THREE.TorusGeometry(2.15, 0.014, 10, 72);
+    const outerTorusGeo = new THREE.TorusGeometry(2.25, 0.012, 10, 80);
     outerTorusGeo.rotateX(Math.PI / 2);
     geometriesToDispose.push(outerTorusGeo);
     const outerTorusMat = new THREE.MeshBasicMaterial({
       color: palette.ringOuterHex,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.68,
     });
     materialsToDispose.push(outerTorusMat);
     outerRingGroup.add(new THREE.Mesh(outerTorusGeo, outerTorusMat));
 
-    // Cardinal azimuth ticks on outer compass ring
     const tickCoords = [];
     for (let k = 0; k < 24; k += 1) {
       const ang = (k / 24) * Math.PI * 2;
       const isCardinal = k % 6 === 0;
-      const r0 = isCardinal ? 1.94 : 2.04;
-      const r1 = 2.22;
+      const r0 = isCardinal ? 2.04 : 2.15;
+      const r1 = 2.32;
       tickCoords.push(
         Math.cos(ang) * r0, 0, Math.sin(ang) * r0,
         Math.cos(ang) * r1, 0, Math.sin(ang) * r1
@@ -262,36 +256,36 @@ export default function HolographicSummit3D({
     const tickMat = new THREE.LineBasicMaterial({
       color: palette.ringOuterHex,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.55,
     });
     materialsToDispose.push(tickMat);
     outerRingGroup.add(new THREE.LineSegments(tickGeo, tickMat));
 
     const innerRingGroup = new THREE.Group();
-    innerRingGroup.position.y = 0.65;
-    innerRingGroup.rotation.x = 0.24;
-    innerRingGroup.rotation.z = -0.14;
+    innerRingGroup.position.y = 0.62;
+    innerRingGroup.rotation.x = 0.2;
+    innerRingGroup.rotation.z = -0.12;
     rootGroup.add(innerRingGroup);
 
-    const innerTorusGeo = new THREE.TorusGeometry(1.58, 0.01, 8, 64);
+    const innerTorusGeo = new THREE.TorusGeometry(1.52, 0.008, 8, 64);
     innerTorusGeo.rotateX(Math.PI / 2);
     geometriesToDispose.push(innerTorusGeo);
     const innerTorusMat = new THREE.MeshBasicMaterial({
       color: palette.ringInnerHex,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.34,
     });
     materialsToDispose.push(innerTorusMat);
     innerRingGroup.add(new THREE.Mesh(innerTorusGeo, innerTorusMat));
 
-    // 3. Restrained Floating Himalayan Mist / Elevation Dust Particles (<= 110 points)
-    const particleCount = 108;
+    // 3. Subtle Floating Mist Particles (<= 84 vertices)
+    const particleCount = 84;
     const pPositions = new Float32Array(particleCount * 3);
     for (let i = 0; i < particleCount; i += 1) {
-      const radius = 0.65 + ((i * 73) % 100) / 55;
+      const radius = 0.8 + ((i * 73) % 100) / 52;
       const angle = (i / particleCount) * Math.PI * 2 * 3.1;
       pPositions[i * 3] = Math.cos(angle) * radius;
-      pPositions[i * 3 + 1] = -0.25 + ((i * 37) % 100) / 52;
+      pPositions[i * 3 + 1] = -0.25 + ((i * 37) % 100) / 55;
       pPositions[i * 3 + 2] = Math.sin(angle) * radius;
     }
     const pGeo = new THREE.BufferGeometry();
@@ -300,9 +294,9 @@ export default function HolographicSummit3D({
 
     const pMat = new THREE.PointsMaterial({
       color: palette.particleHex,
-      size: 0.042,
+      size: 0.036,
       transparent: true,
-      opacity: 0.68,
+      opacity: 0.52,
       depthWrite: false,
     });
     materialsToDispose.push(pMat);
@@ -310,7 +304,7 @@ export default function HolographicSummit3D({
     rootGroup.add(particles);
 
     // Subtle pointer parallax
-    let targetRotX = 0.08;
+    let targetRotX = 0.06;
     let targetRotY = 0;
 
     function handlePointerMove(e) {
@@ -318,19 +312,18 @@ export default function HolographicSummit3D({
       if (!rect.width || !rect.height) return;
       const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      targetRotY = nx * 0.28;
-      targetRotX = 0.08 + ny * 0.14;
+      targetRotY = nx * 0.24;
+      targetRotX = 0.06 + ny * 0.12;
     }
 
     function handlePointerLeave() {
-      targetRotX = 0.08;
+      targetRotX = 0.06;
       targetRotY = 0;
     }
 
     container.addEventListener("pointermove", handlePointerMove, { passive: true });
     container.addEventListener("pointerleave", handlePointerLeave, { passive: true });
 
-    // WebGL context-loss recovery -> switch cleanly to 2D fallback
     const canvas = renderer.domElement;
     function handleContextLost(e) {
       e.preventDefault();
@@ -338,12 +331,11 @@ export default function HolographicSummit3D({
     }
     canvas.addEventListener("webglcontextlost", handleContextLost, false);
 
-    // ResizeObserver keeps projection crisp
     let resizeObserver = null;
     if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(() => {
-        const w = Math.max(160, container.clientWidth || initW);
-        const h = Math.max(140, container.clientHeight || initH);
+        const w = Math.max(180, container.clientWidth || initW);
+        const h = Math.max(160, container.clientHeight || initH);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h, false);
@@ -351,7 +343,6 @@ export default function HolographicSummit3D({
       resizeObserver.observe(container);
     }
 
-    // Pause animation loop cleanly when browser tab is hidden
     let rafId = 0;
     let running = !document.hidden;
     const clock = new THREE.Clock();
@@ -361,12 +352,12 @@ export default function HolographicSummit3D({
       rafId = window.requestAnimationFrame(renderFrame);
       const t = clock.getElapsedTime();
 
-      rootGroup.rotation.y += (targetRotY + Math.sin(t * 0.28) * 0.18 - rootGroup.rotation.y) * 0.04;
+      rootGroup.rotation.y += (targetRotY + Math.sin(t * 0.24) * 0.16 - rootGroup.rotation.y) * 0.04;
       rootGroup.rotation.x += (targetRotX - rootGroup.rotation.x) * 0.04;
-      outerRingGroup.rotation.y = t * 0.18;
-      innerRingGroup.rotation.y = -t * 0.24;
-      particles.rotation.y = t * 0.07;
-      particles.position.y = Math.sin(t * 0.65) * 0.05;
+      outerRingGroup.rotation.y = t * 0.14;
+      innerRingGroup.rotation.y = -t * 0.2;
+      particles.rotation.y = t * 0.05;
+      particles.position.y = Math.sin(t * 0.6) * 0.04;
 
       renderer.render(scene, camera);
     }
@@ -423,9 +414,9 @@ export default function HolographicSummit3D({
   return (
     <div
       ref={mountRef}
-      className={`relative h-full w-full overflow-hidden rounded-2xl bg-[#132625] ${className}`}
+      className={`relative h-full w-full ${className}`}
       role="img"
-      aria-label={`Interactive 3D Himalayan holographic summit and azimuth compass${statusCode ? ` for status ${statusCode}` : ""}`}
+      aria-label={`Interactive 3D Himalayan summit and azimuth compass${statusCode ? ` for status ${statusCode}` : ""}`}
     />
   );
 }
