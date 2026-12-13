@@ -11,10 +11,10 @@ export function VegMark({ className = "h-3.5 w-3.5" }) {
         height="13.6"
         rx="2"
         fill="#FFFFFF"
-        stroke="#2E6F40"
+        stroke="#1B5E3F"
         strokeWidth="1.6"
       />
-      <circle cx="8" cy="8" r="3.5" fill="#2E6F40" />
+      <circle cx="8" cy="8" r="3.5" fill="#1B5E3F" />
     </svg>
   );
 }
@@ -29,10 +29,10 @@ export function NonVegMark({ className = "h-3.5 w-3.5" }) {
         height="13.6"
         rx="2"
         fill="#FFFFFF"
-        stroke="#C0392B"
+        stroke="#B83227"
         strokeWidth="1.6"
       />
-      <path d="M8 4L12 11.4H4L8 4Z" fill="#C0392B" />
+      <path d="M8 4L12 11.4H4L8 4Z" fill="#B83227" />
     </svg>
   );
 }
@@ -45,8 +45,8 @@ export function DietBadge({ tag = "All", active = false }) {
       <span
         className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors duration-200 ${
           active
-            ? "border-[#2E6F40] bg-[#2E6F40]/8 font-semibold text-[#2E6F40]"
-            : "border-[#2A4356]/15 bg-[#F7F3EA]/75 font-medium text-[#2A4356] hover:border-[#2E6F40]/50 hover:text-[#2E6F40]"
+            ? "border-[#1B5E3F] bg-[#1B5E3F]/8 font-semibold text-[#1B5E3F]"
+            : "border-[#132625]/15 bg-[#F7F3EA]/75 font-medium text-[#132625] hover:border-[#1B5E3F]/50 hover:text-[#1B5E3F]"
         }`}
       >
         <VegMark className="h-3.5 w-3.5 shrink-0" />
@@ -60,8 +60,8 @@ export function DietBadge({ tag = "All", active = false }) {
       <span
         className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors duration-200 ${
           active
-            ? "border-[#C0392B] bg-[#C0392B]/8 font-semibold text-[#C0392B]"
-            : "border-[#2A4356]/15 bg-[#F7F3EA]/75 font-medium text-[#2A4356] hover:border-[#C0392B]/50 hover:text-[#C0392B]"
+            ? "border-[#B83227] bg-[#B83227]/8 font-semibold text-[#B83227]"
+            : "border-[#132625]/15 bg-[#F7F3EA]/75 font-medium text-[#132625] hover:border-[#B83227]/50 hover:text-[#B83227]"
         }`}
       >
         <NonVegMark className="h-3.5 w-3.5 shrink-0" />
@@ -75,8 +75,8 @@ export function DietBadge({ tag = "All", active = false }) {
       <span
         className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors duration-200 ${
           active
-            ? "border-[#9A5B0E] bg-[#D48822]/10 font-semibold text-[#9A5B0E]"
-            : "border-[#2A4356]/15 bg-[#F7F3EA]/75 font-medium text-[#2A4356] hover:border-[#D48822]/60 hover:text-[#9A5B0E]"
+            ? "border-[#9A5B0E] bg-[#C97A1B]/10 font-semibold text-[#9A5B0E]"
+            : "border-[#132625]/15 bg-[#F7F3EA]/75 font-medium text-[#132625] hover:border-[#C97A1B]/60 hover:text-[#9A5B0E]"
         }`}
       >
         <UtensilsCrossed className="h-3.5 w-3.5 shrink-0 text-[#9A5B0E]" />
@@ -89,8 +89,8 @@ export function DietBadge({ tag = "All", active = false }) {
     <span
       className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors duration-200 ${
         active
-          ? "border-[#2A4356] bg-[#2A4356] font-semibold text-[#FDFBF7]"
-          : "border-[#2A4356]/15 bg-white font-medium text-[#2A4356]/85 hover:border-[#2A4356]/30"
+          ? "border-[#132625] bg-[#132625] font-semibold text-[#FBF9F4]"
+          : "border-[#132625]/15 bg-white font-medium text-[#132625]/85 hover:border-[#132625]/30"
       }`}
     >
       <Utensils className="h-3.5 w-3.5 shrink-0" />
@@ -103,23 +103,23 @@ export function RushBadge({ level = "Moderate" }) {
   const key = String(level || "").toLowerCase();
   if (key.includes("low")) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2A4356]">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2E6F40]" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#132625]">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#1B5E3F]" aria-hidden="true" />
         <span>Low Rush</span>
       </span>
     );
   }
   if (key.includes("peak") || key.includes("high")) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2A4356]">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C0392B]" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#132625]">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B83227]" aria-hidden="true" />
         <span>Peak Rush</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2A4356]">
-      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D48822]" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#132625]">
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C97A1B]" aria-hidden="true" />
       <span>Moderate Rush</span>
     </span>
   );
@@ -129,23 +129,23 @@ export function RiskBadge({ level = "Moderate" }) {
   const key = String(level || "").toLowerCase();
   if (key.includes("low")) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2A4356]">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2E6F40]" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#132625]">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#1B5E3F]" aria-hidden="true" />
         <span>Low Risk</span>
       </span>
     );
   }
   if (key.includes("high")) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2A4356]">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C0392B]" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#132625]">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B83227]" aria-hidden="true" />
         <span>High Risk</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2A4356]">
-      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D48822]" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#132625]">
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C97A1B]" aria-hidden="true" />
       <span>Moderate Risk</span>
     </span>
   );

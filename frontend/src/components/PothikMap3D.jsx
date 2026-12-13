@@ -71,9 +71,9 @@ function buildMapStyle() {
         source: "hillshadeDem",
         paint: {
           "hillshade-exaggeration": 0.42,
-          "hillshade-shadow-color": "#162A2C",
-          "hillshade-highlight-color": "#FAF8F3",
-          "hillshade-accent-color": "#1F5E3B",
+          "hillshade-shadow-color": "#132625",
+          "hillshade-highlight-color": "#FBF9F4",
+          "hillshade-accent-color": "#1B5E3F",
         },
       },
     ],
@@ -87,7 +87,7 @@ function buildMapStyle() {
 function createPopupNode(title, subtitle = "", linkHref = "", linkLabel = "") {
   const wrap = document.createElement("div");
   wrap.style.fontFamily = "'Manrope', system-ui, sans-serif";
-  wrap.style.color = "#162A2C";
+  wrap.style.color = "#132625";
   wrap.style.minWidth = "150px";
   wrap.style.maxWidth = "230px";
 
@@ -117,7 +117,7 @@ function createPopupNode(title, subtitle = "", linkHref = "", linkLabel = "") {
     a.style.marginTop = "6px";
     a.style.fontSize = "11px";
     a.style.fontWeight = "700";
-    a.style.color = "#1F5E3B";
+    a.style.color = "#1B5E3F";
     a.style.textDecoration = "underline";
     wrap.appendChild(a);
   }
@@ -125,7 +125,7 @@ function createPopupNode(title, subtitle = "", linkHref = "", linkLabel = "") {
   return wrap;
 }
 
-function createDotElement(bgColor, sizePx = 14, borderColor = "#FAF8F3", haloColor = "") {
+function createDotElement(bgColor, sizePx = 14, borderColor = "#FBF9F4", haloColor = "") {
   const outer = document.createElement("div");
   outer.style.width = `${sizePx}px`;
   outer.style.height = `${sizePx}px`;
@@ -237,7 +237,7 @@ export default function PothikMap3D({
         filter: ["==", ["get", "status"], "alternate"],
         layout: { "line-join": "round", "line-cap": "round" },
         paint: {
-          "line-color": "#162A2C",
+          "line-color": "#132625",
           "line-width": 3.5,
           "line-opacity": 0.72,
           "line-dasharray": [2.2, 1.8],
@@ -265,7 +265,7 @@ export default function PothikMap3D({
         filter: ["==", ["get", "status"], "active"],
         layout: { "line-join": "round", "line-cap": "round" },
         paint: {
-          "line-color": "#FAF8F3",
+          "line-color": "#FBF9F4",
           "line-width": 7.5,
           "line-opacity": 0.85,
         },
@@ -278,7 +278,7 @@ export default function PothikMap3D({
         filter: ["==", ["get", "status"], "active"],
         layout: { "line-join": "round", "line-cap": "round" },
         paint: {
-          "line-color": "#1F5E3B",
+          "line-color": "#1B5E3F",
           "line-width": 4.5,
         },
       });
@@ -431,7 +431,7 @@ export default function PothikMap3D({
       boundsPoints.push(ll);
       addMarker(
         ll,
-        createDotElement("#162A2C", 15, "#FAF8F3"),
+        createDotElement("#132625", 15, "#FBF9F4"),
         createPopupNode(`Start: ${origPt.name}`, "Corridor departure point")
       );
     }
@@ -441,7 +441,7 @@ export default function PothikMap3D({
       boundsPoints.push(ll);
       addMarker(
         ll,
-        createDotElement("#1F5E3B", 17, "#FAF8F3", "rgba(31,94,59,0.22)"),
+        createDotElement("#1B5E3F", 17, "#FBF9F4", "rgba(31,94,59,0.22)"),
         createPopupNode(
           `Destination: ${destPt.name}`,
           activeRoute ? `${activeRoute.distance_km} km | ~${activeRoute.duration_min} min` : ""
@@ -470,7 +470,7 @@ export default function PothikMap3D({
       boundsPoints.push(ll);
       addMarker(
         ll,
-        createDotElement("#C87D1E", 12, "#FAF8F3"),
+        createDotElement("#C97A1B", 12, "#FBF9F4"),
         createPopupNode(pin.name || "Stoppage", pin.note || pin.type || "En-route halt")
       );
     });
@@ -483,7 +483,7 @@ export default function PothikMap3D({
         boundsPoints.push(ll);
         addMarker(
           ll,
-          createDotElement("#162A2C", 12, "#C87D1E"),
+          createDotElement("#132625", 12, "#C97A1B"),
           createPopupNode(o.name || "Friend", o.location || "Starting location")
         );
       });
@@ -493,7 +493,7 @@ export default function PothikMap3D({
         boundsPoints.push(ll);
         addMarker(
           ll,
-          createDotElement("#C87D1E", 17, "#FAF8F3", "rgba(200,125,30,0.28)"),
+          createDotElement("#C97A1B", 17, "#FBF9F4", "rgba(200,125,30,0.28)"),
           createPopupNode(
             `Fair Meet-Up: ${rec.name}`,
             `Avg ${rec.avg_eta_min} min | Spread ${rec.eta_spread_min} min`
@@ -527,7 +527,7 @@ export default function PothikMap3D({
       const ll = toLngLat(sLat, sLng);
       const stayMarker = addMarker(
         ll,
-        createDotElement("#1F5E3B", 18, "#FFFFFF", "rgba(31,94,59,0.32)"),
+        createDotElement("#1B5E3F", 18, "#FFFFFF", "rgba(31,94,59,0.32)"),
         createPopupNode(
           focusedStay.name || "Selected Stay",
           focusedStay.locality || focusedStay.note || focusedStay.type || "Verified local stay",
@@ -626,18 +626,18 @@ export default function PothikMap3D({
 
   if (webglError) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#162A2C] p-6 text-center text-[#FAF8F3]">
-        <AlertTriangle className="h-6 w-6 text-[#C87D1E]" />
+      <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#132625] p-6 text-center text-[#FBF9F4]">
+        <AlertTriangle className="h-6 w-6 text-[#C97A1B]" />
         <div>
           <p className="font-display text-base font-bold">3D Terrain requires WebGL</p>
-          <p className="mt-1 text-xs text-[#FAF8F3]/75">
+          <p className="mt-1 text-xs text-[#FBF9F4]/75">
             Your browser or graphics context paused WebGL rendering. Switch back to the lightweight 2D map.
           </p>
         </div>
         <button
           type="button"
           onClick={onFallback2D}
-          className="rounded-full bg-[#C87D1E] px-4 py-1.5 text-xs font-bold text-[#FAF8F3] transition hover:bg-[#b26c16] cursor-pointer"
+          className="rounded-full bg-[#C97A1B] px-4 py-1.5 text-xs font-bold text-[#FBF9F4] transition hover:bg-[#b26c16] cursor-pointer"
         >
           Switch to 2D Map
         </button>
@@ -646,7 +646,7 @@ export default function PothikMap3D({
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#162A2C]">
+    <div className="relative h-full w-full overflow-hidden bg-[#132625]">
       <div ref={containerRef} className="h-full w-full" />
 
       {/* Compact 3D Camera & Surface Controls (Bottom-Left) */}

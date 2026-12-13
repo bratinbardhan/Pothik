@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
+import usePageMeta from './hooks/usePageMeta';
+import NetworkStatusBanner from './components/NetworkStatusBanner';
+import StorageNoticeBanner from './components/StorageNoticeBanner';
+import InstallAppPrompt from './components/InstallAppPrompt';
+import { StatusRoutePage, NotFoundPage, OfflinePage } from './pages/StatusPages';
+import { TermsPage, PrivacyPage, DisclaimerPage, CookiesPage } from './pages/LegalPages';
+import { AboutPage, HelpPage } from './pages/AboutHelpPages';
 import ExploreTab from './components/ExploreTab';
 import RouteLiveTab from './components/RouteLiveTab';
 import BudgetSplitTab from './components/BudgetSplitTab';
@@ -345,7 +353,7 @@ function pickSaferOpenRoute(routes = [], currentRouteId = '') {
   return best;
 }
 
-export default function App() {
+function PothikPlannerWorkspace() {
   const [activeTab, setActiveTab] = useState('explore');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [liveLocation, setLiveLocation] = useState(() => readLiveLocationCache());
@@ -458,6 +466,16 @@ export default function App() {
     reduceMotion,
     highContrast,
   } = usePreferences();
+
+  usePageMeta({
+    title: '',
+    description:
+      'Plan honest-budget road trips across Siliguri, Darjeeling, Kalimpong, Dooars, and Sikkim with live hill corridors, 2D/3D mountain maps, Fair Meet-Up solving, and offline Trip Pass PDFs.',
+    path: '/',
+  });
+
+  const [searchParams] = useSearchParams();
+  const didHydrateQueryRef = useRef(false);
 
   const { scrollYProgress } = useScroll();
   const trailScaleX = useSpring(scrollYProgress, {
@@ -2019,8 +2037,80 @@ export default function App() {
     });
   }
 
+  useEffect(() => {
+    if (didHydrateQueryRef.current) return;
+    didHydrateQueryRef.current = true;
+
+    const qTab = String(searchParams.get('tab') || '').trim().toLowerCase();
+    const qDest = String(searchParams.get('dest') || '').trim();
+    const qDays = Number(searchParams.get('days'));
+    const qPax = Number(searchParams.get('pax'));
+    const qBudget = Number(searchParams.get('budget'));
+    const qA11y = searchParams.get('a11y');
+    const qAuth = searchParams.get('auth');
+
+    if (qA11y === '1') {
+      setA11yOpen(true);
+    }
+    if (qAuth === 'signin') {
+      setAuthMode('login');
+      setAuthOpen(true);
+    }
+
+    const hasValidDays = Number.isFinite(qDays) && qDays >= 1;
+    const hasValidPax = Number.isFinite(qPax) && qPax >= 1;
+    const hasValidBudget = Number.isFinite(qBudget) && qBudget >= 500;
+
+    const validDays = hasValidDays
+      ? Math.max(1, Math.min(14, Math.round(qDays)))
+      : tripDays;
+    const validPax = hasValidPax
+      ? Math.max(1, Math.min(12, Math.round(qPax)))
+      : members.length;
+    const validBudget = hasValidBudget
+      ? Math.round(qBudget)
+      : tripBudgetPerPersonInr;
+
+    if (hasValidDays) {
+      setTripDays(validDays);
+    }
+    if (hasValidPax) {
+      handleTravelersChange(validPax);
+    }
+    if (hasValidBudget) {
+      setTripBudgetPerPersonInr(validBudget);
+    }
+
+    const hasValidTab = ['explore', 'route', 'budget', 'crew'].includes(qTab);
+    if (hasValidTab) {
+      setActiveTab(qTab);
+      window.requestAnimationFrame(() => {
+        document.getElementById('planner-section')?.scrollIntoView({
+          behavior: reduceMotion ? 'auto' : 'smooth',
+        });
+      });
+    }
+
+    if (qDest) {
+      handleBuildTrip({
+        origin: activeOrigin || 'Siliguri',
+        originLat: null,
+        originLng: null,
+        destination: qDest,
+        destLat: null,
+        destLng: null,
+        days: validDays,
+        travelers: validPax,
+        budgetPerPerson: validBudget,
+      });
+    } else if (!hasValidTab) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
-    <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
+    <>
       {!reduceMotion && !highContrast && (
         <motion.div
           aria-hidden="true"
@@ -2030,6 +2120,12 @@ export default function App() {
       )}
       <CherryBlossomBg />
       <div className="relative z-10 min-h-screen flex flex-col overflow-x-clip bg-transparent text-[#132625] pb-20 lg:pb-0">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-[#132625] focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:text-[#FBF9F4] focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <HeroLanding
         origin={activeOrigin}
         destination={selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'}
@@ -2112,10 +2208,11 @@ export default function App() {
 
       {/* Collapsible Sidebar + Editorial Planner Workspace */}
       <ErrorBoundary>
-        <main
-          id="planner-section"
-          className="mx-auto -mt-2 flex w-full max-w-7xl flex-1 items-start gap-6 px-3.5 pt-4 pb-24 sm:px-6 lg:px-8 lg:pb-10 scroll-mt-6"
-        >
+        <div id="planner-section" className="flex w-full flex-1 flex-col scroll-mt-6">
+          <main
+            id="main-content"
+            className="mx-auto -mt-2 flex w-full max-w-7xl flex-1 items-start gap-6 px-3.5 pt-4 pb-24 sm:px-6 lg:px-8 lg:pb-10 scroll-mt-6"
+          >
           <DesktopSidebarNav
             activeTab={activeTab}
             collapsed={sidebarCollapsed}
@@ -2496,7 +2593,8 @@ export default function App() {
             </motion.div>
           </AnimatePresence>
           </div>
-        </main>
+          </main>
+        </div>
       </ErrorBoundary>
 
       <MountainFooter
@@ -2586,6 +2684,31 @@ export default function App() {
         onAuthSuccess={handleAuthSuccess}
       />
       </div>
+    </>
+  );
+}
+
+export default function App() {
+  const navigate = useNavigate();
+  const { reduceMotion } = usePreferences();
+
+  return (
+    <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
+      <NetworkStatusBanner onOpenOfflineGuide={() => navigate('/offline')} />
+      <Routes>
+        <Route path="/" element={<PothikPlannerWorkspace />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/disclaimer" element={<DisclaimerPage />} />
+        <Route path="/cookies" element={<CookiesPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/help" element={<HelpPage />} />
+        <Route path="/offline" element={<OfflinePage />} />
+        <Route path="/status/:code" element={<StatusRoutePage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+      <StorageNoticeBanner />
+      <InstallAppPrompt />
     </MotionConfig>
   );
 }

@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   ArrowUp,
   ArrowUpRight,
   Compass,
+  Download,
   Eye,
   MapPin,
   Phone,
@@ -10,6 +12,12 @@ import {
 } from "lucide-react";
 import { usePreferences } from "../context/PreferencesContext";
 import HeritagePanoramaSvg from "./HeritagePanoramaSvg";
+import PothikLinkPreview from "./PothikLinkPreview";
+import {
+  getPwaSnapshot,
+  subscribePwaState,
+  triggerPwaInstall,
+} from "../utils/pwa";
 
 const HERITAGE_RIBBON_ITEMS = [
   {
@@ -72,6 +80,58 @@ const HILL_HELPLINES = [
   { label: "Sikkim Hill Control", number: "03592-202637" },
 ];
 
+const TRUST_FOOTER_LINKS = [
+  {
+    to: "/about",
+    label: "About",
+    eyebrow: "Wayfarer Story",
+    desc: "Why Pothik (পথিক) was crafted for North Bengal, Dooars & Sikkim.",
+    badge: "3 min",
+  },
+  {
+    to: "/help",
+    label: "Help & Permits",
+    eyebrow: "Trail Guide",
+    desc: "Sikkim ILP/PAP permits, 3D maps, Fair Meet-Up & offline PDF FAQ.",
+    badge: "FAQ",
+  },
+  {
+    to: "/disclaimer",
+    label: "Hill Safety",
+    eyebrow: "Regional Advisory",
+    desc: "Monsoon landslide advisories, permits & offline readiness.",
+    badge: "Safety",
+  },
+  {
+    to: "/terms",
+    label: "Terms",
+    eyebrow: "Terms of Use",
+    desc: "Advisory guidance, shared rooms & open map attributions.",
+    badge: "Legal",
+  },
+  {
+    to: "/privacy",
+    label: "Privacy",
+    eyebrow: "Privacy Policy",
+    desc: "Zero ad trackers, transient GPS usage & local preference control.",
+    badge: "Privacy",
+  },
+  {
+    to: "/cookies",
+    label: "Cookies & Storage",
+    eyebrow: "Device Storage",
+    desc: "Transparent inventory of local keys with one-click reset.",
+    badge: "Controls",
+  },
+  {
+    to: "/status/404",
+    label: "Status Screens",
+    eyebrow: "Resilience",
+    desc: "Explore Pothik's 101–503 & Offline holographic status pages.",
+    badge: "101–503",
+  },
+];
+
 export default function MountainFooter({
   onNavigateTab,
   onSelectDestination,
@@ -79,6 +139,9 @@ export default function MountainFooter({
   onOpenAccessibility,
 }) {
   const { highContrast, reduceMotion, currency } = usePreferences();
+  const [pwa, setPwa] = useState(() => getPwaSnapshot());
+
+  useEffect(() => subscribePwaState(setPwa), []);
 
   function handleScrollTop() {
     window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
@@ -370,8 +433,32 @@ export default function MountainFooter({
             </div>
           </div>
 
+          {/* Hairline Trust, Legal & Status Link Row */}
+          <nav
+            aria-label="Trust, legal and status links"
+            className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-5 text-xs"
+          >
+            {TRUST_FOOTER_LINKS.map((item) => (
+              <PothikLinkPreview
+                key={item.to}
+                url={item.to}
+                eyebrow={item.eyebrow}
+                title={item.label}
+                description={item.desc}
+                metaBadge={item.badge}
+              >
+                <Link
+                  to={item.to}
+                  className="inline-flex min-h-[36px] items-center text-[#FBF9F4]/72 transition-colors hover:text-[#C97A1B]"
+                >
+                  {item.label}
+                </Link>
+              </PothikLinkPreview>
+            ))}
+          </nav>
+
           {/* Crisp Colophon & Tactile Back-to-Summit Button */}
-          <div className="mt-9 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5 text-xs text-[#FBF9F4]/65">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5 text-xs text-[#FBF9F4]/65">
             <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
               <span className="font-semibold text-[#FBF9F4]/90">
                 Pothik · Team CHRONEMICS&apos;
@@ -389,14 +476,28 @@ export default function MountainFooter({
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={handleScrollTop}
-              className="pothik-tactile-btn group inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-white/[0.045] px-4 text-xs font-semibold text-[#FBF9F4] hover:border-[#C97A1B] hover:bg-white/[0.1]"
-            >
-              <ArrowUp className="h-3.5 w-3.5 text-[#C97A1B] transition-transform duration-200 group-hover:-translate-y-0.5" />
-              <span>Back to summit</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {pwa.canInstall && !pwa.isInstalled && (
+                <button
+                  type="button"
+                  disabled={pwa.installing}
+                  onClick={triggerPwaInstall}
+                  className="pothik-tactile-btn inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#C97A1B]/55 bg-[#1B5E3F]/35 px-4 text-xs font-semibold text-[#FBF9F4] hover:border-[#C97A1B] hover:bg-[#1B5E3F]"
+                >
+                  <Download className="h-3.5 w-3.5 text-[#C97A1B]" />
+                  <span>{pwa.installing ? "Installing..." : "Install App"}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleScrollTop}
+                className="pothik-tactile-btn group inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-white/[0.045] px-4 text-xs font-semibold text-[#FBF9F4] hover:border-[#C97A1B] hover:bg-white/[0.1]"
+              >
+                <ArrowUp className="h-3.5 w-3.5 text-[#C97A1B] transition-transform duration-200 group-hover:-translate-y-0.5" />
+                <span>Back to summit</span>
+              </button>
+            </div>
           </div>
         </div>
 

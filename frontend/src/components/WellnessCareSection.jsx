@@ -109,16 +109,16 @@ export default function WellnessCareSection({
   }
 
   return (
-    <section className="space-y-6 text-[#2A4356]">
+    <section className="space-y-6 text-[#132625]">
       <div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-[#C0392B]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-[#B83227]">
           <HeartPulse className="h-3.5 w-3.5" />
           Wellness, First Aid &amp; Local Care
         </span>
-        <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#2A4356]">
+        <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#132625]">
           What to Carry &amp; What to Do If Someone Gets Sick
         </h2>
-        <p className="mt-1.5 max-w-3xl text-sm text-[#2A4356]/75">
+        <p className="mt-1.5 max-w-3xl text-sm text-[#132625]/75">
           Winding hill roads, sudden temperature drops, and changes in food or water can trigger motion sickness, colds, or stomach upset. Check with a doctor or pharmacist before departure if anyone has allergies or regular prescriptions.
         </p>
       </div>
@@ -126,21 +126,21 @@ export default function WellnessCareSection({
       {/* 2-Column Medical Pouch Checklist + What To Do Cards */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left: Interactive 12-Item Medical Pouch Checklist */}
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-[#132625]/12 bg-white p-6 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-lg font-bold text-[#2A4356]">Travel Medical Pouch Checklist</h3>
-            <span className="rounded-full bg-[#2E6F40]/12 px-2.5 py-1 text-xs font-semibold text-[#2E6F40]">
+            <h3 className="text-lg font-bold text-[#132625]">Travel Medical Pouch Checklist</h3>
+            <span className="rounded-full bg-[#1B5E3F]/12 px-2.5 py-1 text-xs font-semibold text-[#1B5E3F]">
               {packedCount} / {totalItems} packed
             </span>
           </div>
-          <p className="mb-4 text-xs text-[#2A4356]/65">
+          <p className="mb-4 text-xs text-[#132625]/65">
             Tap items as you pack your group&apos;s medical pouch so nothing is missed before departure.
           </p>
 
           <div className="space-y-4 text-sm">
             {MEDICAL_GROUPS.map((group) => (
               <div key={group.title}>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#2E6F40]">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#1B5E3F]">
                   {group.title}
                 </p>
                 <div className="space-y-1.5">
@@ -153,13 +153,13 @@ export default function WellnessCareSection({
                         type="checkbox"
                         checked={Boolean(packed[item.id])}
                         onChange={() => togglePacked(item.id)}
-                        className="mt-1 h-4 w-4 rounded accent-[#2E6F40]"
+                        className="mt-1 h-4 w-4 rounded accent-[#1B5E3F]"
                       />
                       <span
                         className={
                           packed[item.id]
-                            ? "text-[#2A4356]/45 line-through"
-                            : "text-[#2A4356]/85"
+                            ? "text-[#132625]/45 line-through"
+                            : "text-[#132625]/85"
                         }
                       >
                         {item.label}
@@ -173,40 +173,40 @@ export default function WellnessCareSection({
         </div>
 
         {/* Right: 4 Color-Coded Illness Response Cards */}
-        <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
-          <h3 className="text-lg font-bold text-[#2A4356]">What to Do If Someone Gets Sick</h3>
-          <p className="mt-1 mb-4 text-xs text-[#2A4356]/65">
+        <div className="rounded-2xl border border-[#132625]/12 bg-white p-6 shadow-sm">
+          <h3 className="text-lg font-bold text-[#132625]">What to Do If Someone Gets Sick</h3>
+          <p className="mt-1 mb-4 text-xs text-[#132625]/65">
             Practical steps for your group if a traveler feels unwell during the climb or stay:
           </p>
 
           <div className="space-y-3.5 text-xs sm:text-sm">
             <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5">
-              <p className="font-bold text-[#2A4356]">
+              <p className="font-bold text-[#132625]">
                 1. Motion Sickness &amp; Nausea on Winding Roads
               </p>
-              <p className="mt-1 leading-relaxed text-[#2A4356]/80">
+              <p className="mt-1 leading-relaxed text-[#132625]/80">
                 Take approved motion sickness tablets before the drive, avoid heavy meals right before climbing, look forward toward the horizon rather than screens, and keep ginger candies or plain crackers handy. Ask the driver to pause for fresh air if needed.
               </p>
             </div>
 
             <div className="rounded-xl border border-sky-200 bg-sky-50/80 p-3.5">
-              <p className="font-bold text-[#2A4356]">
+              <p className="font-bold text-[#132625]">
                 2. Colds, Chills, Sore Throat &amp; Fever
               </p>
-              <p className="mt-1 leading-relaxed text-[#2A4356]/80">
+              <p className="mt-1 leading-relaxed text-[#132625]/80">
                 Put on warm layered clothing right away so chills do not worsen a cold. Check temperature with a digital thermometer, use throat lozenges or appropriate OTC cold relief, and build in a slower rest morning.
               </p>
             </div>
 
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5">
-              <p className="font-bold text-[#2A4356]">3. Stomach Upset &amp; Dehydration</p>
-              <p className="mt-1 leading-relaxed text-[#2A4356]/80">
+              <p className="font-bold text-[#132625]">3. Stomach Upset &amp; Dehydration</p>
+              <p className="mt-1 leading-relaxed text-[#132625]/80">
                 Stick strictly to safe bottled or boiled water, sip ORS for hydration, and keep meals light. Use antacids for acidity or doctor-advised anti-diarrheal medication if needed.
               </p>
             </div>
 
             <div className="rounded-xl border border-rose-200 bg-rose-50/80 p-3.5">
-              <p className="font-bold text-[#C0392B]">4. When to Seek Local Medical Care</p>
+              <p className="font-bold text-[#B83227]">4. When to Seek Local Medical Care</p>
               <p className="mt-1 leading-relaxed text-[#7F1D1D]">
                 If fever, vomiting, stomach pain, dizziness, or breathing discomfort persists or worsens—or if anyone has pre-existing medical conditions—visit one of the nearby hospitals listed below right away.
               </p>
@@ -216,12 +216,12 @@ export default function WellnessCareSection({
       </div>
 
       {/* Nearby Hospitals & Medical Facilities Grid */}
-      <div className="rounded-2xl border border-[#2A4356]/12 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-[#132625]/12 bg-white p-6 shadow-sm">
         <div className="mb-4">
-          <h3 className="text-lg font-bold text-[#2A4356]">
+          <h3 className="text-lg font-bold text-[#132625]">
             Local Hospitals &amp; Medical Facilities near {destination}
           </h3>
-          <p className="mt-0.5 text-xs text-[#2A4356]/65">
+          <p className="mt-0.5 text-xs text-[#132625]/65">
             Keep these nearby locations handy in case a group member needs evaluation or diagnostic support.
           </p>
         </div>
@@ -230,25 +230,25 @@ export default function WellnessCareSection({
           {hospitals.map((h, idx) => (
             <div
               key={`${h.name}-${idx}`}
-              className="flex flex-col justify-between rounded-xl border border-[#2A4356]/12 bg-[#FDFBF7] p-4"
+              className="flex flex-col justify-between rounded-xl border border-[#132625]/12 bg-[#FBF9F4] p-4"
             >
               <div>
-                <span className="mb-2 inline-block rounded-md bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-[#C0392B]">
+                <span className="mb-2 inline-block rounded-md bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-[#B83227]">
                   {h.badge}
                 </span>
-                <h4 className="text-sm font-bold text-[#2A4356]">{h.name}</h4>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#2A4356]/70">{h.address}</p>
+                <h4 className="text-sm font-bold text-[#132625]">{h.name}</h4>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#132625]/70">{h.address}</p>
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-[#2A4356]/10 pt-3 text-xs">
-                <span className="inline-flex items-center gap-1 text-[#2A4356]/60">
-                  <MapPin className="h-3.5 w-3.5 text-[#D48822]" />
+              <div className="mt-4 flex items-center justify-between border-t border-[#132625]/10 pt-3 text-xs">
+                <span className="inline-flex items-center gap-1 text-[#132625]/60">
+                  <MapPin className="h-3.5 w-3.5 text-[#C97A1B]" />
                   Medical Care
                 </span>
                 <a
                   href={`https://maps.google.com/?q=${h.lat},${h.lng}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold text-[#2E6F40] hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-[#1B5E3F] hover:underline"
                 >
                   Open in Maps
                   <ExternalLink className="h-3 w-3" />
