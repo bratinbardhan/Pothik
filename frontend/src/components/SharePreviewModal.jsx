@@ -156,7 +156,7 @@ export default function SharePreviewModal({
           exit={reduceMotion ? { opacity: 0 } : { opacity: 0 }}
           transition={{ duration: 0.18 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#132625]/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#132625]/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
         >
           <motion.div
             role="dialog"
@@ -167,7 +167,7 @@ export default function SharePreviewModal({
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="pothik-safe-bottom max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-[#132625]/15 bg-[#FBF9F4] p-5 text-[#132625] shadow-2xl sm:max-w-2xl sm:rounded-2xl sm:p-6"
+            className="pothik-safe-bottom max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-[#132625]/15 bg-[#FBF9F4] p-5 text-[#132625] shadow-2xl sm:max-w-2xl sm:rounded-2xl sm:p-6"
           >
             {/* Mobile Sheet Handle */}
             <div
@@ -177,9 +177,9 @@ export default function SharePreviewModal({
 
             {/* Header */}
             <div className="flex items-start justify-between gap-3 border-b border-[#132625]/10 pb-3.5">
-              <div>
+              <div className="min-w-0">
                 <p className="pothik-eyebrow inline-flex items-center gap-1.5">
-                  <Link2 className="h-3.5 w-3.5 text-[#C97A1B]" />
+                  <Link2 className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" aria-hidden="true" />
                   <span>Link Preview &amp; Crew Share</span>
                 </p>
                 <h2
@@ -193,54 +193,60 @@ export default function SharePreviewModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close share preview modal"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#132625]/12 bg-[#FFFFFF] text-[#3B5250] transition hover:border-[#C97A1B] hover:text-[#132625]"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#132625]/12 bg-[#FFFFFF] text-[#3B5250] transition-colors hover:border-[#C97A1B] hover:text-[#132625] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B]"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            {/* 3D Holographic Expedition Pass Card */}
+            {/* 3D Holographic Expedition Pass Card (Harmonized Ivory Surface) */}
             <div className="mt-4">
               <HoloExpeditionCard
-                surface="pine"
+                surface="ivory"
                 tone="pine-gold"
-                maxTilt={5}
+                maxTilt={4}
                 className="p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <span className="font-mono-num inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#C97A1B]">
-                      <Compass className="h-3.5 w-3.5" />
+                  <div className="min-w-0 flex-1">
+                    <span className="font-mono-num inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#1B5E3F]">
+                      <Compass className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" aria-hidden="true" />
                       <span>{region}</span>
                     </span>
-                    <p className="font-display mt-1 text-xl font-bold text-[#FBF9F4] sm:text-2xl">
-                      {origin} <span className="text-[#C97A1B]">-&gt;</span> {destination}
+                    <p className="font-display mt-1 text-xl font-bold leading-snug text-[#132625] sm:text-2xl">
+                      {origin}{" "}
+                      <span className="text-[#C97A1B]" aria-hidden="true">
+                        &rarr;
+                      </span>{" "}
+                      {destination}
                     </p>
-                    <p className="mt-1 text-xs text-[#FBF9F4]/78">{routeName}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#3B5250]">
+                      {routeName}
+                    </p>
                   </div>
 
-                  <div className="rounded-xl border border-[#C97A1B]/45 bg-white/[0.06] px-3 py-2 text-right">
-                    <span className="font-mono-num block text-[10px] uppercase tracking-wider text-[#C97A1B]">
+                  <div className="shrink-0 rounded-xl border border-[#132625]/12 bg-[#F1ECE1]/70 px-3.5 py-2 text-end">
+                    <span className="font-mono-num block text-[10px] font-semibold uppercase tracking-wider text-[#1B5E3F]">
                       {tierLabel}
                     </span>
-                    <span className="font-mono-num block text-base font-bold text-[#FBF9F4]">
+                    <span className="font-mono-num mt-0.5 block text-base font-bold text-[#132625]">
                       {formatMoney(perPersonInr)}
-                      <span className="text-[11px] font-normal text-[#FBF9F4]/70">
+                      <span className="text-[11px] font-medium text-[#3B5250]">
                         /pax
                       </span>
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3 font-mono-num text-[11px] text-[#FBF9F4]/82">
-                  <span className="rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5">
+                <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[#132625]/10 pt-3 font-mono-num text-[11px] text-[#3B5250]">
+                  <span className="rounded-full border border-[#132625]/12 bg-[#FBF9F4] px-2.5 py-0.5 font-medium text-[#132625]">
                     {days} {days === 1 ? "Day" : "Days"}
                   </span>
-                  <span className="rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5">
+                  <span className="rounded-full border border-[#132625]/12 bg-[#FBF9F4] px-2.5 py-0.5 font-medium text-[#132625]">
                     {travelers} {travelers === 1 ? "Traveler" : "Travelers"}
                   </span>
                   {roomCode && roomCode !== "LOCAL-DRAFT" && (
-                    <span className="rounded-full border border-[#C97A1B]/55 bg-[#C97A1B]/15 px-2.5 py-0.5 text-[#C97A1B]">
+                    <span className="rounded-full border border-[#C97A1B]/50 bg-[#F1ECE1] px-2.5 py-0.5 font-semibold text-[#132625]">
                       Room: {roomCode}
                     </span>
                   )}
@@ -249,7 +255,7 @@ export default function SharePreviewModal({
             </div>
 
             {/* Live Messaging & Social Link Preview Mockup */}
-            <div className="mt-5 rounded-2xl border border-[#132625]/12 bg-[#F1ECE1]/70 p-4">
+            <div className="mt-5 rounded-2xl border border-[#132625]/10 bg-[#F1ECE1]/55 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.16em] text-[#3B5250]">
                   Social Link Preview Card (1200 x 630 OG)
@@ -259,11 +265,12 @@ export default function SharePreviewModal({
                     <button
                       key={p.id}
                       type="button"
+                      aria-pressed={platform === p.id}
                       onClick={() => setPlatform(p.id)}
-                      className={`min-h-[34px] rounded-full border px-3 text-[11px] font-semibold transition ${
+                      className={`min-h-[38px] rounded-full border px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B] sm:min-h-[34px] ${
                         platform === p.id
                           ? "border-[#132625] bg-[#132625] text-[#FBF9F4]"
-                          : "border-[#132625]/15 bg-[#FFFFFF] text-[#3B5250] hover:border-[#C97A1B] hover:text-[#132625]"
+                          : "border-[#132625]/12 bg-[#FFFFFF] text-[#3B5250] hover:border-[#C97A1B] hover:text-[#132625]"
                       }`}
                     >
                       {p.label}
@@ -273,15 +280,17 @@ export default function SharePreviewModal({
               </div>
 
               {/* Rendered Platform Preview Frame */}
-              <div className="mt-3.5 overflow-hidden rounded-2xl border border-[#132625]/15 bg-[#FFFFFF] shadow-sm">
-                <div className="relative aspect-[1200/630] w-full overflow-hidden bg-[#132625]">
+              <div className="mt-3.5 overflow-hidden rounded-2xl border border-[#132625]/12 bg-[#FFFFFF]">
+                <div className="relative aspect-[1200/630] w-full overflow-hidden bg-[#F1ECE1]">
                   <img
                     src="/og-preview.png"
                     alt="Pothik social share link preview banner"
-                    className="h-full w-full object-cover"
+                    width={1200}
+                    height={630}
+                    className="h-full w-full object-cover outline outline-1 -outline-offset-1 outline-black/10"
                   />
                   {platform === "x" && (
-                    <span className="font-mono-num absolute bottom-2.5 left-2.5 rounded-md bg-[#132625]/88 px-2 py-0.5 text-[10px] font-medium text-[#FBF9F4]">
+                    <span className="font-mono-num absolute bottom-2.5 left-2.5 rounded-md bg-[#132625]/90 px-2 py-0.5 text-[10px] font-medium text-[#FBF9F4]">
                       {shareHost}
                     </span>
                   )}
@@ -290,12 +299,12 @@ export default function SharePreviewModal({
                 <div
                   className={`p-3.5 ${
                     platform === "whatsapp"
-                      ? "border-l-4 border-l-[#1B5E3F] bg-[#FBF9F4]"
+                      ? "border-s-2 border-s-[#1B5E3F] bg-[#FBF9F4]"
                       : "bg-[#FFFFFF]"
                   }`}
                 >
                   <p className="font-mono-num flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-[#3B5250]">
-                    <Globe className="h-3 w-3 text-[#C97A1B]" />
+                    <Globe className="h-3 w-3 shrink-0 text-[#C97A1B]" aria-hidden="true" />
                     <span>{shareHost}</span>
                   </p>
                   <p className="font-display mt-1 text-base font-bold leading-snug text-[#132625]">
@@ -309,7 +318,7 @@ export default function SharePreviewModal({
             </div>
 
             {/* Shareable URL Bar & One-Tap Actions */}
-            <div className="mt-4 rounded-xl border border-[#132625]/12 bg-[#FFFFFF] px-3.5 py-2.5">
+            <div className="mt-4 min-w-0 rounded-xl border border-[#132625]/10 bg-[#FFFFFF] px-3.5 py-2.5">
               <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#3B5250]">
                 Direct Shareable Trip URL
               </p>
@@ -322,16 +331,16 @@ export default function SharePreviewModal({
               <button
                 type="button"
                 onClick={() => copyText(shareUrl, "link")}
-                className="pothik-tactile-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#1B5E3F] px-4 text-xs font-bold text-[#FBF9F4] transition hover:bg-[#132625]"
+                className="pothik-tactile-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#1B5E3F] px-4 text-xs font-bold text-[#FBF9F4] transition-colors hover:bg-[#132625] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF9F4]"
               >
                 {copiedMode === "link" ? (
                   <>
-                    <Check className="h-4 w-4 text-[#C97A1B]" />
+                    <Check className="h-4 w-4 shrink-0 text-[#C97A1B]" aria-hidden="true" />
                     <span>Link Copied</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="h-4 w-4" />
+                    <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Copy Trip Link</span>
                   </>
                 )}
@@ -340,16 +349,16 @@ export default function SharePreviewModal({
               <button
                 type="button"
                 onClick={() => copyText(whatsappInviteText, "invite")}
-                className="pothik-tactile-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#132625]/15 bg-[#FFFFFF] px-4 text-xs font-semibold text-[#132625] transition hover:border-[#C97A1B]"
+                className="pothik-tactile-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#132625]/15 bg-[#FFFFFF] px-4 text-xs font-semibold text-[#132625] transition-colors hover:border-[#C97A1B] hover:bg-[#FBF9F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B]"
               >
                 {copiedMode === "invite" ? (
                   <>
-                    <Check className="h-4 w-4 text-[#1B5E3F]" />
+                    <Check className="h-4 w-4 shrink-0 text-[#1B5E3F]" aria-hidden="true" />
                     <span>Invite Copied</span>
                   </>
                 ) : (
                   <>
-                    <MessageCircle className="h-4 w-4 text-[#1B5E3F]" />
+                    <MessageCircle className="h-4 w-4 shrink-0 text-[#1B5E3F]" aria-hidden="true" />
                     <span>Copy Crew Invite</span>
                   </>
                 )}
@@ -359,9 +368,9 @@ export default function SharePreviewModal({
                 <button
                   type="button"
                   onClick={handleNativeShare}
-                  className="pothik-tactile-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#C97A1B]/60 bg-[#F1ECE1] px-4 text-xs font-semibold text-[#132625] transition hover:bg-[#132625] hover:text-[#FBF9F4]"
+                  className="pothik-tactile-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#C97A1B]/55 bg-[#F1ECE1] px-4 text-xs font-semibold text-[#132625] transition-colors hover:bg-[#132625] hover:text-[#FBF9F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B]"
                 >
-                  <Share2 className="h-4 w-4 text-[#C97A1B]" />
+                  <Share2 className="h-4 w-4 shrink-0 text-[#C97A1B]" aria-hidden="true" />
                   <span>Share via Device</span>
                 </button>
               ) : (
@@ -369,9 +378,9 @@ export default function SharePreviewModal({
                   href={`https://wa.me/?text=${encodeURIComponent(whatsappInviteText)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="pothik-tactile-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#C97A1B]/60 bg-[#F1ECE1] px-4 text-xs font-semibold text-[#132625] transition hover:bg-[#132625] hover:text-[#FBF9F4]"
+                  className="pothik-tactile-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#C97A1B]/55 bg-[#F1ECE1] px-4 text-xs font-semibold text-[#132625] transition-colors hover:bg-[#132625] hover:text-[#FBF9F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B]"
                 >
-                  <MapPin className="h-4 w-4 text-[#C97A1B]" />
+                  <MapPin className="h-4 w-4 shrink-0 text-[#C97A1B]" aria-hidden="true" />
                   <span>Open in WhatsApp</span>
                 </a>
               )}

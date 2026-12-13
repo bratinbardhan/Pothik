@@ -167,7 +167,7 @@ const PERMITS_CHECKLIST = [
 
 function SectionHeader({ index, title }) {
   return (
-    <div className="border-b border-[#132625]/10 pb-3">
+    <div>
       <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C97A1B]">
         Chapter {index}
       </p>
@@ -195,10 +195,10 @@ export function AboutPage() {
       surface="pine"
       tone="pine-gold"
       maxTilt={5}
-      className="p-6 sm:p-8"
+      className="p-5 sm:p-7"
     >
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="max-w-2xl">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="max-w-2xl min-w-0">
           <div className="flex items-center gap-3.5">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#C97A1B]/70 bg-[#1B5E3F]/30">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -211,60 +211,60 @@ export function AboutPage() {
                 <circle cx="17.5" cy="6.5" r="2" fill="#C97A1B" />
               </svg>
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="font-mono-num text-[10px] uppercase tracking-[0.18em] text-[#C97A1B]">
                 Expedition Crest · Team CHRONEMICS&apos;
               </p>
-              <h2 className="font-display text-2xl font-bold leading-tight text-[#FBF9F4] sm:text-3xl">
+              <h2 className="font-display mt-0.5 text-2xl font-bold leading-tight text-[#FBF9F4] sm:text-3xl">
                 পথিক · The Wayfarer
               </h2>
             </div>
           </div>
 
-          <p className="font-display-italic mt-4 text-base leading-relaxed text-[#FBF9F4]/88 sm:text-lg">
+          <p className="font-display-italic mt-4 text-[15px] leading-relaxed text-[#FBF9F4]/90 sm:text-lg">
             &ldquo;Move lightly through steep slopes, pay honestly at local tables, and leave every mountain ridge calmer than you found it.&rdquo;
           </p>
         </div>
 
-        <div className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs text-[#FBF9F4]/90 lg:self-center">
-          <MapPin className="h-3.5 w-3.5 text-[#C97A1B]" />
-          <span className="font-mono-num text-[11px]">
+        <div className="inline-flex max-w-full shrink-0 items-center gap-2 self-start rounded-full border border-[#FFFFFF]/15 bg-[#FFFFFF]/[0.06] px-3.5 py-2 text-xs text-[#FBF9F4]/90 lg:self-center">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" aria-hidden="true" />
+          <span className="font-mono-num truncate text-[11px]">
             26.73°N · 88.40°E · Siliguri Gateway
           </span>
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-3 border-t border-white/12 pt-5 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+      <div className="mt-6 grid grid-cols-1 gap-3 border-t border-[#FFFFFF]/12 pt-5 sm:grid-cols-3">
+        <div className="rounded-2xl border border-[#FFFFFF]/12 bg-[#FFFFFF]/[0.04] p-4">
           <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.15em] text-[#C97A1B]">
             01 · Clarity
           </p>
-          <p className="font-display mt-1 text-lg font-bold text-[#FBF9F4]">
+          <p className="font-display mt-1.5 text-base font-bold leading-snug text-[#FBF9F4] sm:text-lg">
             Honest Budget Ceilings
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#FBF9F4]/72">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#FBF9F4]/78">
             Three transparent travel tiers matched strictly against your rupee cap.
           </p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+        <div className="rounded-2xl border border-[#FFFFFF]/12 bg-[#FFFFFF]/[0.04] p-4">
           <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.15em] text-[#C97A1B]">
             02 · Adaptation
           </p>
-          <p className="font-display mt-1 text-lg font-bold text-[#FBF9F4]">
+          <p className="font-display mt-1.5 text-base font-bold leading-snug text-[#FBF9F4] sm:text-lg">
             Real Hill Corridors
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#FBF9F4]/72">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#FBF9F4]/78">
             Primary routes paired with monsoon detours and 3D ridge topography.
           </p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+        <div className="rounded-2xl border border-[#FFFFFF]/12 bg-[#FFFFFF]/[0.04] p-4">
           <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.15em] text-[#C97A1B]">
             03 · Resilience
           </p>
-          <p className="font-display mt-1 text-lg font-bold text-[#FBF9F4]">
+          <p className="font-display mt-1.5 text-base font-bold leading-snug text-[#FBF9F4] sm:text-lg">
             Offline-First Safety
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#FBF9F4]/72">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#FBF9F4]/78">
             Portable PDF Trip Passes and instant hill helplines without data signal.
           </p>
         </div>
@@ -284,7 +284,10 @@ export function AboutPage() {
       sections={ABOUT_SECTIONS}
       heroSlot={heroCrest}
     >
-      <section id="meaning" className="scroll-mt-32 space-y-4">
+      <section
+        id="meaning"
+        className="scroll-mt-28 space-y-4 border-t border-[#132625]/10 pt-7 first:border-t-0 first:pt-0"
+      >
         <SectionHeader index="01" title='Why "Pothik" (পথিক)?' />
         <p className="text-sm leading-relaxed text-[#3B5250] sm:text-base">
           In Bengali literary and regional tradition, <span className="font-display-italic text-[#132625]">Pothik (পথিক)</span> means the mindful wayfarer — someone who travels with curiosity and respect for the terrain rather than rushing from checklist to checklist.
@@ -294,17 +297,18 @@ export function AboutPage() {
         </p>
       </section>
 
-      <section id="principles" className="scroll-mt-32 space-y-4">
+      <section
+        id="principles"
+        className="scroll-mt-28 space-y-4 border-t border-[#132625]/10 pt-7 first:border-t-0 first:pt-0"
+      >
         <SectionHeader index="02" title="Three Engineering & Travel Principles" />
         <div className="space-y-4">
           {TRAIL_PRINCIPLES.map((item, idx) => (
             <div
               key={item.index}
-              className={
-                idx % 2 === 1
-                  ? "pothik-paper-panel rounded-2xl p-5 sm:p-6"
-                  : "pothik-plate rounded-2xl p-5 sm:p-6"
-              }
+              className={`rounded-2xl border border-[#132625]/10 p-5 sm:p-6 ${
+                idx % 2 === 1 ? "bg-[#F1ECE1]/55" : "bg-[#FFFFFF]"
+              }`}
             >
               <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C97A1B]">
                 Principle {item.index}
@@ -320,7 +324,10 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section id="responsible" className="scroll-mt-32 space-y-4">
+      <section
+        id="responsible"
+        className="scroll-mt-28 space-y-4 border-t border-[#132625]/10 pt-7 first:border-t-0 first:pt-0"
+      >
         <SectionHeader index="03" title="Responsible Himalayan Travel Charter" />
         <p className="text-sm leading-relaxed text-[#3B5250] sm:text-base">
           Fragile tea slopes, alpine lakes, and elephant corridors depend on thoughtful travelers. Every Pothik itinerary encourages four quiet commitments:
@@ -329,9 +336,9 @@ export function AboutPage() {
           {CHARTER_PLEDGES.map((pledge) => (
             <div
               key={pledge.num}
-              className="rounded-2xl border border-[#132625]/12 bg-[#FFFFFF] p-5"
+              className="rounded-2xl border border-[#132625]/10 bg-[#FFFFFF] p-5"
             >
-              <span className="font-mono-num inline-flex h-7 items-center rounded-full bg-[#F1ECE1] px-2.5 text-[11px] font-bold text-[#C97A1B]">
+              <span className="font-mono-num inline-flex h-7 items-center rounded-full border border-[#132625]/10 bg-[#F1ECE1] px-2.5 text-[11px] font-bold text-[#132625]">
                 {pledge.num}
               </span>
               <h3 className="font-display mt-2.5 text-lg font-bold text-[#132625]">
@@ -345,14 +352,17 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section id="team" className="scroll-mt-32 space-y-4">
+      <section
+        id="team"
+        className="scroll-mt-28 space-y-4 border-t border-[#132625]/10 pt-7 first:border-t-0 first:pt-0"
+      >
         <SectionHeader index="04" title="Crafted by Team CHRONEMICS'" />
-        <div className="pothik-paper-panel rounded-3xl p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#C97A1B]/50 bg-[#132625] text-[#FBF9F4]">
-              <Mountain className="h-4 w-4 text-[#C97A1B]" />
+        <div className="rounded-2xl border border-[#132625]/12 bg-[#F1ECE1]/55 p-5 sm:p-6">
+          <div className="flex items-start gap-3.5">
+            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#132625]/12 bg-[#FFFFFF] text-[#1B5E3F]">
+              <Mountain className="h-4 w-4 text-[#C97A1B]" aria-hidden="true" />
             </span>
-            <div>
+            <div className="min-w-0">
               <h3 className="font-display text-xl font-bold text-[#132625]">
                 Siliguri Craft Note · Vibe Code 1.0
               </h3>
@@ -362,27 +372,27 @@ export function AboutPage() {
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2.5">
+          <div className="mt-5 flex flex-wrap gap-3">
             <Link
               to="/help"
-              className="pothik-tactile-btn inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1B5E3F] px-4 text-xs font-bold text-[#FBF9F4] transition hover:bg-[#132625]"
+              className="pothik-tactile-btn inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1B5E3F] ps-4 pe-5 text-xs font-bold text-[#FBF9F4] transition-colors hover:bg-[#132625] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F1ECE1]"
             >
-              <HelpCircle className="h-3.5 w-3.5 text-[#C97A1B]" />
+              <HelpCircle className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" aria-hidden="true" />
               <span>Help &amp; Permits Guide</span>
             </Link>
             <Link
               to="/disclaimer"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#132625]/18 bg-[#FFFFFF] px-4 text-xs font-semibold text-[#132625] transition hover:border-[#C97A1B]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#132625]/15 bg-[#FFFFFF] px-4 text-xs font-semibold text-[#132625] transition-colors hover:border-[#C97A1B] hover:bg-[#FBF9F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B]"
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#1B5E3F]" />
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]" aria-hidden="true" />
               <span>Hill Safety Disclaimer</span>
             </Link>
             <Link
-              to="/status/404"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#132625]/18 bg-[#FFFFFF] px-4 text-xs font-semibold text-[#132625] transition hover:border-[#C97A1B]"
+              to="/"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#132625]/15 bg-[#FFFFFF] px-4 text-xs font-semibold text-[#132625] transition-colors hover:border-[#C97A1B] hover:bg-[#FBF9F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B]"
             >
-              <Compass className="h-3.5 w-3.5 text-[#C97A1B]" />
-              <span>Inspect trail status screens</span>
+              <Compass className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" aria-hidden="true" />
+              <span>Open Trip Planner</span>
             </Link>
           </div>
         </div>
@@ -423,30 +433,40 @@ export function HelpPage() {
       readTime="5 min read"
       sections={HELP_SECTIONS}
     >
-      <section id="faq" className="scroll-mt-32 space-y-6">
+      <section
+        id="faq"
+        className="scroll-mt-28 space-y-6 border-t border-[#132625]/10 pt-7 first:border-t-0 first:pt-0"
+      >
         <SectionHeader index="01" title="Frequently Asked Questions" />
 
         <div className="space-y-6">
           {FAQ_GROUPS.map((group) => (
-            <div key={group.groupId} className="space-y-3">
+            <div key={group.groupId} className="space-y-2.5">
               <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[#1B5E3F]">
                 {group.groupTitle}
               </p>
 
-              <div className="divide-y divide-[#132625]/10 overflow-hidden rounded-2xl border border-[#132625]/12 bg-[#FFFFFF]">
+              <div className="divide-y divide-[#132625]/10 overflow-hidden rounded-2xl border border-[#132625]/10 bg-[#FFFFFF]">
                 {group.items.map((item) => {
                   const isOpen = openIds.includes(item.id);
                   const triggerId = `faq-trigger-${item.id}`;
                   const panelId = `faq-panel-${item.id}`;
                   return (
-                    <div key={item.id}>
+                    <div
+                      key={item.id}
+                      className={`border-s-2 transition-colors ${
+                        isOpen ? "border-s-[#C97A1B]" : "border-s-transparent"
+                      }`}
+                    >
                       <button
                         type="button"
                         id={triggerId}
                         aria-expanded={isOpen}
                         aria-controls={panelId}
                         onClick={() => toggleQuestion(item.id)}
-                        className="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#FBF9F4] sm:px-5"
+                        className={`flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C97A1B] sm:px-5 ${
+                          isOpen ? "bg-[#FBF9F4]" : "bg-[#FFFFFF] hover:bg-[#FBF9F4]"
+                        }`}
                       >
                         <span className="font-display text-base font-bold leading-snug text-[#132625] sm:text-lg">
                           {item.question}
@@ -481,7 +501,7 @@ export function HelpPage() {
                               duration: 0.18,
                               ease: [0.22, 1, 0.36, 1],
                             }}
-                            className="border-t border-[#132625]/[0.07] bg-[#FBF9F4]/80 px-4 py-4 sm:px-5"
+                            className="border-t border-[#132625]/[0.08] bg-[#FBF9F4] px-4 py-4 sm:px-5"
                           >
                             <p className="text-sm leading-relaxed text-[#3B5250]">
                               {item.answer}
@@ -498,7 +518,10 @@ export function HelpPage() {
         </div>
       </section>
 
-      <section id="permits-checklist" className="scroll-mt-32 space-y-4">
+      <section
+        id="permits-checklist"
+        className="scroll-mt-28 space-y-4 border-t border-[#132625]/10 pt-7 first:border-t-0 first:pt-0"
+      >
         <SectionHeader index="02" title="Regional Permits & Entry Checklist" />
         <p className="text-sm leading-relaxed text-[#3B5250]">
           Quick field reference for travelers crossing between West Bengal plains, Darjeeling hills, Dooars wildlife parks, and Sikkim valleys:
@@ -507,12 +530,15 @@ export function HelpPage() {
         {/* Mobile Stacked Cards (< 640px) */}
         <div className="space-y-3 sm:hidden">
           {PERMITS_CHECKLIST.map((row) => (
-            <div key={row.corridor} className="pothik-plate rounded-2xl p-4">
+            <div
+              key={row.corridor}
+              className="rounded-2xl border border-[#132625]/10 bg-[#FFFFFF] p-4"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-display text-lg font-bold text-[#132625]">
                   {row.corridor}
                 </h3>
-                <span className="font-mono-num rounded-full border border-[#132625]/15 bg-[#F1ECE1] px-2.5 py-0.5 text-[10px] font-semibold text-[#1B5E3F]">
+                <span className="font-mono-num shrink-0 rounded-full border border-[#132625]/12 bg-[#F1ECE1] px-2.5 py-0.5 text-[10px] font-semibold text-[#1B5E3F]">
                   {row.status}
                 </span>
               </div>
@@ -524,13 +550,19 @@ export function HelpPage() {
         </div>
 
         {/* Tablet & Desktop Table (sm:+) */}
-        <div className="hidden overflow-hidden rounded-2xl border border-[#132625]/12 bg-[#FFFFFF] sm:block">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead className="border-b border-[#132625]/12 bg-[#F1ECE1]">
+        <div className="hidden overflow-x-auto rounded-2xl border border-[#132625]/12 bg-[#FFFFFF] sm:block">
+          <table className="w-full border-collapse text-start text-xs">
+            <thead className="border-b border-[#132625]/12 bg-[#F1ECE1]/70">
               <tr>
-                <th className="px-4 py-3 font-semibold text-[#132625]">Corridor / Zone</th>
-                <th className="px-4 py-3 font-semibold text-[#132625]">Entry Requirement</th>
-                <th className="px-4 py-3 font-semibold text-[#132625]">Documents &amp; Local Notes</th>
+                <th scope="col" className="px-4 py-3 text-start font-semibold text-[#132625]">
+                  Corridor / Zone
+                </th>
+                <th scope="col" className="px-4 py-3 text-start font-semibold text-[#132625]">
+                  Entry Requirement
+                </th>
+                <th scope="col" className="px-4 py-3 text-start font-semibold text-[#132625]">
+                  Documents &amp; Local Notes
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#132625]/10">
@@ -552,23 +584,26 @@ export function HelpPage() {
         </div>
       </section>
 
-      <section id="helplines" className="scroll-mt-32 space-y-4">
+      <section
+        id="helplines"
+        className="scroll-mt-28 space-y-4 border-t border-[#132625]/10 pt-7 first:border-t-0 first:pt-0"
+      >
         <SectionHeader index="03" title="Direct Hill Helplines & Offline Support" />
-        <div className="pothik-pine-ledger rounded-3xl p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/12 pb-4">
+        <div className="rounded-2xl border border-[#132625]/12 bg-[#F1ECE1]/55 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#132625]/10 pb-4">
             <div>
               <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C97A1B]">
                 Direct Dial Directory
               </p>
-              <h3 className="font-display mt-1 text-2xl font-bold text-[#FBF9F4]">
+              <h3 className="font-display mt-1 text-2xl font-bold text-[#132625]">
                 Emergency &amp; Tourist Assistance
               </h3>
             </div>
             <Link
               to="/offline"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-4 text-xs font-semibold text-[#FBF9F4] transition hover:border-[#C97A1B] hover:bg-white/[0.12]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#132625]/15 bg-[#FFFFFF] px-4 text-xs font-semibold text-[#132625] transition-colors hover:border-[#C97A1B] hover:bg-[#FBF9F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B]"
             >
-              <WifiOff className="h-3.5 w-3.5 text-[#C97A1B]" />
+              <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" aria-hidden="true" />
               <span>Open Offline Signal Guide</span>
             </Link>
           </div>
@@ -578,33 +613,35 @@ export function HelpPage() {
               <a
                 key={item.label}
                 href={`tel:${item.number.replace(/[^0-9+]/g, "")}`}
-                className="group flex min-h-[48px] items-center justify-between gap-3 rounded-2xl border border-white/12 bg-white/[0.04] px-4 py-2.5 text-xs transition hover:border-[#C97A1B] hover:bg-white/[0.08]"
+                className="group flex min-h-[50px] items-center justify-between gap-3 rounded-2xl border border-[#132625]/10 bg-[#FFFFFF] px-4 py-2.5 text-xs transition-colors hover:border-[#C97A1B] hover:bg-[#FBF9F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B]"
               >
-                <span className="inline-flex items-center gap-2.5 font-medium text-[#FBF9F4]/88 group-hover:text-[#FBF9F4]">
-                  <Phone className="h-3.5 w-3.5 text-[#C97A1B]" />
-                  <span>{item.label}</span>
+                <span className="inline-flex min-w-0 items-center gap-2.5 font-semibold text-[#132625]">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F1ECE1] text-[#1B5E3F] transition-colors group-hover:bg-[#1B5E3F] group-hover:text-[#FBF9F4]">
+                    <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <span className="truncate">{item.label}</span>
                 </span>
-                <span className="font-mono-num text-sm font-bold text-[#C97A1B] group-hover:text-[#FBF9F4]">
+                <span className="font-mono-num shrink-0 text-sm font-bold text-[#1B5E3F] group-hover:text-[#132625]">
                   {item.number}
                 </span>
               </a>
             ))}
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-3 border-t border-white/12 pt-4">
+          <div className="mt-5 flex flex-wrap gap-3 border-t border-[#132625]/10 pt-4">
             <Link
               to="/disclaimer"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-4 text-xs font-semibold text-[#FBF9F4] transition hover:border-[#C97A1B]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#132625]/15 bg-[#FFFFFF] px-4 text-xs font-semibold text-[#132625] transition-colors hover:border-[#C97A1B] hover:bg-[#FBF9F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B]"
             >
               <span>Read Hill Safety Disclaimer</span>
-              <ArrowRight className="h-3.5 w-3.5 text-[#C97A1B]" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" aria-hidden="true" />
             </Link>
             <Link
               to="/cookies"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-4 text-xs font-semibold text-[#FBF9F4] transition hover:border-[#C97A1B]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#132625]/15 bg-[#FFFFFF] px-4 text-xs font-semibold text-[#132625] transition-colors hover:border-[#C97A1B] hover:bg-[#FBF9F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B]"
             >
               <span>Manage Storage &amp; Cache</span>
-              <ArrowRight className="h-3.5 w-3.5 text-[#C97A1B]" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" aria-hidden="true" />
             </Link>
           </div>
         </div>
