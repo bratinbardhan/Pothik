@@ -1600,6 +1600,8 @@ export default function RouteLiveTab({
                                   ? `${Number(item.lat).toFixed(4)}°N · ${Number(item.lng).toFixed(4)}°E`
                                   : ""
                               }
+                              imageSrc="/previews/map-route.png"
+                              previewVariant="map"
                               external={true}
                               showTouchTrigger={true}
                             >
