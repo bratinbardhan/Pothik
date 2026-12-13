@@ -24,7 +24,7 @@ function buildShareUrl({ destination, days, travelers, budgetCapInr, roomCode })
   const baseOrigin =
     typeof window !== "undefined" && window.location?.origin
       ? window.location.origin
-      : "https://pothik.app";
+      : "https://pothik-planner.vercel.app";
   const params = new URLSearchParams();
   if (destination) params.set("dest", destination);
   if (days) params.set("days", String(days));
@@ -89,7 +89,7 @@ export default function SharePreviewModal({
     try {
       return new URL(shareUrl).host;
     } catch {
-      return "pothik.app";
+      return "pothik-planner.vercel.app";
     }
   }, [shareUrl]);
 
@@ -283,7 +283,7 @@ export default function SharePreviewModal({
               <div className="mt-3.5 overflow-hidden rounded-2xl border border-[#132625]/12 bg-[#FFFFFF]">
                 <div className="relative aspect-[1200/630] w-full overflow-hidden bg-[#F1ECE1]">
                   <img
-                    src="/og-preview.png"
+                    src="/og-preview.png?v=3"
                     alt="Pothik social share link preview banner"
                     width={1200}
                     height={630}

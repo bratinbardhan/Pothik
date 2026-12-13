@@ -86,112 +86,34 @@ const TRUST_FOOTER_LINKS = [
   {
     to: "/about",
     label: "About Pothik",
-    eyebrow: "Wayfarer Chronicle",
-    desc: "Why Pothik (পথিক) was crafted for North Bengal, Dooars & Sikkim.",
-    badge: "3 min",
-    imageSrc: "/previews/about.png",
-    previewVariant: "heritage",
+    desc: "Story, ethos & craft behind Pothik for North Bengal, Dooars & Sikkim.",
   },
   {
     to: "/help",
     label: "Help & Permits",
-    eyebrow: "Trail & Permit Guide",
-    desc: "Sikkim ILP/PAP permits, 3D maps, Fair Meet-Up & offline PDF FAQ.",
-    badge: "FAQ",
-    imageSrc: "/previews/help.png",
-    previewVariant: "permits",
+    desc: "FAQ on Sikkim ILP/PAP permits, 3D maps, budget caps & offline passes.",
   },
   {
     to: "/disclaimer",
     label: "Hill Safety",
-    eyebrow: "Himalayan Advisory",
-    desc: "Monsoon landslide advisories, permits & offline readiness.",
-    badge: "Safety",
-    imageSrc: "/previews/safety.png",
-    previewVariant: "safety",
+    desc: "Monsoon corridor advisories, local permits & emergency helplines.",
   },
   {
     to: "/terms",
     label: "Terms",
-    eyebrow: "Trail Charter",
-    desc: "Advisory guidance, shared rooms & open map attributions.",
-    badge: "Legal",
-    imageSrc: "/previews/terms.png",
-    previewVariant: "legal",
+    desc: "Advisory estimates, shared crew rooms & map attributions.",
   },
   {
     to: "/privacy",
     label: "Privacy",
-    eyebrow: "Privacy-First",
-    desc: "Zero ad trackers, transient GPS usage & local preference control.",
-    badge: "Privacy",
-    imageSrc: "/previews/privacy.png",
-    previewVariant: "privacy",
+    desc: "Zero ad trackers, transient GPS usage & account privacy.",
   },
   {
     to: "/cookies",
     label: "Cookies & Storage",
-    eyebrow: "On-Device Storage",
-    desc: "Transparent inventory of local keys with one-click reset.",
-    badge: "Controls",
-    imageSrc: "/previews/cookies.png",
-    previewVariant: "privacy",
+    desc: "Inspect local device keys and reset display or offline settings.",
   },
 ];
-
-function FooterNatureOrnament({ index = 0 }) {
-  const kind = index % 5;
-
-  if (kind === 0) {
-    // Darjeeling first-flush tea sprig
-    return (
-      <svg width="20" height="14" viewBox="0 0 20 14" fill="none" aria-hidden="true" className="shrink-0 opacity-75">
-        <path d="M10 12.5V4.5" stroke="#C97A1B" strokeWidth="1.1" strokeLinecap="round" />
-        <path d="M10 9.5C6.5 9.5 4.2 7.5 3.5 4.5C6.8 4.4 9.2 6.1 10 9.5Z" stroke="#1B5E3F" strokeWidth="1.15" strokeLinejoin="round" />
-        <path d="M10 8.5C13.5 8.5 15.8 6.5 16.5 3.5C13.2 3.4 10.8 5.1 10 8.5Z" stroke="#C97A1B" strokeWidth="1.1" strokeLinejoin="round" />
-        <circle cx="10" cy="2.6" r="1.2" fill="#C97A1B" />
-      </svg>
-    );
-  }
-
-  if (kind === 1) {
-    // Miniature twin Himalayan summit crest & dawn sun
-    return (
-      <svg width="22" height="14" viewBox="0 0 22 14" fill="none" aria-hidden="true" className="shrink-0 opacity-75">
-        <path d="M2 12L7.8 4.5L11.2 9L14.6 3.5L20 12" stroke="#FBF9F4" strokeOpacity="0.65" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="17.2" cy="3.2" r="1.4" fill="#C97A1B" />
-      </svg>
-    );
-  }
-
-  if (kind === 2) {
-    // Expedition four-point brass compass star
-    return (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0 opacity-75">
-        <path d="M8 1.5L9.5 6.5L14.5 8L9.5 9.5L8 14.5L6.5 9.5L1.5 8L6.5 6.5L8 1.5Z" stroke="#C97A1B" strokeWidth="1.05" strokeLinejoin="round" />
-        <circle cx="8" cy="8" r="1.25" fill="#FBF9F4" fillOpacity="0.85" />
-      </svg>
-    );
-  }
-
-  if (kind === 3) {
-    // Dooars pine silhouette
-    return (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0 opacity-75">
-        <path d="M8 1.8L4.5 6.8H6.5L3.6 11.2H12.4L9.5 6.8H11.5L8 1.8Z" stroke="#1B5E3F" strokeWidth="1.15" strokeLinejoin="round" />
-        <path d="M8 11.2V14.2" stroke="#C97A1B" strokeWidth="1.15" strokeLinecap="round" />
-      </svg>
-    );
-  }
-
-  // Teesta valley flowing river contour wave
-  return (
-    <svg width="24" height="12" viewBox="0 0 24 12" fill="none" aria-hidden="true" className="shrink-0 opacity-75">
-      <path d="M1.5 6.5C4.5 3.2 7.5 3.2 10.5 6.5C13.5 9.8 16.5 9.8 22.5 5.2" stroke="#C97A1B" strokeWidth="1.15" strokeLinecap="round" />
-      <path d="M4.5 9.2C7.2 7.2 9.8 7.2 12.5 9.2" stroke="#FBF9F4" strokeOpacity="0.45" strokeWidth="1" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 export default function MountainFooter({
   onNavigateTab,
@@ -486,27 +408,18 @@ export default function MountainFooter({
             </div>
           </div>
 
-          {/* Full-Width Trust, Safety & Regional Guide Row */}
+          {/* Centered Trust, Safety & Regional Guide Row */}
           <div className="mt-8 border-t border-white/10 pt-5">
             <nav
               aria-label="Trust, safety and regional guide links"
-              className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs md:flex-nowrap md:justify-between md:gap-x-0"
+              className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 text-xs sm:gap-x-5"
             >
               {TRUST_FOOTER_LINKS.map((item, idx) => (
                 <React.Fragment key={item.to}>
-                  <PothikLinkPreview
-                    url={item.to}
-                    eyebrow={item.eyebrow}
-                    title={item.label}
-                    description={item.desc}
-                    metaBadge={item.badge}
-                    imageSrc={item.imageSrc}
-                    previewVariant={item.previewVariant}
-                    className="shrink-0"
-                  >
+                  <PothikLinkPreview description={item.desc}>
                     <Link
                       to={item.to}
-                      className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-md px-1 font-medium text-[#FBF9F4]/80 transition-colors hover:text-[#C97A1B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#132625] md:min-h-[40px]"
+                      className="inline-flex min-h-[38px] items-center whitespace-nowrap rounded-md px-1 font-medium text-[#FBF9F4]/78 transition-colors hover:text-[#C97A1B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A1B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#132625]"
                     >
                       {item.label}
                     </Link>
@@ -515,12 +428,8 @@ export default function MountainFooter({
                   {idx < TRUST_FOOTER_LINKS.length - 1 && (
                     <span
                       aria-hidden="true"
-                      className="hidden min-w-0 flex-1 items-center justify-center gap-1.5 px-1.5 md:flex lg:gap-2.5 lg:px-3"
-                    >
-                      <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#FBF9F4]/12 to-[#C97A1B]/30" />
-                      <FooterNatureOrnament index={idx} />
-                      <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#FBF9F4]/12 to-[#C97A1B]/30" />
-                    </span>
+                      className="hidden h-1 w-1 rounded-full bg-[#C97A1B]/55 sm:inline-block"
+                    />
                   )}
                 </React.Fragment>
               ))}
