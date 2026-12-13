@@ -887,3 +887,97 @@ html[data-high-contrast="true"] .pothik-heritage-marquee-track {
 html[data-high-contrast="true"] footer .bg-\[\#132625\] {
   background: #0b131a !important;
 }
+
+/* Phase 7C: Himalayan Brass & Muga-Gold Holographic Foil Tilt Primitives */
+.pothik-holo-stage {
+  perspective: 1000px;
+}
+
+.pothik-holo-card {
+  --holo-x: 50%;
+  --holo-y: 50%;
+  --holo-rx: 0deg;
+  --holo-ry: 0deg;
+  --holo-opacity: 0;
+  transform: rotateX(var(--holo-rx)) rotateY(var(--holo-ry));
+  transform-style: preserve-3d;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 260ms ease;
+  will-change: transform;
+}
+
+.pothik-holo-prism {
+  opacity: calc(var(--holo-opacity) * 0.55);
+  background: linear-gradient(
+    118deg,
+    rgba(201, 122, 27, 0) 14%,
+    rgba(201, 122, 27, 0.2) 38%,
+    rgba(251, 249, 244, 0.16) 50%,
+    rgba(27, 94, 63, 0.22) 64%,
+    rgba(201, 122, 27, 0) 86%
+  );
+  background-size: 200% 200%;
+  background-position: var(--holo-x) var(--holo-y);
+  transition: opacity 280ms ease;
+}
+
+.pothik-holo-card[data-holo-tone="vermilion"] .pothik-holo-prism {
+  background: linear-gradient(
+    118deg,
+    rgba(184, 50, 39, 0) 14%,
+    rgba(184, 50, 39, 0.22) 40%,
+    rgba(251, 249, 244, 0.15) 52%,
+    rgba(201, 122, 27, 0.22) 66%,
+    rgba(184, 50, 39, 0) 86%
+  );
+}
+
+.pothik-holo-glare {
+  opacity: var(--holo-opacity);
+  background: radial-gradient(
+    360px circle at var(--holo-x) var(--holo-y),
+    rgba(251, 249, 244, 0.16) 0%,
+    rgba(201, 122, 27, 0.12) 34%,
+    rgba(19, 38, 37, 0) 70%
+  );
+  transition: opacity 280ms ease;
+}
+
+.pothik-holo-card[data-holo-surface="ivory"] .pothik-holo-glare {
+  background: radial-gradient(
+    340px circle at var(--holo-x) var(--holo-y),
+    rgba(201, 122, 27, 0.14) 0%,
+    rgba(27, 94, 63, 0.08) 38%,
+    rgba(251, 249, 244, 0) 72%
+  );
+}
+
+@media (pointer: coarse) {
+  .pothik-holo-card {
+    transform: none !important;
+  }
+  .pothik-holo-prism,
+  .pothik-holo-glare {
+    opacity: 0 !important;
+  }
+}
+
+html[data-reduce-motion="true"] .pothik-holo-card,
+html[data-high-contrast="true"] .pothik-holo-card {
+  transform: none !important;
+  transition: none !important;
+}
+
+html[data-high-contrast="true"] .pothik-holo-card {
+  background: #0b131a !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: none !important;
+}
+
+html[data-high-contrast="true"] .pothik-holo-card[data-holo-surface="ivory"] {
+  background: #ffffff !important;
+  color: #0b131a !important;
+  border: 2px solid #0b131a !important;
+}
