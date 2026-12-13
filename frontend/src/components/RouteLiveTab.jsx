@@ -1590,19 +1590,18 @@ export default function RouteLiveTab({
                               <span>Show on Map</span>
                             </button>
                             <PothikLinkPreview
-                              url={mapsUrl}
-                              eyebrow="Google Maps Directions"
                               title={item.name}
-                              description={item.locality || item.type || categoryLabel || debouncedDest}
+                              description={
+                                item.locality
+                                  ? `Google Maps directions · ${item.locality}`
+                                  : `Open Google Maps directions for ${item.name}`
+                              }
                               metaBadge={stayAmt > 0 ? `${formatMoney(stayAmt)}/night` : "Local Stay"}
                               coordsLabel={
                                 Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng))
                                   ? `${Number(item.lat).toFixed(4)}°N · ${Number(item.lng).toFixed(4)}°E`
                                   : ""
                               }
-                              imageSrc="/previews/map-route.png"
-                              previewVariant="map"
-                              external={true}
                               showTouchTrigger={true}
                             >
                               <a
