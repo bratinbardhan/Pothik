@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { usePreferences } from "../context/PreferencesContext";
 import HeritagePanoramaSvg from "./HeritagePanoramaSvg";
+import { InstallGuideModal } from "./InstallAppPrompt";
 import PothikLinkPreview from "./PothikLinkPreview";
 import {
   getPwaSnapshot,
@@ -199,6 +200,7 @@ export default function MountainFooter({
 }) {
   const { highContrast, reduceMotion, currency } = usePreferences();
   const [pwa, setPwa] = useState(() => getPwaSnapshot());
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
 
   useEffect(() => subscribePwaState(setPwa), []);
 
@@ -236,6 +238,7 @@ export default function MountainFooter({
     : [...HERITAGE_RIBBON_ITEMS, ...HERITAGE_RIBBON_ITEMS];
 
   return (
+    <>
     <footer className="relative mt-16 w-full overflow-hidden text-[#FBF9F4]">
       {/* Clean 3-Layer Himalayan Mountain Skyline Silhouette (Ivory -> Deep Pine-Slate) */}
       <div
@@ -553,11 +556,17 @@ export default function MountainFooter({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              {pwa.canInstall && !pwa.isInstalled && (
+              {!pwa.isInstalled && (pwa.canInstall || pwa.isIosSafari) && (
                 <button
                   type="button"
                   disabled={pwa.installing}
-                  onClick={triggerPwaInstall}
+                  onClick={() => {
+                    if (pwa.canInstall) {
+                      triggerPwaInstall();
+                    } else {
+                      setInstallGuideOpen(true);
+                    }
+                  }}
                   className="pothik-tactile-btn inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#C97A1B]/55 bg-[#1B5E3F]/35 px-4 text-xs font-semibold text-[#FBF9F4] hover:border-[#C97A1B] hover:bg-[#1B5E3F]"
                 >
                   <Download className="h-3.5 w-3.5 text-[#C97A1B]" />
@@ -581,5 +590,10 @@ export default function MountainFooter({
         <HeritagePanoramaSvg />
       </div>
     </footer>
+    <InstallGuideModal
+      open={installGuideOpen}
+      onClose={() => setInstallGuideOpen(false)}
+    />
+    </>
   );
 }
