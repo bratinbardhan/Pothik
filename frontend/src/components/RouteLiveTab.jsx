@@ -23,10 +23,13 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  Share2,
 } from "lucide-react";
 import PothikMap from "./PothikMap";
 import HimalayanTerrain3D from "./HimalayanTerrain3D";
 import PothikSelect from "./PothikSelect";
+import PothikLinkPreview from "./PothikLinkPreview";
+import SharePreviewModal from "./SharePreviewModal";
 import { DietBadge, RushBadge, RiskBadge } from "./SemanticBadges";
 import { planCorridorRoutes, getEnrouteHub, replanMidTrip, getItineraryDetails } from "../api";
 import { usePreferences } from "../context/PreferencesContext";
@@ -186,6 +189,7 @@ export default function RouteLiveTab({
   const [loadingRoutes, setLoadingRoutes] = useState(false);
   const [routeError, setRouteError] = useState("");
   const [focusedStay, setFocusedStay] = useState(null);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const [hub, setHub] = useState(null);
   const [details, setDetails] = useState(itineraryDetails);
@@ -630,15 +634,25 @@ export default function RouteLiveTab({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onGoToTab?.("budget")}
-            className="pothik-btn-primary pothik-tactile-btn group inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[#132625] px-4 py-2 text-xs sm:text-sm font-semibold text-[#FBF9F4] hover:bg-[#0D1B1A] cursor-pointer"
-          >
-            <Wallet className="h-4 w-4 text-[#C97A1B]" />
-            <span>Jump to Budget &amp; Split</span>
-            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-          </button>
+          <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              className="pothik-tactile-btn inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2 text-xs font-semibold text-[#132625] transition-colors hover:border-[#C97A1B] hover:bg-[#F1ECE1] cursor-pointer"
+            >
+              <Share2 className="h-3.5 w-3.5 text-[#C97A1B]" />
+              <span>Share Link</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onGoToTab?.("budget")}
+              className="pothik-btn-primary pothik-tactile-btn group inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[#132625] px-4 py-2 text-xs sm:text-sm font-semibold text-[#FBF9F4] hover:bg-[#0D1B1A] cursor-pointer"
+            >
+              <Wallet className="h-4 w-4 text-[#C97A1B]" />
+              <span>Jump to Budget &amp; Split</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+            </button>
+          </div>
         </div>
 
         {/* Inline Corridor Origin / Destination Selector */}
@@ -1479,6 +1493,7 @@ export default function RouteLiveTab({
                   stayAmt > 0
                     ? `${formatMoney(stayAmt)} / night`
                     : `${formatMoney(mealAmt)} / meal`;
+                const mapsUrl = `https://maps.google.com/?q=${Number(item.lat)},${Number(item.lng)}`;
 
                 return (
                   <motion.div
@@ -1574,15 +1589,30 @@ export default function RouteLiveTab({
                               <MapPin className="h-3 w-3" />
                               <span>Show on Map</span>
                             </button>
-                            <a
-                              href={`https://maps.google.com/?q=${Number(item.lat)},${Number(item.lng)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex min-h-[40px] items-center gap-1 px-1.5 text-[11px] font-semibold text-[#132625] underline underline-offset-2 transition-colors hover:text-[#C97A1B]"
+                            <PothikLinkPreview
+                              url={mapsUrl}
+                              eyebrow="Google Maps Directions"
+                              title={item.name}
+                              description={item.locality || item.type || categoryLabel || debouncedDest}
+                              metaBadge={stayAmt > 0 ? `${formatMoney(stayAmt)}/night` : "Local Stay"}
+                              coordsLabel={
+                                Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng))
+                                  ? `${Number(item.lat).toFixed(4)}°N · ${Number(item.lng).toFixed(4)}°E`
+                                  : ""
+                              }
+                              external={true}
+                              showTouchTrigger={true}
                             >
-                              <span>Google Maps</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
+                              <a
+                                href={mapsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[40px] items-center gap-1 px-1.5 text-[11px] font-semibold text-[#132625] underline underline-offset-2 transition-colors hover:text-[#C97A1B]"
+                              >
+                                <span>Google Maps</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            </PothikLinkPreview>
                           </div>
                         )}
                       </div>
@@ -1640,6 +1670,26 @@ export default function RouteLiveTab({
           </div>
         </div>
       </section>
+
+      <SharePreviewModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        tripData={{
+          origin: localOrigin || resolvedInitialOrigin,
+          destination: selectedOption?.destination_name || debouncedDest || destination,
+          region:
+            selectedOption?.region ||
+            routePlan?.destination_resolved?.region ||
+            "North Bengal & Eastern Himalayas",
+          days: safeDays,
+          travelers: safeTravelers,
+          per_person_inr:
+            budgetSnapshot?.perPersonInr ?? selectedOption?.per_person_inr ?? null,
+          matched_tier_label:
+            budgetSnapshot?.tierLabel || selectedOption?.matched_tier_label || null,
+          route_name: activeRoute?.name || "",
+        }}
+      />
     </div>
   );
 }
