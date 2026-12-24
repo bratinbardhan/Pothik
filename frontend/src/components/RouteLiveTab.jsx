@@ -30,7 +30,7 @@ import HimalayanTerrain3D from "./HimalayanTerrain3D";
 import PothikSelect from "./PothikSelect";
 import PothikLinkPreview from "./PothikLinkPreview";
 import SharePreviewModal from "./SharePreviewModal";
-import { DietBadge, RushBadge, RiskBadge } from "./SemanticBadges";
+import { DietBadge, RushBadge, RiskBadge, FieldVerificationStrip } from "./SemanticBadges";
 import { planCorridorRoutes, getEnrouteHub, replanMidTrip, getItineraryDetails } from "../api";
 import { usePreferences } from "../context/PreferencesContext";
 import {
@@ -166,6 +166,7 @@ export default function RouteLiveTab({
   onApplyReplan,
   onRevertReplan,
   onGoToTab,
+  onOpenExplain = null,
 }) {
   const { currency, formatMoney } = usePreferences();
   const selectRouteId = onActiveRouteChange || onSelectRouteId || setActiveRouteId;
@@ -615,6 +616,15 @@ export default function RouteLiveTab({
   const hasAlerts =
     Boolean(details?.wb_sk_alert?.active) || Boolean(details?.return_buffer_alert?.active);
 
+  const activeConstraintReport =
+    displayedReplan?.constraint_report ||
+    (blockedId ? routePlan?.constraint_report : null) ||
+    details?.constraint_report ||
+    itineraryDetails?.constraint_report ||
+    routePlan?.constraint_report ||
+    selectedOption?.constraint_report ||
+    null;
+
   return (
     <div className="space-y-6 text-[#132625]">
       {/* Section Header: Your journey at a glance */}
@@ -725,8 +735,16 @@ export default function RouteLiveTab({
         )}
       </section>
 
-      {/* Regional Safety Alerts Strip */}
-      {hasAlerts && (
+      {/* Field Verification Strip (strictly outside map containers) */}
+      {activeConstraintReport && (
+        <FieldVerificationStrip
+          report={activeConstraintReport}
+          onOpenDetails={onOpenExplain}
+        />
+      )}
+
+      {/* Regional Safety Alerts Strip (fallback when constraint report unavailable) */}
+      {!activeConstraintReport && hasAlerts && (
         <section
           className={`grid grid-cols-1 gap-4 ${
             details?.wb_sk_alert?.active && details?.return_buffer_alert?.active

@@ -522,6 +522,26 @@ function PothikPlannerWorkspace() {
     );
   }, [routePlan, activeRouteId]);
 
+  const activeConstraintReport = useMemo(() => {
+    const currentDest = String(
+      selectedOption?.destination_name || routePlan?.destination || ''
+    )
+      .trim()
+      .toLowerCase();
+    const replanMatches =
+      replanState?.constraint_report &&
+      currentDest &&
+      String(replanState.destination || '').trim().toLowerCase() === currentDest;
+    return (
+      (replanMatches ? replanState.constraint_report : null) ||
+      (routePlan?.detour_notice ? routePlan?.constraint_report : null) ||
+      itineraryDetails?.constraint_report ||
+      routePlan?.constraint_report ||
+      selectedOption?.constraint_report ||
+      null
+    );
+  }, [replanState, routePlan, itineraryDetails, selectedOption]);
+
   useEffect(() => {
     try {
       localStorage.setItem(LIVE_LOC_STORAGE_KEY, JSON.stringify(liveLocation));
@@ -2503,6 +2523,7 @@ function PothikPlannerWorkspace() {
                   budgetSnapshot={budgetSnapshot}
                   onApplyReplan={handleApplyReplan}
                   onRevertReplan={() => handleRevertReplan({ broadcast: true })}
+                  onOpenExplain={() => setExplainOpen(true)}
                   onGoToTab={(tabId) => {
                     setActiveTab(tabId);
                     scrollToPlanner();
@@ -2670,6 +2691,7 @@ function PothikPlannerWorkspace() {
         activeRouteId={activeRouteId}
         itineraryDetails={itineraryDetails}
         budgetResult={budgetResult}
+        constraintReport={activeConstraintReport}
       />
 
       <AccessibilityDrawer

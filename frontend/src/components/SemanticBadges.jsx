@@ -1,5 +1,16 @@
-import React from "react";
-import { UtensilsCrossed, Utensils } from "lucide-react";
+import React, { useState } from "react";
+import {
+  UtensilsCrossed,
+  Utensils,
+  ShieldCheck,
+  AlertTriangle,
+  AlertOctagon,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Compass,
+} from "lucide-react";
 
 export function VegMark({ className = "h-3.5 w-3.5" }) {
   return (
@@ -148,5 +159,234 @@ export function RiskBadge({ level = "Moderate" }) {
       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C97A1B]" aria-hidden="true" />
       <span>Moderate Risk</span>
     </span>
+  );
+}
+
+const CONSTRAINT_STATUS_META = {
+  verified: {
+    label: "Field Verified",
+    Icon: ShieldCheck,
+    pillClass: "border-[#1B5E3F]/30 bg-[#1B5E3F]/10 text-[#1B5E3F]",
+    stripClass: "border-[#1B5E3F]/25 bg-[#FBF9F4]",
+    headerTintClass: "bg-[#1B5E3F]/6",
+    accentText: "text-[#1B5E3F]",
+    dotClass: "bg-[#1B5E3F]",
+  },
+  advisory: {
+    label: "Field Advisory",
+    Icon: AlertTriangle,
+    pillClass: "border-[#C97A1B]/40 bg-[#C97A1B]/12 text-[#9A5B10]",
+    stripClass: "border-[#C97A1B]/35 bg-[#FBF9F4]",
+    headerTintClass: "bg-[#C97A1B]/8",
+    accentText: "text-[#9A5B10]",
+    dotClass: "bg-[#C97A1B]",
+  },
+  violation: {
+    label: "Schedule Alert",
+    Icon: AlertOctagon,
+    pillClass: "border-[#B83227]/35 bg-[#B83227]/10 text-[#B83227]",
+    stripClass: "border-[#B83227]/30 bg-[#FBF9F4]",
+    headerTintClass: "bg-[#B83227]/6",
+    accentText: "text-[#B83227]",
+    dotClass: "bg-[#B83227]",
+  },
+};
+
+function getConstraintMeta(status) {
+  const key = String(status || "verified").trim().toLowerCase();
+  return CONSTRAINT_STATUS_META[key] || CONSTRAINT_STATUS_META.verified;
+}
+
+export function ConstraintStatusBadge({ report, compact = false }) {
+  if (!report || typeof report !== "object") return null;
+
+  const meta = getConstraintMeta(report.status);
+  const StatusIcon = meta.Icon;
+  const warnings = Array.isArray(report.warnings) ? report.warnings : [];
+  const checkCount = Math.max(0, Number(report.rules_evaluated) || 0);
+  const titleHint = Array.isArray(report.badges)
+    ? report.badges.filter(Boolean).join(" · ")
+    : meta.label;
+
+  return (
+    <span
+      title={titleHint || meta.label}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-full border font-semibold ${
+        compact ? "px-2.5 py-0.5 text-[11px]" : "px-3 py-1 text-xs"
+      } ${meta.pillClass}`}
+    >
+      <StatusIcon className={compact ? "h-3 w-3 shrink-0" : "h-3.5 w-3.5 shrink-0"} aria-hidden="true" />
+      <span className="truncate">{meta.label}</span>
+      {compact && warnings.length > 0 && (
+        <span className="font-mono-num shrink-0 opacity-85">
+          · {warnings.length}
+        </span>
+      )}
+      {compact && warnings.length === 0 && checkCount > 0 && (
+        <span className="font-mono-num shrink-0 opacity-80">
+          · {checkCount}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function FieldVerificationStrip({ report, onOpenDetails = null }) {
+  const [expanded, setExpanded] = useState(false);
+
+  if (!report || typeof report !== "object") return null;
+
+  const meta = getConstraintMeta(report.status);
+  const warnings = Array.isArray(report.warnings) ? report.warnings : [];
+  const checksPassed = Array.isArray(report.checks_passed) ? report.checks_passed : [];
+  const checkCount = Math.max(
+    0,
+    Number(report.rules_evaluated) || checksPassed.length + warnings.length
+  );
+  const adjust = report.auto_adjustments || {};
+  const recDeparture = adjust.recommended_departure_hour || null;
+  const stagingHub = adjust.suggested_staging_hub || null;
+  const extraBufferMins = Math.max(0, Number(adjust.extra_buffer_mins) || 0);
+  const hasAutoAdjust = Boolean(recDeparture || stagingHub || extraBufferMins > 0);
+  const isVerified = String(report.status || "").toLowerCase() === "verified" && warnings.length === 0;
+
+  function handleDetailsClick() {
+    if (typeof onOpenDetails === "function") {
+      onOpenDetails();
+    } else {
+      setExpanded((prev) => !prev);
+    }
+  }
+
+  return (
+    <section
+      aria-label="Field verification summary"
+      className={`overflow-x-clip rounded-xl border ${meta.stripClass}`}
+    >
+      {/* Header Row */}
+      <div
+        className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${meta.headerTintClass}`}
+      >
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <ConstraintStatusBadge report={report} />
+            {checkCount > 0 && (
+              <span className="font-mono-num text-[11px] font-medium text-[#3B5250]">
+                {checkCount} {checkCount === 1 ? "check" : "checks"} {isVerified ? "verified" : "reviewed"}
+              </span>
+            )}
+          </div>
+          {report.summary && (
+            <p className="text-xs sm:text-sm font-medium leading-snug text-[#132625]">
+              {report.summary}
+            </p>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleDetailsClick}
+          aria-expanded={onOpenDetails ? undefined : expanded}
+          className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/35 hover:bg-[#F1ECE1] sm:w-auto cursor-pointer"
+        >
+          <span>{onOpenDetails ? "Why / Details" : expanded ? "Hide details" : "Why / Details"}</span>
+          {!onOpenDetails && (expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />)}
+        </button>
+      </div>
+
+      {/* Verified Compact Confirmation Row */}
+      {isVerified && checksPassed.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[#1B5E3F]/15 px-4 py-2.5 text-xs text-[#3B5250]">
+          {checksPassed.slice(0, 3).map((item, idx) => (
+            <span key={`${item}-${idx}`} className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]" aria-hidden="true" />
+              <span>{item}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Auto-Adjustment Guidance Line */}
+      {hasAutoAdjust && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[#132625]/10 bg-[#F1ECE1]/60 px-4 py-2 text-xs text-[#132625]">
+          {recDeparture && (
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" aria-hidden="true" />
+              <span>
+                Suggested start:{" "}
+                <strong className="font-mono-num font-semibold">{recDeparture}</strong>
+              </span>
+            </span>
+          )}
+          {stagingHub && (
+            <span className="inline-flex items-center gap-1.5">
+              <Compass className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]" aria-hidden="true" />
+              <span>
+                Staging stop: <strong className="font-semibold">{stagingHub}</strong>
+              </span>
+            </span>
+          )}
+          {extraBufferMins > 0 && (
+            <span className="font-mono-num inline-flex items-center rounded-md border border-[#132625]/12 bg-[#FBF9F4] px-2 py-0.5 text-[11px] font-semibold text-[#132625]">
+              +{extraBufferMins}m buffer
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Concise Stacked Warning Rows */}
+      {warnings.length > 0 && (
+        <div className="divide-y divide-[#132625]/10 border-t border-[#132625]/10">
+          {warnings.map((warn, idx) => {
+            const wMeta = getConstraintMeta(warn?.severity);
+            const bufMins = Math.max(0, Number(warn?.time_buffer_mins) || 0);
+            return (
+              <div key={`${warn?.title || "warning"}-${idx}`} className="px-4 py-3 text-xs">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${wMeta.dotClass}`} aria-hidden="true" />
+                    <span className={`font-display text-sm font-bold ${wMeta.accentText}`}>
+                      {warn?.title}
+                    </span>
+                  </div>
+                  {bufMins > 0 && (
+                    <span className="font-mono-num shrink-0 rounded-md border border-[#132625]/12 bg-[#F1ECE1] px-2 py-0.5 text-[11px] font-semibold text-[#132625]">
+                      +{bufMins}m buffer
+                    </span>
+                  )}
+                </div>
+                {expanded && warn?.reason && (
+                  <p className="mt-1 pl-3.5 leading-relaxed text-[#3B5250]">
+                    {warn.reason}
+                  </p>
+                )}
+                {warn?.remediation && (
+                  <p className="mt-1 pl-3.5 leading-relaxed text-[#132625]/85">
+                    {warn.remediation}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Inline Passed Checks when Expanded Without Drawer */}
+      {!onOpenDetails && expanded && !isVerified && checksPassed.length > 0 && (
+        <div className="border-t border-[#132625]/10 bg-[#F1ECE1]/45 px-4 py-2.5 text-xs">
+          <div className="mb-1.5 font-mono-num text-[10px] font-semibold uppercase tracking-[0.14em] text-[#3B5250]">
+            Verified Checks
+          </div>
+          <ul className="space-y-1 text-[#3B5250]">
+            {checksPassed.map((item, idx) => (
+              <li key={`${item}-${idx}`} className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1B5E3F]" aria-hidden="true" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }
