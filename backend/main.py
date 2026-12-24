@@ -1,11 +1,16 @@
+from collections import OrderedDict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 import json
 import logging
+import math
+import os
 import re
 import sqlite3
-from typing import Optional
-from fastapi import FastAPI, Header, HTTPException, Response, WebSocket, WebSocketDisconnect
+import threading
+import time
+from typing import Deque, Dict, List, Optional, Tuple
+from fastapi import FastAPI, Header, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from db import init_db, get_connection
 from schemas import (
@@ -94,21 +99,169 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Pothik API", version="0.1.0", lifespan=lifespan)
+APP_VERSION = "2.6.0"
+V2_FEATURES: Tuple[str, ...] = (
+    "F22_constraints",
+    "F23_offline_sync",
+    "F24_proactive_triggers",
+    "F25_offline_maps_upi",
+    "F26_field_dossier_pdf",
+)
+
+DEFAULT_CORS_ORIGINS: List[str] = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+    "https://pothik-planner.vercel.app",
+]
+
+SECURITY_HEADERS: Tuple[Tuple[bytes, bytes], ...] = (
+    (b"x-content-type-options", b"nosniff"),
+    (b"x-frame-options", b"DENY"),
+    (b"referrer-policy", b"strict-origin-when-cross-origin"),
+    (b"permissions-policy", b"camera=(), microphone=(), geolocation=(self)"),
+)
+
+RATE_LIMIT_WINDOW_S = 60.0
+RATE_LIMIT_MAX_BUCKETS = 2048
+RATE_LIMITS: Dict[str, int] = {
+    "dossier_export": 30,
+    "sync_ops": 60,
+    "proactive_check": 60,
+}
+
+_rate_limit_lock = threading.Lock()
+_rate_limit_buckets: "OrderedDict[Tuple[str, str], Deque[float]]" = OrderedDict()
+_rate_limit_last_prune: float = 0.0
+
+
+def _resolve_cors_origins() -> List[str]:
+    origins = list(DEFAULT_CORS_ORIGINS)
+    seen = set(origins)
+    raw_env = os.getenv("ALLOWED_ORIGINS", "")
+    for item in raw_env.split(","):
+        candidate = item.strip().rstrip("/")
+        # Never permit wildcard '*' alongside allow_credentials=True.
+        if not candidate or candidate == "*":
+            continue
+        if candidate not in seen:
+            origins.append(candidate)
+            seen.add(candidate)
+    return origins
+
+
+class SecurityHeadersMiddleware:
+    """Attach production HTTP security headers without altering CORS or WebSocket flows."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                raw_headers = list(message.get("headers") or [])
+                existing_names = {k.lower() for k, _ in raw_headers}
+                for header_name, header_value in SECURITY_HEADERS:
+                    if header_name not in existing_names:
+                        raw_headers.append((header_name, header_value))
+                message = {**message, "headers": raw_headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+def reset_rate_limits() -> None:
+    """Clear all in-memory rate-limit buckets (for tests and maintenance)."""
+    global _rate_limit_last_prune
+    with _rate_limit_lock:
+        _rate_limit_buckets.clear()
+        _rate_limit_last_prune = 0.0
+
+
+def _extract_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        first_ip = forwarded.split(",", 1)[0].strip()
+        if first_ip:
+            return first_ip[:64]
+    if request.client and request.client.host:
+        return str(request.client.host)[:64]
+    return "unknown"
+
+
+def _prune_rate_limit_buckets_locked(now: float, window_s: float) -> None:
+    global _rate_limit_last_prune
+    cutoff = now - window_s
+    stale_keys: List[Tuple[str, str]] = []
+    for bucket_key, dq in _rate_limit_buckets.items():
+        while dq and dq[0] <= cutoff:
+            dq.popleft()
+        if not dq:
+            stale_keys.append(bucket_key)
+    for bucket_key in stale_keys:
+        del _rate_limit_buckets[bucket_key]
+    _rate_limit_last_prune = now
+
+
+def _enforce_rate_limit(request: Request, bucket_name: str) -> None:
+    if os.getenv("POTHIK_DISABLE_RATE_LIMIT", "").strip().lower() in {"1", "true", "yes", "on"}:
+        return
+    limit = int(RATE_LIMITS.get(bucket_name, 0))
+    if limit <= 0:
+        return
+    window_s = float(RATE_LIMIT_WINDOW_S)
+    client_ip = _extract_client_ip(request)
+    key = (bucket_name, client_ip)
+    now = time.monotonic()
+
+    with _rate_limit_lock:
+        if (
+            len(_rate_limit_buckets) >= RATE_LIMIT_MAX_BUCKETS
+            or (now - _rate_limit_last_prune) >= window_s
+        ):
+            _prune_rate_limit_buckets_locked(now, window_s)
+
+        timestamps = _rate_limit_buckets.get(key)
+        if timestamps is None:
+            while len(_rate_limit_buckets) >= RATE_LIMIT_MAX_BUCKETS:
+                _rate_limit_buckets.popitem(last=False)
+            timestamps = deque()
+            _rate_limit_buckets[key] = timestamps
+        else:
+            cutoff = now - window_s
+            while timestamps and timestamps[0] <= cutoff:
+                timestamps.popleft()
+            _rate_limit_buckets.move_to_end(key)
+
+        if len(timestamps) >= limit:
+            retry_after = max(1, math.ceil(window_s - (now - timestamps[0])))
+            raise HTTPException(
+                status_code=429,
+                detail="Too many requests right now. Please pause briefly and try again.",
+                headers={"Retry-After": str(retry_after)},
+            )
+
+        timestamps.append(now)
+
+
+app = FastAPI(title="Pothik API", version=APP_VERSION, lifespan=lifespan)
+
+CORS_ALLOW_ORIGINS = _resolve_cors_origins()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:4173",
-        "http://127.0.0.1:4173",
-    ],
+    allow_origins=CORS_ALLOW_ORIGINS,
     allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"],
 )
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 def load_seed() -> dict:
@@ -137,21 +290,35 @@ def health_check():
             seed_count = 0
 
     tables = []
-    conn = get_connection()
+    journal_mode = "unknown"
+    conn = None
     try:
+        conn = get_connection()
         conn.row_factory = sqlite3.Row
+        ping_row = conn.execute("SELECT 1").fetchone()
+        if not ping_row or int(ping_row[0]) != 1:
+            raise HTTPException(status_code=503, detail="Database readiness check failed.")
+        mode_row = conn.execute("PRAGMA journal_mode;").fetchone()
+        journal_mode = str(mode_row[0]).lower() if mode_row else "unknown"
         rows = conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
         ).fetchall()
         tables = [str(r["name"]) for r in rows]
+    except sqlite3.Error:
+        logger.exception("SQLite readiness check failed in /api/health.")
+        raise HTTPException(status_code=503, detail="Database readiness check failed.")
     finally:
-        conn.close()
+        if conn is not None:
+            conn.close()
 
     return {
         "status": "ok",
         "service": "pothik-api",
+        "version": APP_VERSION,
+        "journal_mode": journal_mode,
         "seed_destinations": seed_count,
         "tables": tables,
+        "features": list(V2_FEATURES),
     }
 
 
@@ -436,7 +603,8 @@ def replan_route(req: ReplanRequest):
 
 
 @app.post("/api/routes/proactive-check", response_model=ProactiveCheckResponse)
-def proactive_route_check(req: ProactiveCheckRequest):
+def proactive_route_check(req: ProactiveCheckRequest, request: Request):
+    _enforce_rate_limit(request, "proactive_check")
     return evaluate_proactive_triggers(
         origin=req.origin,
         destination=req.destination,
@@ -503,7 +671,8 @@ def update_room_checklist_endpoint(room_code: str, req: ChecklistUpdateRequest):
 
 
 @app.post("/api/rooms/{room_code}/sync-ops", response_model=RoomSyncOpsResponse)
-async def sync_room_ops_endpoint(room_code: str, payload: RoomSyncOpsRequest):
+async def sync_room_ops_endpoint(room_code: str, payload: RoomSyncOpsRequest, request: Request):
+    _enforce_rate_limit(request, "sync_ops")
     if not payload.client_id.strip():
         raise HTTPException(status_code=400, detail="client_id is required.")
     try:
@@ -599,7 +768,8 @@ def export_pdf_endpoint(req: PdfExportRequest):
 
 
 @app.post("/api/dossier/export")
-def export_field_dossier_endpoint(req: FieldDossierRequest):
+def export_field_dossier_endpoint(req: FieldDossierRequest, request: Request):
+    _enforce_rate_limit(request, "dossier_export")
     payload_dict = req.model_dump() if hasattr(req, "model_dump") else req.dict()
     pdf_bytes = generate_field_dossier_pdf(payload_dict)
     safe_slug = (

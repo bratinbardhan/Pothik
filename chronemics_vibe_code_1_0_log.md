@@ -116,3 +116,4 @@
 | 93 | 22:26 | Sub-Phase 4B: zero-storage client-only UPI settlement QR and modal (F25) | Added upiQr.js, UpiSettleModal.jsx; wired BudgetSplitTab.jsx settlement rows | Ephemeral VPA state, local qrSvg.js, INR 2dp URI, zero external calls |
 | 94 | 22:32 | Sub-Phase 5A: offline printable Field Dossier PDF engine and API (F26) | Added field_dossier_engine.py, test_field_dossier_pdf.py; updated schemas.py, main.py | Zero-network ReportLab A4, ASCII/XML sanitizer, zero VPA, tmp_path tests |
 | 95 | 22:37 | Sub-Phase 5B: frontend Field Dossier PDF export UI (F26) | Updated api.js, SemanticBadges, RouteLiveTab, DockedUtilities, App.jsx | Timeout download helper, flat editorial card, offline print fallback, zero VPA |
+| 96 | 22:45 | Sub-Phase 6A: backend security headers, rate guard, readiness health, E2E tests | Updated schemas.py, main.py; added test_v2_release_hardening.py | Pure ASGI headers, bounded sliding-window 429, WAL SELECT 1 readiness, zero VPA |

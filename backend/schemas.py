@@ -159,7 +159,7 @@ class RoomSyncOp(BaseModel):
 
 class RoomSyncOpsRequest(BaseModel):
     client_id: str = Field(..., min_length=1)
-    ops: List[RoomSyncOp] = Field(default_factory=list)
+    ops: List[RoomSyncOp] = Field(default_factory=list, max_length=100)
 
 
 class RoomSyncOpResult(BaseModel):
@@ -380,7 +380,7 @@ class FieldDossierRequest(BaseModel):
     departure_hour: Optional[float] = None
     travel_month: Optional[int] = Field(default=None, ge=1, le=12)
     room_code: Optional[str] = None
-    itinerary: List[Dict[str, Any]] = Field(default_factory=list)
+    itinerary: List[Dict[str, Any]] = Field(default_factory=list, max_length=45)
     route_summary: Optional[Dict[str, Any]] = None
     constraint_report: Optional[Dict[str, Any]] = None
     proactive_report: Optional[Dict[str, Any]] = None
