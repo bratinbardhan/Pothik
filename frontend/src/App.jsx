@@ -23,7 +23,7 @@ import MountainFooter from './components/MountainFooter';
 import NerWaveDivider from './components/NerWaveDivider';
 import { DesktopSidebarNav, MobileBottomNav } from './components/WorkspaceNav';
 import { FairMeetupModal, SosEmergencyModal } from './components/DockedUtilities';
-import { RushBadge } from './components/SemanticBadges';
+import { OfflineSyncStrip, RushBadge } from './components/SemanticBadges';
 import { usePreferences } from './context/PreferencesContext';
 import {
   checkBackendHealth,
@@ -57,7 +57,6 @@ import {
   MapPin,
   Navigation,
   Radio,
-  RefreshCw,
   Wallet,
   X,
 } from 'lucide-react';
@@ -501,6 +500,7 @@ function PothikPlannerWorkspace() {
   activeRoomCodeRef.current = activeRoomCode;
   const dexieHydratedRef = useRef(false);
   const lastAppliedOpIdsRef = useRef(new Set());
+  const lastOfflineSosQueuedAtRef = useRef(0);
   const [syncStatus, setSyncStatus] = useState(() => ({
     isOnline: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
     isSyncing: false,
@@ -579,6 +579,61 @@ function PothikPlannerWorkspace() {
       setActiveSos(roomState.sos_events[0]);
     }
     setRoomSyncTick((t) => t + 1);
+  }
+
+  function handleQueueRoomOp(op) {
+    const engine = syncEngineRef.current;
+    if (!engine || !op) return Promise.resolve({ skipped: true });
+    const code = String(op.room_code || activeRoomCodeRef.current || '')
+      .trim()
+      .toUpperCase();
+    if (!code || code === 'LOCAL-DRAFT') {
+      return Promise.resolve({ skipped: true, reason: 'local-draft' });
+    }
+    return engine.enqueue({ ...op, room_code: code });
+  }
+
+  function handleBroadcastSos(payload) {
+    const code = String(activeRoomCodeRef.current || '').trim().toUpperCase();
+    const nextSos = { ...payload, room_code: code || 'LOCAL-DRAFT' };
+    setActiveSos(nextSos);
+    setLiveMapVisible(true);
+    setLiveMapCollapsed(false);
+
+    const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine !== false;
+    if (isOnlineNow && wsRef.current?.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(JSON.stringify({ type: 'SOS_TRIGGERED', ...payload }));
+        return { queuedOffline: false };
+      } catch {
+        // Fall through to offline SOS queue below.
+      }
+    }
+
+    if (code && code !== 'LOCAL-DRAFT' && syncEngineRef.current) {
+      const now = Date.now();
+      if (now - lastOfflineSosQueuedAtRef.current >= 15000) {
+        lastOfflineSosQueuedAtRef.current = now;
+        syncEngineRef.current
+          .enqueue({
+            room_code: code,
+            op_type: 'SOS_OFFLINE_PING',
+            client_ts: now,
+            autoFlush: false,
+            payload: {
+              member_name: payload?.member_name || 'Crew Member',
+              lat: payload?.lat,
+              lng: payload?.lng,
+              accuracy_m: Number(payload?.accuracy_m) || 0,
+              note: String(payload?.note || '').trim(),
+            },
+          })
+          .catch(() => {});
+      }
+      return { queuedOffline: true };
+    }
+
+    return { queuedOffline: !isOnlineNow };
   }
 
   function handleManualRoomSync() {
@@ -2566,61 +2621,26 @@ function PothikPlannerWorkspace() {
                 {currentTabMeta.description}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#132625]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#132625] shadow-sm">
-                <MapPin className="h-3.5 w-3.5 text-[#1B5E3F]" />
-                <span>
-                  {selectedOption?.destination_name || 'Darjeeling'} ·{' '}
-                  <span className="font-mono-num">{tripDays}</span>{' '}
-                  {tripDays === 1 ? 'day' : 'days'} ·{' '}
-                  <span className="font-mono-num">{members.length}</span>{' '}
-                  {members.length === 1 ? 'traveler' : 'travelers'}
-                </span>
-              </div>
-              {(activeRoomCode !== 'LOCAL-DRAFT' ||
-                !syncStatus.isOnline ||
-                syncStatus.pendingCount > 0 ||
-                syncStatus.rejectedCount > 0) && (
-                <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#132625]/15 bg-[#FBF9F4] pl-3 pr-1.5 py-0.5 text-xs text-[#3B5250]">
-                  <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                      !syncStatus.isOnline || syncStatus.pendingCount > 0
-                        ? 'bg-[#C97A1B]'
-                        : syncStatus.rejectedCount > 0
-                        ? 'bg-[#B83227]'
-                        : 'bg-[#1B5E3F]'
-                    }`}
-                  />
-                  <span className="font-mono-num whitespace-nowrap">
-                    {!syncStatus.isOnline && syncStatus.pendingCount > 0
-                      ? `Offline - ${syncStatus.pendingCount} queued locally`
-                      : !syncStatus.isOnline
-                      ? 'Offline mode'
-                      : syncStatus.isSyncing
-                      ? 'Syncing changes'
-                      : syncStatus.pendingCount > 0
-                      ? `${syncStatus.pendingCount} pending sync`
-                      : syncStatus.rejectedCount > 0
-                      ? `${syncStatus.rejectedCount} need review`
-                      : `Room ${activeRoomCode} synced`}
-                  </span>
-                  {activeRoomCode !== 'LOCAL-DRAFT' && (
-                    <button
-                      type="button"
-                      onClick={handleManualRoomSync}
-                      disabled={syncStatus.isSyncing || !syncStatus.isOnline}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-full px-3 text-[11px] font-semibold text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                    >
-                      <RefreshCw
-                        className={`h-3.5 w-3.5 ${syncStatus.isSyncing ? 'animate-spin' : ''}`}
-                      />
-                      <span>Sync Now</span>
-                    </button>
-                  )}
-                </div>
-              )}
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#132625]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#132625] shadow-sm">
+              <MapPin className="h-3.5 w-3.5 text-[#1B5E3F]" />
+              <span>
+                {selectedOption?.destination_name || 'Darjeeling'} ·{' '}
+                <span className="font-mono-num">{tripDays}</span>{' '}
+                {tripDays === 1 ? 'day' : 'days'} ·{' '}
+                <span className="font-mono-num">{members.length}</span>{' '}
+                {members.length === 1 ? 'traveler' : 'travelers'}
+              </span>
             </div>
           </header>
+
+          <OfflineSyncStrip
+            isOnline={syncStatus.isOnline}
+            pendingCount={syncStatus.pendingCount}
+            rejectedCount={syncStatus.rejectedCount}
+            isSyncing={syncStatus.isSyncing}
+            lastSyncedAt={syncStatus.lastSyncedAt}
+            onSyncNow={activeRoomCode !== 'LOCAL-DRAFT' ? handleManualRoomSync : null}
+          />
 
           {/* Active Tab Content */}
           <AnimatePresence mode="wait">
@@ -2824,6 +2844,7 @@ function PothikPlannerWorkspace() {
                   onBudgetResultChange={setBudgetResult}
                   onBudgetSnapshotChange={setBudgetSnapshot}
                   onExpenseSynced={() => notifyPeerSync('expenses')}
+                  onQueueRoomOp={handleQueueRoomOp}
                 />
               )}
 
@@ -2851,6 +2872,7 @@ function PothikPlannerWorkspace() {
                   onOpenMeetup={() => setMeetupOpen(true)}
                   onChecklistChange={setPackingChecklist}
                   onChecklistSynced={() => notifyPeerSync('checklist')}
+                  onQueueRoomOp={handleQueueRoomOp}
                   onRoomSynced={(room) => {
                     if (room?.room_code) {
                       setActiveRoomCode(room.room_code);
@@ -2942,16 +2964,9 @@ function PothikPlannerWorkspace() {
             liveLocation?.lng ?? originCoords?.lng ?? selectedOption?.lng ?? selectedDest?.lng ?? 88.3953
           ),
         }}
-        onBroadcastSos={(payload) => {
-          const nextSos = { ...payload, room_code: activeRoomCode };
-          setActiveSos(nextSos);
-          setLiveMapVisible(true);
-          setLiveMapCollapsed(false);
-          if (wsRef.current?.readyState === WebSocket.OPEN) {
-            wsRef.current.send(JSON.stringify({ type: 'SOS_TRIGGERED', ...payload }));
-          }
-        }}
+        onBroadcastSos={handleBroadcastSos}
         onResolveSos={() => {
+          lastOfflineSosQueuedAtRef.current = 0;
           setActiveSos(null);
           if (wsRef.current?.readyState === WebSocket.OPEN) {
             wsRef.current.send(JSON.stringify({ type: 'SOS_RESOLVED' }));

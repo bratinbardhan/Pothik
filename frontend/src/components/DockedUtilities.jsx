@@ -586,6 +586,17 @@ export function FairMeetupModal({
   );
 }
 
+const STATIC_EMERGENCY_DIRECTORY = [
+  { service: "National All-in-One Emergency", number: "112", region: "All India (WB & Sikkim)", category: "General" },
+  { service: "Police Control Room", number: "100", region: "West Bengal & Sikkim", category: "Police" },
+  { service: "Ambulance / Medical Emergency", number: "102", region: "West Bengal & Sikkim", category: "Medical" },
+  { service: "Tourist Helpline (24x7)", number: "1363", region: "National / Regional", category: "Tourism" },
+  { service: "Siliguri Police Commissionerate", number: "0353-2662210", region: "Siliguri / Bagdogra", category: "Police" },
+  { service: "Darjeeling District Police Control", number: "0354-2254422", region: "Darjeeling / Kurseong", category: "Police" },
+  { service: "Kalimpong Police Control Room", number: "03552-255200", region: "Kalimpong / NH10", category: "Police" },
+  { service: "Sikkim Disaster & Emergency Desk", number: "1070", region: "Sikkim State Control", category: "Disaster" },
+];
+
 export function SosEmergencyModal({
   open,
   onClose,
@@ -623,10 +634,11 @@ export function SosEmergencyModal({
     ? Number(defaultCoords.lng)
     : 88.3953;
 
-  const [contacts, setContacts] = useState([]);
+  const [contacts, setContacts] = useState(STATIC_EMERGENCY_DIRECTORY);
   const [safetyPois, setSafetyPois] = useState(null);
   const [watching, setWatching] = useState(false);
   const [coords, setCoords] = useState({ lat: priorityLat, lng: priorityLng });
+  const [sosNote, setSosNote] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
   const [loadingPois, setLoadingPois] = useState(false);
   const watchIdRef = useRef(null);
@@ -660,7 +672,9 @@ export function SosEmergencyModal({
 
     getEmergencyDirectory()
       .then((res) => {
-        if (!cancelled) setContacts(res?.contacts || []);
+        if (!cancelled && Array.isArray(res?.contacts) && res.contacts.length > 0) {
+          setContacts(res.contacts);
+        }
       })
       .catch(() => {});
 
@@ -721,13 +735,18 @@ export function SosEmergencyModal({
           accuracy_m: Math.round(pos.coords.accuracy || 0),
         };
         setCoords(next);
-        setStatusMsg(`Live GPS active in room ${roomCode} (${next.lat}, ${next.lng}).`);
-        onBroadcastSos?.({
+        const delivery = onBroadcastSos?.({
           member_name: memberName,
           lat: next.lat,
           lng: next.lng,
           accuracy_m: next.accuracy_m,
+          note: sosNote.trim(),
         });
+        setStatusMsg(
+          delivery?.queuedOffline
+            ? "SOS saved on device. Will broadcast to crew on reconnect."
+            : `Live GPS active in room ${roomCode} (${next.lat}, ${next.lng}).`
+        );
         const prev = lastPoiCoordsRef.current;
         const movedSignificantly =
           !prev ||
@@ -752,8 +771,18 @@ export function SosEmergencyModal({
     const lat = priorityLat;
     const lng = priorityLng;
     setCoords({ lat, lng });
-    setStatusMsg(`Shared corridor pin (${lat}, ${lng}) with room ${roomCode}.`);
-    onBroadcastSos?.({ member_name: memberName, lat, lng, accuracy_m: 25 });
+    const delivery = onBroadcastSos?.({
+      member_name: memberName,
+      lat,
+      lng,
+      accuracy_m: 25,
+      note: sosNote.trim(),
+    });
+    setStatusMsg(
+      delivery?.queuedOffline
+        ? "SOS saved on device. Will broadcast to crew on reconnect."
+        : `Shared corridor pin (${lat}, ${lng}) with room ${roomCode}.`
+    );
     loadSafetyPois(lat, lng);
   }
 
@@ -885,6 +914,25 @@ export function SosEmergencyModal({
                     SMS Location
                   </a>
                 </div>
+
+                {!isSosLive && (
+                  <div className="mt-3">
+                    <label
+                      htmlFor="sos-optional-note"
+                      className="sr-only"
+                    >
+                      Optional note for crew
+                    </label>
+                    <input
+                      id="sos-optional-note"
+                      type="text"
+                      value={sosNote}
+                      onChange={(e) => setSosNote(e.target.value)}
+                      placeholder="Optional note for crew (e.g. Low signal near Rohini curve)"
+                      className="min-h-[44px] w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4] px-3 py-2 text-base sm:text-xs text-[#132625] transition-colors focus:border-[#B83227] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                )}
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#132625]/10 pt-2.5 text-[11px] text-[#3B5250]">
                   <span className="font-mono-num inline-flex items-center gap-1.5">

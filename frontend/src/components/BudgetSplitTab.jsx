@@ -18,6 +18,11 @@ import {
   deleteExpense,
   getSettlement,
 } from "../api";
+import {
+  cacheRoomState,
+  listPendingOps,
+  loadCachedRoomState,
+} from "../utils/offlineStore";
 import { usePreferences } from "../context/PreferencesContext";
 import PothikSelect from "./PothikSelect";
 import { TopoContourCorner, BotanicalDivider } from "./NatureAccents";
@@ -272,6 +277,139 @@ function getTierCategoryValue(tierData, categoryKey) {
   return 0;
 }
 
+function generateClientUuid() {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+  } catch {
+    // fallback below
+  }
+  return `exp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function computeLocalSettlement(expenseList = [], memberList = []) {
+  const namesOrdered = [];
+  memberList.forEach((m) => {
+    const clean = String(typeof m === "string" ? m : m?.name || "").trim();
+    if (clean && !namesOrdered.includes(clean)) namesOrdered.push(clean);
+  });
+  expenseList.forEach((exp) => {
+    const payer = String(exp?.paid_by || "").trim();
+    if (payer && !namesOrdered.includes(payer)) namesOrdered.push(payer);
+  });
+
+  if (namesOrdered.length === 0) {
+    return { total_spent_inr: 0, equal_share_inr: 0, balances: [], settlements: [] };
+  }
+
+  const paidMap = {};
+  namesOrdered.forEach((n) => {
+    paidMap[n] = 0;
+  });
+
+  let totalSpent = 0;
+  expenseList.forEach((exp) => {
+    const amt = Number(exp?.amount || 0);
+    const payer = String(exp?.paid_by || "").trim();
+    if (amt > 0 && payer in paidMap) {
+      paidMap[payer] += amt;
+      totalSpent += amt;
+    }
+  });
+
+  const equalShare = totalSpent / namesOrdered.length;
+  const balances = [];
+  const creditors = [];
+  const debtors = [];
+
+  namesOrdered.forEach((name) => {
+    const paid = Math.round(paidMap[name] * 100) / 100;
+    const net = Math.round((paid - equalShare) * 100) / 100;
+    balances.push({
+      name,
+      paid_inr: paid,
+      share_inr: Math.round(equalShare * 100) / 100,
+      net_balance_inr: net,
+    });
+    if (net >= 1) creditors.push([name, net]);
+    else if (net <= -1) debtors.push([name, -net]);
+  });
+
+  creditors.sort((a, b) => b[1] - a[1]);
+  debtors.sort((a, b) => b[1] - a[1]);
+
+  const settlements = [];
+  let i = 0;
+  let j = 0;
+  while (i < debtors.length && j < creditors.length) {
+    const [dName, dAmt] = debtors[i];
+    const [cName, cAmt] = creditors[j];
+    const transfer = Math.round(Math.min(dAmt, cAmt) * 100) / 100;
+    if (transfer >= 1) {
+      settlements.push({ from: dName, to: cName, amount_inr: transfer });
+    }
+    debtors[i][1] = Math.round((dAmt - transfer) * 100) / 100;
+    creditors[j][1] = Math.round((cAmt - transfer) * 100) / 100;
+    if (debtors[i][1] < 1) i += 1;
+    if (creditors[j][1] < 1) j += 1;
+  }
+
+  return {
+    total_spent_inr: Math.round(totalSpent * 100) / 100,
+    equal_share_inr: Math.round(equalShare * 100) / 100,
+    balances,
+    settlements,
+  };
+}
+
+function mergePendingExpenseOps(baseExpenses = [], pendingOps = [], targetRoomCode = "LOCAL-DRAFT") {
+  const deletedUuids = new Set();
+  const deletedIds = new Set();
+  pendingOps.forEach((op) => {
+    if (op.op_type !== "EXPENSE_DELETE") return;
+    const uuid = String(op.payload?.client_uuid || "").trim();
+    const expId = op.payload?.expense_id ?? op.payload?.server_id;
+    if (uuid) deletedUuids.add(uuid);
+    if (expId !== undefined && expId !== null && expId !== "") {
+      deletedIds.add(String(expId));
+    }
+  });
+
+  const merged = (Array.isArray(baseExpenses) ? baseExpenses : []).filter((ex) => {
+    const exUuid = String(ex?.client_uuid || "").trim();
+    const exId = ex?.id !== undefined && ex?.id !== null ? String(ex.id) : "";
+    if (exUuid && deletedUuids.has(exUuid)) return false;
+    if (exId && deletedIds.has(exId)) return false;
+    return true;
+  });
+
+  const existingUuids = new Set(
+    merged.map((ex) => String(ex?.client_uuid || "").trim()).filter(Boolean)
+  );
+  const pendingAdds = pendingOps.filter((op) => op.op_type === "EXPENSE_ADD");
+  for (let i = pendingAdds.length - 1; i >= 0; i -= 1) {
+    const op = pendingAdds[i];
+    const p = op.payload || {};
+    const uuid = String(p.client_uuid || op.op_id || "").trim();
+    if (!uuid || deletedUuids.has(uuid) || existingUuids.has(uuid)) continue;
+    existingUuids.add(uuid);
+    merged.unshift({
+      id: `local-${uuid}`,
+      client_uuid: uuid,
+      room_code: targetRoomCode,
+      paid_by: p.paid_by || "You",
+      category: p.category || "General",
+      amount: Number(p.amount) || 0,
+      note: p.note || "",
+      created_at: new Date(Number(op.client_ts) || Date.now()).toISOString(),
+      _pendingSync: true,
+    });
+  }
+
+  return merged;
+}
+
 export default function BudgetSplitTab({
   selectedOption = null,
   budgetCapPerPersonInr = null,
@@ -287,6 +425,7 @@ export default function BudgetSplitTab({
   onBudgetResultChange,
   onBudgetSnapshotChange,
   onExpenseSynced,
+  onQueueRoomOp = null,
 }) {
   const { currency, formatMoney, convertFromDisplayToInr, reduceMotion } = usePreferences();
   const formatRoundMoney = useCallback(
@@ -434,39 +573,108 @@ export default function BudgetSplitTab({
     };
   }, [pax, safeDays, roundedDistKm, destination, cleanCapPpInr, manualTier]);
 
+  const persistExpensesToRoomCache = useCallback(
+    async (nextExpenses, nextSettlement) => {
+      const cleanCode = String(roomCode || "").trim().toUpperCase() || "LOCAL-DRAFT";
+      if (cleanCode === "LOCAL-DRAFT") return;
+      const existing = await loadCachedRoomState(cleanCode);
+      await cacheRoomState(cleanCode, {
+        ...(existing && typeof existing === "object" ? existing : { room_code: cleanCode }),
+        room_code: cleanCode,
+        expenses: nextExpenses,
+        settlement: nextSettlement,
+      });
+    },
+    [roomCode]
+  );
+
   const refreshLedger = useCallback(async () => {
+    const cleanCode = String(roomCode || "").trim().toUpperCase() || "LOCAL-DRAFT";
+    const pendingOps = await listPendingOps(cleanCode, { includeRejected: false });
+    const hasPendingExpOps = pendingOps.some(
+      (op) => op.op_type === "EXPENSE_ADD" || op.op_type === "EXPENSE_DELETE"
+    );
+    const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+
+    if (isOfflineNow) {
+      const cached = await loadCachedRoomState(cleanCode);
+      const merged = mergePendingExpenseOps(cached?.expenses || [], pendingOps, cleanCode);
+      const localSet = computeLocalSettlement(merged, latestMembersRef.current);
+      setExpenses(merged);
+      setSettlement(localSet);
+      return;
+    }
+
     try {
       const [expRes, setRes] = await Promise.all([
-        listExpenses(roomCode),
-        getSettlement(roomCode, latestMembersRef.current),
+        listExpenses(cleanCode),
+        getSettlement(cleanCode, latestMembersRef.current),
       ]);
-      setExpenses(Array.isArray(expRes) ? expRes : expRes?.expenses || []);
-      setSettlement(setRes);
+      const serverList = Array.isArray(expRes) ? expRes : expRes?.expenses || [];
+      const merged = mergePendingExpenseOps(serverList, pendingOps, cleanCode);
+      const finalSet = hasPendingExpOps
+        ? computeLocalSettlement(merged, latestMembersRef.current)
+        : setRes;
+      setExpenses(merged);
+      setSettlement(finalSet);
+      await persistExpensesToRoomCache(merged, finalSet);
     } catch {
-      // keep silent if no expenses exist yet
+      const cached = await loadCachedRoomState(cleanCode);
+      const merged = mergePendingExpenseOps(cached?.expenses || [], pendingOps, cleanCode);
+      const localSet = computeLocalSettlement(merged, latestMembersRef.current);
+      setExpenses(merged);
+      setSettlement(localSet);
     }
-  }, [roomCode]);
+  }, [roomCode, persistExpensesToRoomCache]);
 
   useEffect(() => {
     let cancelled = false;
     async function loadLedger() {
+      const cleanCode = String(roomCode || "").trim().toUpperCase() || "LOCAL-DRAFT";
+      const pendingOps = await listPendingOps(cleanCode, { includeRejected: false });
+      const hasPendingExpOps = pendingOps.some(
+        (op) => op.op_type === "EXPENSE_ADD" || op.op_type === "EXPENSE_DELETE"
+      );
+      const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+
+      if (isOfflineNow) {
+        const cached = await loadCachedRoomState(cleanCode);
+        if (cancelled) return;
+        const merged = mergePendingExpenseOps(cached?.expenses || [], pendingOps, cleanCode);
+        const localSet = computeLocalSettlement(merged, latestMembersRef.current);
+        setExpenses(merged);
+        setSettlement(localSet);
+        return;
+      }
+
       try {
         const [expRes, setRes] = await Promise.all([
-          listExpenses(roomCode),
-          getSettlement(roomCode, latestMembersRef.current),
+          listExpenses(cleanCode),
+          getSettlement(cleanCode, latestMembersRef.current),
         ]);
         if (cancelled) return;
-        setExpenses(Array.isArray(expRes) ? expRes : expRes?.expenses || []);
-        setSettlement(setRes);
+        const serverList = Array.isArray(expRes) ? expRes : expRes?.expenses || [];
+        const merged = mergePendingExpenseOps(serverList, pendingOps, cleanCode);
+        const finalSet = hasPendingExpOps
+          ? computeLocalSettlement(merged, latestMembersRef.current)
+          : setRes;
+        setExpenses(merged);
+        setSettlement(finalSet);
+        await persistExpensesToRoomCache(merged, finalSet);
       } catch {
-        // keep silent if no expenses exist yet
+        const cached = await loadCachedRoomState(cleanCode);
+        if (cancelled) return;
+        const merged = mergePendingExpenseOps(cached?.expenses || [], pendingOps, cleanCode);
+        const localSet = computeLocalSettlement(merged, latestMembersRef.current);
+        setExpenses(merged);
+        setSettlement(localSet);
       }
     }
     loadLedger();
     return () => {
       cancelled = true;
     };
-  }, [roomCode, membersKey, roomSyncTick]);
+  }, [roomCode, membersKey, roomSyncTick, persistExpensesToRoomCache]);
 
   const effectiveAllTiers = useMemo(() => {
     return {
@@ -623,31 +831,146 @@ export default function BudgetSplitTab({
       return;
     }
     setError("");
+    const cleanCode = String(roomCode || "").trim().toUpperCase() || "LOCAL-DRAFT";
+    const hasActiveRoom = cleanCode !== "LOCAL-DRAFT";
+    const amountInr = currency === "INR" ? amt : Math.max(1, convertFromDisplayToInr(amt));
+    const cleanNote = expNote.trim() || `${expCategory} expense`;
+    const clientUuid = generateClientUuid();
+    const clientTs = Date.now();
+    const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+
+    const optimisticExpense = {
+      id: `local-${clientUuid}`,
+      client_uuid: clientUuid,
+      room_code: cleanCode,
+      paid_by: paidBy,
+      category: expCategory,
+      amount: amountInr,
+      note: cleanNote,
+      created_at: new Date(clientTs).toISOString(),
+      _pendingSync: true,
+    };
+
+    const prevExpenses = expenses;
+    const optimisticList = [optimisticExpense, ...prevExpenses];
+    const optimisticSettlement = computeLocalSettlement(optimisticList, latestMembersRef.current);
+
+    setExpenses(optimisticList);
+    setSettlement(optimisticSettlement);
+    setExpAmount("");
+    setExpNote("");
+
+    const queueExpenseAdd = async () => {
+      if (hasActiveRoom && typeof onQueueRoomOp === "function") {
+        await onQueueRoomOp({
+          room_code: cleanCode,
+          op_type: "EXPENSE_ADD",
+          client_ts: clientTs,
+          autoFlush: false,
+          payload: {
+            client_uuid: clientUuid,
+            paid_by: paidBy,
+            category: expCategory,
+            amount: amountInr,
+            note: cleanNote,
+          },
+        });
+      }
+      await persistExpensesToRoomCache(optimisticList, optimisticSettlement);
+    };
+
+    if (isOfflineNow) {
+      await queueExpenseAdd();
+      return;
+    }
+
     try {
-      const amountInr = currency === "INR" ? amt : Math.max(1, convertFromDisplayToInr(amt));
       await addExpense({
-        room_code: roomCode,
+        room_code: cleanCode,
         paid_by: paidBy,
         category: expCategory,
         amount: amountInr,
-        note: expNote.trim() || `${expCategory} expense`,
+        note: cleanNote,
+        client_uuid: clientUuid,
       });
-      setExpAmount("");
-      setExpNote("");
       await refreshLedger();
       onExpenseSynced?.();
     } catch (err) {
-      setError(err.message || "Could not save expense right now.");
+      if (
+        err?.isOffline ||
+        err?.isNetworkError ||
+        (typeof navigator !== "undefined" && navigator.onLine === false)
+      ) {
+        await queueExpenseAdd();
+      } else {
+        setExpenses(prevExpenses);
+        setSettlement(computeLocalSettlement(prevExpenses, latestMembersRef.current));
+        setError(err.message || "Could not save expense right now.");
+      }
     }
   }
 
-  async function handleDeleteExpense(id) {
+  async function handleDeleteExpense(expenseRow) {
+    if (!expenseRow) return;
+    setError("");
+    const cleanCode = String(roomCode || "").trim().toUpperCase() || "LOCAL-DRAFT";
+    const hasActiveRoom = cleanCode !== "LOCAL-DRAFT";
+    const rawId = expenseRow.id;
+    const isLocalOnly = typeof rawId === "string" && rawId.startsWith("local-");
+    const serverId = !isLocalOnly && Number.isFinite(Number(rawId)) ? Number(rawId) : null;
+    const clientUuid =
+      String(expenseRow.client_uuid || "").trim() ||
+      (isLocalOnly ? rawId.slice("local-".length) : "");
+    const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+
+    const prevExpenses = expenses;
+    const nextList = prevExpenses.filter((ex) => {
+      if (clientUuid && String(ex?.client_uuid || "").trim() === clientUuid) return false;
+      if (serverId !== null && String(ex?.id) === String(serverId)) return false;
+      return ex?.id !== rawId;
+    });
+    const nextSettlement = computeLocalSettlement(nextList, latestMembersRef.current);
+
+    setExpenses(nextList);
+    setSettlement(nextSettlement);
+
+    const queueExpenseDelete = async () => {
+      if (hasActiveRoom && typeof onQueueRoomOp === "function" && (clientUuid || serverId !== null)) {
+        await onQueueRoomOp({
+          room_code: cleanCode,
+          op_type: "EXPENSE_DELETE",
+          client_ts: Date.now(),
+          autoFlush: false,
+          payload: {
+            ...(clientUuid ? { client_uuid: clientUuid } : {}),
+            ...(serverId !== null ? { expense_id: serverId } : {}),
+          },
+        });
+      }
+      await persistExpensesToRoomCache(nextList, nextSettlement);
+    };
+
+    if (isLocalOnly || isOfflineNow || serverId === null) {
+      await queueExpenseDelete();
+      return;
+    }
+
     try {
-      await deleteExpense(id);
+      await deleteExpense(serverId);
       await refreshLedger();
       onExpenseSynced?.();
     } catch (err) {
-      setError(err.message || "Could not remove expense.");
+      if (
+        err?.isOffline ||
+        err?.isNetworkError ||
+        (typeof navigator !== "undefined" && navigator.onLine === false)
+      ) {
+        await queueExpenseDelete();
+      } else {
+        setExpenses(prevExpenses);
+        setSettlement(computeLocalSettlement(prevExpenses, latestMembersRef.current));
+        setError(err.message || "Could not remove expense.");
+      }
     }
   }
 
@@ -1315,19 +1638,24 @@ export default function BudgetSplitTab({
                             <span className={`h-1.5 w-1.5 rounded-full ${accent.dot}`} aria-hidden="true" />
                             {ex.category}
                           </span>
+                          {ex._pendingSync && (
+                            <span className="font-mono-num inline-flex items-center rounded-full border border-[#C97A1B]/35 bg-[#C97A1B]/10 px-2 py-0.5 text-[10px] font-semibold text-[#9A5B10]">
+                              Saved locally
+                            </span>
+                          )}
                           {ex.note ? (
                             <span className="truncate text-[#3B5250]">— {ex.note}</span>
                           ) : null}
                         </div>
-                        <div className="flex shrink-0 items-center gap-2">
+                        <div className="flex shrink-0 items-center gap-1.5">
                           <span className="font-mono-num font-bold text-[#132625]">
                             {formatMoney(ex.amount)}
                           </span>
                           <button
                             type="button"
-                            onClick={() => handleDeleteExpense(ex.id)}
+                            onClick={() => handleDeleteExpense(ex)}
                             aria-label="Delete expense"
-                            className="rounded-md p-1 text-[#B83227] transition-colors duration-200 hover:bg-[#B83227]/10 cursor-pointer"
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md p-1 text-[#B83227] transition-colors duration-200 hover:bg-[#B83227]/10 cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
