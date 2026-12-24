@@ -1,0 +1,435 @@
+{
+  "schema_version": "3.0",
+  "region": "North Bengal, Dooars & Sikkim",
+  "currency": "INR",
+  "last_verified_season": "2026-2027",
+  "season_multipliers": {
+    "off_peak": 1.0,
+    "standard": 1.0,
+    "peak_spring_autumn": 1.2,
+    "puja_winter_holiday": 1.35
+  },
+  "peak_months": [3, 4, 5, 10, 11, 12],
+  "vehicle_tiers": {
+    "shared_sumo_seat": {
+      "label": "Shared Tata Sumo / Bolero (Per Seat)",
+      "max_pax": 10,
+      "pricing_basis": "per_seat",
+      "best_for": "Solo travelers and small budget groups on standard hub-to-hub stands."
+    },
+    "reserved_hatchback": {
+      "label": "Reserved Hatchback (WagonR / Alto)",
+      "max_pax": 4,
+      "pricing_basis": "per_vehicle",
+      "best_for": "Plains, Dooars, Mirik, Kurseong, Darjeeling, and Kalimpong paved approaches with light luggage."
+    },
+    "reserved_suv": {
+      "label": "Reserved SUV (Innova / Xylo / Scorpio)",
+      "max_pax": 7,
+      "pricing_basis": "per_vehicle",
+      "best_for": "Groups of 5 to 7, steep hill hairpins, North Sikkim permit routes, and monsoon bypasses."
+    }
+  },
+  "wb_sk_handoff_rules": {
+    "handoff_hubs": ["Rangpo", "Melli"],
+    "typical_wait_mins": "15-30",
+    "summary": "West Bengal (WB) commercial plates typically drop travelers at the Rangpo or Melli syndicate stand; Sikkim (SK) local cabs operate onward legs and in-state sightseeing.",
+    "luggage_tip": "Keep fragile bags, jackets, and physical permit IDs in a single daypack for fast curb-to-curb transfer at the state gate.",
+    "surcharge_note": "Booking a single SK-registered cab from Siliguri SNT Stand avoids the border transfer fee; point-to-point splits add roughly INR 300 to INR 600 during peak rush."
+  },
+  "routes": [
+    {
+      "route_id": "siliguri_darjeeling",
+      "origin": "Siliguri / NJP",
+      "destination": "Darjeeling",
+      "corridor_id": "rohini-corridor",
+      "distance_km": 68.0,
+      "typical_duration_min": 165,
+      "cross_border_wb_sk": false,
+      "handoff_hub": null,
+      "fares_inr": {
+        "shared_sumo_seat": {
+          "available": true,
+          "min": 300,
+          "max": 350,
+          "stand_name": "Siliguri Junction / NJP Shared Stand"
+        },
+        "reserved_hatchback": {
+          "available": true,
+          "min": 2500,
+          "max": 3200,
+          "notes": "One-way point-to-point drop via Rohini Road; extra wait charges apply after 30 minutes."
+        },
+        "reserved_suv": {
+          "available": true,
+          "min": 3500,
+          "max": 4500,
+          "notes": "Recommended for 5 to 6 travelers, roof luggage, or monsoon Pankhabari detour."
+        }
+      },
+      "rangpo_split_estimate_inr": null,
+      "anti_overcharge_tip": "Confirm fixed one-way stand rate at Siliguri Junction or NJP prepaid booth before loading luggage."
+    },
+    {
+      "route_id": "bagdogra_mirik",
+      "origin": "Bagdogra (IXB)",
+      "destination": "Mirik",
+      "corridor_id": "bagdogra_mirik",
+      "distance_km": 48.0,
+      "typical_duration_min": 115,
+      "cross_border_wb_sk": false,
+      "handoff_hub": null,
+      "fares_inr": {
+        "shared_sumo_seat": {
+          "available": true,
+          "min": 200,
+          "max": 300,
+          "stand_name": "Siliguri Junction / Darjeeling More Shared Stand"
+        },
+        "reserved_hatchback": {
+          "available": true,
+          "min": 2000,
+          "max": 2600,
+          "notes": "Smooth Dudhia road climb suitable for small cars and family luggage."
+        },
+        "reserved_suv": {
+          "available": true,
+          "min": 2800,
+          "max": 3600,
+          "notes": "Comfortable option for larger families or combined Mirik-Darjeeling ridge transit."
+        }
+      },
+      "rangpo_split_estimate_inr": null,
+      "anti_overcharge_tip": "Use the official Bagdogra Arrivals prepaid taxi counter rather than kerbside touts; ask explicitly for Dudhia route."
+    },
+    {
+      "route_id": "siliguri_kurseong",
+      "origin": "Siliguri / NJP",
+      "destination": "Kurseong",
+      "corridor_id": "rohini-kurseong",
+      "distance_km": 41.0,
+      "typical_duration_min": 95,
+      "cross_border_wb_sk": false,
+      "handoff_hub": null,
+      "fares_inr": {
+        "shared_sumo_seat": {
+          "available": true,
+          "min": 200,
+          "max": 280,
+          "stand_name": "Siliguri Junction Hill Cart Stand"
+        },
+        "reserved_hatchback": {
+          "available": true,
+          "min": 1700,
+          "max": 2300,
+          "notes": "Ideal paved climb via Rohini Toll Road with toll usually included."
+        },
+        "reserved_suv": {
+          "available": true,
+          "min": 2400,
+          "max": 3200,
+          "notes": "Preferable if diverting onto the steep Pankhabari hairpin shortcut."
+        }
+      },
+      "rangpo_split_estimate_inr": null,
+      "anti_overcharge_tip": "Clarify whether Rohini toll fee is included before departing NJP or Siliguri Junction."
+    },
+    {
+      "route_id": "siliguri_kalimpong",
+      "origin": "Siliguri / NJP",
+      "destination": "Kalimpong",
+      "corridor_id": "nh10-teesta-kalimpong",
+      "distance_km": 66.0,
+      "typical_duration_min": 150,
+      "cross_border_wb_sk": false,
+      "handoff_hub": null,
+      "fares_inr": {
+        "shared_sumo_seat": {
+          "available": true,
+          "min": 250,
+          "max": 300,
+          "stand_name": "Siliguri Junction / SNT Adjacent Stand"
+        },
+        "reserved_hatchback": {
+          "available": true,
+          "min": 2400,
+          "max": 3000,
+          "notes": "Direct drop via NH10 Sevoke and Teesta Bazaar during clear weather."
+        },
+        "reserved_suv": {
+          "available": true,
+          "min": 3300,
+          "max": 4200,
+          "notes": "Add INR 800 to INR 1200 if rerouting via Gorubathan-Lava during NH10 monsoon closures."
+        }
+      },
+      "rangpo_split_estimate_inr": null,
+      "anti_overcharge_tip": "Verify if the quoted fare covers the NH10 route or an agreed monsoon detour before leaving Sevoke."
+    },
+    {
+      "route_id": "siliguri_lava_rishyap",
+      "origin": "Siliguri / NJP",
+      "destination": "Lava / Rishyap",
+      "corridor_id": "lava-gorubathan",
+      "distance_km": 102.0,
+      "typical_duration_min": 240,
+      "cross_border_wb_sk": false,
+      "handoff_hub": null,
+      "fares_inr": {
+        "shared_sumo_seat": {
+          "available": true,
+          "min": 350,
+          "max": 450,
+          "stand_name": "Siliguri Junction (Morning Departures to Lava)"
+        },
+        "reserved_hatchback": {
+          "available": true,
+          "min": 3200,
+          "max": 4000,
+          "notes": "Drops comfortably at Lava Bazaar; final steep track to Rishyap requires high clearance."
+        },
+        "reserved_suv": {
+          "available": true,
+          "min": 4200,
+          "max": 5400,
+          "notes": "Strongly advised for direct drop up to Rishyap pine-ridge homestays."
+        }
+      },
+      "rangpo_split_estimate_inr": null,
+      "anti_overcharge_tip": "Confirm in writing whether the driver goes all the way to Rishyap or terminates at Lava Bazaar."
+    },
+    {
+      "route_id": "siliguri_gangtok",
+      "origin": "Siliguri / NJP",
+      "destination": "Gangtok",
+      "corridor_id": "nh10-rangpo-gangtok",
+      "distance_km": 114.0,
+      "typical_duration_min": 255,
+      "cross_border_wb_sk": true,
+      "handoff_hub": "Rangpo",
+      "fares_inr": {
+        "shared_sumo_seat": {
+          "available": true,
+          "min": 400,
+          "max": 500,
+          "stand_name": "Siliguri SNT Stand (SK-Plated Shared Cabs)"
+        },
+        "reserved_hatchback": {
+          "available": true,
+          "min": 3500,
+          "max": 4300,
+          "notes": "Point-to-point drop to Gangtok taxi stand or Deorali; SK plate avoids border vehicle change."
+        },
+        "reserved_suv": {
+          "available": true,
+          "min": 4800,
+          "max": 6000,
+          "notes": "Standard Innova/Xylo drop via NH10; Kalimpong-Pedong bypass adds INR 1000 to INR 1500."
+        }
+      },
+      "rangpo_split_estimate_inr": {
+        "wb_leg_suv_inr": 2400,
+        "sk_leg_suv_inr": 2800
+      },
+      "anti_overcharge_tip": "Check Siliguri SNT Stand for regulated SK-plated shared cabs to skip the Rangpo transfer queue."
+    },
+    {
+      "route_id": "siliguri_pelling",
+      "origin": "Siliguri / NJP",
+      "destination": "Pelling",
+      "corridor_id": "siliguri_pelling",
+      "distance_km": 134.0,
+      "typical_duration_min": 300,
+      "cross_border_wb_sk": true,
+      "handoff_hub": "Melli",
+      "fares_inr": {
+        "shared_sumo_seat": {
+          "available": true,
+          "min": 500,
+          "max": 650,
+          "stand_name": "Siliguri SNT Stand via Jorethang"
+        },
+        "reserved_hatchback": {
+          "available": true,
+          "min": 4200,
+          "max": 5200,
+          "notes": "Full hill run via Melli and Jorethang; verify if SK plate drops directly at Upper Pelling."
+        },
+        "reserved_suv": {
+          "available": true,
+          "min": 5500,
+          "max": 7000,
+          "notes": "Best suited for the steep Legship to Pelling ascent and West Sikkim sightseeing continuity."
+        }
+      },
+      "rangpo_split_estimate_inr": {
+        "wb_leg_suv_inr": 2600,
+        "sk_leg_suv_inr": 3200
+      },
+      "anti_overcharge_tip": "Verify direct Jorethang-Pelling drop vs. an unannounced cab change at Melli checkpost before paying advance."
+    },
+    {
+      "route_id": "siliguri_namchi",
+      "origin": "Siliguri / NJP",
+      "destination": "Namchi",
+      "corridor_id": "siliguri_pelling",
+      "distance_km": 102.0,
+      "typical_duration_min": 225,
+      "cross_border_wb_sk": true,
+      "handoff_hub": "Melli",
+      "fares_inr": {
+        "shared_sumo_seat": {
+          "available": true,
+          "min": 380,
+          "max": 480,
+          "stand_name": "Siliguri SNT Stand (Morning Namchi Sumo)"
+        },
+        "reserved_hatchback": {
+          "available": true,
+          "min": 3200,
+          "max": 4000,
+          "notes": "Clean road climb via Melli checkpost into South Sikkim."
+        },
+        "reserved_suv": {
+          "available": true,
+          "min": 4300,
+          "max": 5500,
+          "notes": "Comfortable family drop including Char Dham hilltop approach."
+        }
+      },
+      "rangpo_split_estimate_inr": {
+        "wb_leg_suv_inr": 2200,
+        "sk_leg_suv_inr": 2400
+      },
+      "anti_overcharge_tip": "Ask whether Siddhesvara Dham hilltop drop is included or billed separately as local Namchi sightseeing."
+    },
+    {
+      "route_id": "siliguri_lataguri_dooars",
+      "origin": "Siliguri / NJP",
+      "destination": "Lataguri / Gorumara (Dooars)",
+      "corridor_id": "siliguri_lataguri",
+      "distance_km": 62.0,
+      "typical_duration_min": 110,
+      "cross_border_wb_sk": false,
+      "handoff_hub": null,
+      "fares_inr": {
+        "shared_sumo_seat": {
+          "available": true,
+          "min": 150,
+          "max": 250,
+          "stand_name": "PC Mittal / Siliguri Junction Shared Stand"
+        },
+        "reserved_hatchback": {
+          "available": true,
+          "min": 2000,
+          "max": 2600,
+          "notes": "Flat NH17 highway drive through Sevoke and Chalsa forest corridors."
+        },
+        "reserved_suv": {
+          "available": true,
+          "min": 2800,
+          "max": 3500,
+          "notes": "Best for groups traveling directly to Murti or Ramsai riverside resorts."
+        }
+      },
+      "rangpo_split_estimate_inr": null,
+      "anti_overcharge_tip": "Note that resort drop transfers do not include Gorumara National Park jeep safari permits or forest entry fees."
+    },
+    {
+      "route_id": "siliguri_jaldapara_dooars",
+      "origin": "Siliguri / NJP",
+      "destination": "Jaldapara (Dooars)",
+      "corridor_id": "siliguri_lataguri",
+      "distance_km": 124.0,
+      "typical_duration_min": 210,
+      "cross_border_wb_sk": false,
+      "handoff_hub": null,
+      "fares_inr": {
+        "shared_sumo_seat": {
+          "available": true,
+          "min": 250,
+          "max": 380,
+          "stand_name": "PC Mittal Bus Terminus / Shared Cruisers to Madarihat"
+        },
+        "reserved_hatchback": {
+          "available": true,
+          "min": 3200,
+          "max": 4000,
+          "notes": "Direct plains highway run to Madarihat forest gate."
+        },
+        "reserved_suv": {
+          "available": true,
+          "min": 4200,
+          "max": 5200,
+          "notes": "Preferred for family groups combining Jaldapara with Chilapata or Buxa."
+        }
+      },
+      "rangpo_split_estimate_inr": null,
+      "anti_overcharge_tip": "Book return pickup time in advance around safari shifts; late-evening empty return legs raise quotes."
+    },
+    {
+      "route_id": "gangtok_lachung_yumthang",
+      "origin": "Gangtok",
+      "destination": "Lachung / Yumthang Valley",
+      "corridor_id": "nh10-rangpo-gangtok",
+      "distance_km": 118.0,
+      "typical_duration_min": 330,
+      "cross_border_wb_sk": false,
+      "handoff_hub": null,
+      "fares_inr": {
+        "shared_sumo_seat": {
+          "available": false,
+          "min": null,
+          "max": null,
+          "stand_name": null
+        },
+        "reserved_hatchback": {
+          "available": false,
+          "min": null,
+          "max": null,
+          "notes": "Hatchbacks and WB-plated vehicles are not authorized on North Sikkim permit circuits; only registered SK SUVs are cleared."
+        },
+        "reserved_suv": {
+          "available": true,
+          "min": 9500,
+          "max": 13500,
+          "notes": "Typical 1N/2D Gangtok-Lachung-Yumthang package SUV rate (excludes optional Zero Point extension of INR 3000 to INR 4000)."
+        }
+      },
+      "rangpo_split_estimate_inr": null,
+      "anti_overcharge_tip": "Book through a Sikkim Tourism-registered operator so PAP/RAP filing, permit copies, and Zero Point pricing are itemized upfront."
+    },
+    {
+      "route_id": "darjeeling_sandakphu_manebhanjan",
+      "origin": "Darjeeling (via Manebhanjan)",
+      "destination": "Sandakphu",
+      "corridor_id": "rohini-corridor",
+      "distance_km": 58.0,
+      "typical_duration_min": 240,
+      "cross_border_wb_sk": false,
+      "handoff_hub": null,
+      "fares_inr": {
+        "shared_sumo_seat": {
+          "available": false,
+          "min": null,
+          "max": null,
+          "stand_name": null
+        },
+        "reserved_hatchback": {
+          "available": false,
+          "min": null,
+          "max": null,
+          "notes": "Standard passenger cars cannot tackle the Singalila boulder track; switch to authorized 4x4 syndicate vehicles at Manebhanjan."
+        },
+        "reserved_suv": {
+          "available": true,
+          "min": 7500,
+          "max": 10500,
+          "notes": "Return syndicate 4x4 Land Rover or Bolero charter from Manebhanjan (excludes forest entry and guide fees)."
+        }
+      },
+      "rangpo_split_estimate_inr": null,
+      "anti_overcharge_tip": "Pay strictly at the official Singalila Land Rover Association counter at Manebhanjan and retain the stamped slip."
+    }
+  ]
+}

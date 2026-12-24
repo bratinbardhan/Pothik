@@ -120,3 +120,4 @@
 | 97 | 22:50 | Sub-Phase 6B: offline print CSS, print chrome, meta, V2.6 README | Updated index.css, index.html, App.jsx, DockedUtilities.jsx, README.md | A4 @media print, theme-color #FBF9F4, print:hidden chrome, V2.6 release docs |
 | 98 | 01:46 | Sub-Phase 0A: lock V3 ADRs and automated invariant audit script | Added docs/ADR-001..004 and scripts/audit_invariants.py; zero code edits | Locks offline sync, Capacitor 9, zero-VPA privacy, motion budgets, CI audits |
 | 99 | 01:56 | Sub-Phase 0B: extract backend middleware and FastAPI routers | Added backend/middleware, backend/routers; slimmed main.py to 92 lines | Preserves 42 routes, 50 tests, CORS, headers, rate limits, WS sync |
+| 100 | 02:01 | Sub-Phase 0C: author four regional JSON datasets and pytest suite | Added syndicate_fares, permit_rules, hill_phrasebook, corridor_waypoints JSONs and dataset tests | Aligns seed, constraints, corridors; 100% offline, INR-canonical, zero VPA/emojis |
