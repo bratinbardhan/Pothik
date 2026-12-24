@@ -369,6 +369,23 @@ class PdfExportRequest(BaseModel):
     stay_style: Optional[str] = None
 
 
+class FieldDossierRequest(BaseModel):
+    origin: str = "Siliguri"
+    destination: str
+    corridor_id: Optional[str] = None
+    days: int = Field(default=3, ge=1, le=21)
+    travelers: int = Field(default=2, ge=1, le=25)
+    age_group: str = "Mixed"
+    budget_inr: Optional[float] = None
+    departure_hour: Optional[float] = None
+    travel_month: Optional[int] = Field(default=None, ge=1, le=12)
+    room_code: Optional[str] = None
+    itinerary: List[Dict[str, Any]] = Field(default_factory=list)
+    route_summary: Optional[Dict[str, Any]] = None
+    constraint_report: Optional[Dict[str, Any]] = None
+    proactive_report: Optional[Dict[str, Any]] = None
+
+
 class SignupRequest(BaseModel):
     name: str
     email: str

@@ -30,6 +30,7 @@ from schemas import (
     MeetupRequest,
     ItineraryLogisticsRequest,
     PdfExportRequest,
+    FieldDossierRequest,
     SignupRequest,
     LoginRequest,
 )
@@ -65,6 +66,7 @@ from collab_safety_engine import (
 )
 from logistics_pdf_engine import get_weather_and_packing
 from pdf_engine import build_trip_pass_pdf
+from field_dossier_engine import generate_field_dossier_pdf
 from proactive_engine import evaluate_proactive_triggers
 
 logger = logging.getLogger(__name__)
@@ -593,6 +595,25 @@ def export_pdf_endpoint(req: PdfExportRequest):
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.post("/api/dossier/export")
+def export_field_dossier_endpoint(req: FieldDossierRequest):
+    payload_dict = req.model_dump() if hasattr(req, "model_dump") else req.dict()
+    pdf_bytes = generate_field_dossier_pdf(payload_dict)
+    safe_slug = (
+        re.sub(r"[^a-z0-9]+", "-", (req.destination or "trip").strip().lower()).strip("-")
+        or "trip"
+    )[:48]
+    filename = f"pothik-field-dossier-{safe_slug}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Pothik-Dossier-Version": "v2.5",
+        },
     )
 
 
