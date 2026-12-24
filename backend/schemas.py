@@ -228,6 +228,46 @@ class ReplanRequest(BaseModel):
     excursions: Optional[List[str]] = None
 
 
+class ProactiveTrigger(BaseModel):
+    code: str
+    severity: Literal["advisory", "alert"]
+    title: str
+    reason: str
+    remediation: str
+    bypass_corridor: Optional[str] = None
+    inr_delta_estimate: int = 0
+    time_buffer_mins: int = 0
+    action_type: Literal["SWITCH_BYPASS", "SHIFT_DEPARTURE", "SWAP_VIEWPOINT"]
+    suggested_window: Optional[str] = None
+    recommended_departure_shift: Optional[str] = None
+
+
+class ProactiveCheckRequest(BaseModel):
+    origin: str = "Siliguri"
+    destination: str = "Darjeeling"
+    corridor_id: Optional[str] = None
+    days: int = Field(default=2, ge=1, le=30)
+    travelers: int = Field(default=2, ge=1, le=40)
+    age_group: str = "Mixed"
+    route_eta_mins: Optional[float] = Field(default=None, ge=0.0)
+    departure_hour: Optional[float] = Field(default=None, ge=0.0, le=23.99)
+    eta_delay_mins: float = Field(default=0.0, ge=0.0)
+    travel_month: Optional[int] = Field(default=None, ge=1, le=12)
+    travel_weekday: Optional[str] = None
+    forecast_override: Optional[Dict[str, Any]] = None
+
+
+class ProactiveCheckResponse(BaseModel):
+    status: Literal["clear", "advisory", "alert"]
+    summary: str
+    checked_at_ist: str
+    source: Literal["forecast", "fallback", "provided"]
+    triggers: List[ProactiveTrigger] = Field(default_factory=list)
+    recommended_actions: List[str] = Field(default_factory=list)
+    total_inr_delta_estimate: int = 0
+    constraint_report: ConstraintReport
+
+
 class RoomMemberPayload(BaseModel):
     name: str
     origin: str = "Siliguri"

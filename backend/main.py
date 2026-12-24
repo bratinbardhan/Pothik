@@ -17,6 +17,8 @@ from schemas import (
     TrendingPickRecordRequest,
     RouteRequest,
     ReplanRequest,
+    ProactiveCheckRequest,
+    ProactiveCheckResponse,
     RoomMemberPayload,
     RoomCreateRequest,
     RoomJoinRequest,
@@ -63,6 +65,7 @@ from collab_safety_engine import (
 )
 from logistics_pdf_engine import get_weather_and_packing
 from pdf_engine import build_trip_pass_pdf
+from proactive_engine import evaluate_proactive_triggers
 
 logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).resolve().parent
@@ -427,6 +430,24 @@ def replan_route(req: ReplanRequest):
         lead_time_hours=req.lead_time_hours,
         include_return_transit=req.include_return_transit,
         excursions=req.excursions,
+    )
+
+
+@app.post("/api/routes/proactive-check", response_model=ProactiveCheckResponse)
+def proactive_route_check(req: ProactiveCheckRequest):
+    return evaluate_proactive_triggers(
+        origin=req.origin,
+        destination=req.destination,
+        corridor_id=req.corridor_id,
+        days=req.days,
+        travelers=req.travelers,
+        age_group=req.age_group,
+        route_eta_mins=req.route_eta_mins,
+        departure_hour=req.departure_hour,
+        eta_delay_mins=req.eta_delay_mins,
+        travel_month=req.travel_month,
+        travel_weekday=req.travel_weekday,
+        forecast_override=req.forecast_override,
     )
 
 
