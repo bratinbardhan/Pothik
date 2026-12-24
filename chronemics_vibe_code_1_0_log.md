@@ -118,3 +118,4 @@
 | 95 | 22:37 | Sub-Phase 5B: frontend Field Dossier PDF export UI (F26) | Updated api.js, SemanticBadges, RouteLiveTab, DockedUtilities, App.jsx | Timeout download helper, flat editorial card, offline print fallback, zero VPA |
 | 96 | 22:45 | Sub-Phase 6A: backend security headers, rate guard, readiness health, E2E tests | Updated schemas.py, main.py; added test_v2_release_hardening.py | Pure ASGI headers, bounded sliding-window 429, WAL SELECT 1 readiness, zero VPA |
 | 97 | 22:50 | Sub-Phase 6B: offline print CSS, print chrome, meta, V2.6 README | Updated index.css, index.html, App.jsx, DockedUtilities.jsx, README.md | A4 @media print, theme-color #FBF9F4, print:hidden chrome, V2.6 release docs |
+| 98 | 01:46 | Sub-Phase 0A: lock V3 ADRs and automated invariant audit script | Added docs/ADR-001..004 and scripts/audit_invariants.py; zero code edits | Locks offline sync, Capacitor 9, zero-VPA privacy, motion budgets, CI audits |
