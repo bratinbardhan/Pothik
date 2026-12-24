@@ -242,6 +242,12 @@ def plan_from_vibe(req: VibePlanRequest):
         total_budget_inr=req.total_budget_inr,
         strict_budget=req.strict_budget,
         seed=load_seed(),
+        departure_hour=req.departure_hour,
+        travel_month=req.travel_month,
+        travel_weekday=req.travel_weekday,
+        lead_time_hours=req.lead_time_hours,
+        include_return_transit=req.include_return_transit,
+        excursions=req.excursions,
     )
 
 
@@ -265,6 +271,12 @@ def plan_from_budget(req: BudgetOptionsRequest):
         budget_per_person_inr=req.budget_per_person_inr,
         total_budget_inr=req.total_budget_inr,
         seed=load_seed(),
+        departure_hour=req.departure_hour,
+        travel_month=req.travel_month,
+        travel_weekday=req.travel_weekday,
+        lead_time_hours=req.lead_time_hours,
+        include_return_transit=req.include_return_transit,
+        excursions=req.excursions,
     )
     return {"query": req.model_dump(), **result}
 
@@ -393,6 +405,13 @@ def plan_corridor_routes(req: RouteRequest):
         origin_lng=req.origin_lng,
         dest_lat=req.dest_lat,
         dest_lng=req.dest_lng,
+        age_group=req.age_group,
+        departure_hour=req.departure_hour,
+        travel_month=req.travel_month,
+        travel_weekday=req.travel_weekday,
+        lead_time_hours=req.lead_time_hours,
+        include_return_transit=req.include_return_transit,
+        excursions=req.excursions,
     )
 
 
@@ -421,6 +440,13 @@ def replan_route(req: ReplanRequest):
         custom_note=req.custom_note,
         current_days_plan=req.current_days_plan,
         current_total_inr=req.current_total_inr,
+        age_group=req.age_group,
+        departure_hour=req.departure_hour,
+        travel_month=req.travel_month,
+        travel_weekday=req.travel_weekday,
+        lead_time_hours=req.lead_time_hours,
+        include_return_transit=req.include_return_transit,
+        excursions=req.excursions,
     )
 
 
@@ -517,6 +543,13 @@ def itinerary_details_endpoint(req: ItineraryLogisticsRequest):
         dest_lat=req.dest_lat,
         dest_lng=req.dest_lng,
         travelers=req.travelers,
+        age_group=req.age_group,
+        departure_hour=req.departure_hour,
+        travel_month=req.travel_month,
+        travel_weekday=req.travel_weekday,
+        lead_time_hours=req.lead_time_hours,
+        include_return_transit=req.include_return_transit,
+        excursions=req.excursions,
     )
 
 

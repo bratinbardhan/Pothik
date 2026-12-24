@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from constraint_validator import summarize_constraint_badges, validate_trip_constraints
 from geo_live_engine import (
     fetch_live_pois,
     fetch_osrm_routes,
@@ -454,6 +455,85 @@ def _blend_enroute_stops(
     return blended[:6]
 
 
+def _build_constraint_report(
+    origin: str,
+    destination: str,
+    days: int = 2,
+    travelers: int = 2,
+    age_group: Optional[str] = None,
+    route_eta_mins: Optional[float] = None,
+    departure_hour: Optional[float] = None,
+    elevation_m: Optional[int] = None,
+    origin_elevation_m: Optional[int] = None,
+    corridor_id: Optional[str] = None,
+    travel_month: Optional[int] = None,
+    travel_weekday: Optional[str] = None,
+    lead_time_hours: Optional[float] = None,
+    include_return_transit: bool = False,
+    excursions: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    report = validate_trip_constraints(
+        origin=origin,
+        destination=destination,
+        days=days,
+        travelers=travelers,
+        age_group=age_group or "Mixed",
+        route_eta_mins=route_eta_mins,
+        departure_hour=departure_hour,
+        elevation_m=elevation_m,
+        origin_elevation_m=origin_elevation_m,
+        corridor_id=corridor_id,
+        travel_month=travel_month,
+        travel_weekday=travel_weekday,
+        lead_time_hours=lead_time_hours,
+        include_return_transit=include_return_transit,
+        excursions=excursions,
+    )
+    report["badges"] = summarize_constraint_badges(report)
+    return report
+
+
+def _estimate_seed_corridor_eta_mins(
+    origin: str,
+    destination: str,
+    dest_lat: Optional[float] = None,
+    dest_lng: Optional[float] = None,
+    origin_lat: Optional[float] = None,
+    origin_lng: Optional[float] = None,
+    dest_elev: int = 1500,
+) -> Optional[float]:
+    dest_low = (destination or "").strip().lower()
+    raw = _load_seed_data()
+    for corridor in raw.get("corridors", []) or []:
+        c_dest = str(corridor.get("destination") or "").strip().lower()
+        if c_dest and (c_dest in dest_low or (len(dest_low) >= 4 and dest_low in c_dest)):
+            if corridor.get("duration_min_approx") is not None:
+                return float(corridor["duration_min_approx"])
+    for key, profiles in CORRIDOR_PROFILES.items():
+        if key in dest_low and profiles and profiles[0].get("duration_min") is not None:
+            return float(profiles[0]["duration_min"])
+    if (
+        origin_lat is not None
+        and origin_lng is not None
+        and dest_lat is not None
+        and dest_lng is not None
+    ):
+        straight_km = max(1.0, haversine_km(origin_lat, origin_lng, dest_lat, dest_lng))
+        is_hill = dest_elev >= 500 or max(origin_lat, dest_lat) > 26.82
+        road_km = straight_km * (1.42 if is_hill else 1.28)
+        speed = 28.0 if is_hill else 40.0
+        return float(max(20, int(round((road_km / speed) * 60))))
+    o_pt = KNOWN_HUBS.get((origin or "").strip().lower())
+    d_pt = KNOWN_HUBS.get(dest_low)
+    if o_pt and d_pt:
+        straight_km = max(1.0, haversine_km(o_pt[0], o_pt[1], d_pt[0], d_pt[1]))
+        is_hill = dest_elev >= 500 or max(o_pt[0], d_pt[0]) > 26.82
+        road_km = straight_km * (1.42 if is_hill else 1.28)
+        speed = 28.0 if is_hill else 40.0
+        return float(max(20, int(round((road_km / speed) * 60))))
+    return None
+
+
 def compute_corridor_routes(
     origin: str = "Siliguri",
     destination: str = "Darjeeling",
@@ -462,6 +542,13 @@ def compute_corridor_routes(
     origin_lng: Optional[float] = None,
     dest_lat: Optional[float] = None,
     dest_lng: Optional[float] = None,
+    age_group: Optional[str] = None,
+    departure_hour: Optional[float] = None,
+    travel_month: Optional[int] = None,
+    travel_weekday: Optional[str] = None,
+    lead_time_hours: Optional[float] = None,
+    include_return_transit: Optional[bool] = None,
+    excursions: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     clean_origin = (origin or "Siliguri").strip() or "Siliguri"
     clean_dest = (destination or "Darjeeling").strip() or "Darjeeling"
@@ -689,6 +776,22 @@ def compute_corridor_routes(
         is_foothill_origin=is_foothill_origin,
     )
 
+    constraint_report = _build_constraint_report(
+        origin=orig["name"],
+        destination=dest["name"],
+        age_group=age_group,
+        route_eta_mins=float(active_route["duration_min"]) if active_route.get("duration_min") is not None else None,
+        departure_hour=departure_hour,
+        elevation_m=int(dest["elevation_m"]) if dest.get("elevation_m") is not None else None,
+        origin_elevation_m=int(orig["elevation_m"]) if orig.get("elevation_m") is not None else None,
+        corridor_id=str(active_route.get("id") or "") or None,
+        travel_month=travel_month,
+        travel_weekday=travel_weekday,
+        lead_time_hours=lead_time_hours,
+        include_return_transit=bool(include_return_transit) if include_return_transit is not None else False,
+        excursions=excursions,
+    )
+
     return {
         "origin": clean_origin,
         "destination": clean_dest,
@@ -712,6 +815,7 @@ def compute_corridor_routes(
         "active_route_id": active_route["id"],
         "routes": routes,
         "enroute_stops": enroute_stops,
+        "constraint_report": constraint_report,
     }
 
 
@@ -1018,6 +1122,13 @@ def build_itinerary_details(
     dest_lat: Optional[float] = None,
     dest_lng: Optional[float] = None,
     travelers: int = 2,
+    age_group: Optional[str] = None,
+    departure_hour: Optional[float] = None,
+    travel_month: Optional[int] = None,
+    travel_weekday: Optional[str] = None,
+    lead_time_hours: Optional[float] = None,
+    include_return_transit: Optional[bool] = None,
+    excursions: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     clean_origin = (origin or "Siliguri").strip() or "Siliguri"
     clean_dest = (destination or "Darjeeling").strip() or "Darjeeling"
@@ -1323,6 +1434,37 @@ def build_itinerary_details(
             {"name": f"{dest_label} Central Hub", "type": "Destination", "lat": d_lat, "lng": d_lng, "note": "Main local hub and stay cluster."},
         ]
 
+    eff_return_transit = (
+        bool(include_return_transit)
+        if include_return_transit is not None
+        else needs_return_buffer
+    )
+    est_eta_mins = _estimate_seed_corridor_eta_mins(
+        origin=orig_label,
+        destination=dest_label,
+        origin_lat=o_lat,
+        origin_lng=o_lng,
+        dest_lat=d_lat,
+        dest_lng=d_lng,
+        dest_elev=dest_elev,
+    )
+    constraint_report = _build_constraint_report(
+        origin=orig_label,
+        destination=dest_label,
+        days=safe_days,
+        travelers=safe_pax,
+        age_group=age_group,
+        route_eta_mins=est_eta_mins,
+        departure_hour=departure_hour,
+        elevation_m=dest_elev,
+        origin_elevation_m=int(orig["elevation_m"]) if orig.get("elevation_m") is not None else None,
+        travel_month=travel_month,
+        travel_weekday=travel_weekday,
+        lead_time_hours=lead_time_hours,
+        include_return_transit=eff_return_transit,
+        excursions=excursions,
+    )
+
     return {
         "origin": clean_origin,
         "destination": clean_dest,
@@ -1347,6 +1489,7 @@ def build_itinerary_details(
         "day_plans": day_plans,
         "stays_and_dining": matched_places[:6],
         "enroute_pins": enroute_pins[:6],
+        "constraint_report": constraint_report,
     }
 
 
@@ -1551,6 +1694,13 @@ def replan_mid_trip(
     custom_note: Optional[str] = None,
     current_days_plan: Optional[List[Dict[str, Any]]] = None,
     current_total_inr: Optional[int] = None,
+    age_group: Optional[str] = None,
+    departure_hour: Optional[float] = None,
+    travel_month: Optional[int] = None,
+    travel_weekday: Optional[str] = None,
+    lead_time_hours: Optional[float] = None,
+    include_return_transit: Optional[bool] = None,
+    excursions: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     clean_dest = (destination or "Darjeeling").strip() or "Darjeeling"
     clean_origin = (origin or "Siliguri").strip() or "Siliguri"
@@ -1837,6 +1987,30 @@ def replan_mid_trip(
 
     ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b %Y, %I:%M %p IST")
 
+    eff_age = age_group if age_group else ("Seniors" if do_slower else "Mixed")
+    base_eta_mins = _estimate_seed_corridor_eta_mins(clean_origin, clean_dest)
+    eff_eta_mins = (base_eta_mins + buffer_min) if base_eta_mins is not None else None
+    eff_dep_hour = (
+        departure_hour
+        if departure_hour is not None
+        else (7.5 if do_reroute else (9.0 if do_slower else (8.5 if do_indoor else None)))
+    )
+    constraint_report = _build_constraint_report(
+        origin=clean_origin,
+        destination=clean_dest,
+        days=safe_days,
+        travelers=safe_pax,
+        age_group=eff_age,
+        route_eta_mins=eff_eta_mins,
+        departure_hour=eff_dep_hour,
+        corridor_id=current_route_name or None,
+        travel_month=travel_month,
+        travel_weekday=travel_weekday,
+        lead_time_hours=lead_time_hours,
+        include_return_transit=bool(include_return_transit) if include_return_transit is not None else False,
+        excursions=excursions,
+    )
+
     return {
         "destination": clean_dest,
         "origin": clean_origin,
@@ -1857,4 +2031,5 @@ def replan_mid_trip(
         "packing_additions": deduped_packing,
         "custom_note_applied": clean_custom,
         "updated_at_ist": ist_now,
+        "constraint_report": constraint_report,
     }
