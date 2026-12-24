@@ -23,7 +23,7 @@ import MountainFooter from './components/MountainFooter';
 import NerWaveDivider from './components/NerWaveDivider';
 import { DesktopSidebarNav, MobileBottomNav } from './components/WorkspaceNav';
 import { FairMeetupModal, SosEmergencyModal } from './components/DockedUtilities';
-import { RushBadge } from './components/SemanticBadges';
+import { OfflineSyncStrip, RushBadge } from './components/SemanticBadges';
 import { usePreferences } from './context/PreferencesContext';
 import {
   checkBackendHealth,
@@ -37,7 +37,18 @@ import {
   planCorridorRoutes,
   recalculateGroupBudget,
   recordTrendingPick,
+  syncRoomOps,
+  exportFieldDossierPdf,
+  triggerPdfDownload,
 } from './api';
+import {
+  cacheRoomState,
+  getClientId,
+  loadCachedRoomState,
+  loadTripSnapshot,
+  saveTripSnapshot,
+} from './utils/offlineStore';
+import { createSyncEngine } from './utils/syncEngine';
 import {
   AlertTriangle,
   Backpack,
@@ -485,6 +496,23 @@ function PothikPlannerWorkspace() {
   });
 
   const wsRef = useRef(null);
+  const localClientId = useMemo(() => getClientId(), []);
+  const syncEngineRef = useRef(null);
+  const activeRoomCodeRef = useRef(activeRoomCode);
+  activeRoomCodeRef.current = activeRoomCode;
+  const dexieHydratedRef = useRef(false);
+  const lastAppliedOpIdsRef = useRef(new Set());
+  const lastOfflineSosQueuedAtRef = useRef(0);
+  const [syncStatus, setSyncStatus] = useState(() => ({
+    isOnline: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+    isSyncing: false,
+    pendingCount: 0,
+    rejectedCount: 0,
+    lastSyncedAt: null,
+    lastError: null,
+    clientId: localClientId,
+    activeRoomCode,
+  }));
   const lastRemoteSnapshotRef = useRef('');
   const lastRemoteReplanRef = useRef('');
   const latestReplanRef = useRef(replanState);
@@ -512,6 +540,111 @@ function PothikPlannerWorkspace() {
     tripDays,
   };
 
+  function rememberAppliedOpId(opId) {
+    const clean = String(opId || '').trim();
+    if (!clean) return;
+    const seen = lastAppliedOpIdsRef.current;
+    seen.add(clean);
+    if (seen.size > 200) {
+      const oldest = seen.values().next().value;
+      if (oldest !== undefined) seen.delete(oldest);
+    }
+  }
+
+  function applyAuthoritativeRoomState(roomState) {
+    if (!roomState || typeof roomState !== 'object') return;
+    const curSync = latestSyncStateRef.current;
+    const nextMembers =
+      Array.isArray(roomState.members) && roomState.members.length > 0
+        ? roomState.members
+        : curSync.members;
+    const nextDays = roomState.days
+      ? Math.max(1, Number(roomState.days) || 1)
+      : curSync.tripDays;
+
+    lastRemoteSnapshotRef.current = JSON.stringify({
+      members: nextMembers,
+      tripDays: nextDays,
+      selectedOption: curSync.selectedOption,
+    });
+
+    if (Array.isArray(roomState.members) && roomState.members.length > 0) {
+      setMembers(roomState.members);
+    }
+    if (roomState.days) {
+      setTripDays(nextDays);
+    }
+    if (Array.isArray(roomState.checklist)) {
+      setPackingChecklist(roomState.checklist);
+    }
+    if (Array.isArray(roomState.sos_events) && roomState.sos_events.length > 0) {
+      setActiveSos(roomState.sos_events[0]);
+    }
+    setRoomSyncTick((t) => t + 1);
+  }
+
+  function handleQueueRoomOp(op) {
+    const engine = syncEngineRef.current;
+    if (!engine || !op) return Promise.resolve({ skipped: true });
+    const code = String(op.room_code || activeRoomCodeRef.current || '')
+      .trim()
+      .toUpperCase();
+    if (!code || code === 'LOCAL-DRAFT') {
+      return Promise.resolve({ skipped: true, reason: 'local-draft' });
+    }
+    return engine.enqueue({ ...op, room_code: code });
+  }
+
+  function handleBroadcastSos(payload) {
+    const code = String(activeRoomCodeRef.current || '').trim().toUpperCase();
+    const nextSos = { ...payload, room_code: code || 'LOCAL-DRAFT' };
+    setActiveSos(nextSos);
+    setLiveMapVisible(true);
+    setLiveMapCollapsed(false);
+
+    const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine !== false;
+    if (isOnlineNow && wsRef.current?.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(JSON.stringify({ type: 'SOS_TRIGGERED', ...payload }));
+        return { queuedOffline: false };
+      } catch {
+        // Fall through to offline SOS queue below.
+      }
+    }
+
+    if (code && code !== 'LOCAL-DRAFT' && syncEngineRef.current) {
+      const now = Date.now();
+      if (now - lastOfflineSosQueuedAtRef.current >= 15000) {
+        lastOfflineSosQueuedAtRef.current = now;
+        syncEngineRef.current
+          .enqueue({
+            room_code: code,
+            op_type: 'SOS_OFFLINE_PING',
+            client_ts: now,
+            autoFlush: false,
+            payload: {
+              member_name: payload?.member_name || 'Crew Member',
+              lat: payload?.lat,
+              lng: payload?.lng,
+              accuracy_m: Number(payload?.accuracy_m) || 0,
+              note: String(payload?.note || '').trim(),
+            },
+          })
+          .catch(() => {});
+      }
+      return { queuedOffline: true };
+    }
+
+    return { queuedOffline: !isOnlineNow };
+  }
+
+  function handleManualRoomSync() {
+    const engine = syncEngineRef.current;
+    const code = String(activeRoomCodeRef.current || '').trim().toUpperCase();
+    if (!engine || !code || code === 'LOCAL-DRAFT') return;
+    engine.flush(code).catch(() => {});
+  }
+
   const activeRoute = useMemo(() => {
     const list = routePlan?.routes || [];
     return (
@@ -521,6 +654,26 @@ function PothikPlannerWorkspace() {
       null
     );
   }, [routePlan, activeRouteId]);
+
+  const activeConstraintReport = useMemo(() => {
+    const currentDest = String(
+      selectedOption?.destination_name || routePlan?.destination || ''
+    )
+      .trim()
+      .toLowerCase();
+    const replanMatches =
+      replanState?.constraint_report &&
+      currentDest &&
+      String(replanState.destination || '').trim().toLowerCase() === currentDest;
+    return (
+      (replanMatches ? replanState.constraint_report : null) ||
+      (routePlan?.detour_notice ? routePlan?.constraint_report : null) ||
+      itineraryDetails?.constraint_report ||
+      routePlan?.constraint_report ||
+      selectedOption?.constraint_report ||
+      null
+    );
+  }, [replanState, routePlan, itineraryDetails, selectedOption]);
 
   useEffect(() => {
     try {
@@ -905,6 +1058,111 @@ function PothikPlannerWorkspace() {
   }, [activeSos]);
 
   useEffect(() => {
+    let cancelled = false;
+
+    async function hydrateOfflineSnapshots() {
+      try {
+        const [activeSnap, routeSnap, itinerarySnap, replanSnap] = await Promise.all([
+          loadTripSnapshot('active_plan'),
+          loadTripSnapshot('route_plan'),
+          loadTripSnapshot('itinerary_details'),
+          loadTripSnapshot('replan_state'),
+        ]);
+        if (cancelled) return;
+
+        const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (activeSnap && typeof activeSnap === 'object' && isOffline) {
+          if (activeSnap.selectedOption) {
+            setSelectedOption((prev) => prev || activeSnap.selectedOption);
+          }
+          if (Number.isFinite(Number(activeSnap.tripDays)) && Number(activeSnap.tripDays) >= 1) {
+            setTripDays(Math.max(1, Number(activeSnap.tripDays)));
+          }
+          if (
+            Number.isFinite(Number(activeSnap.tripBudgetPerPersonInr)) &&
+            Number(activeSnap.tripBudgetPerPersonInr) >= 500
+          ) {
+            setTripBudgetPerPersonInr(Math.round(Number(activeSnap.tripBudgetPerPersonInr)));
+          }
+          if (Array.isArray(activeSnap.members) && activeSnap.members.length > 0) {
+            setMembers(activeSnap.members);
+          }
+          if (typeof activeSnap.activeRoomCode === 'string' && activeSnap.activeRoomCode.trim()) {
+            setActiveRoomCode(activeSnap.activeRoomCode.trim().toUpperCase());
+          }
+        }
+
+        if (routeSnap && typeof routeSnap === 'object' && routeSnap.routePlan) {
+          setRoutePlan((prev) => prev || routeSnap.routePlan);
+          if (typeof routeSnap.activeRouteId === 'string' && routeSnap.activeRouteId) {
+            setActiveRouteId((prev) => prev || routeSnap.activeRouteId);
+          }
+        }
+        if (itinerarySnap && typeof itinerarySnap === 'object') {
+          setItineraryDetails((prev) => prev || itinerarySnap);
+          if (Array.isArray(itinerarySnap.enroute_pins) && itinerarySnap.enroute_pins.length > 0) {
+            setEnroutePins((prev) => (prev.length > 0 ? prev : itinerarySnap.enroute_pins));
+          }
+        }
+        if (replanSnap && typeof replanSnap === 'object') {
+          setReplanState((prev) => prev || replanSnap);
+        }
+
+        const roomCode = String(activeRoomCodeRef.current || '').trim().toUpperCase();
+        if (isOffline && roomCode && roomCode !== 'LOCAL-DRAFT') {
+          const cachedRoom = await loadCachedRoomState(roomCode);
+          if (!cancelled && cachedRoom && Array.isArray(cachedRoom.checklist)) {
+            setPackingChecklist((prev) => (prev.length > 0 ? prev : cachedRoom.checklist));
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          dexieHydratedRef.current = true;
+        }
+      }
+    }
+
+    hydrateOfflineSnapshots();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const engine = createSyncEngine({
+      syncOpsRequest: (roomCode, reqBody) => syncRoomOps(roomCode, reqBody),
+      onRoomSynced: (roomState, appliedOpIds) => {
+        if (Array.isArray(appliedOpIds)) {
+          appliedOpIds.forEach((id) => rememberAppliedOpId(id));
+        }
+        applyAuthoritativeRoomState(roomState);
+      },
+      onQueueChange: (nextStatus) => {
+        setSyncStatus(nextStatus);
+      },
+    });
+    syncEngineRef.current = engine;
+    engine.startListeners(() => activeRoomCodeRef.current);
+
+    return () => {
+      engine.stopListeners();
+      if (syncEngineRef.current === engine) {
+        syncEngineRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const engine = syncEngineRef.current;
+    if (!engine) return;
+    const code = String(activeRoomCode || '').trim().toUpperCase() || 'LOCAL-DRAFT';
+    engine.refreshStatus(code);
+    if (code !== 'LOCAL-DRAFT' && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      engine.flush(code).catch(() => {});
+    }
+  }, [activeRoomCode]);
+
+  useEffect(() => {
     const wsUrl = getRoomWebSocketUrl(activeRoomCode);
     let ws;
     try {
@@ -922,6 +1180,26 @@ function PothikPlannerWorkspace() {
           return;
         }
         if (msg?.type === 'ROOM_STATE_SYNC') {
+          // Suppress self-originated echoes and never enqueue from inside WS handlers.
+          if (msg?.client_id && msg.client_id === localClientId) {
+            return;
+          }
+          if (
+            Array.isArray(msg?.applied_op_ids) &&
+            msg.applied_op_ids.length > 0 &&
+            msg.applied_op_ids.every((id) => lastAppliedOpIdsRef.current.has(id))
+          ) {
+            return;
+          }
+          if (msg?.room_state && typeof msg.room_state === 'object') {
+            if (Array.isArray(msg.applied_op_ids)) {
+              msg.applied_op_ids.forEach((id) => rememberAppliedOpId(id));
+            }
+            cacheRoomState(msg.room_state.room_code || activeRoomCode, msg.room_state);
+            applyAuthoritativeRoomState(msg.room_state);
+            return;
+          }
+
           const current = latestSyncStateRef.current;
           const nextMembers =
             Array.isArray(msg.members) && msg.members.length > 0 ? msg.members : current.members;
@@ -1041,7 +1319,7 @@ function PothikPlannerWorkspace() {
         wsRef.current = null;
       }
     };
-  }, [activeRoomCode]);
+  }, [activeRoomCode, localClientId]);
 
   useEffect(() => {
     const snapshot = JSON.stringify({ members, tripDays, selectedOption });
@@ -1053,6 +1331,7 @@ function PothikPlannerWorkspace() {
         wsRef.current.send(
           JSON.stringify({
             type: 'ROOM_STATE_SYNC',
+            client_id: localClientId,
             members,
             tripDays,
             selectedOption,
@@ -1062,7 +1341,33 @@ function PothikPlannerWorkspace() {
         // ignore send errors
       }
     }
-  }, [members, tripDays, selectedOption]);
+  }, [members, tripDays, selectedOption, localClientId]);
+
+  useEffect(() => {
+    if (!dexieHydratedRef.current) return;
+    saveTripSnapshot('active_plan', {
+      selectedOption,
+      tripDays,
+      tripBudgetPerPersonInr,
+      members,
+      activeRoomCode,
+    });
+  }, [selectedOption, tripDays, tripBudgetPerPersonInr, members, activeRoomCode]);
+
+  useEffect(() => {
+    if (!dexieHydratedRef.current || !routePlan) return;
+    saveTripSnapshot('route_plan', { routePlan, activeRouteId });
+  }, [routePlan, activeRouteId]);
+
+  useEffect(() => {
+    if (!dexieHydratedRef.current || !itineraryDetails) return;
+    saveTripSnapshot('itinerary_details', itineraryDetails);
+  }, [itineraryDetails]);
+
+  useEffect(() => {
+    if (!dexieHydratedRef.current) return;
+    saveTripSnapshot('replan_state', replanState);
+  }, [replanState]);
 
   useEffect(() => {
     try {
@@ -1102,6 +1407,7 @@ function PothikPlannerWorkspace() {
         wsRef.current.send(
           JSON.stringify({
             type: 'ROOM_STATE_SYNC',
+            client_id: localClientId,
             syncEvent,
             members,
             tripDays,
@@ -1271,6 +1577,7 @@ function PothikPlannerWorkspace() {
         wsRef.current.send(
           JSON.stringify({
             type: 'ROOM_STATE_SYNC',
+            client_id: localClientId,
             syncEvent: 'replan_applied',
             replanState: nextState,
             activeRouteId: nextRouteId,
@@ -1312,6 +1619,7 @@ function PothikPlannerWorkspace() {
         wsRef.current.send(
           JSON.stringify({
             type: 'ROOM_STATE_SYNC',
+            client_id: localClientId,
             syncEvent: 'replan_reverted',
             members,
             tripDays,
@@ -1499,6 +1807,74 @@ function PothikPlannerWorkspace() {
     authUser,
     tripBudgetPerPersonInr,
   ]);
+
+  async function handleQuickExportFieldDossier() {
+    const destName = String(
+      selectedOption?.destination_name || selectedDest?.name || ''
+    ).trim();
+    if (!destName) {
+      throw new Error('Select a destination before downloading your Field Dossier.');
+    }
+    const cleanRoom = String(activeRoomCode || '').trim().toUpperCase();
+    const origName = String(
+      activeOrigin || liveLocation?.city || members?.[0]?.origin || 'Siliguri'
+    ).trim() || 'Siliguri';
+    const openRoutes = (routePlan?.routes || []).filter((r) => r && !r.blocked);
+    const routeSummary = activeRoute
+      ? {
+          id: activeRoute.id || '',
+          name: activeRoute.name || '',
+          distance_km: activeRoute.distance_km ?? null,
+          duration_min: activeRoute.duration_min ?? null,
+          landslide_risk: activeRoute.landslide_risk || '',
+          vehicle_note: activeRoute.vehicle_note || '',
+          highlights: Array.isArray(activeRoute.highlights) ? activeRoute.highlights.slice(0, 4) : [],
+          alternates: openRoutes
+            .filter((rt) => rt.id !== activeRoute.id)
+            .slice(0, 3)
+            .map((rt) => ({
+              id: rt.id || '',
+              name: rt.name || '',
+              distance_km: rt.distance_km ?? null,
+              duration_min: rt.duration_min ?? null,
+              landslide_risk: rt.landslide_risk || '',
+              vehicle_note: rt.vehicle_note || '',
+            })),
+        }
+      : null;
+
+    const itineraryMatches =
+      itineraryDetails &&
+      String(itineraryDetails.destination || '').trim().toLowerCase() === destName.toLowerCase();
+    const itinerarySource = itineraryMatches
+      ? itineraryDetails?.day_plans || itineraryDetails?.days_plan || []
+      : [];
+
+    const payload = {
+      origin: origName,
+      destination: destName,
+      corridor_id: activeRoute?.id || activeRouteId || null,
+      days: Math.max(1, Number(tripDays) || 3),
+      travelers: Math.max(1, members.length || 2),
+      age_group: selectedOption?.age_group || 'Mixed',
+      budget_inr:
+        Number(
+          budgetResult?.total_trip_inr ||
+            budgetSnapshot?.totalInr ||
+            selectedOption?.estimated_total_inr ||
+            0
+        ) || null,
+      travel_month: new Date().getMonth() + 1,
+      ...(cleanRoom && cleanRoom !== 'LOCAL-DRAFT' ? { room_code: cleanRoom } : {}),
+      itinerary: Array.isArray(itinerarySource) ? itinerarySource : [],
+      ...(routeSummary ? { route_summary: routeSummary } : {}),
+      ...(activeConstraintReport ? { constraint_report: activeConstraintReport } : {}),
+    };
+
+    const { blob, filename } = await exportFieldDossierPdf(payload);
+    triggerPdfDownload(blob, filename);
+    return { filename };
+  }
 
   function clearStaleRouteStateIfDestChanged(nextDestName) {
     const cleanNext = String(nextDestName || '').trim().toLowerCase();
@@ -2115,18 +2491,21 @@ function PothikPlannerWorkspace() {
         <motion.div
           aria-hidden="true"
           style={{ scaleX: trailScaleX }}
-          className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2.5px] origin-left bg-gradient-to-r from-[#1B5E3F] via-[#C97A1B] to-[#132625]"
+          className="print:hidden no-print pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2.5px] origin-left bg-gradient-to-r from-[#1B5E3F] via-[#C97A1B] to-[#132625]"
         />
       )}
-      <CherryBlossomBg />
-      <div className="relative z-10 min-h-screen flex flex-col overflow-x-clip bg-transparent text-[#132625] pb-20 lg:pb-0">
+      <div className="print:hidden no-print">
+        <CherryBlossomBg />
+      </div>
+      <div className="relative z-10 min-h-screen flex flex-col overflow-x-clip bg-transparent text-[#132625] pb-20 lg:pb-0 print:min-h-0 print:overflow-visible print:pb-0">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-[#132625] focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:text-[#FBF9F4] focus:shadow-lg"
+        className="print:hidden no-print sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-[#132625] focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:text-[#FBF9F4] focus:shadow-lg"
       >
         Skip to main content
       </a>
-      <HeroLanding
+      <div className="print:hidden no-print">
+        <HeroLanding
         origin={activeOrigin}
         destination={selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'}
         days={tripDays}
@@ -2159,8 +2538,11 @@ function PothikPlannerWorkspace() {
         activeSos={activeSos}
         onOpenSos={() => setSosOpen(true)}
       />
+      </div>
 
-      <NerWaveDivider />
+      <div className="print:hidden no-print">
+        <NerWaveDivider />
+      </div>
 
       {/* Live SOS Broadcast Banner */}
       {activeSos && (
@@ -2175,7 +2557,7 @@ function PothikPlannerWorkspace() {
                 </span>
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="print:hidden no-print flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -2211,7 +2593,7 @@ function PothikPlannerWorkspace() {
         <div id="planner-section" className="flex w-full flex-1 flex-col scroll-mt-6">
           <main
             id="main-content"
-            className="mx-auto -mt-2 flex w-full max-w-7xl flex-1 items-start gap-6 px-3.5 pt-4 pb-24 sm:px-6 lg:px-8 lg:pb-10 scroll-mt-6"
+            className="mx-auto -mt-2 flex w-full max-w-7xl flex-1 items-start gap-6 px-3.5 pt-4 pb-24 sm:px-6 lg:px-8 lg:pb-10 scroll-mt-6 print:m-0 print:block print:max-w-none print:p-0"
           >
           <DesktopSidebarNav
             activeTab={activeTab}
@@ -2220,7 +2602,7 @@ function PothikPlannerWorkspace() {
             onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
           />
 
-          <div className="min-w-0 flex-1 space-y-6">
+          <div className="min-w-0 flex-1 space-y-6 print:space-y-4">
           {/* Collapsible Live Map View when SOS or Fair Meet-Up is active on another tab */}
           {activeTab !== 'route' && (activeSos || meetupResult) && liveMapVisible && (
             <section className="rounded-2xl border border-[#132625]/15 bg-white p-4 sm:p-5 shadow-sm">
@@ -2246,7 +2628,7 @@ function PothikPlannerWorkspace() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="print:hidden no-print flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setLiveMapCollapsed((c) => !c)}
@@ -2327,6 +2709,15 @@ function PothikPlannerWorkspace() {
             </div>
           </header>
 
+          <OfflineSyncStrip
+            isOnline={syncStatus.isOnline}
+            pendingCount={syncStatus.pendingCount}
+            rejectedCount={syncStatus.rejectedCount}
+            isSyncing={syncStatus.isSyncing}
+            lastSyncedAt={syncStatus.lastSyncedAt}
+            onSyncNow={activeRoomCode !== 'LOCAL-DRAFT' ? handleManualRoomSync : null}
+          />
+
           {/* Active Tab Content */}
           <AnimatePresence mode="wait">
             <motion.div
@@ -2393,7 +2784,7 @@ function PothikPlannerWorkspace() {
                           <span className="block text-[#FBF9F4]/65">Best Months</span>
                           <span className="font-semibold">{selectedDest.best_months}</span>
                         </div>
-                        <div className="col-span-2 flex items-center sm:justify-end">
+                        <div className="print:hidden no-print col-span-2 flex items-center sm:justify-end">
                           <button
                             type="button"
                             onClick={() => handleFocusRegionalHub(selectedDest)}
@@ -2482,7 +2873,15 @@ function PothikPlannerWorkspace() {
                   members={members}
                   travelers={members.length}
                   budgetInr={
-                    budgetResult?.total_trip_inr || selectedOption?.estimated_total_inr || 12000
+                    budgetResult?.total_trip_inr ||
+                    budgetSnapshot?.totalInr ||
+                    selectedOption?.estimated_total_inr ||
+                    12000
+                  }
+                  roomCode={
+                    activeRoomCode && activeRoomCode !== 'LOCAL-DRAFT'
+                      ? activeRoomCode
+                      : null
                   }
                   routePlan={routePlan}
                   activeRouteId={activeRouteId}
@@ -2501,8 +2900,10 @@ function PothikPlannerWorkspace() {
                   activeSos={activeSos}
                   replanState={replanState}
                   budgetSnapshot={budgetSnapshot}
+                  isOnline={syncStatus.isOnline}
                   onApplyReplan={handleApplyReplan}
                   onRevertReplan={() => handleRevertReplan({ broadcast: true })}
+                  onOpenExplain={() => setExplainOpen(true)}
                   onGoToTab={(tabId) => {
                     setActiveTab(tabId);
                     scrollToPlanner();
@@ -2528,6 +2929,7 @@ function PothikPlannerWorkspace() {
                   onBudgetResultChange={setBudgetResult}
                   onBudgetSnapshotChange={setBudgetSnapshot}
                   onExpenseSynced={() => notifyPeerSync('expenses')}
+                  onQueueRoomOp={handleQueueRoomOp}
                 />
               )}
 
@@ -2555,8 +2957,12 @@ function PothikPlannerWorkspace() {
                   onOpenMeetup={() => setMeetupOpen(true)}
                   onChecklistChange={setPackingChecklist}
                   onChecklistSynced={() => notifyPeerSync('checklist')}
+                  onQueueRoomOp={handleQueueRoomOp}
                   onRoomSynced={(room) => {
-                    if (room?.room_code) setActiveRoomCode(room.room_code);
+                    if (room?.room_code) {
+                      setActiveRoomCode(room.room_code);
+                      cacheRoomState(room.room_code, room);
+                    }
                     if (Array.isArray(room?.members) && room.members.length > 0) setMembers(room.members);
                     if (room?.days) setTripDays(Number(room.days));
                     if (room?.destination) {
@@ -2597,20 +3003,24 @@ function PothikPlannerWorkspace() {
         </div>
       </ErrorBoundary>
 
-      <MountainFooter
-        onNavigateTab={(tabId) => setActiveTab(tabId)}
-        onSelectDestination={handlePlanSpot}
-        onOpenSos={() => setSosOpen(true)}
-        onOpenAccessibility={() => setA11yOpen(true)}
-      />
+      <div className="print:hidden no-print">
+        <MountainFooter
+          onNavigateTab={(tabId) => setActiveTab(tabId)}
+          onSelectDestination={handlePlanSpot}
+          onOpenSos={() => setSosOpen(true)}
+          onOpenAccessibility={() => setA11yOpen(true)}
+        />
+      </div>
 
-      <MobileBottomNav
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          document.getElementById('planner-section')?.scrollIntoView({ behavior: 'smooth' });
-        }}
-      />
+      <div className="print:hidden no-print">
+        <MobileBottomNav
+          activeTab={activeTab}
+          onSelectTab={(tab) => {
+            setActiveTab(tab);
+            document.getElementById('planner-section')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+      </div>
 
       <FairMeetupModal
         open={meetupOpen}
@@ -2631,6 +3041,9 @@ function PothikPlannerWorkspace() {
         onClose={() => setSosOpen(false)}
         roomCode={activeRoomCode}
         memberName={members[0]?.name || 'You'}
+        destination={selectedOption?.destination_name || selectedDest?.name || ''}
+        isOnline={syncStatus.isOnline}
+        onExportFieldDossier={handleQuickExportFieldDossier}
         activeSos={activeSos}
         liveLocation={liveLocation}
         originCoords={originCoords}
@@ -2643,16 +3056,9 @@ function PothikPlannerWorkspace() {
             liveLocation?.lng ?? originCoords?.lng ?? selectedOption?.lng ?? selectedDest?.lng ?? 88.3953
           ),
         }}
-        onBroadcastSos={(payload) => {
-          const nextSos = { ...payload, room_code: activeRoomCode };
-          setActiveSos(nextSos);
-          setLiveMapVisible(true);
-          setLiveMapCollapsed(false);
-          if (wsRef.current?.readyState === WebSocket.OPEN) {
-            wsRef.current.send(JSON.stringify({ type: 'SOS_TRIGGERED', ...payload }));
-          }
-        }}
+        onBroadcastSos={handleBroadcastSos}
         onResolveSos={() => {
+          lastOfflineSosQueuedAtRef.current = 0;
           setActiveSos(null);
           if (wsRef.current?.readyState === WebSocket.OPEN) {
             wsRef.current.send(JSON.stringify({ type: 'SOS_RESOLVED' }));
@@ -2670,6 +3076,7 @@ function PothikPlannerWorkspace() {
         activeRouteId={activeRouteId}
         itineraryDetails={itineraryDetails}
         budgetResult={budgetResult}
+        constraintReport={activeConstraintReport}
       />
 
       <AccessibilityDrawer

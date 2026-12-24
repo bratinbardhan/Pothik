@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 import httpx
 
 from budget_engine import fit_trip_to_budget
+from constraint_validator import summarize_constraint_badges, validate_trip_constraints
 from geo_live_engine import fetch_osrm_routes, haversine_km, is_valid_coord, resolve_location, reverse_geocode
 
 load_dotenv()
@@ -686,6 +687,41 @@ def _strip_internal_fields(opt: Dict[str, Any]) -> Dict[str, Any]:
     return {k: v for k, v in opt.items() if not k.startswith("_")}
 
 
+def _attach_constraint_report(
+    option: Dict[str, Any],
+    origin: str,
+    age_group: str,
+    departure_hour: Optional[float] = None,
+    travel_month: Optional[int] = None,
+    travel_weekday: Optional[str] = None,
+    lead_time_hours: Optional[float] = None,
+    include_return_transit: Optional[bool] = None,
+    excursions: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Attach a deterministic regional constraint report to a generated trip option."""
+    travel_time_hr = option.get("travel_time_hr")
+    route_eta_mins = float(travel_time_hr) * 60.0 if travel_time_hr is not None else None
+    report = validate_trip_constraints(
+        origin=origin,
+        destination=str(option.get("destination_name") or option.get("destination_id") or ""),
+        days=int(option.get("days") or 2),
+        travelers=int(option.get("travelers") or 2),
+        age_group=age_group,
+        route_eta_mins=route_eta_mins,
+        departure_hour=departure_hour,
+        elevation_m=int(option["elevation_m"]) if option.get("elevation_m") is not None else None,
+        corridor_id=option.get("corridor_id"),
+        travel_month=travel_month,
+        travel_weekday=travel_weekday,
+        lead_time_hours=lead_time_hours,
+        include_return_transit=bool(include_return_transit) if include_return_transit is not None else False,
+        excursions=excursions,
+    )
+    report["badges"] = summarize_constraint_badges(report)
+    option["constraint_report"] = report
+    return option
+
+
 def _matches_target_destination(target_lower: str, dest: Dict[str, Any]) -> bool:
     if not target_lower:
         return False
@@ -719,6 +755,12 @@ def _evaluate_candidates_under_budget(
     vibe_cues: Optional[List[str]] = None,
     strict_budget: bool = True,
     seed: Optional[Dict[str, Any]] = None,
+    departure_hour: Optional[float] = None,
+    travel_month: Optional[int] = None,
+    travel_weekday: Optional[str] = None,
+    lead_time_hours: Optional[float] = None,
+    include_return_transit: Optional[bool] = None,
+    excursions: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     seed_data = seed if seed is not None else _load_seed()
     destinations = [dict(d) for d in seed_data.get("destinations", []) if isinstance(d, dict)]
@@ -1018,6 +1060,17 @@ def _evaluate_candidates_under_budget(
             clean_opt["tier_label"] = f"Option 2: {clean_opt['matched_tier_label']}"
         else:
             clean_opt["tier_label"] = f"Option 3: {clean_opt['matched_tier_label']}"
+        _attach_constraint_report(
+            clean_opt,
+            origin=orig["name"],
+            age_group=age_group,
+            departure_hour=departure_hour,
+            travel_month=travel_month,
+            travel_weekday=travel_weekday,
+            lead_time_hours=lead_time_hours,
+            include_return_transit=include_return_transit,
+            excursions=excursions,
+        )
         chosen.append(clean_opt)
 
     requested_destination_fit: Optional[Dict[str, Any]] = None
@@ -1061,7 +1114,20 @@ def _evaluate_candidates_under_budget(
                 }
 
     min_reg_pp = min((int(o["min_viable_per_person_inr"]) for o in evaluated), default=0)
-    closest_clean = [_strip_internal_fields(o) for o in non_fitting_options[:3]] if len(fitting_options) == 0 else []
+    closest_clean = [
+        _attach_constraint_report(
+            _strip_internal_fields(o),
+            origin=orig["name"],
+            age_group=age_group,
+            departure_hour=departure_hour,
+            travel_month=travel_month,
+            travel_weekday=travel_weekday,
+            lead_time_hours=lead_time_hours,
+            include_return_transit=include_return_transit,
+            excursions=excursions,
+        )
+        for o in non_fitting_options[:3]
+    ] if len(fitting_options) == 0 else []
 
     advisory = ""
     if cap_applied and len(fitting_options) == 0:
@@ -1131,6 +1197,12 @@ def plan_by_budget(
     budget_per_person_inr: Optional[int] = None,
     total_budget_inr: Optional[int] = None,
     seed: Optional[Dict[str, Any]] = None,
+    departure_hour: Optional[float] = None,
+    travel_month: Optional[int] = None,
+    travel_weekday: Optional[str] = None,
+    lead_time_hours: Optional[float] = None,
+    include_return_transit: Optional[bool] = None,
+    excursions: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Plan regional trips strictly bounded by the user's entered total or per-person INR budget."""
     safe_pax = max(1, min(24, int(travelers or 2)))
@@ -1162,6 +1234,12 @@ def plan_by_budget(
         dest_lng=dest_lng,
         strict_budget=strict_budget,
         seed=seed,
+        departure_hour=departure_hour,
+        travel_month=travel_month,
+        travel_weekday=travel_weekday,
+        lead_time_hours=lead_time_hours,
+        include_return_transit=include_return_transit,
+        excursions=excursions,
     )
     return {
         "options": result["options"],
@@ -1185,6 +1263,12 @@ def plan_by_vibe(
     total_budget_inr: Optional[int] = None,
     strict_budget: bool = True,
     seed: Optional[Dict[str, Any]] = None,
+    departure_hour: Optional[float] = None,
+    travel_month: Optional[int] = None,
+    travel_weekday: Optional[str] = None,
+    lead_time_hours: Optional[float] = None,
+    include_return_transit: Optional[bool] = None,
+    excursions: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Parse natural-language vibe request and return strictly budget-fitting regional trips."""
     parsed = parse_vibe_prompt(
@@ -1225,6 +1309,12 @@ def plan_by_vibe(
         vibe_cues=parsed.get("vibe_cues"),
         strict_budget=eff_strict,
         seed=seed,
+        departure_hour=departure_hour,
+        travel_month=travel_month,
+        travel_weekday=travel_weekday,
+        lead_time_hours=lead_time_hours,
+        include_return_transit=include_return_transit,
+        excursions=excursions,
     )
     return {
         "parsed_intent": parsed,

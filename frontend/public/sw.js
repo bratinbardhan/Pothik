@@ -1,4 +1,9 @@
 const CACHE_NAME = "pothik-shell-v1";
+const CORRIDOR_TILE_CACHE = "pothik-corridor-tiles-v1";
+const PRESERVED_CACHES = new Set([CACHE_NAME, CORRIDOR_TILE_CACHE]);
+// Exact tile hosts used by PothikMap.jsx (OSM street & OpenTopoMap topo layers).
+const ALLOWED_TILE_HOST_RE = /^(?:[abc]\.)?tile\.(?:openstreetmap|opentopomap)\.org$/i;
+const XYZ_TILE_PATH_RE = /^\/\d+\/\d+\/\d+\.png$/i;
 const PRECACHE_URLS = [
   "/",
   "/site.webmanifest",
@@ -59,7 +64,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith("pothik-shell-") && key !== CACHE_NAME)
+            .filter((key) => key.startsWith("pothik-shell-") && !PRESERVED_CACHES.has(key))
             .map((key) => caches.delete(key))
         )
       )
@@ -79,7 +84,27 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
 
-  // Never intercept cross-origin map tiles, OSRM, Overpass, fonts, or API servers
+  // Corridor map tiles (OSM & OpenTopoMap): Cache-First with network fallback.
+  // Never routes POST, WebSocket, or /api/ mutations through the tile cache.
+  const isAllowedTile =
+    url.protocol === "https:" &&
+    ALLOWED_TILE_HOST_RE.test(url.hostname) &&
+    XYZ_TILE_PATH_RE.test(url.pathname);
+
+  if (isAllowedTile) {
+    event.respondWith(
+      caches.open(CORRIDOR_TILE_CACHE).then(async (tileCache) => {
+        const cachedTile =
+          (await tileCache.match(req, { ignoreVary: true })) ||
+          (await caches.match(req, { ignoreVary: true }));
+        if (cachedTile) return cachedTile;
+        return fetch(req);
+      })
+    );
+    return;
+  }
+
+  // Never intercept other cross-origin requests (OSRM, Photon, Overpass, weather, fonts, or API servers)
   if (url.origin !== self.location.origin) return;
 
   // Never cache live backend API endpoints or Vite dev HMR paths

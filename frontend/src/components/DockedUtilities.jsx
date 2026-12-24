@@ -18,6 +18,7 @@ import {
   HeartPulse,
   LocateFixed,
   Loader2,
+  FileText,
 } from "lucide-react";
 import {
   getEmergencyDirectory,
@@ -262,7 +263,7 @@ export function FairMeetupModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-[#132625]/50 p-0 sm:p-4 backdrop-blur-sm"
+          className="print:hidden no-print fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-[#132625]/50 p-0 sm:p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Multi-Origin Fair Meet-Up Solver"
@@ -305,7 +306,7 @@ export function FairMeetupModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close fair meet-up dialog"
-                  className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
+                  className="print:hidden no-print flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -586,11 +587,25 @@ export function FairMeetupModal({
   );
 }
 
+const STATIC_EMERGENCY_DIRECTORY = [
+  { service: "National All-in-One Emergency", number: "112", region: "All India (WB & Sikkim)", category: "General" },
+  { service: "Police Control Room", number: "100", region: "West Bengal & Sikkim", category: "Police" },
+  { service: "Ambulance / Medical Emergency", number: "102", region: "West Bengal & Sikkim", category: "Medical" },
+  { service: "Tourist Helpline (24x7)", number: "1363", region: "National / Regional", category: "Tourism" },
+  { service: "Siliguri Police Commissionerate", number: "0353-2662210", region: "Siliguri / Bagdogra", category: "Police" },
+  { service: "Darjeeling District Police Control", number: "0354-2254422", region: "Darjeeling / Kurseong", category: "Police" },
+  { service: "Kalimpong Police Control Room", number: "03552-255200", region: "Kalimpong / NH10", category: "Police" },
+  { service: "Sikkim Disaster & Emergency Desk", number: "1070", region: "Sikkim State Control", category: "Disaster" },
+];
+
 export function SosEmergencyModal({
   open,
   onClose,
   roomCode = "LOCAL-DRAFT",
   memberName = "You",
+  destination = "",
+  isOnline = true,
+  onExportFieldDossier = null,
   activeSos = null,
   liveLocation = null,
   originCoords = null,
@@ -623,12 +638,16 @@ export function SosEmergencyModal({
     ? Number(defaultCoords.lng)
     : 88.3953;
 
-  const [contacts, setContacts] = useState([]);
+  const [contacts, setContacts] = useState(STATIC_EMERGENCY_DIRECTORY);
   const [safetyPois, setSafetyPois] = useState(null);
   const [watching, setWatching] = useState(false);
   const [coords, setCoords] = useState({ lat: priorityLat, lng: priorityLng });
+  const [sosNote, setSosNote] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
   const [loadingPois, setLoadingPois] = useState(false);
+  const [dossierBusy, setDossierBusy] = useState(false);
+  const [dossierNote, setDossierNote] = useState("");
+  const [dossierFailed, setDossierFailed] = useState(false);
   const watchIdRef = useRef(null);
   const lastPoiCoordsRef = useRef(null);
   const hasActiveSos = Boolean(activeSos);
@@ -660,7 +679,9 @@ export function SosEmergencyModal({
 
     getEmergencyDirectory()
       .then((res) => {
-        if (!cancelled) setContacts(res?.contacts || []);
+        if (!cancelled && Array.isArray(res?.contacts) && res.contacts.length > 0) {
+          setContacts(res.contacts);
+        }
       })
       .catch(() => {});
 
@@ -721,13 +742,18 @@ export function SosEmergencyModal({
           accuracy_m: Math.round(pos.coords.accuracy || 0),
         };
         setCoords(next);
-        setStatusMsg(`Live GPS active in room ${roomCode} (${next.lat}, ${next.lng}).`);
-        onBroadcastSos?.({
+        const delivery = onBroadcastSos?.({
           member_name: memberName,
           lat: next.lat,
           lng: next.lng,
           accuracy_m: next.accuracy_m,
+          note: sosNote.trim(),
         });
+        setStatusMsg(
+          delivery?.queuedOffline
+            ? "SOS saved on device. Will broadcast to crew on reconnect."
+            : `Live GPS active in room ${roomCode} (${next.lat}, ${next.lng}).`
+        );
         const prev = lastPoiCoordsRef.current;
         const movedSignificantly =
           !prev ||
@@ -752,8 +778,18 @@ export function SosEmergencyModal({
     const lat = priorityLat;
     const lng = priorityLng;
     setCoords({ lat, lng });
-    setStatusMsg(`Shared corridor pin (${lat}, ${lng}) with room ${roomCode}.`);
-    onBroadcastSos?.({ member_name: memberName, lat, lng, accuracy_m: 25 });
+    const delivery = onBroadcastSos?.({
+      member_name: memberName,
+      lat,
+      lng,
+      accuracy_m: 25,
+      note: sosNote.trim(),
+    });
+    setStatusMsg(
+      delivery?.queuedOffline
+        ? "SOS saved on device. Will broadcast to crew on reconnect."
+        : `Shared corridor pin (${lat}, ${lng}) with room ${roomCode}.`
+    );
     loadSafetyPois(lat, lng);
   }
 
@@ -765,6 +801,26 @@ export function SosEmergencyModal({
     setWatching(false);
     setStatusMsg("Marked safe and cleared SOS alert for group peers.");
     onResolveSos?.();
+  }
+
+  async function handleQuickDossier() {
+    if (!destination || typeof onExportFieldDossier !== "function" || dossierBusy) return;
+    setDossierBusy(true);
+    setDossierNote("");
+    setDossierFailed(false);
+    try {
+      await onExportFieldDossier();
+      setDossierNote("Field Dossier downloaded.");
+    } catch (err) {
+      setDossierFailed(true);
+      setDossierNote(
+        err?.isOffline
+          ? "Connect briefly to generate the PDF, or print this screen offline."
+          : err?.message || "Could not prepare the Field Dossier right now."
+      );
+    } finally {
+      setDossierBusy(false);
+    }
   }
 
   const displayLat = activeSos?.lat ?? coords.lat;
@@ -783,7 +839,7 @@ export function SosEmergencyModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-[#132625]/50 p-0 sm:p-4 backdrop-blur-sm"
+          className="print:hidden no-print fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-[#132625]/50 p-0 sm:p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Emergency and Group SOS"
@@ -827,7 +883,7 @@ export function SosEmergencyModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close emergency and SOS dialog"
-                  className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
+                  className="print:hidden no-print flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -884,7 +940,41 @@ export function SosEmergencyModal({
                     <PhoneCall className="h-3.5 w-3.5 text-[#C97A1B]" />
                     SMS Location
                   </a>
+                  {destination && typeof onExportFieldDossier === "function" && (
+                    <button
+                      type="button"
+                      onClick={handleQuickDossier}
+                      disabled={dossierBusy || !isOnline}
+                      className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-[#1B5E3F]/30 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1B5E3F] transition-colors hover:border-[#1B5E3F] hover:bg-[#1B5E3F]/6 disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer"
+                    >
+                      {dossierBusy ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>{dossierBusy ? "Preparing PDF..." : "Field Dossier PDF"}</span>
+                    </button>
+                  )}
                 </div>
+
+                {!isSosLive && (
+                  <div className="mt-3">
+                    <label
+                      htmlFor="sos-optional-note"
+                      className="sr-only"
+                    >
+                      Optional note for crew
+                    </label>
+                    <input
+                      id="sos-optional-note"
+                      type="text"
+                      value={sosNote}
+                      onChange={(e) => setSosNote(e.target.value)}
+                      placeholder="Optional note for crew (e.g. Low signal near Rohini curve)"
+                      className="min-h-[44px] w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4] px-3 py-2 text-base sm:text-xs text-[#132625] transition-colors focus:border-[#B83227] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                )}
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#132625]/10 pt-2.5 text-[11px] text-[#3B5250]">
                   <span className="font-mono-num inline-flex items-center gap-1.5">
@@ -902,6 +992,18 @@ export function SosEmergencyModal({
                 {statusMsg && (
                   <p className="mt-2.5 rounded-lg border border-[#132625]/10 bg-[#FBF9F4] px-3 py-2 text-xs text-[#132625]">
                     {statusMsg}
+                  </p>
+                )}
+                {dossierNote && (
+                  <p
+                    role={dossierFailed ? "alert" : "status"}
+                    className={`mt-2 rounded-lg border px-3 py-2 text-xs font-medium ${
+                      dossierFailed
+                        ? "border-[#B83227]/25 bg-[#B83227]/6 text-[#B83227]"
+                        : "border-[#1B5E3F]/25 bg-[#1B5E3F]/6 text-[#1B5E3F]"
+                    }`}
+                  >
+                    {dossierNote}
                   </p>
                 )}
                 {activeSos && (

@@ -30,8 +30,31 @@ import HimalayanTerrain3D from "./HimalayanTerrain3D";
 import PothikSelect from "./PothikSelect";
 import PothikLinkPreview from "./PothikLinkPreview";
 import SharePreviewModal from "./SharePreviewModal";
-import { DietBadge, RushBadge, RiskBadge } from "./SemanticBadges";
-import { planCorridorRoutes, getEnrouteHub, replanMidTrip, getItineraryDetails } from "../api";
+import {
+  DietBadge,
+  RushBadge,
+  RiskBadge,
+  FieldVerificationStrip,
+  ProactiveAdvisoryBanner,
+  OfflineMapPackCard,
+  FieldDossierCard,
+} from "./SemanticBadges";
+import {
+  planCorridorRoutes,
+  getEnrouteHub,
+  replanMidTrip,
+  getItineraryDetails,
+  checkProactiveTriggers,
+  exportFieldDossierPdf,
+  triggerPdfDownload,
+} from "../api";
+import { loadTripSnapshot, saveTripSnapshot } from "../utils/offlineStore";
+import {
+  resolveCorridorPreset,
+  downloadCorridorPack,
+  listDownloadedPacks,
+  removeCorridorPack,
+} from "../utils/corridorPackManager";
 import { usePreferences } from "../context/PreferencesContext";
 import {
   TopoContourCorner,
@@ -135,6 +158,16 @@ function formatFareBand(rawFare, formatMoney) {
   });
 }
 
+function parseIstHour(label) {
+  const match = String(label || "").match(/(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  const hh = Number(match[1]);
+  const mm = Number(match[2]);
+  if (!Number.isFinite(hh) || !Number.isFinite(mm)) return null;
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+  return Math.round((hh + mm / 60) * 100) / 100;
+}
+
 export default function RouteLiveTab({
   selectedOption = null,
   origin: propOrigin,
@@ -147,6 +180,7 @@ export default function RouteLiveTab({
   members = [],
   travelers = 2,
   budgetInr = 12000,
+  roomCode = null,
   routePlan = null,
   activeRouteId = "",
   setActiveRouteId,
@@ -163,9 +197,11 @@ export default function RouteLiveTab({
   activeSos = null,
   replanState = null,
   budgetSnapshot = null,
+  isOnline = typeof navigator !== "undefined" ? navigator.onLine !== false : true,
   onApplyReplan,
   onRevertReplan,
   onGoToTab,
+  onOpenExplain = null,
 }) {
   const { currency, formatMoney } = usePreferences();
   const selectRouteId = onActiveRouteChange || onSelectRouteId || setActiveRouteId;
@@ -215,6 +251,36 @@ export default function RouteLiveTab({
   const [replanResult, setReplanResult] = useState(null);
   const [replanError, setReplanError] = useState("");
   const [replanning, setReplanning] = useState(false);
+
+  const [proactiveReport, setProactiveReport] = useState(null);
+  const [proactiveLoading, setProactiveLoading] = useState(false);
+  const [proactiveDismissedKey, setProactiveDismissedKey] = useState("");
+  const [proactivePreview, setProactivePreview] = useState(null);
+  const [proactiveApplying, setProactiveApplying] = useState(false);
+  const [proactiveActionError, setProactiveActionError] = useState("");
+  const [proactiveToast, setProactiveToast] = useState("");
+
+  const [downloadedPacks, setDownloadedPacks] = useState([]);
+  const [packDownloadState, setPackDownloadState] = useState({
+    status: "idle",
+    corridorId: "",
+    label: "",
+    completed: 0,
+    total: 0,
+    failed: 0,
+    percent: 0,
+    error: "",
+  });
+
+  const [dossierExporting, setDossierExporting] = useState(false);
+  const [dossierLastExportedAt, setDossierLastExportedAt] = useState(null);
+  const [dossierError, setDossierError] = useState("");
+
+  const proactiveSeqRef = useRef(0);
+  const lastProactiveKeyRef = useRef("");
+  const proactiveToastTimerRef = useRef(null);
+  const packAbortRef = useRef(null);
+  const packMountedRef = useRef(true);
 
   const corridorSeqRef = useRef(0);
   const logisticsSeqRef = useRef(0);
@@ -524,6 +590,370 @@ export default function RouteLiveTab({
   const resolvedActiveRouteId = activeRoute?.id || "";
   const resolvedPins = enroutePins?.length ? enroutePins : details?.enroute_pins || [];
 
+  const activeEtaMins =
+    activeRoute?.duration_min !== undefined &&
+    activeRoute?.duration_min !== null &&
+    Number.isFinite(Number(activeRoute.duration_min))
+      ? Math.round(Number(activeRoute.duration_min))
+      : null;
+  const proactiveAgeGroup = String(selectedOption?.age_group || "Mixed");
+  const proactiveKey = `${localOrigin}|${debouncedDest}|${resolvedActiveRouteId}|${safeDays}|${safeTravelers}|${proactiveAgeGroup}|${activeEtaMins ?? ""}`;
+  const proactiveCacheKey = useMemo(
+    () =>
+      `proactive_check::${String(localOrigin || "").trim().toLowerCase()}::${String(
+        debouncedDest || ""
+      )
+        .trim()
+        .toLowerCase()}`,
+    [localOrigin, debouncedDest]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (proactiveToastTimerRef.current) {
+        clearTimeout(proactiveToastTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    packMountedRef.current = true;
+    listDownloadedPacks()
+      .then((packs) => {
+        if (packMountedRef.current && Array.isArray(packs)) {
+          setDownloadedPacks(packs);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      packMountedRef.current = false;
+      if (packAbortRef.current) {
+        packAbortRef.current.abort();
+        packAbortRef.current = null;
+      }
+    };
+  }, []);
+
+  const activePack = useMemo(
+    () => resolveCorridorPreset(localOrigin, debouncedDest, routePlan),
+    [localOrigin, debouncedDest, routePlan]
+  );
+
+  const downloadedPack = useMemo(() => {
+    if (!activePack) return null;
+    return downloadedPacks.find((p) => p?.corridor_id === activePack.corridor_id) || null;
+  }, [activePack, downloadedPacks]);
+
+  async function handleDownloadPack(targetPack = activePack) {
+    if (!isOnline || !targetPack || packDownloadState.status === "downloading") return;
+    if (packAbortRef.current) {
+      packAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    packAbortRef.current = controller;
+
+    setPackDownloadState({
+      status: "downloading",
+      corridorId: targetPack.corridor_id,
+      label: targetPack.label,
+      completed: 0,
+      total: targetPack.tile_count || 0,
+      failed: 0,
+      percent: 0,
+      error: "",
+    });
+
+    try {
+      await downloadCorridorPack(targetPack, {
+        signal: controller.signal,
+        onProgress: (prog) => {
+          if (!packMountedRef.current || controller.signal.aborted) return;
+          setPackDownloadState((prev) => ({
+            ...prev,
+            status: "downloading",
+            completed: prog.completed,
+            total: prog.total,
+            failed: prog.failed,
+            percent: prog.percent,
+            error: "",
+          }));
+        },
+      });
+      if (!packMountedRef.current || controller.signal.aborted) return;
+      const refreshed = await listDownloadedPacks();
+      if (packMountedRef.current && Array.isArray(refreshed)) {
+        setDownloadedPacks(refreshed);
+      }
+      if (packMountedRef.current) {
+        setPackDownloadState({
+          status: "idle",
+          corridorId: "",
+          label: "",
+          completed: 0,
+          total: 0,
+          failed: 0,
+          percent: 0,
+          error: "",
+        });
+      }
+    } catch (err) {
+      if (!packMountedRef.current) return;
+      if (err?.name === "AbortError" || controller.signal.aborted) {
+        setPackDownloadState({
+          status: "idle",
+          corridorId: "",
+          label: "",
+          completed: 0,
+          total: 0,
+          failed: 0,
+          percent: 0,
+          error: "",
+        });
+        return;
+      }
+      setPackDownloadState({
+        status: "error",
+        corridorId: targetPack.corridor_id,
+        label: targetPack.label,
+        completed: 0,
+        total: 0,
+        failed: 0,
+        percent: 0,
+        error: err?.message || "Could not save this offline map pack right now.",
+      });
+    } finally {
+      if (packAbortRef.current === controller) {
+        packAbortRef.current = null;
+      }
+    }
+  }
+
+  function handleCancelPackDownload() {
+    if (packAbortRef.current) {
+      packAbortRef.current.abort();
+      packAbortRef.current = null;
+    }
+    setPackDownloadState({
+      status: "idle",
+      corridorId: "",
+      label: "",
+      completed: 0,
+      total: 0,
+      failed: 0,
+      percent: 0,
+      error: "",
+    });
+  }
+
+  async function handleRemovePack(corridorId) {
+    if (!corridorId) return;
+    if (
+      packDownloadState.status === "downloading" &&
+      packDownloadState.corridorId === corridorId
+    ) {
+      handleCancelPackDownload();
+    }
+    try {
+      await removeCorridorPack(corridorId);
+      const refreshed = await listDownloadedPacks();
+      if (packMountedRef.current && Array.isArray(refreshed)) {
+        setDownloadedPacks(refreshed);
+      }
+      if (
+        packMountedRef.current &&
+        packDownloadState.status === "error" &&
+        packDownloadState.corridorId === corridorId
+      ) {
+        setPackDownloadState({
+          status: "idle",
+          corridorId: "",
+          label: "",
+          completed: 0,
+          total: 0,
+          failed: 0,
+          percent: 0,
+          error: "",
+        });
+      }
+    } catch (err) {
+      if (packMountedRef.current) {
+        setPackDownloadState((prev) => ({
+          ...prev,
+          status: "error",
+          corridorId,
+          error: err?.message || "Could not remove this offline map pack.",
+        }));
+      }
+    }
+  }
+
+  useEffect(() => {
+    setProactivePreview(null);
+    setProactiveActionError("");
+  }, [proactiveKey]);
+
+  useEffect(() => {
+    if (isOnline) {
+      setDossierError("");
+    }
+  }, [isOnline]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setProactiveReport(null);
+    lastProactiveKeyRef.current = "";
+    loadTripSnapshot(proactiveCacheKey)
+      .then((cached) => {
+        if (cancelled || !cached || !cached.report) return;
+        setProactiveReport((prev) => prev || cached.report);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [proactiveCacheKey]);
+
+  function showProactiveToast(message) {
+    setProactiveToast(message);
+    if (proactiveToastTimerRef.current) {
+      clearTimeout(proactiveToastTimerRef.current);
+    }
+    proactiveToastTimerRef.current = setTimeout(() => {
+      setProactiveToast("");
+    }, 5000);
+  }
+
+  async function runProactiveCheck({ force = false } = {}) {
+    if (!isOnline || !localOrigin.trim() || !debouncedDest.trim()) return;
+    if (!force && lastProactiveKeyRef.current === proactiveKey) return;
+
+    lastProactiveKeyRef.current = proactiveKey;
+    const seq = ++proactiveSeqRef.current;
+    setProactiveLoading(true);
+    try {
+      const res = await checkProactiveTriggers({
+        origin: localOrigin,
+        destination: debouncedDest,
+        corridor_id: resolvedActiveRouteId || null,
+        days: safeDays,
+        travelers: safeTravelers,
+        age_group: proactiveAgeGroup,
+        ...(activeEtaMins !== null ? { route_eta_mins: activeEtaMins } : {}),
+      });
+      if (seq !== proactiveSeqRef.current) return;
+      setProactiveReport(res || null);
+      if (res) {
+        saveTripSnapshot(proactiveCacheKey, {
+          key: proactiveKey,
+          origin: localOrigin,
+          destination: debouncedDest,
+          report: res,
+        }).catch(() => {});
+      }
+    } catch {
+      if (seq === proactiveSeqRef.current) {
+        lastProactiveKeyRef.current = "";
+      }
+    } finally {
+      if (seq === proactiveSeqRef.current) {
+        setProactiveLoading(false);
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (!isOnline || !localOrigin.trim() || !debouncedDest.trim()) return;
+    if (!resolvedActiveRouteId && loadingRoutes) return;
+    if (lastProactiveKeyRef.current === proactiveKey) return;
+    runProactiveCheck({ force: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proactiveKey, isOnline, loadingRoutes, resolvedActiveRouteId]);
+
+  function handleRefreshProactive() {
+    setProactiveDismissedKey("");
+    setProactivePreview(null);
+    setProactiveActionError("");
+    setProactiveToast("");
+    runProactiveCheck({ force: true });
+  }
+
+  function handleDismissProactive() {
+    setProactivePreview(null);
+    setProactiveActionError("");
+    setProactiveDismissedKey(proactiveKey);
+  }
+
+  async function handleConfirmProactivePreview(trigger) {
+    if (!trigger || proactiveApplying) return;
+    setProactiveApplying(true);
+    setProactiveActionError("");
+    const safeDaysLeft = Math.max(1, Math.min(7, Number(remainingDays) || 1));
+    const actionType = String(trigger.action_type || "");
+
+    const payload = {
+      destination: debouncedDest,
+      origin: localOrigin,
+      days_left: safeDaysLeft,
+      current_route_name: activeRoute?.name || "",
+      travelers: safeTravelers,
+      current_days_plan: Array.isArray(details?.day_plans) ? details.day_plans : null,
+      current_total_inr: Number(budgetSnapshot?.totalInr || resolvedBudgetInr || 0) || null,
+    };
+
+    if (actionType === "SWITCH_BYPASS") {
+      payload.disruption = "Landslide / Roadblock";
+      payload.requested_changes = ["reroute_safest"];
+      payload.custom_note = trigger.bypass_corridor
+        ? `Bypass via ${trigger.bypass_corridor}`
+        : "Switch to safest open corridor";
+    } else if (actionType === "SHIFT_DEPARTURE") {
+      const shiftedHour = parseIstHour(trigger.recommended_departure_shift);
+      payload.disruption = "Corridor Delay / Earlier Start";
+      payload.requested_changes = [];
+      if (shiftedHour !== null) {
+        payload.departure_hour = shiftedHour;
+      }
+      payload.custom_note = trigger.recommended_departure_shift
+        ? `Start by ${trigger.recommended_departure_shift} (+${Math.max(0, Number(trigger.time_buffer_mins) || 0)}m buffer)`
+        : "Shift departure earlier for daylight arrival";
+    } else if (actionType === "SWAP_VIEWPOINT") {
+      payload.disruption = "Heavy Rain / Dense Fog";
+      payload.requested_changes = ["indoor_swap"];
+      payload.custom_note = trigger.suggested_window
+        ? `Shift ridge viewpoints to ${trigger.suggested_window}`
+        : "Shift exposed viewpoints to clearer daylight window";
+    } else {
+      payload.disruption = "Heavy Rain / Dense Fog";
+      payload.requested_changes = ["indoor_swap"];
+    }
+
+    try {
+      const res = await replanMidTrip(payload);
+      setReplanResult(res);
+      setSelectedDayFilter("ALL");
+      if (actionType === "SWITCH_BYPASS") {
+        setDisruption("Landslide / Roadblock");
+      } else if (actionType === "SWAP_VIEWPOINT") {
+        setDisruption("Heavy Rain / Dense Fog");
+      }
+      onApplyReplan?.(res);
+
+      if (actionType === "SWITCH_BYPASS" && resolvedActiveRouteId && openRoutes.length > 1) {
+        handleToggleBlock(resolvedActiveRouteId);
+      }
+
+      setProactivePreview(null);
+      showProactiveToast("Updated route plan applied");
+    } catch (err) {
+      setProactiveActionError(
+        err?.message || "Could not apply suggested adjustment right now. Your plan is unchanged."
+      );
+    } finally {
+      setProactiveApplying(false);
+    }
+  }
+
   function handleDisruptionChange(nextVal) {
     setDisruption(nextVal);
     const defaults = DEFAULT_ADJUSTMENTS_BY_DISRUPTION[nextVal];
@@ -614,6 +1044,101 @@ export default function RouteLiveTab({
 
   const hasAlerts =
     Boolean(details?.wb_sk_alert?.active) || Boolean(details?.return_buffer_alert?.active);
+
+  const activeConstraintReport =
+    displayedReplan?.constraint_report ||
+    (blockedId ? routePlan?.constraint_report : null) ||
+    details?.constraint_report ||
+    itineraryDetails?.constraint_report ||
+    routePlan?.constraint_report ||
+    selectedOption?.constraint_report ||
+    null;
+
+  const cleanActiveRoomCode = useMemo(() => {
+    const cleaned = String(roomCode || "").trim().toUpperCase();
+    return cleaned && cleaned !== "LOCAL-DRAFT" ? cleaned : null;
+  }, [roomCode]);
+
+  async function handleExportFieldDossier() {
+    const targetDest = String(
+      debouncedDest || selectedOption?.destination_name || destination || ""
+    ).trim();
+    if (!targetDest || dossierExporting) return;
+
+    if (!isOnline) {
+      setDossierError("Connect briefly to generate the PDF, or print this screen offline.");
+      return;
+    }
+
+    const detailsMatch =
+      details &&
+      String(details.destination || "").trim().toLowerCase() === targetDest.toLowerCase();
+    const itinerarySource = detailsMatch
+      ? details?.day_plans || details?.days_plan || []
+      : itineraryDetails &&
+        String(itineraryDetails.destination || "").trim().toLowerCase() === targetDest.toLowerCase()
+      ? itineraryDetails?.day_plans || itineraryDetails?.days_plan || []
+      : [];
+
+    const routeSummary = activeRoute
+      ? {
+          id: activeRoute.id || "",
+          name: activeRoute.name || "",
+          distance_km: activeRoute.distance_km ?? null,
+          duration_min: activeRoute.duration_min ?? null,
+          landslide_risk: activeRoute.landslide_risk || "",
+          vehicle_note: activeRoute.vehicle_note || "",
+          highlights: Array.isArray(activeRoute.highlights) ? activeRoute.highlights.slice(0, 4) : [],
+          alternates: openRoutes
+            .filter((rt) => rt && rt.id !== activeRoute.id)
+            .slice(0, 3)
+            .map((rt) => ({
+              id: rt.id || "",
+              name: rt.name || "",
+              distance_km: rt.distance_km ?? null,
+              duration_min: rt.duration_min ?? null,
+              landslide_risk: rt.landslide_risk || "",
+              vehicle_note: rt.vehicle_note || "",
+            })),
+        }
+      : null;
+
+    const payload = {
+      origin: String(localOrigin || resolvedInitialOrigin || "Siliguri").trim() || "Siliguri",
+      destination: targetDest,
+      corridor_id: resolvedActiveRouteId || null,
+      days: safeDays,
+      travelers: safeTravelers,
+      age_group: proactiveAgeGroup,
+      budget_inr: resolvedBudgetInr,
+      travel_month: new Date().getMonth() + 1,
+      ...(cleanActiveRoomCode ? { room_code: cleanActiveRoomCode } : {}),
+      itinerary: Array.isArray(itinerarySource) ? itinerarySource : [],
+      ...(routeSummary ? { route_summary: routeSummary } : {}),
+      ...(activeConstraintReport ? { constraint_report: activeConstraintReport } : {}),
+      ...(proactiveReport ? { proactive_report: proactiveReport } : {}),
+    };
+
+    setDossierExporting(true);
+    setDossierError("");
+    try {
+      const { blob, filename } = await exportFieldDossierPdf(payload);
+      triggerPdfDownload(blob, filename);
+      if (packMountedRef.current) {
+        setDossierLastExportedAt(new Date().toISOString());
+      }
+    } catch (err) {
+      if (packMountedRef.current) {
+        setDossierError(
+          err?.message || "Could not prepare the Field Dossier right now. You can print this screen offline."
+        );
+      }
+    } finally {
+      if (packMountedRef.current) {
+        setDossierExporting(false);
+      }
+    }
+  }
 
   return (
     <div className="space-y-6 text-[#132625]">
@@ -725,8 +1250,90 @@ export default function RouteLiveTab({
         )}
       </section>
 
-      {/* Regional Safety Alerts Strip */}
-      {hasAlerts && (
+      {/* Field Verification Strip (strictly outside map containers) */}
+      {activeConstraintReport && (
+        <FieldVerificationStrip
+          report={activeConstraintReport}
+          onOpenDetails={onOpenExplain}
+        />
+      )}
+
+      {/* Proactive Weather & Timing Advisory (human-in-the-loop, strictly outside map) */}
+      {proactiveToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1B5E3F]/30 bg-[#1B5E3F]/8 px-4 py-2 text-xs font-semibold text-[#1B5E3F]"
+        >
+          <span className="inline-flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{proactiveToast}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setProactiveToast("")}
+            aria-label="Dismiss confirmation message"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#1B5E3F] transition-colors hover:bg-[#1B5E3F]/10 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {proactiveActionError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B83227]/30 bg-[#B83227]/6 px-4 py-2.5 text-xs text-[#B83227]"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{proactiveActionError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setProactiveActionError("")}
+            aria-label="Dismiss adjustment error"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#B83227] transition-colors hover:bg-[#B83227]/10 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {(() => {
+        const isProactiveClear =
+          !proactiveReport ||
+          proactiveReport.status === "clear" ||
+          !Array.isArray(proactiveReport.triggers) ||
+          proactiveReport.triggers.length === 0;
+        const isProactiveDismissed = Boolean(
+          proactiveDismissedKey && proactiveDismissedKey === proactiveKey && !isProactiveClear
+        );
+        const showBanner =
+          !isProactiveDismissed && (Boolean(proactiveReport) || (proactiveLoading && isOnline));
+        if (!showBanner) return null;
+        return (
+          <ProactiveAdvisoryBanner
+            report={proactiveReport}
+            isLoading={proactiveLoading}
+            isOnline={isOnline}
+            activePreview={proactivePreview}
+            onSelectPreview={setProactivePreview}
+            onConfirmPreview={handleConfirmProactivePreview}
+            onCancelPreview={() => {
+              setProactivePreview(null);
+              setProactiveActionError("");
+            }}
+            onRefresh={handleRefreshProactive}
+            onDismiss={handleDismissProactive}
+            isApplying={proactiveApplying}
+            formatInr={formatMoney}
+          />
+        );
+      })()}
+
+      {/* Regional Safety Alerts Strip (fallback when constraint report unavailable) */}
+      {!activeConstraintReport && hasAlerts && (
         <section
           className={`grid grid-cols-1 gap-4 ${
             details?.wb_sk_alert?.active && details?.return_buffer_alert?.active
@@ -764,6 +1371,36 @@ export default function RouteLiveTab({
           )}
         </section>
       )}
+
+      {/* Offline Corridor Map Pack & Printable Field Dossier (strictly outside map containers) */}
+      <div className="space-y-3">
+        <OfflineMapPackCard
+          activePack={activePack}
+          downloadedPack={downloadedPack}
+          allPacks={downloadedPacks}
+          isOnline={isOnline}
+          downloadState={packDownloadState}
+          onDownload={handleDownloadPack}
+          onCancel={handleCancelPackDownload}
+          onRemove={handleRemovePack}
+        />
+
+        <FieldDossierCard
+          destination={debouncedDest || selectedOption?.destination_name || ""}
+          roomCode={cleanActiveRoomCode}
+          isOnline={isOnline}
+          isExporting={dossierExporting}
+          lastExportedAt={dossierLastExportedAt}
+          errorMessage={dossierError}
+          onExportPdf={handleExportFieldDossier}
+          onPrintFallback={() => {
+            if (typeof window !== "undefined" && typeof window.print === "function") {
+              window.print();
+            }
+          }}
+          onDismissError={() => setDossierError("")}
+        />
+      </div>
 
       {/* Himalayan Ascent Profile (isolated outside Framer Motion layout containers) */}
       <ElevationAscentStrip

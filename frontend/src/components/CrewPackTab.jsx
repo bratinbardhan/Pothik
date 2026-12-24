@@ -38,6 +38,11 @@ import {
   planCorridorRoutes,
   getItineraryDetails,
 } from "../api";
+import {
+  cacheRoomState,
+  listPendingOps,
+  loadCachedRoomState,
+} from "../utils/offlineStore";
 import WellnessCareSection from "./WellnessCareSection";
 import PothikSelect from "./PothikSelect";
 import SharePreviewModal from "./SharePreviewModal";
@@ -69,6 +74,56 @@ function isCoord(lat, lng) {
   );
 }
 
+function applyPendingRoomOps(room, pendingOps = []) {
+  if (!room || typeof room !== "object") return room;
+  const nextMembers = Array.isArray(room.members) ? room.members.map((m) => ({ ...m })) : [];
+  const nextChecklist = Array.isArray(room.checklist)
+    ? room.checklist.map((item) => ({ ...item }))
+    : [];
+
+  pendingOps.forEach((op) => {
+    const p = op?.payload || {};
+    if (op.op_type === "MEMBER_JOIN") {
+      const mName = String(p.member_name || p.name || "").trim();
+      const mOrigin = String(p.origin || p.origin_label || "Siliguri").trim() || "Siliguri";
+      if (!mName) return;
+      const existing = nextMembers.find(
+        (m) => String(m?.name || "").trim().toLowerCase() === mName.toLowerCase()
+      );
+      if (existing) {
+        existing.origin = mOrigin;
+      } else {
+        nextMembers.push({ name: mName, origin: mOrigin });
+      }
+    } else if (op.op_type === "CHECKLIST_TOGGLE") {
+      const itemId = String(p.item_id || p.item || "").trim();
+      if (!itemId) return;
+      const idx = nextChecklist.findIndex(
+        (it) => String(it?.id || "").trim() === itemId
+      );
+      if (idx >= 0) {
+        const nextChecked =
+          typeof p.checked === "boolean" ? p.checked : !Boolean(nextChecklist[idx].checked);
+        nextChecklist[idx] = { ...nextChecklist[idx], checked: nextChecked };
+      } else {
+        nextChecklist.push({
+          id: itemId,
+          category: p.category || "Crew Checklist",
+          label: p.label || itemId.replace(/[_-]+/g, " "),
+          priority: p.priority || "Recommended",
+          checked: typeof p.checked === "boolean" ? p.checked : true,
+        });
+      }
+    }
+  });
+
+  return {
+    ...room,
+    members: nextMembers,
+    checklist: nextChecklist,
+  };
+}
+
 export default function CrewPackTab({
   selectedOption = null,
   liveLocation = null,
@@ -93,6 +148,7 @@ export default function CrewPackTab({
   onChecklistChange,
   onChecklistSynced,
   onRoomSynced,
+  onQueueRoomOp = null,
 }) {
   const { currency, currencyMeta, convertInrToDisplay, formatMoney } = usePreferences();
   const currentRate =
@@ -184,24 +240,45 @@ export default function CrewPackTab({
       setError("");
       try {
         const cleanRoom = (resolvedRoomCode || "").trim().toUpperCase();
+        const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+
         if (cleanRoom && cleanRoom !== "LOCAL-DRAFT") {
-          try {
-            const existing = await getTripRoom(cleanRoom);
-            if (!cancelled && existing) {
-              setRoomInfo(existing);
-              setChecklist(mergeReplanAdditions(existing.checklist || [], replanState));
-              setPermits(existing.permits || []);
-              if (SEASONS.includes(existing.season)) setSeason(existing.season);
-              if (AGE_GROUPS.includes(existing.age_group)) setAgeGroup(existing.age_group);
-              setLoading(false);
-              return;
+          const pendingOps = await listPendingOps(cleanRoom, { includeRejected: false });
+          if (!isOfflineNow) {
+            try {
+              const existing = await getTripRoom(cleanRoom);
+              if (!cancelled && existing) {
+                const mergedRoom = applyPendingRoomOps(existing, pendingOps);
+                await cacheRoomState(cleanRoom, mergedRoom);
+                setRoomInfo(mergedRoom);
+                setChecklist(mergeReplanAdditions(mergedRoom.checklist || [], replanState));
+                setPermits(mergedRoom.permits || []);
+                if (SEASONS.includes(mergedRoom.season)) setSeason(mergedRoom.season);
+                if (AGE_GROUPS.includes(mergedRoom.age_group)) setAgeGroup(mergedRoom.age_group);
+                setLoading(false);
+                return;
+              }
+            } catch {
+              // Fall back to locally cached room below when unreachable.
             }
-          } catch {
-            if (!cancelled) setRoomInfo(null);
           }
+
+          const cached = await loadCachedRoomState(cleanRoom);
+          if (!cancelled && cached) {
+            const mergedCached = applyPendingRoomOps(cached, pendingOps);
+            setRoomInfo(mergedCached);
+            setChecklist(mergeReplanAdditions(mergedCached.checklist || [], replanState));
+            setPermits(mergedCached.permits || []);
+            if (SEASONS.includes(mergedCached.season)) setSeason(mergedCached.season);
+            if (AGE_GROUPS.includes(mergedCached.age_group)) setAgeGroup(mergedCached.age_group);
+            setLoading(false);
+            return;
+          }
+          if (!cancelled && !isOfflineNow) setRoomInfo(null);
         } else if (!cancelled) {
           setRoomInfo(null);
         }
+
         const generated = await generateSmartChecklist({
           destination,
           days: safeDays,
@@ -213,7 +290,19 @@ export default function CrewPackTab({
           setPermits(generated?.permits || []);
         }
       } catch (err) {
-        if (!cancelled) setError(err.message || "Could not load packing and permit checklist.");
+        if (!cancelled) {
+          const fallbackRoom =
+            resolvedRoomCode && resolvedRoomCode !== "LOCAL-DRAFT"
+              ? await loadCachedRoomState(resolvedRoomCode)
+              : null;
+          if (fallbackRoom && Array.isArray(fallbackRoom.checklist)) {
+            setRoomInfo(fallbackRoom);
+            setChecklist(mergeReplanAdditions(fallbackRoom.checklist, replanState));
+            setPermits(fallbackRoom.permits || []);
+          } else {
+            setError(err.message || "Could not load packing and permit checklist.");
+          }
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -326,6 +415,7 @@ export default function CrewPackTab({
         season,
         members: members.length > 0 ? members : [{ name: "You", origin: defaultOrigin }],
       });
+      await cacheRoomState(created.room_code, created);
       setRoomInfo(created);
       setChecklist(mergeReplanAdditions(created.checklist || [], replanState));
       setPermits(created.permits || []);
@@ -342,6 +432,7 @@ export default function CrewPackTab({
     e.preventDefault();
     const cleanCode = joinCode.trim().toUpperCase();
     const cleanName = joinName.trim();
+    const cleanOrigin = joinOrigin.trim() || "Siliguri";
     if (!cleanCode) {
       setError("Enter a room code to join or load.");
       return;
@@ -349,10 +440,84 @@ export default function CrewPackTab({
     setLoading(true);
     setError("");
     setStatusMessage("");
+
+    const applyOfflineJoinFallback = async () => {
+      const cached = await loadCachedRoomState(cleanCode);
+      const baseRoom =
+        cached ||
+        (roomInfo?.room_code === cleanCode
+          ? roomInfo
+          : {
+              room_code: cleanCode,
+              destination,
+              origin: defaultOrigin,
+              days: safeDays,
+              age_group: ageGroup,
+              season,
+              members: members.length > 0 ? members : [{ name: "You", origin: defaultOrigin }],
+              checklist,
+              permits,
+            });
+      if (!cleanName && !cached && roomInfo?.room_code !== cleanCode) {
+        setError("You are offline and this room is not saved on your device yet.");
+        return;
+      }
+
+      const nextMembers = Array.isArray(baseRoom.members)
+        ? baseRoom.members.map((m) => ({ ...m }))
+        : [];
+      if (cleanName) {
+        const match = nextMembers.find(
+          (m) => String(m?.name || "").trim().toLowerCase() === cleanName.toLowerCase()
+        );
+        if (match) {
+          match.origin = cleanOrigin;
+        } else {
+          nextMembers.push({ name: cleanName, origin: cleanOrigin });
+        }
+        if (typeof onQueueRoomOp === "function") {
+          await onQueueRoomOp({
+            room_code: cleanCode,
+            op_type: "MEMBER_JOIN",
+            client_ts: Date.now(),
+            autoFlush: false,
+            payload: {
+              member_name: cleanName,
+              origin: cleanOrigin,
+            },
+          });
+        }
+      }
+
+      const nextRoom = {
+        ...baseRoom,
+        room_code: cleanCode,
+        members: nextMembers,
+      };
+      await cacheRoomState(cleanCode, nextRoom);
+      setRoomInfo(nextRoom);
+      setChecklist(mergeReplanAdditions(nextRoom.checklist || [], replanState));
+      setPermits(nextRoom.permits || []);
+      setJoinCode("");
+      setJoinName("");
+      setStatusMessage(
+        cleanName
+          ? `${cleanName} saved on device for room ${cleanCode}. Will sync when back online.`
+          : `Loaded saved copy of room ${cleanCode}.`
+      );
+      onRoomSynced?.(nextRoom);
+    };
+
+    const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
     try {
+      if (isOfflineNow) {
+        await applyOfflineJoinFallback();
+        return;
+      }
       const room = cleanName
-        ? await joinTripRoom(cleanCode, { member_name: cleanName, origin: joinOrigin.trim() || "Siliguri" })
+        ? await joinTripRoom(cleanCode, { member_name: cleanName, origin: cleanOrigin })
         : await getTripRoom(cleanCode);
+      await cacheRoomState(room.room_code, room);
       setRoomInfo(room);
       setChecklist(mergeReplanAdditions(room.checklist || [], replanState));
       setPermits(room.permits || []);
@@ -365,46 +530,169 @@ export default function CrewPackTab({
       );
       onRoomSynced?.(room);
     } catch (err) {
-      setError(err.message || "Could not join trip room. Check the room code.");
+      if (
+        err?.isOffline ||
+        err?.isNetworkError ||
+        (typeof navigator !== "undefined" && navigator.onLine === false)
+      ) {
+        await applyOfflineJoinFallback();
+      } else {
+        setError(err.message || "Could not join trip room. Check the room code.");
+      }
     } finally {
       setLoading(false);
     }
   }
 
+  async function cacheLocalChecklist(nextList) {
+    if (!hasLiveRoom) return;
+    const existing = await loadCachedRoomState(displayedRoomCode);
+    await cacheRoomState(displayedRoomCode, {
+      ...(existing && typeof existing === "object"
+        ? existing
+        : roomInfo && typeof roomInfo === "object"
+        ? roomInfo
+        : { room_code: displayedRoomCode }),
+      room_code: displayedRoomCode,
+      checklist: nextList,
+      permits,
+    });
+  }
+
   async function persistChecklist(nextList) {
     setChecklist(nextList);
+    await cacheLocalChecklist(nextList);
     if (!isPersistedRoom) return;
     try {
       await updateRoomChecklist(roomInfo.room_code, nextList);
       onChecklistSynced?.();
     } catch (err) {
-      setError(err.message || "Checklist updated locally, but server sync failed.");
+      if (
+        err?.isOffline ||
+        err?.isNetworkError ||
+        (typeof navigator !== "undefined" && navigator.onLine === false)
+      ) {
+        setStatusMessage("Checklist saved on device. Will sync when back online.");
+      } else {
+        setError(err.message || "Checklist updated locally, but server sync failed.");
+      }
     }
   }
 
-  function handleToggleItem(id) {
+  async function handleToggleItem(id) {
+    const targetItem = checklist.find((item) => item.id === id);
+    if (!targetItem) return;
+    const nextChecked = !targetItem.checked;
     const next = checklist.map((item) =>
-      item.id === id ? { ...item, checked: !item.checked } : item
+      item.id === id ? { ...item, checked: nextChecked } : item
     );
-    persistChecklist(next);
+    setChecklist(next);
+    setError("");
+    await cacheLocalChecklist(next);
+
+    if (!hasLiveRoom) return;
+
+    const queueToggleOp = async () => {
+      if (typeof onQueueRoomOp === "function") {
+        await onQueueRoomOp({
+          room_code: displayedRoomCode,
+          op_type: "CHECKLIST_TOGGLE",
+          client_ts: Date.now(),
+          autoFlush: false,
+          payload: {
+            item_id: targetItem.id,
+            item: targetItem.label,
+            checked: nextChecked,
+            label: targetItem.label,
+            category: targetItem.category,
+            priority: targetItem.priority,
+          },
+        });
+      }
+      setStatusMessage("Checklist saved on device. Will sync when back online.");
+    };
+
+    const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+    if (isOfflineNow || !isPersistedRoom) {
+      await queueToggleOp();
+      return;
+    }
+
+    try {
+      await updateRoomChecklist(displayedRoomCode, next);
+      onChecklistSynced?.();
+    } catch (err) {
+      if (
+        err?.isOffline ||
+        err?.isNetworkError ||
+        (typeof navigator !== "undefined" && navigator.onLine === false)
+      ) {
+        await queueToggleOp();
+      } else {
+        setError(err.message || "Checklist updated locally, but server sync failed.");
+      }
+    }
   }
 
-  function handleAddCustomItem(e) {
+  async function handleAddCustomItem(e) {
     e.preventDefault();
     const label = customItem.trim();
     if (!label) return;
-    const next = [
-      ...checklist,
-      {
-        id: `custom-${Date.now()}`,
-        category: "Custom Crew Gear",
-        label,
-        priority: "Custom",
-        checked: false,
-      },
-    ];
+    const newItem = {
+      id: `custom-${Date.now()}`,
+      category: "Custom Crew Gear",
+      label,
+      priority: "Custom",
+      checked: false,
+    };
+    const next = [...checklist, newItem];
     setCustomItem("");
-    persistChecklist(next);
+    setChecklist(next);
+    setError("");
+    await cacheLocalChecklist(next);
+
+    if (!hasLiveRoom) return;
+
+    const queueNewItemOp = async () => {
+      if (typeof onQueueRoomOp === "function") {
+        await onQueueRoomOp({
+          room_code: displayedRoomCode,
+          op_type: "CHECKLIST_TOGGLE",
+          client_ts: Date.now(),
+          autoFlush: false,
+          payload: {
+            item_id: newItem.id,
+            item: newItem.label,
+            checked: false,
+            label: newItem.label,
+            category: newItem.category,
+            priority: newItem.priority,
+          },
+        });
+      }
+      setStatusMessage("Item saved on device. Will sync when back online.");
+    };
+
+    const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+    if (isOfflineNow || !isPersistedRoom) {
+      await queueNewItemOp();
+      return;
+    }
+
+    try {
+      await updateRoomChecklist(displayedRoomCode, next);
+      onChecklistSynced?.();
+    } catch (err) {
+      if (
+        err?.isOffline ||
+        err?.isNetworkError ||
+        (typeof navigator !== "undefined" && navigator.onLine === false)
+      ) {
+        await queueNewItemOp();
+      } else {
+        setError(err.message || "Checklist updated locally, but server sync failed.");
+      }
+    }
   }
 
   function handleCopyCode() {

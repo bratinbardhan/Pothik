@@ -18,7 +18,7 @@ import {
 import { planByVibe, planByBudget } from "../api";
 import HotPicksStrip from "./HotPicksStrip";
 import PothikSelect from "./PothikSelect";
-import { DietBadge, RushBadge } from "./SemanticBadges";
+import { DietBadge, RushBadge, ConstraintStatusBadge } from "./SemanticBadges";
 import { usePreferences } from "../context/PreferencesContext";
 import { getPlacePhotoMeta } from "../data/placePhotos";
 import {
@@ -1201,7 +1201,7 @@ export default function ExploreTab({
                         {/* Tier 1: Title, Coordinates, Fitted Tier & Rush */}
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <div className="flex flex-wrap items-baseline gap-2.5">
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                               <h4 className="font-display text-xl font-bold tracking-tight text-[#132625]">
                                 {opt.destination_name}
                               </h4>
@@ -1222,6 +1222,9 @@ export default function ExploreTab({
                                 <span className="text-xs font-semibold text-[#C97A1B]">
                                   · Active
                                 </span>
+                              )}
+                              {opt.constraint_report && (
+                                <ConstraintStatusBadge report={opt.constraint_report} compact />
                               )}
                             </div>
 

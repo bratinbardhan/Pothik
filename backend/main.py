@@ -1,11 +1,16 @@
+from collections import OrderedDict, deque
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
 from pathlib import Path
 import json
+import logging
+import math
+import os
 import re
 import sqlite3
-from typing import Optional
-from fastapi import FastAPI, Header, HTTPException, Response, WebSocket, WebSocketDisconnect
+import threading
+import time
+from typing import Deque, Dict, List, Optional, Tuple
+from fastapi import FastAPI, Header, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from db import init_db, get_connection
 from schemas import (
@@ -17,22 +22,33 @@ from schemas import (
     TrendingPickRecordRequest,
     RouteRequest,
     ReplanRequest,
+    ProactiveCheckRequest,
+    ProactiveCheckResponse,
     RoomMemberPayload,
     RoomCreateRequest,
     RoomJoinRequest,
+    RoomSyncOpsRequest,
+    RoomSyncOpsResponse,
     ChecklistUpdateRequest,
     ChecklistGenerateRequest,
     MeetupOriginInput,
     MeetupRequest,
     ItineraryLogisticsRequest,
     PdfExportRequest,
+    FieldDossierRequest,
     SignupRequest,
     LoginRequest,
 )
 from auth_engine import ensure_auth_tables, signup_user, login_user, get_user_by_token, logout_token
 from geo_live_engine import search_places, reverse_geocode
 from planner_engine import parse_vibe_prompt, generate_trip_options, plan_by_budget, plan_by_vibe
-from budget_engine import calculate_group_budget, settle_expenses
+from budget_engine import (
+    calculate_group_budget,
+    create_expense,
+    delete_expense as delete_expense_record,
+    list_expenses as list_room_expenses,
+    settle_expenses,
+)
 from trending_engine import get_trending_picks, record_selection, ensure_plan_selections_table
 from route_engine import build_itinerary_details, compute_corridor_routes, get_enroute_hub, replan_mid_trip
 from crew_engine import (
@@ -43,6 +59,7 @@ from crew_engine import (
     join_trip_room,
     update_room_checklist,
     solve_fair_meetup,
+    sync_room_operations,
 )
 from collab_safety_engine import (
     EMERGENCY_DIRECTORY,
@@ -54,14 +71,21 @@ from collab_safety_engine import (
 )
 from logistics_pdf_engine import get_weather_and_packing
 from pdf_engine import build_trip_pass_pdf
+from field_dossier_engine import generate_field_dossier_pdf
+from proactive_engine import evaluate_proactive_triggers
 
+logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).resolve().parent
 SEED_PATH = BASE_DIR / "data" / "north_bengal_seed.json"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
+    try:
+        init_db()
+    except Exception:
+        logger.exception("Database initialization failed during startup.")
+        raise
     for ensure_fn in (
         ensure_auth_tables,
         ensure_plan_selections_table,
@@ -71,25 +95,173 @@ async def lifespan(app: FastAPI):
         try:
             ensure_fn()
         except Exception:
-            pass
+            logger.exception("Optional startup table verification failed in %s.", ensure_fn.__name__)
     yield
 
 
-app = FastAPI(title="Pothik API", version="0.1.0", lifespan=lifespan)
+APP_VERSION = "2.6.0"
+V2_FEATURES: Tuple[str, ...] = (
+    "F22_constraints",
+    "F23_offline_sync",
+    "F24_proactive_triggers",
+    "F25_offline_maps_upi",
+    "F26_field_dossier_pdf",
+)
+
+DEFAULT_CORS_ORIGINS: List[str] = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+    "https://pothik-planner.vercel.app",
+]
+
+SECURITY_HEADERS: Tuple[Tuple[bytes, bytes], ...] = (
+    (b"x-content-type-options", b"nosniff"),
+    (b"x-frame-options", b"DENY"),
+    (b"referrer-policy", b"strict-origin-when-cross-origin"),
+    (b"permissions-policy", b"camera=(), microphone=(), geolocation=(self)"),
+)
+
+RATE_LIMIT_WINDOW_S = 60.0
+RATE_LIMIT_MAX_BUCKETS = 2048
+RATE_LIMITS: Dict[str, int] = {
+    "dossier_export": 30,
+    "sync_ops": 60,
+    "proactive_check": 60,
+}
+
+_rate_limit_lock = threading.Lock()
+_rate_limit_buckets: "OrderedDict[Tuple[str, str], Deque[float]]" = OrderedDict()
+_rate_limit_last_prune: float = 0.0
+
+
+def _resolve_cors_origins() -> List[str]:
+    origins = list(DEFAULT_CORS_ORIGINS)
+    seen = set(origins)
+    raw_env = os.getenv("ALLOWED_ORIGINS", "")
+    for item in raw_env.split(","):
+        candidate = item.strip().rstrip("/")
+        # Never permit wildcard '*' alongside allow_credentials=True.
+        if not candidate or candidate == "*":
+            continue
+        if candidate not in seen:
+            origins.append(candidate)
+            seen.add(candidate)
+    return origins
+
+
+class SecurityHeadersMiddleware:
+    """Attach production HTTP security headers without altering CORS or WebSocket flows."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                raw_headers = list(message.get("headers") or [])
+                existing_names = {k.lower() for k, _ in raw_headers}
+                for header_name, header_value in SECURITY_HEADERS:
+                    if header_name not in existing_names:
+                        raw_headers.append((header_name, header_value))
+                message = {**message, "headers": raw_headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+def reset_rate_limits() -> None:
+    """Clear all in-memory rate-limit buckets (for tests and maintenance)."""
+    global _rate_limit_last_prune
+    with _rate_limit_lock:
+        _rate_limit_buckets.clear()
+        _rate_limit_last_prune = 0.0
+
+
+def _extract_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        first_ip = forwarded.split(",", 1)[0].strip()
+        if first_ip:
+            return first_ip[:64]
+    if request.client and request.client.host:
+        return str(request.client.host)[:64]
+    return "unknown"
+
+
+def _prune_rate_limit_buckets_locked(now: float, window_s: float) -> None:
+    global _rate_limit_last_prune
+    cutoff = now - window_s
+    stale_keys: List[Tuple[str, str]] = []
+    for bucket_key, dq in _rate_limit_buckets.items():
+        while dq and dq[0] <= cutoff:
+            dq.popleft()
+        if not dq:
+            stale_keys.append(bucket_key)
+    for bucket_key in stale_keys:
+        del _rate_limit_buckets[bucket_key]
+    _rate_limit_last_prune = now
+
+
+def _enforce_rate_limit(request: Request, bucket_name: str) -> None:
+    if os.getenv("POTHIK_DISABLE_RATE_LIMIT", "").strip().lower() in {"1", "true", "yes", "on"}:
+        return
+    limit = int(RATE_LIMITS.get(bucket_name, 0))
+    if limit <= 0:
+        return
+    window_s = float(RATE_LIMIT_WINDOW_S)
+    client_ip = _extract_client_ip(request)
+    key = (bucket_name, client_ip)
+    now = time.monotonic()
+
+    with _rate_limit_lock:
+        if (
+            len(_rate_limit_buckets) >= RATE_LIMIT_MAX_BUCKETS
+            or (now - _rate_limit_last_prune) >= window_s
+        ):
+            _prune_rate_limit_buckets_locked(now, window_s)
+
+        timestamps = _rate_limit_buckets.get(key)
+        if timestamps is None:
+            while len(_rate_limit_buckets) >= RATE_LIMIT_MAX_BUCKETS:
+                _rate_limit_buckets.popitem(last=False)
+            timestamps = deque()
+            _rate_limit_buckets[key] = timestamps
+        else:
+            cutoff = now - window_s
+            while timestamps and timestamps[0] <= cutoff:
+                timestamps.popleft()
+            _rate_limit_buckets.move_to_end(key)
+
+        if len(timestamps) >= limit:
+            retry_after = max(1, math.ceil(window_s - (now - timestamps[0])))
+            raise HTTPException(
+                status_code=429,
+                detail="Too many requests right now. Please pause briefly and try again.",
+                headers={"Retry-After": str(retry_after)},
+            )
+
+        timestamps.append(now)
+
+
+app = FastAPI(title="Pothik API", version=APP_VERSION, lifespan=lifespan)
+
+CORS_ALLOW_ORIGINS = _resolve_cors_origins()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:4173",
-        "http://127.0.0.1:4173",
-    ],
+    allow_origins=CORS_ALLOW_ORIGINS,
     allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"],
 )
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 def load_seed() -> dict:
@@ -118,21 +290,35 @@ def health_check():
             seed_count = 0
 
     tables = []
-    conn = get_connection()
+    journal_mode = "unknown"
+    conn = None
     try:
+        conn = get_connection()
         conn.row_factory = sqlite3.Row
+        ping_row = conn.execute("SELECT 1").fetchone()
+        if not ping_row or int(ping_row[0]) != 1:
+            raise HTTPException(status_code=503, detail="Database readiness check failed.")
+        mode_row = conn.execute("PRAGMA journal_mode;").fetchone()
+        journal_mode = str(mode_row[0]).lower() if mode_row else "unknown"
         rows = conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
         ).fetchall()
         tables = [str(r["name"]) for r in rows]
+    except sqlite3.Error:
+        logger.exception("SQLite readiness check failed in /api/health.")
+        raise HTTPException(status_code=503, detail="Database readiness check failed.")
     finally:
-        conn.close()
+        if conn is not None:
+            conn.close()
 
     return {
         "status": "ok",
         "service": "pothik-api",
+        "version": APP_VERSION,
+        "journal_mode": journal_mode,
         "seed_destinations": seed_count,
         "tables": tables,
+        "features": list(V2_FEATURES),
     }
 
 
@@ -242,6 +428,12 @@ def plan_from_vibe(req: VibePlanRequest):
         total_budget_inr=req.total_budget_inr,
         strict_budget=req.strict_budget,
         seed=load_seed(),
+        departure_hour=req.departure_hour,
+        travel_month=req.travel_month,
+        travel_weekday=req.travel_weekday,
+        lead_time_hours=req.lead_time_hours,
+        include_return_transit=req.include_return_transit,
+        excursions=req.excursions,
     )
 
 
@@ -265,6 +457,12 @@ def plan_from_budget(req: BudgetOptionsRequest):
         budget_per_person_inr=req.budget_per_person_inr,
         total_budget_inr=req.total_budget_inr,
         seed=load_seed(),
+        departure_hour=req.departure_hour,
+        travel_month=req.travel_month,
+        travel_weekday=req.travel_weekday,
+        lead_time_hours=req.lead_time_hours,
+        include_return_transit=req.include_return_transit,
+        excursions=req.excursions,
     )
     return {"query": req.model_dump(), **result}
 
@@ -288,61 +486,27 @@ def recalculate_budget(req: BudgetRecalculateRequest):
 
 @app.post("/api/expenses")
 def add_expense(req: ExpenseCreateRequest):
-    if req.amount <= 0:
-        raise HTTPException(status_code=400, detail="Expense amount must be greater than zero.")
-    payer = req.paid_by.strip()
-    if not payer:
-        raise HTTPException(status_code=400, detail="Payer name is required.")
-    clean_room = (req.room_code or "").strip().upper() or "LOCAL-DRAFT"
-    clean_cat = req.category.strip() or "General"
-    clean_note = req.note.strip()
-    now = datetime.now(timezone.utc).isoformat()
-    conn = get_connection()
     try:
-        conn.row_factory = sqlite3.Row
-        cur = conn.execute(
-            "INSERT INTO expenses (room_code, paid_by, category, amount, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (clean_room, payer, clean_cat, float(req.amount), clean_note, now),
+        return create_expense(
+            room_code=req.room_code,
+            paid_by=req.paid_by,
+            category=req.category,
+            amount=req.amount,
+            note=req.note,
+            client_uuid=req.client_uuid,
         )
-        conn.commit()
-        new_id = cur.lastrowid
-    finally:
-        conn.close()
-    return {
-        "id": new_id,
-        "room_code": clean_room,
-        "paid_by": payer,
-        "category": clean_cat,
-        "amount": float(req.amount),
-        "note": clean_note,
-        "created_at": now,
-    }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.get("/api/expenses/{room_code}")
 def list_expenses(room_code: str):
-    clean_room = (room_code or "").strip().upper() or "LOCAL-DRAFT"
-    conn = get_connection()
-    try:
-        conn.row_factory = sqlite3.Row
-        rows = conn.execute(
-            "SELECT id, room_code, paid_by, category, amount, note, created_at FROM expenses WHERE UPPER(room_code) = ? ORDER BY id DESC",
-            (clean_room,),
-        ).fetchall()
-    finally:
-        conn.close()
-    return {"expenses": [dict(r) for r in rows]}
+    return {"expenses": list_room_expenses(room_code)}
 
 
 @app.delete("/api/expenses/{expense_id}")
 def delete_expense(expense_id: int):
-    conn = get_connection()
-    try:
-        conn.row_factory = sqlite3.Row
-        conn.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
-        conn.commit()
-    finally:
-        conn.close()
+    delete_expense_record(expense_id)
     return {"deleted": True, "id": expense_id}
 
 
@@ -393,6 +557,13 @@ def plan_corridor_routes(req: RouteRequest):
         origin_lng=req.origin_lng,
         dest_lat=req.dest_lat,
         dest_lng=req.dest_lng,
+        age_group=req.age_group,
+        departure_hour=req.departure_hour,
+        travel_month=req.travel_month,
+        travel_weekday=req.travel_weekday,
+        lead_time_hours=req.lead_time_hours,
+        include_return_transit=req.include_return_transit,
+        excursions=req.excursions,
     )
 
 
@@ -421,6 +592,32 @@ def replan_route(req: ReplanRequest):
         custom_note=req.custom_note,
         current_days_plan=req.current_days_plan,
         current_total_inr=req.current_total_inr,
+        age_group=req.age_group,
+        departure_hour=req.departure_hour,
+        travel_month=req.travel_month,
+        travel_weekday=req.travel_weekday,
+        lead_time_hours=req.lead_time_hours,
+        include_return_transit=req.include_return_transit,
+        excursions=req.excursions,
+    )
+
+
+@app.post("/api/routes/proactive-check", response_model=ProactiveCheckResponse)
+def proactive_route_check(req: ProactiveCheckRequest, request: Request):
+    _enforce_rate_limit(request, "proactive_check")
+    return evaluate_proactive_triggers(
+        origin=req.origin,
+        destination=req.destination,
+        corridor_id=req.corridor_id,
+        days=req.days,
+        travelers=req.travelers,
+        age_group=req.age_group,
+        route_eta_mins=req.route_eta_mins,
+        departure_hour=req.departure_hour,
+        eta_delay_mins=req.eta_delay_mins,
+        travel_month=req.travel_month,
+        travel_weekday=req.travel_weekday,
+        forecast_override=req.forecast_override,
     )
 
 
@@ -473,6 +670,35 @@ def update_room_checklist_endpoint(room_code: str, req: ChecklistUpdateRequest):
     return room
 
 
+@app.post("/api/rooms/{room_code}/sync-ops", response_model=RoomSyncOpsResponse)
+async def sync_room_ops_endpoint(room_code: str, payload: RoomSyncOpsRequest, request: Request):
+    _enforce_rate_limit(request, "sync_ops")
+    if not payload.client_id.strip():
+        raise HTTPException(status_code=400, detail="client_id is required.")
+    try:
+        result = sync_room_operations(
+            room_code=room_code,
+            client_id=payload.client_id,
+            ops=[op.model_dump() for op in payload.ops],
+        )
+    except ValueError as exc:
+        msg = str(exc)
+        status_code = 404 if "not found" in msg.lower() else 400
+        raise HTTPException(status_code=status_code, detail=msg)
+
+    if len(result["applied_op_ids"]) > 0:
+        await ws_manager.broadcast(
+            result["room_code"],
+            {
+                "type": "ROOM_STATE_SYNC",
+                "client_id": result["client_id"],
+                "applied_op_ids": result["applied_op_ids"],
+                "room_state": result["room_state"],
+            },
+        )
+    return result
+
+
 @app.get("/api/nearby-safety")
 def nearby_safety(lat: float = 26.7271, lng: float = 88.3953, radius_m: int = 6000):
     return fetch_nearby_safety(lat=lat, lng=lng, radius_m=radius_m)
@@ -517,6 +743,13 @@ def itinerary_details_endpoint(req: ItineraryLogisticsRequest):
         dest_lat=req.dest_lat,
         dest_lng=req.dest_lng,
         travelers=req.travelers,
+        age_group=req.age_group,
+        departure_hour=req.departure_hour,
+        travel_month=req.travel_month,
+        travel_weekday=req.travel_weekday,
+        lead_time_hours=req.lead_time_hours,
+        include_return_transit=req.include_return_transit,
+        excursions=req.excursions,
     )
 
 
@@ -531,6 +764,26 @@ def export_pdf_endpoint(req: PdfExportRequest):
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.post("/api/dossier/export")
+def export_field_dossier_endpoint(req: FieldDossierRequest, request: Request):
+    _enforce_rate_limit(request, "dossier_export")
+    payload_dict = req.model_dump() if hasattr(req, "model_dump") else req.dict()
+    pdf_bytes = generate_field_dossier_pdf(payload_dict)
+    safe_slug = (
+        re.sub(r"[^a-z0-9]+", "-", (req.destination or "trip").strip().lower()).strip("-")
+        or "trip"
+    )[:48]
+    filename = f"pothik-field-dossier-{safe_slug}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Pothik-Dossier-Version": "v2.5",
+        },
     )
 
 

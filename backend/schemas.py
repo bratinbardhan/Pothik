@@ -1,5 +1,31 @@
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
+
+
+class ConstraintWarning(BaseModel):
+    code: str
+    severity: Literal["advisory", "violation"]
+    title: str
+    reason: str
+    remediation: str
+    time_buffer_mins: int = 0
+
+
+class ConstraintAutoAdjustments(BaseModel):
+    recommended_departure_hour: Optional[str] = None
+    extra_buffer_mins: int = 0
+    suggested_staging_hub: Optional[str] = None
+    notes: List[str] = Field(default_factory=list)
+
+
+class ConstraintReport(BaseModel):
+    status: Literal["verified", "advisory", "violation"]
+    summary: str
+    checks_passed: List[str] = Field(default_factory=list)
+    warnings: List[ConstraintWarning] = Field(default_factory=list)
+    auto_adjustments: ConstraintAutoAdjustments
+    rules_evaluated: int = 0
+    badges: List[str] = Field(default_factory=list)
 
 class DestinationItem(BaseModel):
     id: str
@@ -57,6 +83,12 @@ class VibePlanRequest(BaseModel):
     budget_per_person_inr: Optional[int] = None
     total_budget_inr: Optional[int] = None
     strict_budget: bool = True
+    departure_hour: Optional[float] = None
+    travel_month: Optional[int] = None
+    travel_weekday: Optional[str] = None
+    lead_time_hours: Optional[float] = None
+    include_return_transit: Optional[bool] = None
+    excursions: Optional[List[str]] = None
 
 
 class BudgetOptionsRequest(BaseModel):
@@ -76,6 +108,12 @@ class BudgetOptionsRequest(BaseModel):
     strict_budget: bool = True
     budget_per_person_inr: Optional[int] = None
     total_budget_inr: Optional[int] = None
+    departure_hour: Optional[float] = None
+    travel_month: Optional[int] = None
+    travel_weekday: Optional[str] = None
+    lead_time_hours: Optional[float] = None
+    include_return_transit: Optional[bool] = None
+    excursions: Optional[List[str]] = None
 
 
 class GroupMemberInput(BaseModel):
@@ -103,6 +141,44 @@ class ExpenseCreateRequest(BaseModel):
     category: str = "General"
     amount: float
     note: str = ""
+    client_uuid: Optional[str] = None
+
+
+class RoomSyncOp(BaseModel):
+    op_id: str = Field(..., min_length=1)
+    op_type: Literal[
+        "EXPENSE_ADD",
+        "EXPENSE_DELETE",
+        "CHECKLIST_TOGGLE",
+        "MEMBER_JOIN",
+        "SOS_OFFLINE_PING",
+    ]
+    client_ts: int
+    payload: Dict[str, Any] = Field(default_factory=dict)
+
+
+class RoomSyncOpsRequest(BaseModel):
+    client_id: str = Field(..., min_length=1)
+    ops: List[RoomSyncOp] = Field(default_factory=list, max_length=100)
+
+
+class RoomSyncOpResult(BaseModel):
+    op_id: str
+    op_type: str
+    status: Literal["applied", "duplicate", "rejected"]
+    detail: Optional[str] = None
+    server_id: Optional[int] = None
+    client_uuid: Optional[str] = None
+
+
+class RoomSyncOpsResponse(BaseModel):
+    room_code: str
+    client_id: str
+    applied_op_ids: List[str] = Field(default_factory=list)
+    duplicate_op_ids: List[str] = Field(default_factory=list)
+    rejected_ops: List[RoomSyncOpResult] = Field(default_factory=list)
+    results: List[RoomSyncOpResult] = Field(default_factory=list)
+    room_state: Dict[str, Any]
 
 
 class TrendingPickRecordRequest(BaseModel):
@@ -120,6 +196,13 @@ class RouteRequest(BaseModel):
     origin_lng: Optional[float] = None
     dest_lat: Optional[float] = None
     dest_lng: Optional[float] = None
+    age_group: Optional[str] = None
+    departure_hour: Optional[float] = None
+    travel_month: Optional[int] = None
+    travel_weekday: Optional[str] = None
+    lead_time_hours: Optional[float] = None
+    include_return_transit: Optional[bool] = None
+    excursions: Optional[List[str]] = None
 
 
 class ReplanRequest(BaseModel):
@@ -136,6 +219,53 @@ class ReplanRequest(BaseModel):
     custom_note: Optional[str] = None
     current_days_plan: Optional[List[Dict[str, Any]]] = None
     current_total_inr: Optional[int] = None
+    age_group: Optional[str] = None
+    departure_hour: Optional[float] = None
+    travel_month: Optional[int] = None
+    travel_weekday: Optional[str] = None
+    lead_time_hours: Optional[float] = None
+    include_return_transit: Optional[bool] = None
+    excursions: Optional[List[str]] = None
+
+
+class ProactiveTrigger(BaseModel):
+    code: str
+    severity: Literal["advisory", "alert"]
+    title: str
+    reason: str
+    remediation: str
+    bypass_corridor: Optional[str] = None
+    inr_delta_estimate: int = 0
+    time_buffer_mins: int = 0
+    action_type: Literal["SWITCH_BYPASS", "SHIFT_DEPARTURE", "SWAP_VIEWPOINT"]
+    suggested_window: Optional[str] = None
+    recommended_departure_shift: Optional[str] = None
+
+
+class ProactiveCheckRequest(BaseModel):
+    origin: str = "Siliguri"
+    destination: str = "Darjeeling"
+    corridor_id: Optional[str] = None
+    days: int = Field(default=2, ge=1, le=30)
+    travelers: int = Field(default=2, ge=1, le=40)
+    age_group: str = "Mixed"
+    route_eta_mins: Optional[float] = Field(default=None, ge=0.0)
+    departure_hour: Optional[float] = Field(default=None, ge=0.0, le=23.99)
+    eta_delay_mins: float = Field(default=0.0, ge=0.0)
+    travel_month: Optional[int] = Field(default=None, ge=1, le=12)
+    travel_weekday: Optional[str] = None
+    forecast_override: Optional[Dict[str, Any]] = None
+
+
+class ProactiveCheckResponse(BaseModel):
+    status: Literal["clear", "advisory", "alert"]
+    summary: str
+    checked_at_ist: str
+    source: Literal["forecast", "fallback", "provided"]
+    triggers: List[ProactiveTrigger] = Field(default_factory=list)
+    recommended_actions: List[str] = Field(default_factory=list)
+    total_inr_delta_estimate: int = 0
+    constraint_report: ConstraintReport
 
 
 class RoomMemberPayload(BaseModel):
@@ -193,6 +323,13 @@ class ItineraryLogisticsRequest(BaseModel):
     dest_lat: Optional[float] = None
     dest_lng: Optional[float] = None
     travelers: int = 2
+    age_group: Optional[str] = None
+    departure_hour: Optional[float] = None
+    travel_month: Optional[int] = None
+    travel_weekday: Optional[str] = None
+    lead_time_hours: Optional[float] = None
+    include_return_transit: Optional[bool] = None
+    excursions: Optional[List[str]] = None
 
 
 class PdfExportRequest(BaseModel):
@@ -230,6 +367,23 @@ class PdfExportRequest(BaseModel):
     matched_tier_label: Optional[str] = None
     vehicle_recommendation: Optional[str] = None
     stay_style: Optional[str] = None
+
+
+class FieldDossierRequest(BaseModel):
+    origin: str = "Siliguri"
+    destination: str
+    corridor_id: Optional[str] = None
+    days: int = Field(default=3, ge=1, le=21)
+    travelers: int = Field(default=2, ge=1, le=25)
+    age_group: str = "Mixed"
+    budget_inr: Optional[float] = None
+    departure_hour: Optional[float] = None
+    travel_month: Optional[int] = Field(default=None, ge=1, le=12)
+    room_code: Optional[str] = None
+    itinerary: List[Dict[str, Any]] = Field(default_factory=list, max_length=45)
+    route_summary: Optional[Dict[str, Any]] = None
+    constraint_report: Optional[Dict[str, Any]] = None
+    proactive_report: Optional[Dict[str, Any]] = None
 
 
 class SignupRequest(BaseModel):
