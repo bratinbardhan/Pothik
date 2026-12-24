@@ -14,6 +14,9 @@ import {
   RefreshCw,
   CloudRain,
   X,
+  Download,
+  Trash2,
+  Map as MapIcon,
 } from "lucide-react";
 
 export function VegMark({ className = "h-3.5 w-3.5" }) {
@@ -887,6 +890,254 @@ export function ProactiveAdvisoryBanner({
           );
         })}
       </div>
+    </section>
+  );
+}
+
+function formatPackSize(estimatedKb) {
+  const kb = Math.max(0, Math.round(Number(estimatedKb) || 0));
+  if (kb >= 1024) {
+    return `~${(kb / 1024).toFixed(1)} MB`;
+  }
+  return `~${kb} KB`;
+}
+
+function formatPackTimestamp(isoString) {
+  if (!isoString) return "";
+  try {
+    const dt = new Date(isoString);
+    if (Number.isNaN(dt.getTime())) return "";
+    return dt.toLocaleString([], {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
+
+export function OfflineMapPackCard({
+  activePack = null,
+  downloadedPack = null,
+  allPacks = [],
+  isOnline = true,
+  downloadState = null,
+  onDownload = null,
+  onCancel = null,
+  onRemove = null,
+}) {
+  const [showOtherPacks, setShowOtherPacks] = useState(false);
+
+  const safeAllPacks = Array.isArray(allPacks) ? allPacks : [];
+  const isDownloading = downloadState?.status === "downloading";
+  const hasError =
+    downloadState?.status === "error" &&
+    Boolean(downloadState?.error) &&
+    (!activePack || downloadState?.corridorId === activePack.corridor_id);
+
+  if (!activePack && safeAllPacks.length === 0 && !isDownloading) {
+    return null;
+  }
+
+  const otherPacks = safeAllPacks.filter(
+    (pack) => pack && (!activePack || pack.corridor_id !== activePack.corridor_id)
+  );
+
+  const progressTotal = Math.max(0, Number(downloadState?.total) || 0);
+  const progressDone = Math.max(0, Number(downloadState?.completed) || 0);
+  const progressPct = Math.max(0, Math.min(100, Number(downloadState?.percent) || 0));
+  const progressScale = progressPct / 100;
+  const savedAtLabel = formatPackTimestamp(downloadedPack?.downloaded_at);
+
+  return (
+    <section
+      aria-label="Offline map pack"
+      className="overflow-x-clip rounded-xl border border-[#132625]/12 bg-[#FBF9F4]"
+    >
+      {isDownloading ? (
+        <div className="space-y-3 px-4 py-3.5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C97A1B]/40 bg-[#C97A1B]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#9A5B10]">
+                  <Download className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>Saving for hill dead zones</span>
+                </span>
+                <span className="font-mono-num text-[11px] font-semibold text-[#132625]">
+                  {progressPct}%
+                </span>
+              </div>
+              <h3 className="font-display text-sm sm:text-base font-bold leading-snug text-[#132625]">
+                Offline Map Pack · {downloadState?.label || activePack?.label || "Hill corridor"}
+              </h3>
+              <p className="font-mono-num text-[11px] text-[#3B5250]">
+                {progressDone} of {progressTotal || activePack?.tile_count || 0} map tiles saved
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onCancel?.()}
+              className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#B83227]/30 bg-[#FBF9F4] px-3.5 py-2 text-xs font-semibold text-[#B83227] transition-colors hover:border-[#B83227]/55 hover:bg-[#B83227]/6 sm:w-auto cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Cancel</span>
+            </button>
+          </div>
+
+          <div
+            role="progressbar"
+            aria-label="Offline map download progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPct}
+            className="h-1.5 w-full overflow-hidden rounded-full bg-[#F1ECE1]"
+          >
+            <div
+              className="h-full w-full rounded-full bg-[#1B5E3F] transition-transform duration-150 ease-out"
+              style={{
+                transform: `scaleX(${progressScale})`,
+                transformOrigin: "left",
+              }}
+            />
+          </div>
+        </div>
+      ) : activePack && downloadedPack ? (
+        <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1B5E3F]/30 bg-[#1B5E3F]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#1B5E3F]">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Saved for hill dead zones</span>
+              </span>
+              <span className="font-mono-num text-[11px] font-medium text-[#3B5250]">
+                {downloadedPack.tile_count} map tiles · {formatPackSize(downloadedPack.estimated_kb)}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <h3 className="font-display text-sm sm:text-base font-bold leading-snug text-[#132625]">
+                Offline Map Pack · {downloadedPack.label || activePack.label}
+              </h3>
+              {savedAtLabel && (
+                <span className="font-mono-num text-[11px] text-[#3B5250]">
+                  Saved {savedAtLabel}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onRemove?.(downloadedPack.corridor_id)}
+            className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2 text-xs font-semibold text-[#3B5250] transition-colors hover:border-[#B83227]/40 hover:bg-[#B83227]/6 hover:text-[#B83227] sm:w-auto cursor-pointer"
+          >
+            <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Remove Pack</span>
+          </button>
+        </div>
+      ) : activePack ? (
+        <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#132625]">
+                <MapIcon className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" aria-hidden="true" />
+                <span className="font-display text-sm sm:text-base font-bold">
+                  Offline Map Pack
+                </span>
+              </span>
+              <span className="font-mono-num rounded-md border border-[#132625]/12 bg-[#F1ECE1] px-2 py-0.5 text-[11px] font-medium text-[#132625]">
+                ~{activePack.tile_count} map tiles · {formatPackSize(activePack.estimated_kb)}
+              </span>
+            </div>
+            <p className="text-xs text-[#3B5250]">
+              {activePack.label} · Keep road maps readable where mobile signal drops.
+            </p>
+            {!isOnline && (
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#9A5B10]">
+                <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Connect to the internet to save this corridor for offline use.</span>
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={!isOnline || typeof onDownload !== "function"}
+            onClick={() => onDownload?.(activePack)}
+            className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#132625] px-4 py-2 text-xs font-semibold text-[#FBF9F4] transition-colors hover:bg-[#1B5E3F] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" aria-hidden="true" />
+            <span>Save for Offline</span>
+          </button>
+        </div>
+      ) : null}
+
+      {hasError && !isDownloading && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 border-t border-[#B83227]/20 bg-[#B83227]/6 px-4 py-2.5 text-xs text-[#B83227]"
+        >
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{downloadState.error}</span>
+        </div>
+      )}
+
+      {otherPacks.length > 0 && (
+        <div className="border-t border-[#132625]/10 bg-[#F1ECE1]/55">
+          <button
+            type="button"
+            aria-expanded={showOtherPacks}
+            onClick={() => setShowOtherPacks((prev) => !prev)}
+            className="flex min-h-[44px] w-full items-center justify-between gap-2 px-4 py-2 text-left text-xs font-semibold text-[#3B5250] transition-colors hover:text-[#132625] cursor-pointer"
+          >
+            <span className="font-mono-num">
+              {otherPacks.length}{" "}
+              {activePack
+                ? `other saved ${otherPacks.length === 1 ? "corridor" : "corridors"}`
+                : `saved ${otherPacks.length === 1 ? "corridor" : "corridors"}`}
+            </span>
+            {showOtherPacks ? (
+              <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+          </button>
+
+          {showOtherPacks && (
+            <div className="divide-y divide-[#132625]/10 border-t border-[#132625]/10 bg-[#FBF9F4]">
+              {otherPacks.map((pack) => {
+                const ts = formatPackTimestamp(pack.downloaded_at);
+                return (
+                  <div
+                    key={pack.corridor_id}
+                    className="flex flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-display text-sm font-bold text-[#132625]">
+                        {pack.label}
+                      </div>
+                      <div className="font-mono-num text-[11px] text-[#3B5250]">
+                        {pack.tile_count} map tiles · {formatPackSize(pack.estimated_kb)}
+                        {ts ? ` · Saved ${ts}` : ""}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onRemove?.(pack.corridor_id)}
+                      className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 py-1.5 text-xs font-semibold text-[#3B5250] transition-colors hover:border-[#B83227]/40 hover:bg-[#B83227]/6 hover:text-[#B83227] sm:w-auto cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Remove</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

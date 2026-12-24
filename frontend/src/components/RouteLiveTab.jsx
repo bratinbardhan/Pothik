@@ -36,6 +36,7 @@ import {
   RiskBadge,
   FieldVerificationStrip,
   ProactiveAdvisoryBanner,
+  OfflineMapPackCard,
 } from "./SemanticBadges";
 import {
   planCorridorRoutes,
@@ -45,6 +46,12 @@ import {
   checkProactiveTriggers,
 } from "../api";
 import { loadTripSnapshot, saveTripSnapshot } from "../utils/offlineStore";
+import {
+  resolveCorridorPreset,
+  downloadCorridorPack,
+  listDownloadedPacks,
+  removeCorridorPack,
+} from "../utils/corridorPackManager";
 import { usePreferences } from "../context/PreferencesContext";
 import {
   TopoContourCorner,
@@ -249,9 +256,23 @@ export default function RouteLiveTab({
   const [proactiveActionError, setProactiveActionError] = useState("");
   const [proactiveToast, setProactiveToast] = useState("");
 
+  const [downloadedPacks, setDownloadedPacks] = useState([]);
+  const [packDownloadState, setPackDownloadState] = useState({
+    status: "idle",
+    corridorId: "",
+    label: "",
+    completed: 0,
+    total: 0,
+    failed: 0,
+    percent: 0,
+    error: "",
+  });
+
   const proactiveSeqRef = useRef(0);
   const lastProactiveKeyRef = useRef("");
   const proactiveToastTimerRef = useRef(null);
+  const packAbortRef = useRef(null);
+  const packMountedRef = useRef(true);
 
   const corridorSeqRef = useRef(0);
   const logisticsSeqRef = useRef(0);
@@ -586,6 +607,178 @@ export default function RouteLiveTab({
       }
     };
   }, []);
+
+  useEffect(() => {
+    packMountedRef.current = true;
+    listDownloadedPacks()
+      .then((packs) => {
+        if (packMountedRef.current && Array.isArray(packs)) {
+          setDownloadedPacks(packs);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      packMountedRef.current = false;
+      if (packAbortRef.current) {
+        packAbortRef.current.abort();
+        packAbortRef.current = null;
+      }
+    };
+  }, []);
+
+  const activePack = useMemo(
+    () => resolveCorridorPreset(localOrigin, debouncedDest, routePlan),
+    [localOrigin, debouncedDest, routePlan]
+  );
+
+  const downloadedPack = useMemo(() => {
+    if (!activePack) return null;
+    return downloadedPacks.find((p) => p?.corridor_id === activePack.corridor_id) || null;
+  }, [activePack, downloadedPacks]);
+
+  async function handleDownloadPack(targetPack = activePack) {
+    if (!isOnline || !targetPack || packDownloadState.status === "downloading") return;
+    if (packAbortRef.current) {
+      packAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    packAbortRef.current = controller;
+
+    setPackDownloadState({
+      status: "downloading",
+      corridorId: targetPack.corridor_id,
+      label: targetPack.label,
+      completed: 0,
+      total: targetPack.tile_count || 0,
+      failed: 0,
+      percent: 0,
+      error: "",
+    });
+
+    try {
+      await downloadCorridorPack(targetPack, {
+        signal: controller.signal,
+        onProgress: (prog) => {
+          if (!packMountedRef.current || controller.signal.aborted) return;
+          setPackDownloadState((prev) => ({
+            ...prev,
+            status: "downloading",
+            completed: prog.completed,
+            total: prog.total,
+            failed: prog.failed,
+            percent: prog.percent,
+            error: "",
+          }));
+        },
+      });
+      if (!packMountedRef.current || controller.signal.aborted) return;
+      const refreshed = await listDownloadedPacks();
+      if (packMountedRef.current && Array.isArray(refreshed)) {
+        setDownloadedPacks(refreshed);
+      }
+      if (packMountedRef.current) {
+        setPackDownloadState({
+          status: "idle",
+          corridorId: "",
+          label: "",
+          completed: 0,
+          total: 0,
+          failed: 0,
+          percent: 0,
+          error: "",
+        });
+      }
+    } catch (err) {
+      if (!packMountedRef.current) return;
+      if (err?.name === "AbortError" || controller.signal.aborted) {
+        setPackDownloadState({
+          status: "idle",
+          corridorId: "",
+          label: "",
+          completed: 0,
+          total: 0,
+          failed: 0,
+          percent: 0,
+          error: "",
+        });
+        return;
+      }
+      setPackDownloadState({
+        status: "error",
+        corridorId: targetPack.corridor_id,
+        label: targetPack.label,
+        completed: 0,
+        total: 0,
+        failed: 0,
+        percent: 0,
+        error: err?.message || "Could not save this offline map pack right now.",
+      });
+    } finally {
+      if (packAbortRef.current === controller) {
+        packAbortRef.current = null;
+      }
+    }
+  }
+
+  function handleCancelPackDownload() {
+    if (packAbortRef.current) {
+      packAbortRef.current.abort();
+      packAbortRef.current = null;
+    }
+    setPackDownloadState({
+      status: "idle",
+      corridorId: "",
+      label: "",
+      completed: 0,
+      total: 0,
+      failed: 0,
+      percent: 0,
+      error: "",
+    });
+  }
+
+  async function handleRemovePack(corridorId) {
+    if (!corridorId) return;
+    if (
+      packDownloadState.status === "downloading" &&
+      packDownloadState.corridorId === corridorId
+    ) {
+      handleCancelPackDownload();
+    }
+    try {
+      await removeCorridorPack(corridorId);
+      const refreshed = await listDownloadedPacks();
+      if (packMountedRef.current && Array.isArray(refreshed)) {
+        setDownloadedPacks(refreshed);
+      }
+      if (
+        packMountedRef.current &&
+        packDownloadState.status === "error" &&
+        packDownloadState.corridorId === corridorId
+      ) {
+        setPackDownloadState({
+          status: "idle",
+          corridorId: "",
+          label: "",
+          completed: 0,
+          total: 0,
+          failed: 0,
+          percent: 0,
+          error: "",
+        });
+      }
+    } catch (err) {
+      if (packMountedRef.current) {
+        setPackDownloadState((prev) => ({
+          ...prev,
+          status: "error",
+          corridorId,
+          error: err?.message || "Could not remove this offline map pack.",
+        }));
+      }
+    }
+  }
 
   useEffect(() => {
     setProactivePreview(null);
@@ -1078,6 +1271,18 @@ export default function RouteLiveTab({
           )}
         </section>
       )}
+
+      {/* Offline Corridor Map Pack (strictly outside map containers) */}
+      <OfflineMapPackCard
+        activePack={activePack}
+        downloadedPack={downloadedPack}
+        allPacks={downloadedPacks}
+        isOnline={isOnline}
+        downloadState={packDownloadState}
+        onDownload={handleDownloadPack}
+        onCancel={handleCancelPackDownload}
+        onRemove={handleRemovePack}
+      />
 
       {/* Himalayan Ascent Profile (isolated outside Framer Motion layout containers) */}
       <ElevationAscentStrip
