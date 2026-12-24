@@ -1,4 +1,5 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").trim().replace(/\/+$/, "");
+const DEFAULT_TIMEOUT_MS = 15000;
 
 function isCoord(lat, lng) {
   if (lat === null || lat === undefined || lat === "" || typeof lat === "boolean") return false;
@@ -14,17 +15,67 @@ function isCoord(lat, lng) {
 }
 
 async function requestJson(path, options = {}) {
+  const {
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    headers = {},
+    signal: externalSignal,
+    ...fetchOptions
+  } = options;
+
+  const controller = new AbortController();
+  let didTimeout = false;
+  let onExternalAbort = null;
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      onExternalAbort = () => controller.abort();
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  const safeTimeout = Number.isFinite(Number(timeoutMs)) && Number(timeoutMs) > 0
+    ? Number(timeoutMs)
+    : DEFAULT_TIMEOUT_MS;
+  const timeoutId = setTimeout(() => {
+    didTimeout = true;
+    controller.abort();
+  }, safeTimeout);
+
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
+      ...fetchOptions,
       headers: {
         "Content-Type": "application/json",
-        ...(options.headers || {}),
+        ...headers,
       },
-      ...options,
+      signal: controller.signal,
     });
   } catch (err) {
-    throw new Error(`Cannot reach Pothik backend at ${API_BASE}. Make sure FastAPI is running.`);
+    if (didTimeout) {
+      const timeoutErr = new Error("Request timed out while contacting Pothik.");
+      timeoutErr.isOffline = true;
+      timeoutErr.isNetworkError = true;
+      timeoutErr.isTimeout = true;
+      timeoutErr.status = 0;
+      throw timeoutErr;
+    }
+    if (err?.name === "AbortError") {
+      throw err;
+    }
+    const netErr = new Error(`Cannot reach Pothik backend at ${API_BASE}. Make sure FastAPI is running.`);
+    netErr.isOffline = true;
+    netErr.isNetworkError = true;
+    netErr.isTimeout = false;
+    netErr.status = 0;
+    throw netErr;
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal && onExternalAbort) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
   }
 
   let data = null;
@@ -36,7 +87,12 @@ async function requestJson(path, options = {}) {
 
   if (!response.ok) {
     const detail = data?.detail || data?.message || `Request failed (${response.status})`;
-    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    const httpErr = new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    httpErr.status = response.status;
+    httpErr.data = data;
+    httpErr.isOffline = false;
+    httpErr.isNetworkError = false;
+    throw httpErr;
   }
 
   return data;
@@ -376,6 +432,18 @@ export function updateRoomChecklist(roomCode, checklist) {
   return requestJson(`/api/rooms/${encodeURIComponent(roomCode)}/checklist`, {
     method: "PUT",
     body: JSON.stringify({ checklist }),
+  });
+}
+
+export function syncRoomOps(roomCode, { client_id, ops } = {}) {
+  const cleanRoom = String(roomCode || "").trim().toUpperCase();
+  return requestJson(`/api/rooms/${encodeURIComponent(cleanRoom)}/sync-ops`, {
+    method: "POST",
+    timeoutMs: 12000,
+    body: JSON.stringify({
+      client_id: String(client_id || "").trim(),
+      ops: Array.isArray(ops) ? ops : [],
+    }),
   });
 }
 
