@@ -115,3 +115,4 @@
 | 92 | 22:18 | Sub-Phase 4A: offline corridor map packs and tile cache (F25) | Added corridorPackManager.js; updated sw.js, SemanticBadges.jsx, RouteLiveTab.jsx | 160-tile cap, z=10..12, concurrency 4, SW preservation, shared-tile delete |
 | 93 | 22:26 | Sub-Phase 4B: zero-storage client-only UPI settlement QR and modal (F25) | Added upiQr.js, UpiSettleModal.jsx; wired BudgetSplitTab.jsx settlement rows | Ephemeral VPA state, local qrSvg.js, INR 2dp URI, zero external calls |
 | 94 | 22:32 | Sub-Phase 5A: offline printable Field Dossier PDF engine and API (F26) | Added field_dossier_engine.py, test_field_dossier_pdf.py; updated schemas.py, main.py | Zero-network ReportLab A4, ASCII/XML sanitizer, zero VPA, tmp_path tests |
+| 95 | 22:37 | Sub-Phase 5B: frontend Field Dossier PDF export UI (F26) | Updated api.js, SemanticBadges, RouteLiveTab, DockedUtilities, App.jsx | Timeout download helper, flat editorial card, offline print fallback, zero VPA |

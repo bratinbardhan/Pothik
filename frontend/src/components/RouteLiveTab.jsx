@@ -37,6 +37,7 @@ import {
   FieldVerificationStrip,
   ProactiveAdvisoryBanner,
   OfflineMapPackCard,
+  FieldDossierCard,
 } from "./SemanticBadges";
 import {
   planCorridorRoutes,
@@ -44,6 +45,8 @@ import {
   replanMidTrip,
   getItineraryDetails,
   checkProactiveTriggers,
+  exportFieldDossierPdf,
+  triggerPdfDownload,
 } from "../api";
 import { loadTripSnapshot, saveTripSnapshot } from "../utils/offlineStore";
 import {
@@ -177,6 +180,7 @@ export default function RouteLiveTab({
   members = [],
   travelers = 2,
   budgetInr = 12000,
+  roomCode = null,
   routePlan = null,
   activeRouteId = "",
   setActiveRouteId,
@@ -267,6 +271,10 @@ export default function RouteLiveTab({
     percent: 0,
     error: "",
   });
+
+  const [dossierExporting, setDossierExporting] = useState(false);
+  const [dossierLastExportedAt, setDossierLastExportedAt] = useState(null);
+  const [dossierError, setDossierError] = useState("");
 
   const proactiveSeqRef = useRef(0);
   const lastProactiveKeyRef = useRef("");
@@ -786,6 +794,12 @@ export default function RouteLiveTab({
   }, [proactiveKey]);
 
   useEffect(() => {
+    if (isOnline) {
+      setDossierError("");
+    }
+  }, [isOnline]);
+
+  useEffect(() => {
     let cancelled = false;
     setProactiveReport(null);
     lastProactiveKeyRef.current = "";
@@ -1040,6 +1054,92 @@ export default function RouteLiveTab({
     selectedOption?.constraint_report ||
     null;
 
+  const cleanActiveRoomCode = useMemo(() => {
+    const cleaned = String(roomCode || "").trim().toUpperCase();
+    return cleaned && cleaned !== "LOCAL-DRAFT" ? cleaned : null;
+  }, [roomCode]);
+
+  async function handleExportFieldDossier() {
+    const targetDest = String(
+      debouncedDest || selectedOption?.destination_name || destination || ""
+    ).trim();
+    if (!targetDest || dossierExporting) return;
+
+    if (!isOnline) {
+      setDossierError("Connect briefly to generate the PDF, or print this screen offline.");
+      return;
+    }
+
+    const detailsMatch =
+      details &&
+      String(details.destination || "").trim().toLowerCase() === targetDest.toLowerCase();
+    const itinerarySource = detailsMatch
+      ? details?.day_plans || details?.days_plan || []
+      : itineraryDetails &&
+        String(itineraryDetails.destination || "").trim().toLowerCase() === targetDest.toLowerCase()
+      ? itineraryDetails?.day_plans || itineraryDetails?.days_plan || []
+      : [];
+
+    const routeSummary = activeRoute
+      ? {
+          id: activeRoute.id || "",
+          name: activeRoute.name || "",
+          distance_km: activeRoute.distance_km ?? null,
+          duration_min: activeRoute.duration_min ?? null,
+          landslide_risk: activeRoute.landslide_risk || "",
+          vehicle_note: activeRoute.vehicle_note || "",
+          highlights: Array.isArray(activeRoute.highlights) ? activeRoute.highlights.slice(0, 4) : [],
+          alternates: openRoutes
+            .filter((rt) => rt && rt.id !== activeRoute.id)
+            .slice(0, 3)
+            .map((rt) => ({
+              id: rt.id || "",
+              name: rt.name || "",
+              distance_km: rt.distance_km ?? null,
+              duration_min: rt.duration_min ?? null,
+              landslide_risk: rt.landslide_risk || "",
+              vehicle_note: rt.vehicle_note || "",
+            })),
+        }
+      : null;
+
+    const payload = {
+      origin: String(localOrigin || resolvedInitialOrigin || "Siliguri").trim() || "Siliguri",
+      destination: targetDest,
+      corridor_id: resolvedActiveRouteId || null,
+      days: safeDays,
+      travelers: safeTravelers,
+      age_group: proactiveAgeGroup,
+      budget_inr: resolvedBudgetInr,
+      travel_month: new Date().getMonth() + 1,
+      ...(cleanActiveRoomCode ? { room_code: cleanActiveRoomCode } : {}),
+      itinerary: Array.isArray(itinerarySource) ? itinerarySource : [],
+      ...(routeSummary ? { route_summary: routeSummary } : {}),
+      ...(activeConstraintReport ? { constraint_report: activeConstraintReport } : {}),
+      ...(proactiveReport ? { proactive_report: proactiveReport } : {}),
+    };
+
+    setDossierExporting(true);
+    setDossierError("");
+    try {
+      const { blob, filename } = await exportFieldDossierPdf(payload);
+      triggerPdfDownload(blob, filename);
+      if (packMountedRef.current) {
+        setDossierLastExportedAt(new Date().toISOString());
+      }
+    } catch (err) {
+      if (packMountedRef.current) {
+        setDossierError(
+          err?.message || "Could not prepare the Field Dossier right now. You can print this screen offline."
+        );
+      }
+    } finally {
+      if (packMountedRef.current) {
+        setDossierExporting(false);
+      }
+    }
+  }
+
   return (
     <div className="space-y-6 text-[#132625]">
       {/* Section Header: Your journey at a glance */}
@@ -1272,17 +1372,35 @@ export default function RouteLiveTab({
         </section>
       )}
 
-      {/* Offline Corridor Map Pack (strictly outside map containers) */}
-      <OfflineMapPackCard
-        activePack={activePack}
-        downloadedPack={downloadedPack}
-        allPacks={downloadedPacks}
-        isOnline={isOnline}
-        downloadState={packDownloadState}
-        onDownload={handleDownloadPack}
-        onCancel={handleCancelPackDownload}
-        onRemove={handleRemovePack}
-      />
+      {/* Offline Corridor Map Pack & Printable Field Dossier (strictly outside map containers) */}
+      <div className="space-y-3">
+        <OfflineMapPackCard
+          activePack={activePack}
+          downloadedPack={downloadedPack}
+          allPacks={downloadedPacks}
+          isOnline={isOnline}
+          downloadState={packDownloadState}
+          onDownload={handleDownloadPack}
+          onCancel={handleCancelPackDownload}
+          onRemove={handleRemovePack}
+        />
+
+        <FieldDossierCard
+          destination={debouncedDest || selectedOption?.destination_name || ""}
+          roomCode={cleanActiveRoomCode}
+          isOnline={isOnline}
+          isExporting={dossierExporting}
+          lastExportedAt={dossierLastExportedAt}
+          errorMessage={dossierError}
+          onExportPdf={handleExportFieldDossier}
+          onPrintFallback={() => {
+            if (typeof window !== "undefined" && typeof window.print === "function") {
+              window.print();
+            }
+          }}
+          onDismissError={() => setDossierError("")}
+        />
+      </div>
 
       {/* Himalayan Ascent Profile (isolated outside Framer Motion layout containers) */}
       <ElevationAscentStrip

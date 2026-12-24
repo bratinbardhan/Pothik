@@ -38,6 +38,8 @@ import {
   recalculateGroupBudget,
   recordTrendingPick,
   syncRoomOps,
+  exportFieldDossierPdf,
+  triggerPdfDownload,
 } from './api';
 import {
   cacheRoomState,
@@ -1806,6 +1808,74 @@ function PothikPlannerWorkspace() {
     tripBudgetPerPersonInr,
   ]);
 
+  async function handleQuickExportFieldDossier() {
+    const destName = String(
+      selectedOption?.destination_name || selectedDest?.name || ''
+    ).trim();
+    if (!destName) {
+      throw new Error('Select a destination before downloading your Field Dossier.');
+    }
+    const cleanRoom = String(activeRoomCode || '').trim().toUpperCase();
+    const origName = String(
+      activeOrigin || liveLocation?.city || members?.[0]?.origin || 'Siliguri'
+    ).trim() || 'Siliguri';
+    const openRoutes = (routePlan?.routes || []).filter((r) => r && !r.blocked);
+    const routeSummary = activeRoute
+      ? {
+          id: activeRoute.id || '',
+          name: activeRoute.name || '',
+          distance_km: activeRoute.distance_km ?? null,
+          duration_min: activeRoute.duration_min ?? null,
+          landslide_risk: activeRoute.landslide_risk || '',
+          vehicle_note: activeRoute.vehicle_note || '',
+          highlights: Array.isArray(activeRoute.highlights) ? activeRoute.highlights.slice(0, 4) : [],
+          alternates: openRoutes
+            .filter((rt) => rt.id !== activeRoute.id)
+            .slice(0, 3)
+            .map((rt) => ({
+              id: rt.id || '',
+              name: rt.name || '',
+              distance_km: rt.distance_km ?? null,
+              duration_min: rt.duration_min ?? null,
+              landslide_risk: rt.landslide_risk || '',
+              vehicle_note: rt.vehicle_note || '',
+            })),
+        }
+      : null;
+
+    const itineraryMatches =
+      itineraryDetails &&
+      String(itineraryDetails.destination || '').trim().toLowerCase() === destName.toLowerCase();
+    const itinerarySource = itineraryMatches
+      ? itineraryDetails?.day_plans || itineraryDetails?.days_plan || []
+      : [];
+
+    const payload = {
+      origin: origName,
+      destination: destName,
+      corridor_id: activeRoute?.id || activeRouteId || null,
+      days: Math.max(1, Number(tripDays) || 3),
+      travelers: Math.max(1, members.length || 2),
+      age_group: selectedOption?.age_group || 'Mixed',
+      budget_inr:
+        Number(
+          budgetResult?.total_trip_inr ||
+            budgetSnapshot?.totalInr ||
+            selectedOption?.estimated_total_inr ||
+            0
+        ) || null,
+      travel_month: new Date().getMonth() + 1,
+      ...(cleanRoom && cleanRoom !== 'LOCAL-DRAFT' ? { room_code: cleanRoom } : {}),
+      itinerary: Array.isArray(itinerarySource) ? itinerarySource : [],
+      ...(routeSummary ? { route_summary: routeSummary } : {}),
+      ...(activeConstraintReport ? { constraint_report: activeConstraintReport } : {}),
+    };
+
+    const { blob, filename } = await exportFieldDossierPdf(payload);
+    triggerPdfDownload(blob, filename);
+    return { filename };
+  }
+
   function clearStaleRouteStateIfDestChanged(nextDestName) {
     const cleanNext = String(nextDestName || '').trim().toLowerCase();
     const cleanRouteDest = String(routePlan?.destination || '').trim().toLowerCase();
@@ -2797,7 +2867,15 @@ function PothikPlannerWorkspace() {
                   members={members}
                   travelers={members.length}
                   budgetInr={
-                    budgetResult?.total_trip_inr || selectedOption?.estimated_total_inr || 12000
+                    budgetResult?.total_trip_inr ||
+                    budgetSnapshot?.totalInr ||
+                    selectedOption?.estimated_total_inr ||
+                    12000
+                  }
+                  roomCode={
+                    activeRoomCode && activeRoomCode !== 'LOCAL-DRAFT'
+                      ? activeRoomCode
+                      : null
                   }
                   routePlan={routePlan}
                   activeRouteId={activeRouteId}
@@ -2953,6 +3031,9 @@ function PothikPlannerWorkspace() {
         onClose={() => setSosOpen(false)}
         roomCode={activeRoomCode}
         memberName={members[0]?.name || 'You'}
+        destination={selectedOption?.destination_name || selectedDest?.name || ''}
+        isOnline={syncStatus.isOnline}
+        onExportFieldDossier={handleQuickExportFieldDossier}
         activeSos={activeSos}
         liveLocation={liveLocation}
         originCoords={originCoords}

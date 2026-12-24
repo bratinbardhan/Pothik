@@ -649,6 +649,230 @@ export async function downloadTripPassPdf(payload = {}) {
 
 export const downloadPdfTripPass = downloadTripPassPdf;
 
+const DOSSIER_FORBIDDEN_KEYS = new Set([
+  "vpa",
+  "upi",
+  "upi_id",
+  "upi_vpa",
+  "payee_vpa",
+  "upi_uri",
+  "qr_payload",
+]);
+
+function sanitizeDossierObject(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeDossierObject(item));
+  }
+  if (value && typeof value === "object") {
+    const out = {};
+    Object.keys(value).forEach((key) => {
+      if (!DOSSIER_FORBIDDEN_KEYS.has(String(key).trim().toLowerCase())) {
+        out[key] = sanitizeDossierObject(value[key]);
+      }
+    });
+    return out;
+  }
+  return value;
+}
+
+function parseDossierFilename(disposition, fallbackName) {
+  const rawHeader = String(disposition || "");
+  const match = rawHeader.match(/filename\*?=(?:UTF-8''|"?)([^";\n]+)"?/i);
+  if (!match || !match[1]) return fallbackName;
+  let candidate = match[1].trim().replace(/^["']|["']$/g, "");
+  try {
+    candidate = decodeURIComponent(candidate);
+  } catch {
+    // keep raw candidate if not URI-encoded
+  }
+  const safeName = candidate.replace(/[\\/\r\n"]/g, "").trim();
+  return safeName || fallbackName;
+}
+
+export function triggerPdfDownload(blob, filename = "pothik-field-dossier.pdf") {
+  if (!blob) return false;
+  const safeName = String(filename || "pothik-field-dossier.pdf").trim() || "pothik-field-dossier.pdf";
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = safeName;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1500);
+  return true;
+}
+
+export async function exportFieldDossierPdf(
+  payload = {},
+  { timeoutMs = 20000, signal: externalSignal } = {}
+) {
+  const cleanDest = String(payload?.destination || "").trim();
+  if (!cleanDest) {
+    const err = new Error("Select a destination before downloading your Field Dossier.");
+    err.isOffline = false;
+    err.isNetworkError = false;
+    err.status = 400;
+    throw err;
+  }
+
+  const body = {
+    origin: String(payload?.origin || "Siliguri").trim() || "Siliguri",
+    destination: cleanDest,
+    days: Math.max(1, Math.min(21, Math.round(Number(payload?.days) || 3))),
+    travelers: Math.max(1, Math.min(25, Math.round(Number(payload?.travelers) || 2))),
+    age_group: String(payload?.age_group || "Mixed").trim() || "Mixed",
+    itinerary: Array.isArray(payload?.itinerary) ? sanitizeDossierObject(payload.itinerary) : [],
+  };
+
+  if (payload?.corridor_id && String(payload.corridor_id).trim()) {
+    body.corridor_id = String(payload.corridor_id).trim();
+  }
+  if (
+    payload?.budget_inr !== undefined &&
+    payload?.budget_inr !== null &&
+    Number.isFinite(Number(payload.budget_inr)) &&
+    Number(payload.budget_inr) > 0
+  ) {
+    body.budget_inr = Math.round(Number(payload.budget_inr));
+  }
+  if (
+    payload?.departure_hour !== undefined &&
+    payload?.departure_hour !== null &&
+    Number.isFinite(Number(payload.departure_hour))
+  ) {
+    body.departure_hour = Math.max(0, Math.min(23.99, Number(payload.departure_hour)));
+  }
+  if (
+    payload?.travel_month !== undefined &&
+    payload?.travel_month !== null &&
+    Number.isFinite(Number(payload.travel_month))
+  ) {
+    body.travel_month = Math.max(1, Math.min(12, Math.round(Number(payload.travel_month))));
+  }
+
+  const cleanRoom = String(payload?.room_code || "").trim().toUpperCase();
+  if (cleanRoom && cleanRoom !== "LOCAL-DRAFT") {
+    body.room_code = cleanRoom;
+  }
+  if (payload?.route_summary && typeof payload.route_summary === "object") {
+    body.route_summary = sanitizeDossierObject(payload.route_summary);
+  }
+  if (payload?.constraint_report && typeof payload.constraint_report === "object") {
+    body.constraint_report = sanitizeDossierObject(payload.constraint_report);
+  }
+  if (payload?.proactive_report && typeof payload.proactive_report === "object") {
+    body.proactive_report = sanitizeDossierObject(payload.proactive_report);
+  }
+
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    const offlineErr = new Error(
+      "Connect briefly to generate the PDF, or print this screen offline."
+    );
+    offlineErr.isOffline = true;
+    offlineErr.isNetworkError = true;
+    offlineErr.isTimeout = false;
+    offlineErr.status = 0;
+    throw offlineErr;
+  }
+
+  const controller = new AbortController();
+  let didTimeout = false;
+  let onExternalAbort = null;
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      onExternalAbort = () => controller.abort();
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  const safeTimeout =
+    Number.isFinite(Number(timeoutMs)) && Number(timeoutMs) > 0
+      ? Number(timeoutMs)
+      : 20000;
+  const timeoutId = setTimeout(() => {
+    didTimeout = true;
+    controller.abort();
+  }, safeTimeout);
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/api/dossier/export`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (didTimeout) {
+      const timeoutErr = new Error(
+        "Dossier export took too long. Connect briefly and try again, or print this screen offline."
+      );
+      timeoutErr.isOffline = true;
+      timeoutErr.isNetworkError = true;
+      timeoutErr.isTimeout = true;
+      timeoutErr.status = 0;
+      throw timeoutErr;
+    }
+    if (err?.name === "AbortError") {
+      throw err;
+    }
+    const netErr = new Error(
+      "Connect briefly to generate the PDF, or print this screen offline."
+    );
+    netErr.isOffline = true;
+    netErr.isNetworkError = true;
+    netErr.isTimeout = false;
+    netErr.status = 0;
+    throw netErr;
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal && onExternalAbort) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+
+  if (!response.ok) {
+    let detail = `Could not prepare the Field Dossier right now (${response.status}).`;
+    try {
+      const errData = await response.json();
+      if (typeof errData?.detail === "string" && errData.detail.trim()) {
+        detail = errData.detail.trim();
+      } else if (typeof errData?.message === "string" && errData.message.trim()) {
+        detail = errData.message.trim();
+      }
+    } catch {
+      // keep calm default copy
+    }
+    const httpErr = new Error(detail);
+    httpErr.status = response.status;
+    httpErr.isOffline = false;
+    httpErr.isNetworkError = false;
+    throw httpErr;
+  }
+
+  const blob = await response.blob();
+  if (!blob || blob.size <= 100) {
+    const emptyErr = new Error("The downloaded dossier file was empty. Please try again.");
+    emptyErr.isOffline = false;
+    emptyErr.isNetworkError = false;
+    emptyErr.status = response.status;
+    throw emptyErr;
+  }
+
+  const filename = parseDossierFilename(
+    response.headers.get("Content-Disposition"),
+    "pothik-field-dossier.pdf"
+  );
+  return { blob, filename };
+}
+
 export function signupUser(payload) {
   return requestJson("/api/auth/signup", {
     method: "POST",
