@@ -134,6 +134,6 @@ npm run dev
 ## 60-Second Judge Demo Walkthrough
 
 1. **Verify Readiness (`0-10s`):** Check the `API Ready` and `Offline Cached` pills in the top header, inspect `01 Explore` F21 **Hot Picks** (`Calm Picks` / `Nearby Quick`), or test a natural-language prompt.
-2. **Preset 1 — `Darjeeling 3-Friend Split` (`10-25s`):** Click the first preset below the header to open `03 Budget & Split` with Bratin (Siliguri), Rohan (Bagdogra), and Ananya (NJP), log an expense, then open **Fair Meet-Up** to plot the midpoint on Leaflet.
+2. **Preset 1 — `Darjeeling 3-Friend Split` (`10-25s`):** Click the first preset below the header to open `03 Budget & Split` with Bratin (Siliguri), Rohan (Bagdogra), and Kabir (NJP), log an expense, then open **Fair Meet-Up** to plot the midpoint on Leaflet.
 3. **Preset 2 — `Gangtok NH10 Detour` (`25-45s`):** Click the second preset to jump to `02 Routes & Plan`. Click **Simulate Block** on NH10 to switch map polylines to **Kalimpong - Pedong - Reshi**, toggle **Stay + Dine Combo Only**, lock Day 1, and run **Mid-Trip Live Re-Planner**.
 4. **Preset 3 — `Sikkim Permit & Crew Pack` (`45-60s`):** Click the third preset for `04 Crew & Pack` showing live weather, Kanchenjunga Golden Window, Sikkim non-Aadhaar permit alerts, shared room sync, and **Download PDF Trip Pass (ReportLab)**. Finish by opening **Why This Plan?** and triggering **SOS** to show live GPS alert + safety POIs.
