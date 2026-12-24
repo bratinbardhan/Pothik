@@ -10,6 +10,7 @@ import {
   Receipt,
   ArrowRightLeft,
   AlertTriangle,
+  QrCode,
 } from "lucide-react";
 import {
   recalculateGroupBudget,
@@ -25,6 +26,7 @@ import {
 } from "../utils/offlineStore";
 import { usePreferences } from "../context/PreferencesContext";
 import PothikSelect from "./PothikSelect";
+import UpiSettleModal from "./UpiSettleModal";
 import { TopoContourCorner, BotanicalDivider } from "./NatureAccents";
 import { AnimatedNumber } from "./MotionPrimitives";
 
@@ -488,6 +490,7 @@ export default function BudgetSplitTab({
   const [expAmount, setExpAmount] = useState("");
   const [expNote, setExpNote] = useState("");
   const [error, setError] = useState("");
+  const [activeUpiTransfer, setActiveUpiTransfer] = useState(null);
 
   const latestMembersRef = useRef(safeMembers);
   latestMembersRef.current = safeMembers;
@@ -516,6 +519,10 @@ export default function BudgetSplitTab({
       setManualTier("backpacker");
     }
   }, [replanState]);
+
+  useEffect(() => {
+    setActiveUpiTransfer(null);
+  }, [roomCode]);
 
   useEffect(() => {
     if (!safeMembers.some((m) => m.name === paidBy)) {
@@ -1606,14 +1613,34 @@ export default function BudgetSplitTab({
                     <span>Equal Share: {formatMoney(settlement.equal_share_inr)} / pax</span>
                   </div>
                   {settlement.settlements?.length > 0 ? (
-                    <div className="mt-2 space-y-1">
+                    <div className="mt-2.5 divide-y divide-[#132625]/10">
                       {settlement.settlements.map((s, idx) => (
-                        <div key={idx} className="flex items-center gap-1.5 text-[#132625]">
-                          <ArrowRightLeft className="h-3.5 w-3.5 text-[#C97A1B]" />
-                          <strong>{s.from}</strong> pays <strong>{s.to}</strong>{" "}
-                          <span className="font-mono-num font-bold text-[#1B5E3F]">
-                            {formatMoney(s.amount_inr)}
-                          </span>
+                        <div
+                          key={`${s.from}-${s.to}-${idx}`}
+                          className="flex flex-col gap-2 py-2.5 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5 text-[#132625]">
+                            <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]" aria-hidden="true" />
+                            <strong>{s.from}</strong> pays <strong>{s.to}</strong>{" "}
+                            <span className="font-mono-num font-bold text-[#1B5E3F]">
+                              {formatMoney(s.amount_inr)}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={!Number.isFinite(Number(s.amount_inr)) || Number(s.amount_inr) <= 0}
+                            onClick={() =>
+                              setActiveUpiTransfer({
+                                from: s.from,
+                                to: s.to,
+                                amount: Number(s.amount_inr) || 0,
+                              })
+                            }
+                            className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#1B5E3F]/30 bg-[#FBF9F4] px-3 py-2 text-xs font-semibold text-[#1B5E3F] transition-colors hover:border-[#1B5E3F] hover:bg-[#1B5E3F] hover:text-[#FBF9F4] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto cursor-pointer"
+                          >
+                            <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>Pay via UPI</span>
+                          </button>
                         </div>
                       ))}
                     </div>
@@ -1669,6 +1696,14 @@ export default function BudgetSplitTab({
           )}
         </div>
       </div>
+
+      <UpiSettleModal
+        isOpen={Boolean(activeUpiTransfer)}
+        transfer={activeUpiTransfer}
+        roomCode={roomCode}
+        formatDisplayAmount={currency === "INR" ? null : formatMoney}
+        onClose={() => setActiveUpiTransfer(null)}
+      />
     </div>
   );
 }
