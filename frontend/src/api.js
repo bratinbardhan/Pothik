@@ -397,8 +397,70 @@ export function replanMidTrip(payload = {}) {
   ) {
     body.current_total_inr = Number(payload.current_total_inr);
   }
+  if (
+    payload.departure_hour !== undefined &&
+    payload.departure_hour !== null &&
+    Number.isFinite(Number(payload.departure_hour))
+  ) {
+    body.departure_hour = Math.max(0, Math.min(23.99, Number(payload.departure_hour)));
+  }
   return requestJson("/api/routes/replan", {
     method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export function checkProactiveTriggers(payload = {}, options = {}) {
+  const safeDays = Math.max(1, Math.min(30, Number(payload.days) || 2));
+  const safeTravelers = Math.max(1, Math.min(40, Number(payload.travelers) || 2));
+  const body = {
+    origin: String(payload.origin || "Siliguri").trim() || "Siliguri",
+    destination: String(payload.destination || "Darjeeling").trim() || "Darjeeling",
+    days: safeDays,
+    travelers: safeTravelers,
+    age_group: String(payload.age_group || "Mixed").trim() || "Mixed",
+    eta_delay_mins:
+      payload.eta_delay_mins !== undefined &&
+      payload.eta_delay_mins !== null &&
+      Number.isFinite(Number(payload.eta_delay_mins))
+        ? Math.max(0, Number(payload.eta_delay_mins))
+        : 0,
+  };
+  if (payload.corridor_id && String(payload.corridor_id).trim()) {
+    body.corridor_id = String(payload.corridor_id).trim();
+  }
+  if (
+    payload.route_eta_mins !== undefined &&
+    payload.route_eta_mins !== null &&
+    Number.isFinite(Number(payload.route_eta_mins)) &&
+    Number(payload.route_eta_mins) >= 0
+  ) {
+    body.route_eta_mins = Number(payload.route_eta_mins);
+  }
+  if (
+    payload.departure_hour !== undefined &&
+    payload.departure_hour !== null &&
+    Number.isFinite(Number(payload.departure_hour))
+  ) {
+    body.departure_hour = Math.max(0, Math.min(23.99, Number(payload.departure_hour)));
+  }
+  if (
+    payload.travel_month !== undefined &&
+    payload.travel_month !== null &&
+    Number.isFinite(Number(payload.travel_month))
+  ) {
+    body.travel_month = Math.max(1, Math.min(12, Math.round(Number(payload.travel_month))));
+  }
+  if (payload.travel_weekday && String(payload.travel_weekday).trim()) {
+    body.travel_weekday = String(payload.travel_weekday).trim();
+  }
+  if (payload.forecast_override && typeof payload.forecast_override === "object") {
+    body.forecast_override = payload.forecast_override;
+  }
+  return requestJson("/api/routes/proactive-check", {
+    method: "POST",
+    timeoutMs: 10000,
+    ...(options?.signal ? { signal: options.signal } : {}),
     body: JSON.stringify(body),
   });
 }

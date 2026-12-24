@@ -12,6 +12,8 @@ import {
   Compass,
   WifiOff,
   RefreshCw,
+  CloudRain,
+  X,
 } from "lucide-react";
 
 export function VegMark({ className = "h-3.5 w-3.5" }) {
@@ -509,5 +511,382 @@ export function OfflineSyncStrip({
         )}
       </div>
     </div>
+  );
+}
+
+function formatProactiveDelta(amountInr, formatInr = null) {
+  const num = Math.round(Number(amountInr) || 0);
+  if (num <= 0) return "No extra cost";
+  if (typeof formatInr === "function") {
+    return `+${formatInr(num)} est.`;
+  }
+  return `+₹${num.toLocaleString("en-IN")} est.`;
+}
+
+function getProactiveTriggerMeta(trigger) {
+  const code = String(trigger?.code || "");
+  const actionType = String(trigger?.action_type || "");
+
+  const Icon =
+    code === "LANDSLIDE_WEATHER_RISK"
+      ? CloudRain
+      : code === "ETA_DUSK_DELAY"
+      ? Clock
+      : AlertTriangle;
+
+  const actionLabel =
+    actionType === "SWITCH_BYPASS"
+      ? "Preview Bypass"
+      : actionType === "SHIFT_DEPARTURE"
+      ? "Preview Earlier Start"
+      : actionType === "SWAP_VIEWPOINT"
+      ? "Preview Window Shift"
+      : "Preview Adjustment";
+
+  const changeHeading =
+    actionType === "SWITCH_BYPASS"
+      ? "Proposed bypass"
+      : actionType === "SHIFT_DEPARTURE"
+      ? "Suggested departure"
+      : actionType === "SWAP_VIEWPOINT"
+      ? "Clearer viewing window"
+      : "Proposed adjustment";
+
+  const changeDetail =
+    actionType === "SWITCH_BYPASS"
+      ? trigger?.bypass_corridor || "Alternate open hill corridor"
+      : actionType === "SHIFT_DEPARTURE"
+      ? trigger?.recommended_departure_shift || "Earlier morning start"
+      : actionType === "SWAP_VIEWPOINT"
+      ? trigger?.suggested_window || "Midday daylight window"
+      : trigger?.title || "Review updated schedule";
+
+  return { Icon, actionLabel, changeHeading, changeDetail };
+}
+
+export function ProactiveAdvisoryBanner({
+  report = null,
+  isLoading = false,
+  isOnline = true,
+  activePreview = null,
+  onSelectPreview = null,
+  onConfirmPreview = null,
+  onCancelPreview = null,
+  onRefresh = null,
+  onDismiss = null,
+  isApplying = false,
+  formatInr = null,
+}) {
+  if (!report) {
+    if (!isOnline || !isLoading) return null;
+    return (
+      <section
+        aria-label="Route weather and timing check"
+        className="overflow-x-clip rounded-xl border border-[#132625]/12 bg-[#FBF9F4] px-4 py-2.5"
+      >
+        <div className="flex items-center gap-2 text-xs text-[#3B5250]">
+          <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin text-[#1B5E3F]" aria-hidden="true" />
+          <span>Checking weather and hill road timing...</span>
+        </div>
+      </section>
+    );
+  }
+
+  const triggers = Array.isArray(report.triggers) ? report.triggers : [];
+  const statusKey = String(report.status || "clear").trim().toLowerCase();
+  const isClear = statusKey === "clear" || triggers.length === 0;
+  const isAlert = statusKey === "alert";
+  const checkedAt = report.checked_at_ist ? String(report.checked_at_ist) : "";
+  const totalDeltaLabel = formatProactiveDelta(report.total_inr_delta_estimate, formatInr);
+
+  if (isClear) {
+    return (
+      <section
+        aria-label="Route weather and timing status"
+        className="overflow-x-clip rounded-xl border border-[#1B5E3F]/25 bg-[#FBF9F4] px-3.5 py-2 sm:px-4"
+      >
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#1B5E3F]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Weather &amp; route timing clear</span>
+            </span>
+            {checkedAt && (
+              <span className="font-mono-num text-[11px] text-[#3B5250]">
+                {checkedAt}
+              </span>
+            )}
+            {!isOnline && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-[#3B5250]">
+                <WifiOff className="h-3 w-3 shrink-0 text-[#9A5B10]" aria-hidden="true" />
+                <span>Live weather check pauses offline — showing last field check</span>
+              </span>
+            )}
+          </div>
+
+          {isOnline && typeof onRefresh === "function" && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isLoading}
+              className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3.5 py-2 text-xs font-semibold text-[#132625] transition-colors hover:border-[#1B5E3F] hover:bg-[#F1ECE1] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto cursor-pointer"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 text-[#1B5E3F] ${isLoading ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
+              <span>{isLoading ? "Checking..." : "Recheck"}</span>
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  const cardBorderClass = isAlert ? "border-[#B83227]/30" : "border-[#C97A1B]/35";
+  const headerTintClass = isAlert ? "bg-[#B83227]/6" : "bg-[#C97A1B]/8";
+  const pillClass = isAlert
+    ? "border-[#B83227]/35 bg-[#B83227]/10 text-[#B83227]"
+    : "border-[#C97A1B]/40 bg-[#C97A1B]/12 text-[#9A5B10]";
+  const HeaderIcon = isAlert
+    ? AlertTriangle
+    : triggers.some((t) => t?.code === "LANDSLIDE_WEATHER_RISK")
+    ? CloudRain
+    : Clock;
+  const statusLabel = isAlert ? "Route Disruption Alert" : "Weather & Timing Advisory";
+
+  return (
+    <section
+      aria-label="Proactive route weather and timing advisories"
+      className={`overflow-x-clip rounded-xl border bg-[#FBF9F4] ${cardBorderClass}`}
+    >
+      {/* Header Row */}
+      <div
+        className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between ${headerTintClass}`}
+      >
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${pillClass}`}
+            >
+              <HeaderIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{statusLabel}</span>
+            </span>
+            <span className="font-mono-num inline-flex items-center rounded-md border border-[#132625]/12 bg-[#FBF9F4] px-2 py-0.5 text-[11px] font-semibold text-[#132625]">
+              {totalDeltaLabel}
+            </span>
+            {checkedAt && (
+              <span className="font-mono-num text-[11px] text-[#3B5250]">
+                {checkedAt}
+              </span>
+            )}
+          </div>
+
+          {report.summary && (
+            <p className="text-xs sm:text-sm font-medium leading-snug text-[#132625]">
+              {report.summary}
+            </p>
+          )}
+
+          {!isOnline && (
+            <p className="inline-flex items-center gap-1.5 text-[11px] text-[#3B5250]">
+              <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#9A5B10]" aria-hidden="true" />
+              <span>Live weather check pauses offline — showing last field check</span>
+            </p>
+          )}
+        </div>
+
+        <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+          {isOnline && typeof onRefresh === "function" && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isLoading || isApplying}
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 py-2 text-xs font-semibold text-[#132625] transition-colors hover:border-[#132625]/35 hover:bg-[#F1ECE1] disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none cursor-pointer"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 text-[#C97A1B] ${isLoading ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
+              <span>{isLoading ? "Checking..." : "Recheck"}</span>
+            </button>
+          )}
+          {typeof onDismiss === "function" && (
+            <button
+              type="button"
+              onClick={onDismiss}
+              disabled={isApplying}
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 py-2 text-xs font-semibold text-[#3B5250] transition-colors hover:border-[#132625]/35 hover:bg-[#F1ECE1] hover:text-[#132625] disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Dismiss</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Stacked Trigger Rows */}
+      <div className="divide-y divide-[#132625]/10 border-t border-[#132625]/10">
+        {triggers.map((trigger, idx) => {
+          const isRowAlert = String(trigger?.severity || "").toLowerCase() === "alert";
+          const rowAccentText = isRowAlert ? "text-[#B83227]" : "text-[#9A5B10]";
+          const rowDotClass = isRowAlert ? "bg-[#B83227]" : "bg-[#C97A1B]";
+          const { Icon: TriggerIcon, actionLabel, changeHeading, changeDetail } =
+            getProactiveTriggerMeta(trigger);
+          const bufferMins = Math.max(0, Number(trigger?.time_buffer_mins) || 0);
+          const costLabel = formatProactiveDelta(trigger?.inr_delta_estimate, formatInr);
+          const isPreviewOpen = Boolean(
+            activePreview &&
+              activePreview.code === trigger?.code &&
+              activePreview.title === trigger?.title
+          );
+
+          return (
+            <div key={`${trigger?.code || "trigger"}-${idx}`}>
+              <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1 space-y-1.5 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${rowDotClass}`}
+                      aria-hidden="true"
+                    />
+                    <TriggerIcon className={`h-3.5 w-3.5 shrink-0 ${rowAccentText}`} aria-hidden="true" />
+                    <h4 className={`font-display text-sm font-bold leading-snug ${rowAccentText}`}>
+                      {trigger?.title}
+                    </h4>
+                  </div>
+
+                  {trigger?.reason && (
+                    <p className="pl-3.5 leading-relaxed text-[#3B5250]">
+                      {trigger.reason}
+                    </p>
+                  )}
+
+                  {trigger?.remediation && (
+                    <p className="pl-3.5 leading-relaxed text-[#132625]/85">
+                      {trigger.remediation}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-1.5 pl-3.5 pt-1">
+                    {trigger?.bypass_corridor && (
+                      <span className="font-mono-num rounded-md border border-[#132625]/12 bg-[#F1ECE1] px-2 py-0.5 text-[11px] font-medium text-[#132625]">
+                        Bypass: {trigger.bypass_corridor}
+                      </span>
+                    )}
+                    {trigger?.suggested_window && (
+                      <span className="font-mono-num rounded-md border border-[#132625]/12 bg-[#F1ECE1] px-2 py-0.5 text-[11px] font-medium text-[#132625]">
+                        Window: {trigger.suggested_window}
+                      </span>
+                    )}
+                    {trigger?.recommended_departure_shift && (
+                      <span className="font-mono-num rounded-md border border-[#132625]/12 bg-[#F1ECE1] px-2 py-0.5 text-[11px] font-medium text-[#132625]">
+                        Start: {trigger.recommended_departure_shift}
+                      </span>
+                    )}
+                    {bufferMins > 0 && (
+                      <span className="font-mono-num rounded-md border border-[#132625]/12 bg-[#F1ECE1] px-2 py-0.5 text-[11px] font-semibold text-[#132625]">
+                        +{bufferMins}m buffer
+                      </span>
+                    )}
+                    <span className="font-mono-num rounded-md border border-[#132625]/12 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#132625]">
+                      {costLabel}
+                    </span>
+                  </div>
+                </div>
+
+                {typeof onSelectPreview === "function" && (
+                  <button
+                    type="button"
+                    aria-expanded={isPreviewOpen}
+                    disabled={isApplying}
+                    onClick={() => {
+                      if (isPreviewOpen && typeof onCancelPreview === "function") {
+                        onCancelPreview();
+                      } else {
+                        onSelectPreview(trigger);
+                      }
+                    }}
+                    className={`inline-flex min-h-[44px] w-full shrink-0 items-center justify-center rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto cursor-pointer ${
+                      isPreviewOpen
+                        ? "border-[#132625] bg-[#132625] text-[#FBF9F4]"
+                        : "border-[#132625]/20 bg-white text-[#132625] hover:border-[#C97A1B] hover:bg-[#F1ECE1]"
+                    }`}
+                  >
+                    {actionLabel}
+                  </button>
+                )}
+              </div>
+
+              {/* Inline Human-in-the-Loop Confirmation Preview */}
+              {isPreviewOpen && (
+                <div className="border-t border-[#132625]/15 bg-[#F1ECE1]/85 px-4 py-3.5 text-xs">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <p className="font-display text-sm font-bold text-[#132625]">
+                        Review this adjustment before applying
+                      </p>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <div className="rounded-lg border border-[#132625]/10 bg-[#FBF9F4] px-3 py-2">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#3B5250]">
+                            {changeHeading}
+                          </span>
+                          <span className="mt-0.5 block font-medium text-[#132625]">
+                            {changeDetail}
+                          </span>
+                        </div>
+                        <div className="rounded-lg border border-[#132625]/10 bg-[#FBF9F4] px-3 py-2">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#3B5250]">
+                            Time impact
+                          </span>
+                          <span className="font-mono-num mt-0.5 block font-semibold text-[#132625]">
+                            {bufferMins > 0 ? `+${bufferMins}m buffer` : "No added transit time"}
+                          </span>
+                        </div>
+                        <div className="rounded-lg border border-[#132625]/10 bg-[#FBF9F4] px-3 py-2">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#3B5250]">
+                            Budget impact
+                          </span>
+                          <span className="font-mono-num mt-0.5 block font-semibold text-[#132625]">
+                            {costLabel}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-[#3B5250]">
+                        Your itinerary, route, and budget stay unchanged until you confirm.
+                      </p>
+                    </div>
+
+                    <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row">
+                      <button
+                        type="button"
+                        disabled={isApplying}
+                        onClick={() => onConfirmPreview?.(trigger)}
+                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-[#FBF9F4] transition-colors hover:bg-[#132625] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto cursor-pointer"
+                      >
+                        {isApplying ? (
+                          <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>{isApplying ? "Applying..." : "Confirm & Apply"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isApplying}
+                        onClick={() => onCancelPreview?.()}
+                        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-[#132625]/20 bg-[#FBF9F4] px-3.5 py-2 text-xs font-semibold text-[#132625] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto cursor-pointer"
+                      >
+                        Keep Current Plan
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }

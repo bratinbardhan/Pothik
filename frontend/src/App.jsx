@@ -2816,6 +2816,7 @@ function PothikPlannerWorkspace() {
                   activeSos={activeSos}
                   replanState={replanState}
                   budgetSnapshot={budgetSnapshot}
+                  isOnline={syncStatus.isOnline}
                   onApplyReplan={handleApplyReplan}
                   onRevertReplan={() => handleRevertReplan({ broadcast: true })}
                   onOpenExplain={() => setExplainOpen(true)}
