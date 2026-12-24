@@ -1,0 +1,441 @@
+{
+  "schema_version": "1.0.0",
+  "ruleset_id": "pothik-ner-wb-sk-v1",
+  "effective_region": "Northern West Bengal, Dooars, and Sikkim",
+  "last_verified_ist": "2026-12-24",
+  "checkposts_and_borders": {
+    "wb_sk_transfer_buffer_mins": 45,
+    "taxi_union_handoff_rule": "West Bengal (WB) commercial cabs generally cannot operate local Sikkim sightseeing circuits. Plan a WB-to-SK vehicle handoff at the state checkpost or book an SK-registered cab from Siliguri SNT stand.",
+    "checkposts": {
+      "rangpo": {
+        "id": "rangpo",
+        "name": "Rangpo Checkpost",
+        "from_state": "WB",
+        "to_state": "SK",
+        "corridor": "NH10 (Sevoke - Teesta - Singtam - Gangtok)",
+        "default_buffer_mins": 45,
+        "recommended_crossing_window_ist": {
+          "start_hour": 6.0,
+          "end_hour": 19.0,
+          "label": "06:00 - 19:00 IST"
+        },
+        "handoff_required": true,
+        "notes": "Primary arterial entry gate into East Sikkim. Tourist permit and ID desks see longest queues between 10:00 and 15:00 IST."
+      },
+      "melli": {
+        "id": "melli",
+        "name": "Melli Checkpost",
+        "from_state": "WB",
+        "to_state": "SK",
+        "corridor": "Kalimpong / Teesta Bazaar / Darjeeling-Singla to South & West Sikkim",
+        "default_buffer_mins": 45,
+        "recommended_crossing_window_ist": {
+          "start_hour": 6.0,
+          "end_hour": 19.0,
+          "label": "06:00 - 19:00 IST"
+        },
+        "handoff_required": true,
+        "notes": "Primary crossing for Pelling, Namchi, Jorethang, and South/West Sikkim routes. Expect WB-to-SK taxi transfer queues during peak weekends."
+      }
+    }
+  },
+  "sikkim_permits": {
+    "permit_types": ["PAP", "RAP"],
+    "min_lead_time_hours": 24,
+    "nathula_closed_weekdays": ["Monday", "Tuesday"],
+    "accepted_physical_ids": [
+      "Voter ID",
+      "Passport",
+      "Driving License"
+    ],
+    "requires_passport_photos": true,
+    "min_passport_photos": 2,
+    "aadhaar_rejected_note": "Aadhaar alone is rejected for Sikkim protected-area permits. Carry original Voter ID, Passport, or Driving License along with passport-size photographs.",
+    "general_high_altitude_rule": "Any Sikkim excursion above 2500m requires prior Protected Area Permit (PAP) or Restricted Area Permit (RAP) filing through a Sikkim-registered tour operator at least 24 hours before departure.",
+    "zones": [
+      {
+        "id": "tsomgo",
+        "name": "Tsomgo Lake",
+        "aliases": ["tsomgo", "changu", "changu lake", "tsomgo lake"],
+        "state": "SK",
+        "elevation_m": 3753,
+        "permit_required": true,
+        "closed_weekdays": []
+      },
+      {
+        "id": "nathula",
+        "name": "Nathula Pass",
+        "aliases": ["nathula", "nathu la", "nathula pass"],
+        "state": "SK",
+        "elevation_m": 4310,
+        "permit_required": true,
+        "closed_weekdays": ["Monday", "Tuesday"]
+      },
+      {
+        "id": "baba_mandir",
+        "name": "Baba Mandir",
+        "aliases": ["baba mandir", "baba harbhajan singh mandir"],
+        "state": "SK",
+        "elevation_m": 4000,
+        "permit_required": true,
+        "closed_weekdays": []
+      },
+      {
+        "id": "lachen",
+        "name": "Lachen",
+        "aliases": ["lachen"],
+        "state": "SK",
+        "elevation_m": 2750,
+        "permit_required": true,
+        "closed_weekdays": []
+      },
+      {
+        "id": "lachung",
+        "name": "Lachung",
+        "aliases": ["lachung"],
+        "state": "SK",
+        "elevation_m": 2700,
+        "permit_required": true,
+        "closed_weekdays": []
+      },
+      {
+        "id": "yumthang",
+        "name": "Yumthang Valley",
+        "aliases": ["yumthang", "yumthang valley"],
+        "state": "SK",
+        "elevation_m": 3564,
+        "permit_required": true,
+        "closed_weekdays": []
+      },
+      {
+        "id": "gurudongmar",
+        "name": "Gurudongmar Lake",
+        "aliases": ["gurudongmar", "gurudongmar lake"],
+        "state": "SK",
+        "elevation_m": 5430,
+        "permit_required": true,
+        "closed_weekdays": []
+      },
+      {
+        "id": "zuluk",
+        "name": "Zuluk",
+        "aliases": ["zuluk", "silk route", "old silk route"],
+        "state": "SK",
+        "elevation_m": 2865,
+        "permit_required": true,
+        "closed_weekdays": []
+      }
+    ]
+  },
+  "dooars_safari_rules": {
+    "zones": ["gorumara", "lataguri", "jaldapara"],
+    "monsoon_closure": {
+      "start_month": 6,
+      "start_day": 16,
+      "end_month": 9,
+      "end_day": 15,
+      "full_closed_months": [7, 8],
+      "partial_closed_months": [6, 9],
+      "label": "June 16 to September 15",
+      "notes": "Core forest jeep safari gates and watchtower zones in Gorumara and Jaldapara close annually for monsoon wildlife breeding from June 16 to September 15."
+    },
+    "shift_windows_ist": {
+      "gorumara_lataguri": {
+        "morning": {
+          "label": "06:00 - 09:00 IST",
+          "start_hour": 6.0,
+          "entry_cutoff_hour": 8.5,
+          "end_hour": 9.0
+        },
+        "afternoon": {
+          "label": "14:00 - 17:00 IST",
+          "start_hour": 14.0,
+          "entry_cutoff_hour": 15.5,
+          "end_hour": 17.0
+        },
+        "ticket_counter": "Lataguri Nature Interpretation Centre forest counter (bring original photo ID)."
+      },
+      "jaldapara": {
+        "morning": {
+          "label": "06:00 - 09:30 IST",
+          "start_hour": 6.0,
+          "entry_cutoff_hour": 8.5,
+          "end_hour": 9.5
+        },
+        "afternoon": {
+          "label": "14:00 - 17:00 IST",
+          "start_hour": 14.0,
+          "entry_cutoff_hour": 15.5,
+          "end_hour": 17.0
+        },
+        "ticket_counter": "Madarihat forest range counter (carry original photo ID and confirm slot in advance)."
+      }
+    }
+  },
+  "drive_hour_caps_by_age": {
+    "caps_hours": {
+      "Youth": 7.0,
+      "Family": 5.5,
+      "Seniors": 4.5,
+      "Mixed": 5.5
+    },
+    "safe_daylight_target_hours": 6.5,
+    "notes": "Daily hill-driving caps reflect mountain switchback fatigue and daylight safety across Eastern Himalayan valleys."
+  },
+  "seasonal_dusk_cutoffs_ist": {
+    "winter": {
+      "label": "Winter (Nov-Feb)",
+      "months": [11, 12, 1, 2],
+      "cutoff_hour": 17.0,
+      "cutoff_label": "17:00 IST"
+    },
+    "spring_autumn": {
+      "label": "Spring/Autumn (Mar-Apr, Sep-Oct)",
+      "months": [3, 4, 9, 10],
+      "cutoff_hour": 17.75,
+      "cutoff_label": "17:45 IST"
+    },
+    "summer_monsoon": {
+      "label": "Summer/Monsoon (May-Aug)",
+      "months": [5, 6, 7, 8],
+      "cutoff_hour": 18.25,
+      "cutoff_label": "18:15 IST"
+    }
+  },
+  "altitude_acclimatization": {
+    "tiers_m": {
+      "plains": {
+        "min_m": 0,
+        "max_m": 499,
+        "label": "Plains (< 500m)"
+      },
+      "mid_hills": {
+        "min_m": 500,
+        "max_m": 2200,
+        "label": "Mid-Hills (500-2200m)"
+      },
+      "high_altitude": {
+        "min_m": 2201,
+        "max_m": 3500,
+        "label": "High Altitude (2200-3500m)"
+      },
+      "extreme_altitude": {
+        "min_m": 3501,
+        "max_m": 9000,
+        "label": "Extreme Altitude (> 3500m)"
+      }
+    },
+    "default_plains_elevation_m": 122,
+    "max_safe_single_day_jump_m": 2500,
+    "sensitive_age_groups": ["Seniors", "Family"],
+    "staging_recommendations": {
+      "north_sikkim_extreme": {
+        "min_elevation_m": 4500,
+        "staging_hub": "Gangtok, then Lachen",
+        "min_recommended_days": 3,
+        "guidance": "Stage overnight in Gangtok (~1,650m) and then Lachen (~2,750m) before attempting Gurudongmar (~5,430m)."
+      },
+      "east_sikkim_high": {
+        "min_elevation_m": 3501,
+        "staging_hub": "Gangtok",
+        "min_recommended_days": 2,
+        "guidance": "Spend at least one acclimatization night in Gangtok (~1,650m) before high-altitude excursions to Tsomgo, Baba Mandir, or Nathula."
+      },
+      "north_sikkim_valley": {
+        "min_elevation_m": 2500,
+        "staging_hub": "Gangtok",
+        "min_recommended_days": 2,
+        "guidance": "Break the climb from the plains with an overnight stay in Gangtok (~1,650m) before proceeding to Lachen, Lachung, or Yumthang."
+      }
+    }
+  },
+  "transit_return_buffers": {
+    "njp_mins": 90,
+    "bagdogra_mins": 120,
+    "njp_keywords": ["njp", "new jalpaiguri", "railway", "junction", "train", "station", "siliguri"],
+    "bagdogra_keywords": ["bagdogra", "ixb", "airport", "flight"],
+    "notes": "Add hill-descent safety margins before rail departures at NJP or flight check-ins at Bagdogra Airport to absorb fog, slides, and Siliguri corridor congestion."
+  },
+  "destination_profiles": {
+    "siliguri": {
+      "id": "siliguri",
+      "name": "Siliguri",
+      "aliases": ["siliguri", "njp", "new jalpaiguri", "siliguri junction"],
+      "state": "WB",
+      "elevation_m": 122,
+      "permit_zone": false,
+      "safari_zone": false,
+      "high_altitude": false
+    },
+    "bagdogra": {
+      "id": "bagdogra",
+      "name": "Bagdogra",
+      "aliases": ["bagdogra", "ixb", "bagdogra airport"],
+      "state": "WB",
+      "elevation_m": 126,
+      "permit_zone": false,
+      "safari_zone": false,
+      "high_altitude": false
+    },
+    "mirik": {
+      "id": "mirik",
+      "name": "Mirik",
+      "aliases": ["mirik", "sumendu lake"],
+      "state": "WB",
+      "elevation_m": 1495,
+      "permit_zone": false,
+      "safari_zone": false,
+      "high_altitude": false
+    },
+    "kurseong": {
+      "id": "kurseong",
+      "name": "Kurseong",
+      "aliases": ["kurseong"],
+      "state": "WB",
+      "elevation_m": 1458,
+      "permit_zone": false,
+      "safari_zone": false,
+      "high_altitude": false
+    },
+    "darjeeling": {
+      "id": "darjeeling",
+      "name": "Darjeeling",
+      "aliases": ["darjeeling", "ghoom", "ghum"],
+      "state": "WB",
+      "elevation_m": 2042,
+      "permit_zone": false,
+      "safari_zone": false,
+      "high_altitude": false
+    },
+    "kalimpong": {
+      "id": "kalimpong",
+      "name": "Kalimpong",
+      "aliases": ["kalimpong", "deolo"],
+      "state": "WB",
+      "elevation_m": 1250,
+      "permit_zone": false,
+      "safari_zone": false,
+      "high_altitude": false
+    },
+    "lava_rishyap": {
+      "id": "lava_rishyap",
+      "name": "Lava / Rishyap",
+      "aliases": ["lava", "rishyap", "rishop", "lava / rishyap", "lava/rishyap"],
+      "state": "WB",
+      "elevation_m": 2350,
+      "permit_zone": false,
+      "safari_zone": false,
+      "high_altitude": true
+    },
+    "lataguri": {
+      "id": "lataguri",
+      "name": "Lataguri (Dooars)",
+      "aliases": ["lataguri", "lataguri (dooars)", "dooars", "chapramari", "murti"],
+      "state": "WB",
+      "elevation_m": 105,
+      "permit_zone": true,
+      "safari_zone": true,
+      "high_altitude": false
+    },
+    "gangtok": {
+      "id": "gangtok",
+      "name": "Gangtok",
+      "aliases": ["gangtok", "mg marg", "rumtek"],
+      "state": "SK",
+      "elevation_m": 1650,
+      "permit_zone": false,
+      "safari_zone": false,
+      "high_altitude": false
+    },
+    "pelling": {
+      "id": "pelling",
+      "name": "Pelling",
+      "aliases": ["pelling", "pemayangtse", "rabdentse"],
+      "state": "SK",
+      "elevation_m": 2150,
+      "permit_zone": false,
+      "safari_zone": false,
+      "high_altitude": false
+    },
+    "tsomgo": {
+      "id": "tsomgo",
+      "name": "Tsomgo Lake",
+      "aliases": ["tsomgo", "tsomgo lake", "changu", "changu lake"],
+      "state": "SK",
+      "elevation_m": 3753,
+      "permit_zone": true,
+      "safari_zone": false,
+      "high_altitude": true
+    },
+    "nathula": {
+      "id": "nathula",
+      "name": "Nathula Pass",
+      "aliases": ["nathula", "nathu la", "nathula pass"],
+      "state": "SK",
+      "elevation_m": 4310,
+      "permit_zone": true,
+      "safari_zone": false,
+      "high_altitude": true
+    },
+    "lachen": {
+      "id": "lachen",
+      "name": "Lachen",
+      "aliases": ["lachen"],
+      "state": "SK",
+      "elevation_m": 2750,
+      "permit_zone": true,
+      "safari_zone": false,
+      "high_altitude": true
+    },
+    "lachung": {
+      "id": "lachung",
+      "name": "Lachung",
+      "aliases": ["lachung"],
+      "state": "SK",
+      "elevation_m": 2700,
+      "permit_zone": true,
+      "safari_zone": false,
+      "high_altitude": true
+    },
+    "gurudongmar": {
+      "id": "gurudongmar",
+      "name": "Gurudongmar Lake",
+      "aliases": ["gurudongmar", "gurudongmar lake"],
+      "state": "SK",
+      "elevation_m": 5430,
+      "permit_zone": true,
+      "safari_zone": false,
+      "high_altitude": true
+    },
+    "yumthang": {
+      "id": "yumthang",
+      "name": "Yumthang Valley",
+      "aliases": ["yumthang", "yumthang valley"],
+      "state": "SK",
+      "elevation_m": 3564,
+      "permit_zone": true,
+      "safari_zone": false,
+      "high_altitude": true
+    },
+    "jaldapara": {
+      "id": "jaldapara",
+      "name": "Jaldapara",
+      "aliases": ["jaldapara", "jaldapara national park", "madarihat"],
+      "state": "WB",
+      "elevation_m": 100,
+      "permit_zone": true,
+      "safari_zone": true,
+      "high_altitude": false
+    },
+    "gorumara": {
+      "id": "gorumara",
+      "name": "Gorumara",
+      "aliases": ["gorumara", "gorumara national park"],
+      "state": "WB",
+      "elevation_m": 105,
+      "permit_zone": true,
+      "safari_zone": true,
+      "high_altitude": false
+    }
+  }
+}
