@@ -184,18 +184,40 @@ def ensure_sos_table() -> None:
         conn.close()
 
 
+def log_sos_event_on_conn(
+    conn: sqlite3.Connection,
+    room_code: str,
+    member_name: str,
+    lat: float,
+    lng: float,
+    accuracy_m: float = 0.0,
+    created_at: Optional[str] = None,
+) -> int:
+    """Insert an ACTIVE SOS event using an open SQLite connection."""
+    now = created_at or datetime.now(timezone.utc).isoformat()
+    cur = conn.execute(
+        "INSERT INTO sos_events (room_code, member_name, lat, lng, accuracy_m, status, created_at) "
+        "VALUES (?, ?, ?, ?, ?, 'ACTIVE', ?)",
+        (room_code.upper(), member_name, float(lat), float(lng), float(accuracy_m or 0.0), now),
+    )
+    return int(cur.lastrowid)
+
+
 def log_sos_event(room_code: str, member_name: str, lat: float, lng: float, accuracy_m: float = 0.0) -> int:
     ensure_sos_table()
-    now = datetime.now(timezone.utc).isoformat()
     conn = get_connection()
     try:
         conn.row_factory = sqlite3.Row
-        cur = conn.execute(
-            "INSERT INTO sos_events (room_code, member_name, lat, lng, accuracy_m, status, created_at) VALUES (?, ?, ?, ?, ?, 'ACTIVE', ?)",
-            (room_code.upper(), member_name, float(lat), float(lng), float(accuracy_m or 0.0), now),
+        event_id = log_sos_event_on_conn(
+            conn,
+            room_code=room_code,
+            member_name=member_name,
+            lat=lat,
+            lng=lng,
+            accuracy_m=accuracy_m,
         )
         conn.commit()
-        return int(cur.lastrowid)
+        return event_id
     finally:
         conn.close()
 

@@ -141,6 +141,44 @@ class ExpenseCreateRequest(BaseModel):
     category: str = "General"
     amount: float
     note: str = ""
+    client_uuid: Optional[str] = None
+
+
+class RoomSyncOp(BaseModel):
+    op_id: str = Field(..., min_length=1)
+    op_type: Literal[
+        "EXPENSE_ADD",
+        "EXPENSE_DELETE",
+        "CHECKLIST_TOGGLE",
+        "MEMBER_JOIN",
+        "SOS_OFFLINE_PING",
+    ]
+    client_ts: int
+    payload: Dict[str, Any] = Field(default_factory=dict)
+
+
+class RoomSyncOpsRequest(BaseModel):
+    client_id: str = Field(..., min_length=1)
+    ops: List[RoomSyncOp] = Field(default_factory=list)
+
+
+class RoomSyncOpResult(BaseModel):
+    op_id: str
+    op_type: str
+    status: Literal["applied", "duplicate", "rejected"]
+    detail: Optional[str] = None
+    server_id: Optional[int] = None
+    client_uuid: Optional[str] = None
+
+
+class RoomSyncOpsResponse(BaseModel):
+    room_code: str
+    client_id: str
+    applied_op_ids: List[str] = Field(default_factory=list)
+    duplicate_op_ids: List[str] = Field(default_factory=list)
+    rejected_ops: List[RoomSyncOpResult] = Field(default_factory=list)
+    results: List[RoomSyncOpResult] = Field(default_factory=list)
+    room_state: Dict[str, Any]
 
 
 class TrendingPickRecordRequest(BaseModel):

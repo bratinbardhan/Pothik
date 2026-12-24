@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, List, Optional
+import sqlite3
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Tuple
 
+from db import get_connection
 from geo_live_engine import haversine_km, resolve_location
 
 SIKKIM_PERMIT_DESTS = (
@@ -702,3 +705,245 @@ def settle_expenses(expenses: List[Dict[str, Any]], member_names: List[str]) -> 
         "balances": balances,
         "settlements": settlements,
     }
+
+
+def _row_to_expense_dict(row: sqlite3.Row) -> Dict[str, Any]:
+    keys = set(row.keys())
+    return {
+        "id": int(row["id"]),
+        "room_code": row["room_code"],
+        "paid_by": row["paid_by"],
+        "category": row["category"],
+        "amount": float(row["amount"]),
+        "note": row["note"] if row["note"] is not None else "",
+        "created_at": row["created_at"],
+        "client_uuid": row["client_uuid"] if "client_uuid" in keys else None,
+    }
+
+
+def create_expense_on_conn(
+    conn: sqlite3.Connection,
+    room_code: str,
+    paid_by: str,
+    category: str = "General",
+    amount: float = 0.0,
+    note: str = "",
+    client_uuid: Optional[str] = None,
+    created_at: Optional[str] = None,
+) -> Tuple[Dict[str, Any], bool]:
+    """Insert an INR expense idempotently on an open SQLite connection.
+
+    Returns (expense_dict, created_new). If client_uuid already exists for the
+    same room, returns the existing row without inserting a duplicate.
+    """
+    if isinstance(amount, bool):
+        raise ValueError("Expense amount must be a valid number greater than zero.")
+    try:
+        numeric_amount = float(amount)
+    except (TypeError, ValueError):
+        raise ValueError("Expense amount must be a valid number greater than zero.")
+    if not math.isfinite(numeric_amount) or numeric_amount <= 0:
+        raise ValueError("Expense amount must be greater than zero.")
+
+    payer = str(paid_by or "").strip()
+    if not payer:
+        raise ValueError("Payer name is required.")
+
+    clean_room = (room_code or "").strip().upper() or "LOCAL-DRAFT"
+    clean_cat = (category or "").strip() or "General"
+    clean_note = (note or "").strip()
+    clean_uuid = str(client_uuid).strip() if client_uuid is not None else ""
+    clean_uuid_or_none: Optional[str] = clean_uuid or None
+    now = created_at or datetime.now(timezone.utc).isoformat()
+
+    if clean_uuid_or_none is not None:
+        existing = conn.execute(
+            "SELECT id, room_code, paid_by, category, amount, note, created_at, client_uuid "
+            "FROM expenses WHERE client_uuid = ?",
+            (clean_uuid_or_none,),
+        ).fetchone()
+        if existing is not None:
+            if str(existing["room_code"]).upper() != clean_room:
+                raise ValueError("Expense client_uuid already belongs to a different room.")
+            return _row_to_expense_dict(existing), False
+
+    try:
+        cur = conn.execute(
+            "INSERT INTO expenses (room_code, paid_by, category, amount, note, created_at, client_uuid) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (clean_room, payer, clean_cat, numeric_amount, clean_note, now, clean_uuid_or_none),
+        )
+        new_id = int(cur.lastrowid)
+    except sqlite3.IntegrityError:
+        if clean_uuid_or_none is not None:
+            existing = conn.execute(
+                "SELECT id, room_code, paid_by, category, amount, note, created_at, client_uuid "
+                "FROM expenses WHERE client_uuid = ?",
+                (clean_uuid_or_none,),
+            ).fetchone()
+            if existing is not None:
+                if str(existing["room_code"]).upper() != clean_room:
+                    raise ValueError("Expense client_uuid already belongs to a different room.")
+                return _row_to_expense_dict(existing), False
+        raise
+
+    return (
+        {
+            "id": new_id,
+            "room_code": clean_room,
+            "paid_by": payer,
+            "category": clean_cat,
+            "amount": numeric_amount,
+            "note": clean_note,
+            "created_at": now,
+            "client_uuid": clean_uuid_or_none,
+        },
+        True,
+    )
+
+
+def create_expense(
+    room_code: str,
+    paid_by: str,
+    category: str = "General",
+    amount: float = 0.0,
+    note: str = "",
+    client_uuid: Optional[str] = None,
+    created_at: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Create an INR expense in SQLite, deduplicating cleanly when client_uuid is supplied."""
+    conn = get_connection()
+    try:
+        expense, created = create_expense_on_conn(
+            conn,
+            room_code=room_code,
+            paid_by=paid_by,
+            category=category,
+            amount=amount,
+            note=note,
+            client_uuid=client_uuid,
+            created_at=created_at,
+        )
+        if created:
+            conn.commit()
+        return expense
+    finally:
+        conn.close()
+
+
+def list_expenses_on_conn(conn: sqlite3.Connection, room_code: str) -> List[Dict[str, Any]]:
+    """Return room expenses ordered newest-first using an open SQLite connection."""
+    clean_room = (room_code or "").strip().upper() or "LOCAL-DRAFT"
+    rows = conn.execute(
+        "SELECT id, room_code, paid_by, category, amount, note, created_at, client_uuid "
+        "FROM expenses WHERE UPPER(room_code) = ? ORDER BY id DESC",
+        (clean_room,),
+    ).fetchall()
+    return [_row_to_expense_dict(r) for r in rows]
+
+
+def list_expenses(room_code: str) -> List[Dict[str, Any]]:
+    """Return all INR expenses for a room ordered newest-first."""
+    conn = get_connection()
+    try:
+        return list_expenses_on_conn(conn, room_code)
+    finally:
+        conn.close()
+
+
+def delete_expense_on_conn(
+    conn: sqlite3.Connection,
+    expense_id: Optional[int] = None,
+    client_uuid: Optional[str] = None,
+    room_code: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Delete an expense by server id or client_uuid on an open SQLite connection.
+
+    When room_code is provided, deletion is strictly scoped to that room so
+    cross-room deletes cannot occur.
+    """
+    clean_room = (room_code or "").strip().upper() or None
+    clean_uuid = str(client_uuid).strip() if client_uuid is not None else ""
+    clean_uuid_or_none: Optional[str] = clean_uuid or None
+
+    parsed_id: Optional[int] = None
+    if expense_id is not None:
+        if isinstance(expense_id, bool):
+            raise ValueError("Invalid expense_id.")
+        try:
+            parsed_id = int(expense_id)
+        except (TypeError, ValueError):
+            raise ValueError("Invalid expense_id.")
+
+    if parsed_id is None and clean_uuid_or_none is None:
+        raise ValueError("Either expense_id or client_uuid is required.")
+
+    row = None
+    if parsed_id is not None:
+        if clean_room:
+            row = conn.execute(
+                "SELECT id, room_code, client_uuid FROM expenses WHERE id = ? AND UPPER(room_code) = ?",
+                (parsed_id, clean_room),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT id, room_code, client_uuid FROM expenses WHERE id = ?",
+                (parsed_id,),
+            ).fetchone()
+
+    if row is None and clean_uuid_or_none is not None:
+        if clean_room:
+            row = conn.execute(
+                "SELECT id, room_code, client_uuid FROM expenses WHERE client_uuid = ? AND UPPER(room_code) = ?",
+                (clean_uuid_or_none, clean_room),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT id, room_code, client_uuid FROM expenses WHERE client_uuid = ?",
+                (clean_uuid_or_none,),
+            ).fetchone()
+
+    if row is None:
+        return {
+            "deleted": False,
+            "id": parsed_id,
+            "client_uuid": clean_uuid_or_none,
+            "room_code": clean_room,
+        }
+
+    target_id = int(row["id"])
+    if clean_room:
+        conn.execute(
+            "DELETE FROM expenses WHERE id = ? AND UPPER(room_code) = ?",
+            (target_id, clean_room),
+        )
+    else:
+        conn.execute("DELETE FROM expenses WHERE id = ?", (target_id,))
+
+    return {
+        "deleted": True,
+        "id": target_id,
+        "client_uuid": row["client_uuid"],
+        "room_code": row["room_code"],
+    }
+
+
+def delete_expense(
+    expense_id: Optional[int] = None,
+    *,
+    client_uuid: Optional[str] = None,
+    room_code: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Delete an expense by integer expense_id or client_uuid, optionally scoped by room_code."""
+    conn = get_connection()
+    try:
+        result = delete_expense_on_conn(
+            conn,
+            expense_id=expense_id,
+            client_uuid=client_uuid,
+            room_code=room_code,
+        )
+        conn.commit()
+        return result
+    finally:
+        conn.close()

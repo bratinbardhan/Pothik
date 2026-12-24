@@ -7,12 +7,20 @@ DB_PATH = BASE_DIR / "pothik.db"
 def get_connection() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, timeout=5.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout=5000;")
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
+    conn.execute("PRAGMA foreign_keys=ON;")
     return conn
 
 def init_db() -> None:
     conn = get_connection()
     try:
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=5000;")
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.execute("PRAGMA foreign_keys=ON;")
         existing_cols = {
             row["name"]
             for row in conn.execute("PRAGMA table_info(trip_rooms)").fetchall()
@@ -89,7 +97,28 @@ def init_db() -> None:
             created_at TEXT NOT NULL,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         );
+        CREATE TABLE IF NOT EXISTS room_ops (
+            op_id TEXT PRIMARY KEY,
+            room_code TEXT NOT NULL,
+            op_type TEXT NOT NULL,
+            client_id TEXT NOT NULL,
+            client_ts INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'applied',
+            result_json TEXT,
+            applied_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_room_ops_room_applied ON room_ops(room_code, applied_at);
         """)
+        expense_cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(expenses)").fetchall()
+        }
+        if "client_uuid" not in expense_cols:
+            conn.execute("ALTER TABLE expenses ADD COLUMN client_uuid TEXT;")
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_expenses_client_uuid "
+            "ON expenses(client_uuid) WHERE client_uuid IS NOT NULL;"
+        )
         conn.commit()
     finally:
         conn.close()

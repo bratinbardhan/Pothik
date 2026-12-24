@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
 from pathlib import Path
 import json
+import logging
 import re
 import sqlite3
 from typing import Optional
@@ -20,6 +20,8 @@ from schemas import (
     RoomMemberPayload,
     RoomCreateRequest,
     RoomJoinRequest,
+    RoomSyncOpsRequest,
+    RoomSyncOpsResponse,
     ChecklistUpdateRequest,
     ChecklistGenerateRequest,
     MeetupOriginInput,
@@ -32,7 +34,13 @@ from schemas import (
 from auth_engine import ensure_auth_tables, signup_user, login_user, get_user_by_token, logout_token
 from geo_live_engine import search_places, reverse_geocode
 from planner_engine import parse_vibe_prompt, generate_trip_options, plan_by_budget, plan_by_vibe
-from budget_engine import calculate_group_budget, settle_expenses
+from budget_engine import (
+    calculate_group_budget,
+    create_expense,
+    delete_expense as delete_expense_record,
+    list_expenses as list_room_expenses,
+    settle_expenses,
+)
 from trending_engine import get_trending_picks, record_selection, ensure_plan_selections_table
 from route_engine import build_itinerary_details, compute_corridor_routes, get_enroute_hub, replan_mid_trip
 from crew_engine import (
@@ -43,6 +51,7 @@ from crew_engine import (
     join_trip_room,
     update_room_checklist,
     solve_fair_meetup,
+    sync_room_operations,
 )
 from collab_safety_engine import (
     EMERGENCY_DIRECTORY,
@@ -55,13 +64,18 @@ from collab_safety_engine import (
 from logistics_pdf_engine import get_weather_and_packing
 from pdf_engine import build_trip_pass_pdf
 
+logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).resolve().parent
 SEED_PATH = BASE_DIR / "data" / "north_bengal_seed.json"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
+    try:
+        init_db()
+    except Exception:
+        logger.exception("Database initialization failed during startup.")
+        raise
     for ensure_fn in (
         ensure_auth_tables,
         ensure_plan_selections_table,
@@ -71,7 +85,7 @@ async def lifespan(app: FastAPI):
         try:
             ensure_fn()
         except Exception:
-            pass
+            logger.exception("Optional startup table verification failed in %s.", ensure_fn.__name__)
     yield
 
 
@@ -300,61 +314,27 @@ def recalculate_budget(req: BudgetRecalculateRequest):
 
 @app.post("/api/expenses")
 def add_expense(req: ExpenseCreateRequest):
-    if req.amount <= 0:
-        raise HTTPException(status_code=400, detail="Expense amount must be greater than zero.")
-    payer = req.paid_by.strip()
-    if not payer:
-        raise HTTPException(status_code=400, detail="Payer name is required.")
-    clean_room = (req.room_code or "").strip().upper() or "LOCAL-DRAFT"
-    clean_cat = req.category.strip() or "General"
-    clean_note = req.note.strip()
-    now = datetime.now(timezone.utc).isoformat()
-    conn = get_connection()
     try:
-        conn.row_factory = sqlite3.Row
-        cur = conn.execute(
-            "INSERT INTO expenses (room_code, paid_by, category, amount, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (clean_room, payer, clean_cat, float(req.amount), clean_note, now),
+        return create_expense(
+            room_code=req.room_code,
+            paid_by=req.paid_by,
+            category=req.category,
+            amount=req.amount,
+            note=req.note,
+            client_uuid=req.client_uuid,
         )
-        conn.commit()
-        new_id = cur.lastrowid
-    finally:
-        conn.close()
-    return {
-        "id": new_id,
-        "room_code": clean_room,
-        "paid_by": payer,
-        "category": clean_cat,
-        "amount": float(req.amount),
-        "note": clean_note,
-        "created_at": now,
-    }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.get("/api/expenses/{room_code}")
 def list_expenses(room_code: str):
-    clean_room = (room_code or "").strip().upper() or "LOCAL-DRAFT"
-    conn = get_connection()
-    try:
-        conn.row_factory = sqlite3.Row
-        rows = conn.execute(
-            "SELECT id, room_code, paid_by, category, amount, note, created_at FROM expenses WHERE UPPER(room_code) = ? ORDER BY id DESC",
-            (clean_room,),
-        ).fetchall()
-    finally:
-        conn.close()
-    return {"expenses": [dict(r) for r in rows]}
+    return {"expenses": list_room_expenses(room_code)}
 
 
 @app.delete("/api/expenses/{expense_id}")
 def delete_expense(expense_id: int):
-    conn = get_connection()
-    try:
-        conn.row_factory = sqlite3.Row
-        conn.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
-        conn.commit()
-    finally:
-        conn.close()
+    delete_expense_record(expense_id)
     return {"deleted": True, "id": expense_id}
 
 
@@ -497,6 +477,34 @@ def update_room_checklist_endpoint(room_code: str, req: ChecklistUpdateRequest):
     if not room:
         raise HTTPException(status_code=404, detail=f"Trip room '{room_code}' not found.")
     return room
+
+
+@app.post("/api/rooms/{room_code}/sync-ops", response_model=RoomSyncOpsResponse)
+async def sync_room_ops_endpoint(room_code: str, payload: RoomSyncOpsRequest):
+    if not payload.client_id.strip():
+        raise HTTPException(status_code=400, detail="client_id is required.")
+    try:
+        result = sync_room_operations(
+            room_code=room_code,
+            client_id=payload.client_id,
+            ops=[op.model_dump() for op in payload.ops],
+        )
+    except ValueError as exc:
+        msg = str(exc)
+        status_code = 404 if "not found" in msg.lower() else 400
+        raise HTTPException(status_code=status_code, detail=msg)
+
+    if len(result["applied_op_ids"]) > 0:
+        await ws_manager.broadcast(
+            result["room_code"],
+            {
+                "type": "ROOM_STATE_SYNC",
+                "client_id": result["client_id"],
+                "applied_op_ids": result["applied_op_ids"],
+                "room_state": result["room_state"],
+            },
+        )
+    return result
 
 
 @app.get("/api/nearby-safety")

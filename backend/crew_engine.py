@@ -1,12 +1,20 @@
 from __future__ import annotations
 
 import json
+import math
 import random
 import sqlite3
 import string
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
+from budget_engine import (
+    create_expense_on_conn,
+    delete_expense_on_conn,
+    list_expenses_on_conn,
+    settle_expenses,
+)
+from collab_safety_engine import log_sos_event_on_conn
 from db import get_connection
 from geo_live_engine import (
     fetch_live_pois,
@@ -795,3 +803,670 @@ def update_room_checklist(room_code: str, checklist: List[Dict[str, Any]]) -> Op
         return _row_to_room_dict(updated)
     finally:
         conn.close()
+
+
+VALID_SYNC_OP_TYPES = {
+    "EXPENSE_ADD",
+    "EXPENSE_DELETE",
+    "CHECKLIST_TOGGLE",
+    "MEMBER_JOIN",
+    "SOS_OFFLINE_PING",
+}
+
+
+def _client_ts_to_iso(client_ts: int) -> str:
+    """Convert epoch milliseconds into a UTC ISO-8601 timestamp safely."""
+    try:
+        if int(client_ts) > 0:
+            return datetime.fromtimestamp(float(client_ts) / 1000.0, tz=timezone.utc).isoformat()
+    except (OverflowError, OSError, TypeError, ValueError):
+        pass
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _parse_optional_coord(value: Any, min_val: float, max_val: float, field_name: str) -> Optional[float]:
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        raise ValueError(f"Invalid {field_name} coordinate.")
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"Invalid {field_name} coordinate.")
+    if not math.isfinite(num) or num < min_val or num > max_val:
+        raise ValueError(f"{field_name} coordinate is out of valid range.")
+    return num
+
+
+def _checklist_state_map(checklist: List[Dict[str, Any]]) -> Dict[str, bool]:
+    state: Dict[str, bool] = {}
+    for item in checklist:
+        if not isinstance(item, dict):
+            continue
+        key = str(item.get("id") or item.get("label") or "").strip()
+        if key:
+            state[key] = bool(item.get("checked", False))
+    return state
+
+
+def toggle_room_checklist_item_on_conn(
+    conn: sqlite3.Connection,
+    room_code: str,
+    item_id: str,
+    *,
+    checked: Optional[bool] = None,
+    label: Optional[str] = None,
+    category: Optional[str] = None,
+    priority: Optional[str] = None,
+    updated_at: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Atomically toggle or set a single checklist entry without overwriting sibling items."""
+    clean_item_id = str(item_id or "").strip()
+    if not clean_item_id:
+        raise ValueError("CHECKLIST_TOGGLE requires a non-empty item_id or item.")
+
+    row = conn.execute(
+        "SELECT room_code, checklist_json FROM trip_rooms WHERE UPPER(room_code) = ?",
+        ((room_code or "").strip().upper(),),
+    ).fetchone()
+    if row is None:
+        raise ValueError(f"Trip room '{room_code}' not found.")
+
+    canonical_code = str(row["room_code"])
+    checklist = json.loads(row["checklist_json"]) if row["checklist_json"] else []
+    if not isinstance(checklist, list):
+        checklist = []
+
+    match_idx: Optional[int] = None
+    for idx, entry in enumerate(checklist):
+        if isinstance(entry, dict) and str(entry.get("id") or "").strip() == clean_item_id:
+            match_idx = idx
+            break
+    if match_idx is None:
+        lower_target = clean_item_id.lower()
+        for idx, entry in enumerate(checklist):
+            if not isinstance(entry, dict):
+                continue
+            entry_id = str(entry.get("id") or "").strip().lower()
+            entry_label = str(entry.get("label") or "").strip().lower()
+            if entry_id == lower_target or entry_label == lower_target:
+                match_idx = idx
+                break
+
+    if match_idx is not None:
+        entry = dict(checklist[match_idx])
+        new_checked = bool(checked) if checked is not None else (not bool(entry.get("checked", False)))
+        entry["checked"] = new_checked
+        checklist[match_idx] = entry
+        resolved_key = str(entry.get("id") or clean_item_id)
+    else:
+        new_checked = bool(checked) if checked is not None else True
+        pretty_label = (label or "").strip() or clean_item_id.replace("_", " ").replace("-", " ").title()
+        entry = {
+            "id": clean_item_id,
+            "category": (category or "").strip() or "Crew Checklist",
+            "label": pretty_label,
+            "priority": (priority or "").strip() or "Recommended",
+            "checked": new_checked,
+        }
+        checklist.append(entry)
+        resolved_key = clean_item_id
+
+    now = updated_at or datetime.now(timezone.utc).isoformat()
+    conn.execute(
+        "UPDATE trip_rooms SET checklist_json = ?, updated_at = ? WHERE room_code = ?",
+        (json.dumps(checklist), now, canonical_code),
+    )
+    return {
+        "item_id": resolved_key,
+        "checked": new_checked,
+    }
+
+
+def toggle_room_checklist_item(
+    room_code: str,
+    item_id: str,
+    *,
+    checked: Optional[bool] = None,
+    label: Optional[str] = None,
+    category: Optional[str] = None,
+    priority: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Persist a field-level checklist item toggle in SQLite and return the updated room."""
+    ensure_crew_tables()
+    code = (room_code or "").strip().upper()
+    if not code:
+        return None
+    conn = get_connection()
+    conn.isolation_level = None
+    try:
+        conn.execute("BEGIN IMMEDIATE;")
+        row = conn.execute("SELECT room_code FROM trip_rooms WHERE UPPER(room_code) = ?", (code,)).fetchone()
+        if row is None:
+            conn.execute("ROLLBACK;")
+            return None
+        toggle_room_checklist_item_on_conn(
+            conn,
+            str(row["room_code"]),
+            item_id,
+            checked=checked,
+            label=label,
+            category=category,
+            priority=priority,
+        )
+        updated = conn.execute("SELECT * FROM trip_rooms WHERE room_code = ?", (str(row["room_code"]),)).fetchone()
+        conn.execute("COMMIT;")
+        return _row_to_room_dict(updated) if updated else None
+    except Exception:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK;")
+        raise
+    finally:
+        conn.close()
+
+
+def upsert_room_member_on_conn(
+    conn: sqlite3.Connection,
+    room_code: str,
+    member_name: str,
+    origin: str = "Siliguri",
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+    joined_at: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Idempotently add or update a member in both trip_rooms.members_json and room_members."""
+    clean_name = str(member_name or "").strip()
+    if not clean_name:
+        raise ValueError("MEMBER_JOIN requires a non-empty member_name or name.")
+
+    clean_origin = str(origin or "Siliguri").strip() or "Siliguri"
+    row = conn.execute(
+        "SELECT room_code, members_json FROM trip_rooms WHERE UPPER(room_code) = ?",
+        ((room_code or "").strip().upper(),),
+    ).fetchone()
+    if row is None:
+        raise ValueError(f"Trip room '{room_code}' not found.")
+
+    canonical_code = str(row["room_code"])
+    members = json.loads(row["members_json"]) if row["members_json"] else []
+    if not isinstance(members, list):
+        members = []
+
+    now = joined_at or datetime.now(timezone.utc).isoformat()
+    matched_json = False
+    for entry in members:
+        if isinstance(entry, dict) and str(entry.get("name") or "").strip().lower() == clean_name.lower():
+            if origin and str(origin).strip():
+                entry["origin"] = clean_origin
+            matched_json = True
+            break
+    if not matched_json:
+        members.append({"name": clean_name, "origin": clean_origin})
+
+    conn.execute(
+        "UPDATE trip_rooms SET members_json = ?, updated_at = ? WHERE room_code = ?",
+        (json.dumps(members), now, canonical_code),
+    )
+
+    existing_member = conn.execute(
+        "SELECT id FROM room_members WHERE UPPER(room_code) = ? AND LOWER(name) = ?",
+        (canonical_code.upper(), clean_name.lower()),
+    ).fetchone()
+    if existing_member is not None:
+        member_id = int(existing_member["id"])
+        conn.execute(
+            "UPDATE room_members SET origin_label = ?, lat = COALESCE(?, lat), lng = COALESCE(?, lng) WHERE id = ?",
+            (clean_origin, lat, lng, member_id),
+        )
+    else:
+        cur = conn.execute(
+            "INSERT INTO room_members (room_code, name, origin_label, lat, lng, joined_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (canonical_code, clean_name, clean_origin, lat, lng, now),
+        )
+        member_id = int(cur.lastrowid)
+
+    return {
+        "member_id": member_id,
+        "name": clean_name,
+        "origin": clean_origin,
+        "updated_existing": existing_member is not None,
+    }
+
+
+def upsert_room_member(
+    room_code: str,
+    member_name: str,
+    origin: str = "Siliguri",
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+) -> Optional[Dict[str, Any]]:
+    """Idempotently add or update a room member across trip_rooms and room_members."""
+    ensure_crew_tables()
+    code = (room_code or "").strip().upper()
+    if not code:
+        return None
+    conn = get_connection()
+    conn.isolation_level = None
+    try:
+        conn.execute("BEGIN IMMEDIATE;")
+        row = conn.execute("SELECT room_code FROM trip_rooms WHERE UPPER(room_code) = ?", (code,)).fetchone()
+        if row is None:
+            conn.execute("ROLLBACK;")
+            return None
+        upsert_room_member_on_conn(
+            conn,
+            str(row["room_code"]),
+            member_name,
+            origin=origin,
+            lat=lat,
+            lng=lng,
+        )
+        updated = conn.execute("SELECT * FROM trip_rooms WHERE room_code = ?", (str(row["room_code"]),)).fetchone()
+        conn.execute("COMMIT;")
+        return _row_to_room_dict(updated) if updated else None
+    except Exception:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK;")
+        raise
+    finally:
+        conn.close()
+
+
+def _build_room_state_on_conn(conn: sqlite3.Connection, room_code: str) -> Dict[str, Any]:
+    row = conn.execute(
+        "SELECT * FROM trip_rooms WHERE UPPER(room_code) = ?",
+        ((room_code or "").strip().upper(),),
+    ).fetchone()
+    if row is None:
+        raise ValueError(f"Trip room '{room_code}' not found.")
+
+    room = _row_to_room_dict(row)
+    canonical_code = room["room_code"]
+    expenses = list_expenses_on_conn(conn, canonical_code)
+    member_names = [
+        str(m.get("name") or "").strip()
+        for m in room["members"]
+        if isinstance(m, dict) and str(m.get("name") or "").strip()
+    ]
+    settlement = settle_expenses(expenses, member_names)
+
+    member_rows = conn.execute(
+        "SELECT id, room_code, name, origin_label, lat, lng, joined_at "
+        "FROM room_members WHERE UPPER(room_code) = ? ORDER BY id ASC",
+        (canonical_code.upper(),),
+    ).fetchall()
+
+    sos_note_by_event_id: Dict[int, str] = {}
+    op_rows = conn.execute(
+        "SELECT result_json FROM room_ops WHERE UPPER(room_code) = ? AND op_type = 'SOS_OFFLINE_PING'",
+        (canonical_code.upper(),),
+    ).fetchall()
+    for op_row in op_rows:
+        raw_res = op_row["result_json"]
+        if not raw_res:
+            continue
+        try:
+            parsed = json.loads(raw_res)
+        except (TypeError, ValueError):
+            continue
+        ev_id = parsed.get("server_id")
+        note_val = parsed.get("note")
+        if ev_id is not None and note_val:
+            sos_note_by_event_id[int(ev_id)] = str(note_val)
+
+    sos_rows = conn.execute(
+        "SELECT id, room_code, member_name, lat, lng, accuracy_m, status, created_at "
+        "FROM sos_events WHERE UPPER(room_code) = ? AND status = 'ACTIVE' ORDER BY id DESC",
+        (canonical_code.upper(),),
+    ).fetchall()
+    sos_events: List[Dict[str, Any]] = []
+    for s_row in sos_rows:
+        item = dict(s_row)
+        note_txt = sos_note_by_event_id.get(int(s_row["id"]))
+        if note_txt:
+            item["note"] = note_txt
+        sos_events.append(item)
+
+    return {
+        **room,
+        "checklist_state": _checklist_state_map(room["checklist"]),
+        "room_members": [dict(r) for r in member_rows],
+        "expenses": expenses,
+        "settlement": settlement,
+        "sos_events": sos_events,
+    }
+
+
+def sync_room_operations(
+    room_code: str,
+    client_id: str,
+    ops: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Apply an idempotent batch of room operations inside a single WAL transaction.
+
+    Ops are sorted deterministically by (client_ts, original_index). Already-seen
+    op_ids are reported in duplicate_op_ids without re-applying. Malformed ops
+    are rolled back via per-op SQLite SAVEPOINT and reported as rejected without
+    aborting valid sibling operations in the batch.
+    """
+    code = (room_code or "").strip().upper()
+    if not code:
+        raise ValueError("Trip room code is required.")
+    clean_client_id = str(client_id or "").strip()
+    if not clean_client_id:
+        raise ValueError("client_id is required.")
+
+    applied_op_ids: List[str] = []
+    duplicate_op_ids: List[str] = []
+    rejected_ops: List[Dict[str, Any]] = []
+    results: List[Dict[str, Any]] = []
+
+    conn = get_connection()
+    conn.isolation_level = None
+    try:
+        conn.execute("BEGIN IMMEDIATE;")
+        room_row = conn.execute(
+            "SELECT room_code FROM trip_rooms WHERE UPPER(room_code) = ?",
+            (code,),
+        ).fetchone()
+        if room_row is None:
+            conn.execute("ROLLBACK;")
+            raise ValueError(f"Trip room '{code}' not found.")
+
+        canonical_code = str(room_row["room_code"])
+
+        indexed_ops: List[Tuple[int, Dict[str, Any]]] = sorted(
+            enumerate(ops or []),
+            key=lambda pair: (
+                int(pair[1].get("client_ts", 0))
+                if not isinstance(pair[1].get("client_ts", 0), bool)
+                and isinstance(pair[1].get("client_ts", 0), (int, float))
+                else 0,
+                pair[0],
+            ),
+        )
+
+        for idx, raw_op in indexed_ops:
+            if not isinstance(raw_op, dict):
+                rej = {
+                    "op_id": "",
+                    "op_type": "",
+                    "status": "rejected",
+                    "detail": "Operation entry must be an object.",
+                    "server_id": None,
+                    "client_uuid": None,
+                }
+                rejected_ops.append(rej)
+                results.append(rej)
+                continue
+
+            op_id = str(raw_op.get("op_id") or "").strip()
+            op_type = str(raw_op.get("op_type") or "").strip().upper()
+            payload = raw_op.get("payload") if isinstance(raw_op.get("payload"), dict) else {}
+            raw_ts = raw_op.get("client_ts", 0)
+            client_ts = int(raw_ts) if (not isinstance(raw_ts, bool) and isinstance(raw_ts, (int, float))) else 0
+
+            if not op_id:
+                rej = {
+                    "op_id": op_id,
+                    "op_type": op_type,
+                    "status": "rejected",
+                    "detail": "Operation op_id must be a non-empty string.",
+                    "server_id": None,
+                    "client_uuid": None,
+                }
+                rejected_ops.append(rej)
+                results.append(rej)
+                continue
+
+            if op_type not in VALID_SYNC_OP_TYPES:
+                rej = {
+                    "op_id": op_id,
+                    "op_type": op_type,
+                    "status": "rejected",
+                    "detail": f"Unsupported op_type '{op_type}'.",
+                    "server_id": None,
+                    "client_uuid": None,
+                }
+                rejected_ops.append(rej)
+                results.append(rej)
+                continue
+
+            existing_op = conn.execute(
+                "SELECT op_id, room_code, op_type, result_json FROM room_ops WHERE op_id = ?",
+                (op_id,),
+            ).fetchone()
+            if existing_op is not None:
+                if str(existing_op["room_code"]).upper() != canonical_code.upper():
+                    rej = {
+                        "op_id": op_id,
+                        "op_type": op_type,
+                        "status": "rejected",
+                        "detail": "op_id already belongs to a different room.",
+                        "server_id": None,
+                        "client_uuid": None,
+                    }
+                    rejected_ops.append(rej)
+                    results.append(rej)
+                    continue
+
+                prev_server_id: Optional[int] = None
+                prev_client_uuid: Optional[str] = None
+                if existing_op["result_json"]:
+                    try:
+                        prev_meta = json.loads(existing_op["result_json"])
+                        prev_server_id = prev_meta.get("server_id")
+                        prev_client_uuid = prev_meta.get("client_uuid")
+                    except (TypeError, ValueError):
+                        pass
+
+                duplicate_op_ids.append(op_id)
+                results.append(
+                    {
+                        "op_id": op_id,
+                        "op_type": op_type,
+                        "status": "duplicate",
+                        "detail": "Operation already processed.",
+                        "server_id": prev_server_id,
+                        "client_uuid": prev_client_uuid,
+                    }
+                )
+                continue
+
+            sp_name = f"sp_op_{idx}"
+            conn.execute(f"SAVEPOINT {sp_name};")
+            payload_uuid_raw = payload.get("client_uuid")
+            payload_uuid = str(payload_uuid_raw).strip() if payload_uuid_raw is not None else ""
+            payload_uuid_or_none: Optional[str] = payload_uuid or None
+            created_at_iso = _client_ts_to_iso(client_ts)
+
+            try:
+                server_id: Optional[int] = None
+                result_uuid: Optional[str] = payload_uuid_or_none
+                op_status = "applied"
+                detail: Optional[str] = None
+                extra_meta: Dict[str, Any] = {}
+
+                if op_type == "EXPENSE_ADD":
+                    expense, created_new = create_expense_on_conn(
+                        conn,
+                        room_code=canonical_code,
+                        paid_by=payload.get("paid_by", ""),
+                        category=payload.get("category", "General"),
+                        amount=payload.get("amount"),
+                        note=payload.get("note", ""),
+                        client_uuid=payload_uuid_or_none,
+                        created_at=created_at_iso,
+                    )
+                    server_id = int(expense["id"])
+                    result_uuid = expense.get("client_uuid")
+                    if not created_new:
+                        op_status = "duplicate"
+                        detail = "Expense with this client_uuid already exists."
+
+                elif op_type == "EXPENSE_DELETE":
+                    raw_exp_id = payload.get("expense_id")
+                    if raw_exp_id is None:
+                        raw_exp_id = payload.get("server_id")
+                    if raw_exp_id is None:
+                        raw_exp_id = payload.get("id")
+                    del_res = delete_expense_on_conn(
+                        conn,
+                        expense_id=raw_exp_id,
+                        client_uuid=payload_uuid_or_none,
+                        room_code=canonical_code,
+                    )
+                    server_id = del_res.get("id")
+                    result_uuid = del_res.get("client_uuid")
+                    if not del_res.get("deleted"):
+                        detail = "Expense already absent in room."
+
+                elif op_type == "CHECKLIST_TOGGLE":
+                    raw_item = payload.get("item_id")
+                    if raw_item is None or str(raw_item).strip() == "":
+                        raw_item = payload.get("item")
+                    if raw_item is None or not str(raw_item).strip():
+                        raise ValueError("CHECKLIST_TOGGLE requires item_id or item.")
+
+                    explicit_checked: Optional[bool] = None
+                    if "checked" in payload and payload["checked"] is not None:
+                        if not isinstance(payload["checked"], bool):
+                            raise ValueError("CHECKLIST_TOGGLE checked value must be a boolean.")
+                        explicit_checked = payload["checked"]
+
+                    toggle_res = toggle_room_checklist_item_on_conn(
+                        conn,
+                        canonical_code,
+                        str(raw_item),
+                        checked=explicit_checked,
+                        label=payload.get("label"),
+                        category=payload.get("category"),
+                        priority=payload.get("priority"),
+                        updated_at=created_at_iso,
+                    )
+                    extra_meta = toggle_res
+
+                elif op_type == "MEMBER_JOIN":
+                    raw_name = payload.get("member_name")
+                    if raw_name is None or str(raw_name).strip() == "":
+                        raw_name = payload.get("name")
+                    if raw_name is None or not str(raw_name).strip():
+                        raise ValueError("MEMBER_JOIN requires member_name or name.")
+                    raw_origin = payload.get("origin")
+                    if raw_origin is None or str(raw_origin).strip() == "":
+                        raw_origin = payload.get("origin_label") or "Siliguri"
+                    lat = _parse_optional_coord(payload.get("lat"), -90.0, 90.0, "lat")
+                    lng = _parse_optional_coord(payload.get("lng"), -180.0, 180.0, "lng")
+                    member_res = upsert_room_member_on_conn(
+                        conn,
+                        canonical_code,
+                        str(raw_name),
+                        origin=str(raw_origin),
+                        lat=lat,
+                        lng=lng,
+                        joined_at=created_at_iso,
+                    )
+                    server_id = int(member_res["member_id"])
+                    extra_meta = member_res
+
+                elif op_type == "SOS_OFFLINE_PING":
+                    lat = _parse_optional_coord(payload.get("lat"), -90.0, 90.0, "lat")
+                    lng = _parse_optional_coord(payload.get("lng"), -180.0, 180.0, "lng")
+                    if lat is None or lng is None:
+                        raise ValueError("SOS_OFFLINE_PING requires valid numeric lat and lng coordinates.")
+
+                    raw_acc = payload.get("accuracy_m", 0.0)
+                    if isinstance(raw_acc, bool):
+                        raise ValueError("Invalid accuracy_m value.")
+                    try:
+                        accuracy_m = float(raw_acc or 0.0)
+                    except (TypeError, ValueError):
+                        raise ValueError("Invalid accuracy_m value.")
+                    if not math.isfinite(accuracy_m) or accuracy_m < 0:
+                        raise ValueError("accuracy_m must be a non-negative number.")
+
+                    member_name = str(payload.get("member_name") or payload.get("name") or "Crew Member").strip() or "Crew Member"
+                    sos_note = str(payload.get("note") or "").strip()
+                    event_id = log_sos_event_on_conn(
+                        conn,
+                        room_code=canonical_code,
+                        member_name=member_name,
+                        lat=lat,
+                        lng=lng,
+                        accuracy_m=accuracy_m,
+                        created_at=created_at_iso,
+                    )
+                    server_id = event_id
+                    if sos_note:
+                        extra_meta["note"] = sos_note
+
+                applied_at = datetime.now(timezone.utc).isoformat()
+                result_meta = {
+                    "server_id": server_id,
+                    "client_uuid": result_uuid,
+                    **extra_meta,
+                }
+                conn.execute(
+                    "INSERT INTO room_ops ("
+                    "op_id, room_code, op_type, client_id, client_ts, status, result_json, applied_at"
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        op_id,
+                        canonical_code,
+                        op_type,
+                        clean_client_id,
+                        client_ts,
+                        op_status,
+                        json.dumps(result_meta),
+                        applied_at,
+                    ),
+                )
+                conn.execute(f"RELEASE SAVEPOINT {sp_name};")
+
+                entry_res = {
+                    "op_id": op_id,
+                    "op_type": op_type,
+                    "status": op_status,
+                    "detail": detail,
+                    "server_id": server_id,
+                    "client_uuid": result_uuid,
+                }
+                if op_status == "applied":
+                    applied_op_ids.append(op_id)
+                else:
+                    duplicate_op_ids.append(op_id)
+                results.append(entry_res)
+            except (ValueError, sqlite3.Error) as exc:
+                conn.execute(f"ROLLBACK TO SAVEPOINT {sp_name};")
+                conn.execute(f"RELEASE SAVEPOINT {sp_name};")
+                detail_msg = str(exc) if isinstance(exc, ValueError) else f"Operation could not be applied: {exc}"
+                rej = {
+                    "op_id": op_id,
+                    "op_type": op_type,
+                    "status": "rejected",
+                    "detail": detail_msg,
+                    "server_id": None,
+                    "client_uuid": payload_uuid_or_none,
+                }
+                rejected_ops.append(rej)
+                results.append(rej)
+
+        room_state = _build_room_state_on_conn(conn, canonical_code)
+        conn.execute("COMMIT;")
+    except Exception:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK;")
+        raise
+    finally:
+        conn.close()
+
+    return {
+        "room_code": canonical_code,
+        "client_id": clean_client_id,
+        "applied_op_ids": applied_op_ids,
+        "duplicate_op_ids": duplicate_op_ids,
+        "rejected_ops": rejected_ops,
+        "results": results,
+        "room_state": room_state,
+    }
