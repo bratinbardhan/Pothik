@@ -981,3 +981,98 @@ html[data-high-contrast="true"] .pothik-holo-card[data-holo-surface="ivory"] {
   color: #0b131a !important;
   border: 2px solid #0b131a !important;
 }
+
+/* Phase 6B: Offline A4 Field Dossier Print Stylesheet */
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+    color: #132625 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    color-adjust: exact;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #root,
+  #root > div,
+  main {
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    padding-bottom: 0 !important;
+    margin: 0 !important;
+  }
+
+  .no-print,
+  [data-print-hide="true"],
+  nav,
+  aside[aria-label="Trip Planner Sections"],
+  div:has(> aside[aria-label="Trip Planner Sections"]),
+  footer,
+  .leaflet-control-container,
+  .maplibregl-ctrl,
+  .maplibregl-ctrl-attrib,
+  .fixed,
+  .pothik-petal-wrap,
+  .pothik-petal-sway,
+  [role="dialog"],
+  [style*="position: fixed"],
+  [style*="position:fixed"] {
+    display: none !important;
+  }
+
+  section,
+  article,
+  .editorial-card,
+  .pothik-editorial-card,
+  .pothik-plate,
+  .pothik-paper-panel,
+  .pothik-kpi-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #D8D2C5 !important;
+    box-shadow: none !important;
+    background-image: none !important;
+  }
+
+  .pothik-pine-ledger {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #132625 !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    color-adjust: exact;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  a[href]::after {
+    content: none !important;
+  }
+}

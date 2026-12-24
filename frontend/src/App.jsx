@@ -2491,18 +2491,21 @@ function PothikPlannerWorkspace() {
         <motion.div
           aria-hidden="true"
           style={{ scaleX: trailScaleX }}
-          className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2.5px] origin-left bg-gradient-to-r from-[#1B5E3F] via-[#C97A1B] to-[#132625]"
+          className="print:hidden no-print pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2.5px] origin-left bg-gradient-to-r from-[#1B5E3F] via-[#C97A1B] to-[#132625]"
         />
       )}
-      <CherryBlossomBg />
-      <div className="relative z-10 min-h-screen flex flex-col overflow-x-clip bg-transparent text-[#132625] pb-20 lg:pb-0">
+      <div className="print:hidden no-print">
+        <CherryBlossomBg />
+      </div>
+      <div className="relative z-10 min-h-screen flex flex-col overflow-x-clip bg-transparent text-[#132625] pb-20 lg:pb-0 print:min-h-0 print:overflow-visible print:pb-0">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-[#132625] focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:text-[#FBF9F4] focus:shadow-lg"
+        className="print:hidden no-print sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-[#132625] focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:text-[#FBF9F4] focus:shadow-lg"
       >
         Skip to main content
       </a>
-      <HeroLanding
+      <div className="print:hidden no-print">
+        <HeroLanding
         origin={activeOrigin}
         destination={selectedOption?.destination_name || selectedDest?.name || 'Darjeeling'}
         days={tripDays}
@@ -2535,8 +2538,11 @@ function PothikPlannerWorkspace() {
         activeSos={activeSos}
         onOpenSos={() => setSosOpen(true)}
       />
+      </div>
 
-      <NerWaveDivider />
+      <div className="print:hidden no-print">
+        <NerWaveDivider />
+      </div>
 
       {/* Live SOS Broadcast Banner */}
       {activeSos && (
@@ -2551,7 +2557,7 @@ function PothikPlannerWorkspace() {
                 </span>
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="print:hidden no-print flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -2587,7 +2593,7 @@ function PothikPlannerWorkspace() {
         <div id="planner-section" className="flex w-full flex-1 flex-col scroll-mt-6">
           <main
             id="main-content"
-            className="mx-auto -mt-2 flex w-full max-w-7xl flex-1 items-start gap-6 px-3.5 pt-4 pb-24 sm:px-6 lg:px-8 lg:pb-10 scroll-mt-6"
+            className="mx-auto -mt-2 flex w-full max-w-7xl flex-1 items-start gap-6 px-3.5 pt-4 pb-24 sm:px-6 lg:px-8 lg:pb-10 scroll-mt-6 print:m-0 print:block print:max-w-none print:p-0"
           >
           <DesktopSidebarNav
             activeTab={activeTab}
@@ -2596,7 +2602,7 @@ function PothikPlannerWorkspace() {
             onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
           />
 
-          <div className="min-w-0 flex-1 space-y-6">
+          <div className="min-w-0 flex-1 space-y-6 print:space-y-4">
           {/* Collapsible Live Map View when SOS or Fair Meet-Up is active on another tab */}
           {activeTab !== 'route' && (activeSos || meetupResult) && liveMapVisible && (
             <section className="rounded-2xl border border-[#132625]/15 bg-white p-4 sm:p-5 shadow-sm">
@@ -2622,7 +2628,7 @@ function PothikPlannerWorkspace() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="print:hidden no-print flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setLiveMapCollapsed((c) => !c)}
@@ -2778,7 +2784,7 @@ function PothikPlannerWorkspace() {
                           <span className="block text-[#FBF9F4]/65">Best Months</span>
                           <span className="font-semibold">{selectedDest.best_months}</span>
                         </div>
-                        <div className="col-span-2 flex items-center sm:justify-end">
+                        <div className="print:hidden no-print col-span-2 flex items-center sm:justify-end">
                           <button
                             type="button"
                             onClick={() => handleFocusRegionalHub(selectedDest)}
@@ -2997,20 +3003,24 @@ function PothikPlannerWorkspace() {
         </div>
       </ErrorBoundary>
 
-      <MountainFooter
-        onNavigateTab={(tabId) => setActiveTab(tabId)}
-        onSelectDestination={handlePlanSpot}
-        onOpenSos={() => setSosOpen(true)}
-        onOpenAccessibility={() => setA11yOpen(true)}
-      />
+      <div className="print:hidden no-print">
+        <MountainFooter
+          onNavigateTab={(tabId) => setActiveTab(tabId)}
+          onSelectDestination={handlePlanSpot}
+          onOpenSos={() => setSosOpen(true)}
+          onOpenAccessibility={() => setA11yOpen(true)}
+        />
+      </div>
 
-      <MobileBottomNav
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          document.getElementById('planner-section')?.scrollIntoView({ behavior: 'smooth' });
-        }}
-      />
+      <div className="print:hidden no-print">
+        <MobileBottomNav
+          activeTab={activeTab}
+          onSelectTab={(tab) => {
+            setActiveTab(tab);
+            document.getElementById('planner-section')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+      </div>
 
       <FairMeetupModal
         open={meetupOpen}

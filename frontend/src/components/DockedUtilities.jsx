@@ -263,7 +263,7 @@ export function FairMeetupModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-[#132625]/50 p-0 sm:p-4 backdrop-blur-sm"
+          className="print:hidden no-print fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-[#132625]/50 p-0 sm:p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Multi-Origin Fair Meet-Up Solver"
@@ -306,7 +306,7 @@ export function FairMeetupModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close fair meet-up dialog"
-                  className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
+                  className="print:hidden no-print flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -839,7 +839,7 @@ export function SosEmergencyModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-[#132625]/50 p-0 sm:p-4 backdrop-blur-sm"
+          className="print:hidden no-print fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-[#132625]/50 p-0 sm:p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Emergency and Group SOS"
@@ -883,7 +883,7 @@ export function SosEmergencyModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close emergency and SOS dialog"
-                  className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
+                  className="print:hidden no-print flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-[#3B5250] transition-colors hover:bg-[#132625]/8 hover:text-[#132625] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
