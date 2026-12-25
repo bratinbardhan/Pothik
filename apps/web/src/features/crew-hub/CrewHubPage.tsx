@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CheckSquare,
@@ -17,6 +26,7 @@ import {
 import { pothikApi } from "@/api/client";
 import type {
   RoomChecklistItem,
+  RoomExpense,
   RoomMember,
   StopVoteEntry,
   TripRoomSnapshot,
@@ -28,6 +38,7 @@ import { MonoMetric } from "@/design-system/MonoMetric";
 import { SectionHeader } from "@/design-system/SectionHeader";
 import { StatusBadge } from "@/design-system/StatusBadge";
 import { useConnectivityStore } from "@/store/useConnectivityStore";
+import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { useRoomStore } from "@/store/useRoomStore";
 import { useTripStore } from "@/store/useTripStore";
 import {
@@ -48,8 +59,15 @@ import {
   REGIONAL_ESSENTIAL_ITEMS,
 } from "./CrewChecklistPanel";
 import { CrewRosterPanel } from "./CrewRosterPanel";
+import type { SettlementTransfer } from "./expenseMath";
+import {
+  ExpenseLedgerPanel,
+  type AddExpenseFormInput,
+} from "./ExpenseLedgerPanel";
 import { connectRoomSocket } from "./roomSocket";
 import { StopVotingPanel, type CandidateStopItem } from "./StopVotingPanel";
+
+const LazyUpiSettleSheet = lazy(() => import("./UpiSettleSheet"));
 
 type CrewHubTab = "crew_votes" | "checklist" | "expenses" | "meetup";
 
@@ -92,12 +110,29 @@ function makeOfflineRoomCode(): string {
   return `PTH-${digits}`;
 }
 
+function makeClientUuid(prefix: string): string {
+  try {
+    if (
+      typeof globalThis.crypto !== "undefined" &&
+      typeof globalThis.crypto.randomUUID === "function"
+    ) {
+      return `${prefix}-${globalThis.crypto.randomUUID()}`;
+    }
+  } catch {
+    // Fall back to timestamp + random entropy.
+  }
+  const timePart = Date.now().toString(36);
+  const randPart = Math.random().toString(36).slice(2, 10);
+  return `${prefix}-${timePart}-${randPart}`;
+}
+
 function buildSnapshotFromCurrentState(
   roomCode: string,
   meta: RoomMetadataState,
   checklistItems: readonly RoomChecklistItem[],
   overrides?: {
     members?: RoomMember[];
+    expenses?: RoomExpense[];
     checklist?: RoomChecklistItem[];
     checklist_state?: Record<string, boolean>;
     stop_votes?: Record<string, StopVoteEntry>;
@@ -110,7 +145,7 @@ function buildSnapshotFromCurrentState(
     destination: meta.destination,
     days: meta.days,
     members: overrides?.members ?? [...roomState.members],
-    expenses: [...roomState.expenses],
+    expenses: overrides?.expenses ?? [...roomState.expenses],
     checklist: overrides?.checklist ? [...overrides.checklist] : [...checklistItems],
     checklist_state: overrides?.checklist_state ?? { ...roomState.checklist },
     stop_votes: overrides?.stop_votes ?? { ...roomState.stopVotes },
@@ -155,9 +190,15 @@ export function CrewHubPage() {
   const pendingOpsCount = useConnectivityStore((state) => state.pendingOpsCount);
   const isSyncing = useConnectivityStore((state) => state.isSyncing);
   const lastSyncError = useConnectivityStore((state) => state.lastSyncError);
+  const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
 
   const [activeTab, setActiveTab] = useState<CrewHubTab>("crew_votes");
   const [checklistItems, setChecklistItems] = useState<RoomChecklistItem[]>([]);
+  const [upiSheetMounted, setUpiSheetMounted] = useState(false);
+  const [upiSheetOpen, setUpiSheetOpen] = useState(false);
+  const [activeTransfer, setActiveTransfer] = useState<SettlementTransfer | null>(
+    null
+  );
   const [roomMeta, setRoomMeta] = useState<RoomMetadataState>({
     origin: tripOrigin,
     destination: tripDestination,
@@ -190,6 +231,8 @@ export function CrewHubPage() {
       userMutatedRoomRef.current = false;
       setChecklistItems([]);
       setActiveTab("crew_votes");
+      setUpiSheetOpen(false);
+      setActiveTransfer(null);
       setRoomMeta({
         origin: tripOrigin,
         destination: tripDestination,
@@ -325,8 +368,15 @@ export function CrewHubPage() {
   const persistAndQueueOp = useCallback(
     async (
       nextSnapshot: TripRoomSnapshot,
-      opType: "MEMBER_JOIN" | "STOP_VOTE" | "CHECKLIST_ADD" | "CHECKLIST_TOGGLE",
-      payload: Record<string, unknown>
+      opType:
+        | "MEMBER_JOIN"
+        | "EXPENSE_ADD"
+        | "EXPENSE_DELETE"
+        | "STOP_VOTE"
+        | "CHECKLIST_ADD"
+        | "CHECKLIST_TOGGLE",
+      payload: Record<string, unknown>,
+      clientUuid?: string
     ): Promise<void> => {
       if (!activeRoomCode) {
         return;
@@ -341,6 +391,7 @@ export function CrewHubPage() {
         roomCode: activeRoomCode,
         opType,
         payload,
+        ...(clientUuid ? { clientUuid } : {}),
       });
       if (useConnectivityStore.getState().isOnline) {
         void flushRoomOps(activeRoomCode);
@@ -348,6 +399,94 @@ export function CrewHubPage() {
     },
     [activeRoomCode, applyRoomSnapshot]
   );
+
+  const handleAddExpense = (input: AddExpenseFormInput): void => {
+    if (!activeRoomCode) {
+      return;
+    }
+    const clientUuid = makeClientUuid("exp");
+    const newExpense: RoomExpense = {
+      room_code: activeRoomCode,
+      paid_by: input.paidBy,
+      category: input.category,
+      amount: input.amountInr,
+      note: input.title,
+      client_uuid: clientUuid,
+      created_at: new Date().toISOString(),
+    };
+    const nextExpenses: RoomExpense[] = [newExpense, ...expenses];
+    const nextSnapshot = buildSnapshotFromCurrentState(
+      activeRoomCode,
+      roomMeta,
+      checklistItems,
+      { expenses: nextExpenses }
+    );
+
+    void persistAndQueueOp(
+      nextSnapshot,
+      "EXPENSE_ADD",
+      {
+        client_uuid: clientUuid,
+        paid_by: input.paidBy,
+        category: input.category,
+        amount: input.amountInr,
+        note: input.title,
+        ...(input.splitBetween.length > 0
+          ? { split_between: input.splitBetween }
+          : {}),
+      },
+      clientUuid
+    );
+  };
+
+  const handleDeleteExpense = (targetExpense: RoomExpense): void => {
+    if (!activeRoomCode) {
+      return;
+    }
+    const targetUuid =
+      typeof targetExpense.client_uuid === "string" &&
+      targetExpense.client_uuid.trim().length > 0
+        ? targetExpense.client_uuid.trim()
+        : undefined;
+    const targetId =
+      typeof targetExpense.id === "number" ? targetExpense.id : undefined;
+
+    const nextExpenses = expenses.filter((entry) => {
+      if (targetUuid && entry.client_uuid === targetUuid) {
+        return false;
+      }
+      if (targetId !== undefined && entry.id === targetId) {
+        return false;
+      }
+      if (!targetUuid && targetId === undefined && entry === targetExpense) {
+        return false;
+      }
+      return true;
+    });
+
+    const nextSnapshot = buildSnapshotFromCurrentState(
+      activeRoomCode,
+      roomMeta,
+      checklistItems,
+      { expenses: nextExpenses }
+    );
+
+    void persistAndQueueOp(
+      nextSnapshot,
+      "EXPENSE_DELETE",
+      {
+        ...(targetUuid ? { client_uuid: targetUuid } : {}),
+        ...(targetId !== undefined ? { expense_id: targetId } : {}),
+      },
+      targetUuid
+    );
+  };
+
+  const handleOpenUpiSettle = (transfer: SettlementTransfer): void => {
+    setActiveTransfer(transfer);
+    setUpiSheetMounted(true);
+    setUpiSheetOpen(true);
+  };
 
   const handleJoinAsGuest = (displayName: string): void => {
     if (!activeRoomCode) {
@@ -652,6 +791,8 @@ export function CrewHubPage() {
 
   const handleSwitchRoom = (): void => {
     void triggerLightTick();
+    setUpiSheetOpen(false);
+    setActiveTransfer(null);
     clearRoom();
     navigate("/crew");
   };
@@ -1071,22 +1212,16 @@ export function CrewHubPage() {
       ) : null}
 
       {activeTab === "expenses" ? (
-        <EditorialCard as="section" tone="parchment" padding="lg">
-          <div className="flex items-center gap-2 text-[#1B5E3F]">
-            <Receipt className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="font-serif text-xl font-semibold text-[#132625]">
-              Shared INR Expense Ledger &amp; Private UPI QR
-            </h2>
-          </div>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#3B5250]">
-            Log shared cab fares, homestays, and meals offline in INR and settle balances with temporary device-only UPI QRs in the next Crew Hub update. Receiver payment IDs are never saved or synced.
-          </p>
-          <div className="mt-3">
-            <StatusBadge tone="neutral" size="sm">
-              Available next update
-            </StatusBadge>
-          </div>
-        </EditorialCard>
+        <ExpenseLedgerPanel
+          roomCode={activeRoomCode}
+          members={members}
+          expenses={expenses}
+          defaultPayer={guestName || members[0]?.name || "Guest"}
+          displayCurrency={displayCurrency}
+          onAddExpense={handleAddExpense}
+          onDeleteExpense={handleDeleteExpense}
+          onOpenUpiSettle={handleOpenUpiSettle}
+        />
       ) : null}
 
       {activeTab === "meetup" ? (
@@ -1106,6 +1241,18 @@ export function CrewHubPage() {
             </StatusBadge>
           </div>
         </EditorialCard>
+      ) : null}
+
+      {upiSheetMounted ? (
+        <Suspense fallback={null}>
+          <LazyUpiSettleSheet
+            open={upiSheetOpen}
+            onOpenChange={setUpiSheetOpen}
+            roomCode={activeRoomCode}
+            transfer={activeTransfer}
+            displayCurrency={displayCurrency}
+          />
+        </Suspense>
       ) : null}
     </div>
   );
