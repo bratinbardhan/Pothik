@@ -131,3 +131,4 @@
 | 108 | 15:50 | Sub-Phase 3A: F29 fare benchmark and F30 AMS backend engines | Added backend/engines, routers/intelligence.py, main.py mount, 14 offline tests | Deterministic JSON-backed engines, zero network, INR-canonical, zero VPA/emojis |
 | 109 | 15:59 | Sub-Phase 3B: F29 FareBenchmarkCard and F30 AltitudeAmsChart UI | Added API methods, elevationSvgMath, 2 widgets, TripStudio wiring, 10 tests | Zero-dep SVG pathLength, Trail Mode safe, non-blocking Promise.allSettled, zero jargon |
 | 110 | 16:08 | Sub-Phase 4A: 2D Leaflet Live Map Cockpit and HUD | Added leaflet dep, live-cockpit module, LiveCockpitRoute, 11 Vitest tests | L.layerGroup isolation, static frame, lazy sheet and vendor-leaflet, zero jargon |
+| 111 | 16:19 | Sub-Phase 4B: lazy 3D MapLibre terrain and atmosphere | Added maplibre-gl, adapters, MapLibre3DCanvas, LiveCockpit toggle, 10 tests | Terrarium DEM, sky presets, [lng,lat] adapter, WebGL2 and Trail fallbacks, zero jargon |

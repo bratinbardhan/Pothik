@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowRight,
+  CloudRain,
   Crosshair,
   Fuel,
   HeartPulse,
@@ -9,12 +11,17 @@ import {
   Mountain,
   ShieldCheck,
   SignalZero,
+  Sun,
+  Sunrise,
+  Sunset,
   WifiOff,
   X,
 } from "lucide-react";
 import { isApiClientError, pothikApi } from "@/api/client";
 import { ActionButton } from "@/design-system/ActionButton";
+import { FeatureErrorBoundary } from "@/design-system/FeatureErrorBoundary";
 import { triggerLightTick } from "@/design-system/haptics";
+import { ShimmerSkeleton } from "@/design-system/ShimmerSkeleton";
 import { StatusBadge } from "@/design-system/StatusBadge";
 import { useConnectivityStore } from "@/store/useConnectivityStore";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
@@ -33,8 +40,27 @@ import {
   type WaypointCategory,
 } from "./corridorGeometry";
 import { LeafletMapCanvas } from "./LeafletMapCanvas";
+import {
+  detectWebGL2Support,
+  resolveAtmospherePreset,
+  type AtmosphereMode,
+} from "./maplibreAdapters";
 
 const LazyCorridorDetailSheet = lazy(() => import("./CorridorDetailSheet"));
+const LazyMapLibre3DCanvas = lazy(() => import("./MapLibre3DCanvas"));
+
+function renderAtmosphereIcon(mode: AtmosphereMode) {
+  switch (mode) {
+    case "dawn":
+      return <Sunrise className="h-3 w-3" strokeWidth={1.75} />;
+    case "winter_dusk":
+      return <Sunset className="h-3 w-3" strokeWidth={1.75} />;
+    case "monsoon_mist":
+      return <CloudRain className="h-3 w-3" strokeWidth={1.75} />;
+    case "daylight":
+      return <Sun className="h-3 w-3" strokeWidth={1.75} />;
+  }
+}
 
 function parseDepartureHourToFloat(value: string): number | undefined {
   const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
@@ -116,6 +142,8 @@ export function LiveCockpitPage() {
   const isOnline = useConnectivityStore((state) => state.isOnline);
   const trailMode = usePreferencesStore((state) => state.trailMode);
 
+  const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
+  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   const [layerMode, setLayerMode] = useState<MapLayerMode>("street");
   const [activeCategories, setActiveCategories] = useState<WaypointCategory[]>(
     () => [...DEFAULT_ACTIVE_WAYPOINT_CATEGORIES]
@@ -245,6 +273,63 @@ export function LiveCockpitPage() {
     [activeCorridor, activeCategories]
   );
 
+  const atmospherePreset = useMemo(
+    () => resolveAtmospherePreset(travelMonth, departureHour),
+    [travelMonth, departureHour]
+  );
+
+  /* Automatically step back to lightweight 2D when Trail Mode is enabled */
+  useEffect(() => {
+    if (trailMode && viewMode === "3d") {
+      setViewMode("2d");
+      setFallbackNotice(
+        "3D terrain pauses automatically in Battery-Saver Trail Mode."
+      );
+    }
+  }, [trailMode, viewMode]);
+
+  const handleSelectViewMode = useCallback(
+    (nextView: "2d" | "3d") => {
+      void triggerLightTick();
+      if (nextView === "2d") {
+        setFallbackNotice(null);
+        setViewMode("2d");
+        return;
+      }
+      if (trailMode) {
+        setViewMode("2d");
+        setFallbackNotice(
+          "3D terrain pauses automatically in Battery-Saver Trail Mode."
+        );
+        return;
+      }
+      if (!detectWebGL2Support()) {
+        setViewMode("2d");
+        setFallbackNotice(
+          "3D terrain view is unavailable on this device. Showing 2D corridor map."
+        );
+        return;
+      }
+      setFallbackNotice(null);
+      setViewMode("3d");
+    },
+    [trailMode]
+  );
+
+  const handleWebglContextLost = useCallback(() => {
+    setViewMode("2d");
+    setFallbackNotice(
+      "3D terrain view paused on this device. Showing 2D corridor map."
+    );
+  }, []);
+
+  const handleErrorBoundarySwitch2D = useCallback(() => {
+    setViewMode("2d");
+    setFallbackNotice(
+      "Switched to the 2D corridor map for smooth navigation."
+    );
+  }, []);
+
   const handleSelectLayer = useCallback((nextMode: MapLayerMode) => {
     void triggerLightTick();
     setLayerMode(nextMode);
@@ -307,18 +392,52 @@ export function LiveCockpitPage() {
         data-testid="live-cockpit-stage"
         className="relative h-[calc(100dvh-14.5rem)] min-h-[420px] w-full overflow-hidden rounded-xl border border-[#132625]/15 bg-[#F1ECE1] lg:h-[calc(100dvh-9.5rem)]"
       >
-        <LeafletMapCanvas
-          corridors={corridors}
-          activeCorridorId={activeCorridor?.id ?? null}
-          layerMode={layerMode}
-          waypoints={visibleWaypoints}
-          recenterNonce={recenterNonce}
-          onSelectCorridor={handleSelectCorridor}
-          onSelectWaypoint={handleSelectWaypoint}
-        />
+        {viewMode === "3d" ? (
+          <FeatureErrorBoundary
+            featureName="3D Terrain Map"
+            fallbackMode="map"
+            onSwitchTo2DMap={handleErrorBoundarySwitch2D}
+          >
+            <Suspense
+              fallback={
+                <div className="flex h-full w-full items-center justify-center bg-[#F1ECE1] p-4">
+                  <ShimmerSkeleton
+                    variant="card"
+                    label="Loading 3D mountain terrain"
+                    className="max-w-sm"
+                  />
+                </div>
+              }
+            >
+              <LazyMapLibre3DCanvas
+                corridors={corridors}
+                activeCorridorId={activeCorridor?.id ?? null}
+                layerMode={layerMode}
+                waypoints={visibleWaypoints}
+                travelMonth={travelMonth}
+                departureHour={departureHour}
+                recenterNonce={recenterNonce}
+                onSelectCorridor={handleSelectCorridor}
+                onSelectWaypoint={handleSelectWaypoint}
+                onWebglContextLost={handleWebglContextLost}
+              />
+            </Suspense>
+          </FeatureErrorBoundary>
+        ) : (
+          <LeafletMapCanvas
+            corridors={corridors}
+            activeCorridorId={activeCorridor?.id ?? null}
+            layerMode={layerMode}
+            waypoints={visibleWaypoints}
+            recenterNonce={recenterNonce}
+            onSelectCorridor={handleSelectCorridor}
+            onSelectWaypoint={handleSelectWaypoint}
+          />
+        )}
 
-        {/* Top floating HUD bar */}
-        <div className="pointer-events-none absolute top-3 right-3 left-3 z-[450] flex flex-wrap items-start justify-between gap-2">
+        {/* Top floating HUD bar + optional fallback advisory stack */}
+        <div className="pointer-events-none absolute top-3 right-3 left-3 z-[450] flex flex-col gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
           {/* Top-left corridor readout pill */}
           <div className="pointer-events-auto max-w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/95 px-3 py-2 backdrop-blur-xs">
             <h1 className="flex max-w-full items-center gap-1.5 font-serif text-sm font-semibold leading-tight text-[#132625] sm:text-base">
@@ -352,6 +471,22 @@ export function LiveCockpitPage() {
                   {isHydrating ? "Updating Route" : "Live Corridor"}
                 </StatusBadge>
               )}
+
+              {viewMode === "3d" ? (
+                <StatusBadge
+                  tone={
+                    atmospherePreset.mode === "winter_dusk"
+                      ? "advisory"
+                      : "neutral"
+                  }
+                  size="sm"
+                  icon={renderAtmosphereIcon(atmospherePreset.mode)}
+                >
+                  <span data-testid="atmosphere-badge">
+                    {atmospherePreset.label}
+                  </span>
+                </StatusBadge>
+              ) : null}
             </div>
           </div>
 
@@ -394,6 +529,42 @@ export function LiveCockpitPage() {
               </button>
             </div>
 
+            <div
+              role="group"
+              aria-label="Map view mode"
+              className="inline-flex items-center rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/95 p-0.5 backdrop-blur-xs"
+            >
+              <button
+                type="button"
+                data-testid="view-toggle-2d"
+                aria-pressed={viewMode === "2d"}
+                onClick={() => handleSelectViewMode("2d")}
+                className={cn(
+                  "inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                  viewMode === "2d"
+                    ? "bg-[#1B5E3F] text-[#FBF9F4]"
+                    : "text-[#3B5250] hover:bg-[#F1ECE1] hover:text-[#132625]"
+                )}
+              >
+                2D
+              </button>
+              <button
+                type="button"
+                data-testid="view-toggle-3d"
+                aria-pressed={viewMode === "3d"}
+                onClick={() => handleSelectViewMode("3d")}
+                className={cn(
+                  "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                  viewMode === "3d"
+                    ? "bg-[#1B5E3F] text-[#FBF9F4]"
+                    : "text-[#3B5250] hover:bg-[#F1ECE1] hover:text-[#132625]"
+                )}
+              >
+                <Mountain className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>3D Terrain</span>
+              </button>
+            </div>
+
             <button
               type="button"
               data-testid="recenter-map-button"
@@ -403,16 +574,31 @@ export function LiveCockpitPage() {
             >
               <Crosshair className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
-
-            <span
-              data-testid="terrain-mode-badge"
-              aria-disabled="true"
-              className="hidden min-h-[44px] items-center gap-1.5 rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/90 px-3 py-2 text-xs font-medium text-[#3B5250] backdrop-blur-xs sm:inline-flex"
-            >
-              <Mountain className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]" strokeWidth={1.75} aria-hidden="true" />
-              <span>{trailMode ? "2D Trail Mode" : "2D Active"}</span>
-            </span>
           </div>
+          </div>
+
+          {fallbackNotice ? (
+            <div
+              role="status"
+              data-testid="map-fallback-notice"
+              className="pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border border-[#C97A1B]/35 bg-[#FBF9F4]/95 px-3 py-1.5 text-xs font-medium text-[#9A5B10] backdrop-blur-xs"
+            >
+              <AlertTriangle
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span className="min-w-0 flex-1 leading-snug">{fallbackNotice}</span>
+              <button
+                type="button"
+                aria-label="Dismiss map notice"
+                onClick={() => setFallbackNotice(null)}
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-[#3B5250] transition-colors hover:bg-[#F1ECE1] hover:text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
         </div>
 
         {/* Bottom-anchored stack (waypoint preview + control dock) prevents overlap at all viewports */}
