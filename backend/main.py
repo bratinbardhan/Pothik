@@ -24,6 +24,7 @@ from middleware.security_headers import SECURITY_HEADERS, SecurityHeadersMiddlew
 from routers import (
     dossier_router,
     health_router,
+    intelligence_router,
     rooms_router,
     routes_router,
     trips_router,
@@ -67,6 +68,7 @@ app.include_router(trips_router)
 app.include_router(routes_router)
 app.include_router(rooms_router)
 app.include_router(dossier_router)
+app.include_router(intelligence_router)
 
 __all__ = [
     "APP_VERSION",
