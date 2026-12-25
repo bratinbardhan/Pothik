@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   registerHapticsDriver,
@@ -7,14 +9,23 @@ import {
   type HapticImpactStyle,
   type HapticNotificationType,
 } from "@/design-system/haptics";
+import { TactileBottomSheet } from "@/design-system/TactileBottomSheet";
 import {
   buildShareableDeepLink,
+  captureNativeGpsPosition,
+  clearOverlayBackStackForTests,
+  dismissTopOverlay,
   getNativePlatform,
+  getOpenOverlayCount,
   initNativeBridge,
   isNativeCapacitorApp,
+  openExternalIntentUrl,
   parseDeepLinkToRoutePath,
+  registerOverlayBackHandler,
+  savePdfToDevice,
   shareTextOrUrl,
   type CapacitorAppPluginLike,
+  type CapacitorGeolocationPositionLike,
   type CapacitorListenerHandle,
   type CapacitorNetworkStatus,
   type CapacitorRuntimeLike,
@@ -42,6 +53,7 @@ interface MockAndroidHarness {
   removeNetwork: ReturnType<typeof vi.fn<() => void>>;
   removeAppState: ReturnType<typeof vi.fn<() => void>>;
   removeAppUrl: ReturnType<typeof vi.fn<() => void>>;
+  removeBackButton: ReturnType<typeof vi.fn<() => void>>;
   shareNative: ReturnType<
     typeof vi.fn<
       (options: {
@@ -55,6 +67,7 @@ interface MockAndroidHarness {
   emitNetworkChange: (status: CapacitorNetworkStatus) => void;
   emitAppStateChange: (isActive: boolean) => void;
   emitAppUrlOpen: (url: string) => void;
+  emitBackButton: (canGoBack: boolean) => void;
 }
 
 function createMockNativeRuntime(
@@ -78,10 +91,12 @@ function createMockNativeRuntime(
   const networkListeners: Array<(status: CapacitorNetworkStatus) => void> = [];
   const appStateListeners: Array<(state: { isActive: boolean }) => void> = [];
   const appUrlListeners: Array<(event: { url: string }) => void> = [];
+  const backButtonListeners: Array<(event: { canGoBack: boolean }) => void> = [];
 
   const removeNetwork = vi.fn<() => void>();
   const removeAppState = vi.fn<() => void>();
   const removeAppUrl = vi.fn<() => void>();
+  const removeBackButton = vi.fn<() => void>();
 
   const networkGetStatus = vi.fn<() => Promise<CapacitorNetworkStatus>>(() =>
     Promise.resolve({ connected: initialConnected, connectionType: "wifi" })
@@ -97,16 +112,23 @@ function createMockNativeRuntime(
   >(() => Promise.resolve());
 
   const appAddListener: NonNullable<CapacitorAppPluginLike["addListener"]> = (
-    eventName: "appStateChange" | "appUrlOpen",
+    eventName: "appStateChange" | "appUrlOpen" | "backButton",
     listener:
       | ((state: { isActive: boolean }) => void)
       | ((event: { url: string }) => void)
+      | ((event: { canGoBack: boolean }) => void)
   ): CapacitorListenerHandle => {
     if (eventName === "appStateChange") {
       appStateListeners.push(
         listener as (state: { isActive: boolean }) => void
       );
       return { remove: removeAppState };
+    }
+    if (eventName === "backButton") {
+      backButtonListeners.push(
+        listener as (event: { canGoBack: boolean }) => void
+      );
+      return { remove: removeBackButton };
     }
     appUrlListeners.push(listener as (event: { url: string }) => void);
     return { remove: removeAppUrl };
@@ -152,6 +174,7 @@ function createMockNativeRuntime(
     removeNetwork,
     removeAppState,
     removeAppUrl,
+    removeBackButton,
     shareNative,
     emitNetworkChange: (status) => {
       for (const listener of networkListeners) {
@@ -166,6 +189,11 @@ function createMockNativeRuntime(
     emitAppUrlOpen: (url) => {
       for (const listener of appUrlListeners) {
         listener({ url });
+      }
+    },
+    emitBackButton: (canGoBack) => {
+      for (const listener of backButtonListeners) {
+        listener({ canGoBack });
       }
     },
   };
@@ -205,9 +233,12 @@ function restoreNavigatorDescriptors(): void {
 
 afterEach(() => {
   registerHapticsDriver(null);
+  clearOverlayBackStackForTests();
   useConnectivityStore.getState().reset();
   delete document.documentElement.dataset.platform;
   delete document.documentElement.dataset.trailMode;
+  window.localStorage.clear();
+  window.sessionStorage.clear();
   Reflect.deleteProperty(window as unknown as Record<string, unknown>, "Capacitor");
   restoreNavigatorDescriptors();
   vi.restoreAllMocks();
@@ -500,5 +531,367 @@ describe("Pothik V3 nativeBridge", () => {
       shared: false,
       method: "unavailable",
     });
+  });
+
+  it("overlayBackStack dismisses registered handlers strictly in LIFO order", () => {
+    const order: string[] = [];
+    const unregisterA = registerOverlayBackHandler(() => order.push("sheet-a"));
+    const unregisterB = registerOverlayBackHandler(() => order.push("sheet-b"));
+
+    expect(getOpenOverlayCount()).toBe(2);
+    expect(dismissTopOverlay()).toBe(true);
+    expect(order).toEqual(["sheet-b"]);
+
+    // Simulate Sheet B closing and unregistering itself.
+    unregisterB();
+    unregisterB();
+    expect(getOpenOverlayCount()).toBe(1);
+
+    expect(dismissTopOverlay()).toBe(true);
+    expect(order).toEqual(["sheet-b", "sheet-a"]);
+
+    unregisterA();
+    expect(getOpenOverlayCount()).toBe(0);
+    expect(dismissTopOverlay()).toBe(false);
+  });
+
+  it("hardware backButton dismisses topmost overlay without calling onHistoryBack", () => {
+    const onHistoryBack = vi.fn<() => void>();
+    const historyBackSpy = vi
+      .spyOn(window.history, "back")
+      .mockImplementation(() => {});
+    const closeOverlay = vi.fn<() => void>();
+    const harness = createMockNativeRuntime("android", true);
+
+    registerOverlayBackHandler(closeOverlay);
+    const dispose = initNativeBridge({
+      runtime: harness.runtime,
+      onHistoryBack,
+      onSyncFlush: vi.fn(),
+    });
+
+    harness.emitBackButton(true);
+    expect(closeOverlay).toHaveBeenCalledTimes(1);
+    expect(onHistoryBack).not.toHaveBeenCalled();
+    expect(historyBackSpy).not.toHaveBeenCalled();
+
+    dispose();
+  });
+
+  it("hardware backButton navigates back when no overlay is open and cleans up on dispose", async () => {
+    const onHistoryBack = vi.fn<() => void>();
+    const historyBackSpy = vi
+      .spyOn(window.history, "back")
+      .mockImplementation(() => {});
+    const harness = createMockNativeRuntime("android", true);
+
+    const disposeCustom = initNativeBridge({
+      runtime: harness.runtime,
+      onHistoryBack,
+      onSyncFlush: vi.fn(),
+    });
+
+    harness.emitBackButton(true);
+    expect(onHistoryBack).toHaveBeenCalledTimes(1);
+    expect(historyBackSpy).not.toHaveBeenCalled();
+
+    disposeCustom();
+    await flushMicrotasks();
+    expect(harness.removeBackButton).toHaveBeenCalledTimes(1);
+
+    harness.emitBackButton(true);
+    expect(onHistoryBack).toHaveBeenCalledTimes(1);
+
+    const fallbackHarness = createMockNativeRuntime("android", true);
+    const disposeFallback = initNativeBridge({
+      runtime: fallbackHarness.runtime,
+      onSyncFlush: vi.fn(),
+    });
+
+    fallbackHarness.emitBackButton(false);
+    expect(historyBackSpy).not.toHaveBeenCalled();
+
+    fallbackHarness.emitBackButton(true);
+    expect(historyBackSpy).toHaveBeenCalledTimes(1);
+
+    disposeFallback();
+  });
+
+  it("registers and unregisters TactileBottomSheet on overlayBackStack cleanly", () => {
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    const { rerender, unmount } = render(
+      createElement(TactileBottomSheet, {
+        open: true,
+        onOpenChange,
+        title: "Permit Notes",
+        children: createElement("p", null, "Carry non-Aadhaar ID"),
+      })
+    );
+
+    expect(getOpenOverlayCount()).toBe(1);
+    expect(dismissTopOverlay()).toBe(true);
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+
+    rerender(
+      createElement(TactileBottomSheet, {
+        open: false,
+        onOpenChange,
+        title: "Permit Notes",
+        children: createElement("p", null, "Carry non-Aadhaar ID"),
+      })
+    );
+    expect(getOpenOverlayCount()).toBe(0);
+
+    rerender(
+      createElement(TactileBottomSheet, {
+        open: true,
+        onOpenChange,
+        title: "Locked Notice",
+        dismissible: false,
+        children: createElement("p", null, "Mandatory notice"),
+      })
+    );
+    expect(getOpenOverlayCount()).toBe(0);
+
+    unmount();
+    expect(getOpenOverlayCount()).toBe(0);
+  });
+
+  it("savePdfToDevice returns web_fallback outside native runtime", async () => {
+    const pdfBlob = new Blob(["%PDF-1.4"], { type: "application/pdf" });
+    const result = await savePdfToDevice(
+      pdfBlob,
+      "pothik-field-dossier-gangtok.pdf"
+    );
+    expect(result).toEqual({
+      saved: false,
+      method: "web_fallback",
+    });
+  });
+
+  it("savePdfToDevice encodes PDF Blob to base64 and writes to DOCUMENTS on native Android", async () => {
+    const writeFile = vi.fn<
+      (options: {
+        path: string;
+        data: string;
+        directory?: string;
+        recursive?: boolean;
+      }) => Promise<{ uri: string }>
+    >(() =>
+      Promise.resolve({
+        uri: "file:///storage/emulated/0/Documents/pothik-field-dossier-gangtok.pdf",
+      })
+    );
+    const runtime: CapacitorRuntimeLike = {
+      isNativePlatform: () => true,
+      getPlatform: () => "android",
+      Plugins: {
+        Filesystem: { writeFile },
+      },
+    };
+
+    const pdfBlob = new Blob(["%PDF-1.4"], { type: "application/pdf" });
+    const result = await savePdfToDevice(
+      pdfBlob,
+      "../../pothik-field-dossier-gangtok.pdf",
+      runtime
+    );
+
+    expect(result).toEqual({
+      saved: true,
+      method: "native_filesystem",
+      uri: "file:///storage/emulated/0/Documents/pothik-field-dossier-gangtok.pdf",
+    });
+    expect(writeFile).toHaveBeenCalledTimes(1);
+    expect(writeFile).toHaveBeenCalledWith({
+      path: "pothik-field-dossier-gangtok.pdf",
+      data: "JVBERi0xLjQ=",
+      directory: "DOCUMENTS",
+      recursive: true,
+    });
+  });
+
+  it("savePdfToDevice falls back to CACHE and shares when DOCUMENTS write fails", async () => {
+    const share = vi.fn<
+      (options: {
+        title?: string;
+        text?: string;
+        url?: string;
+        dialogTitle?: string;
+      }) => Promise<void>
+    >(() => Promise.resolve());
+    const writeFile = vi
+      .fn<
+        (options: {
+          path: string;
+          data: string;
+          directory?: string;
+          recursive?: boolean;
+        }) => Promise<{ uri: string }>
+      >()
+      .mockRejectedValueOnce(new Error("Documents unavailable"))
+      .mockResolvedValueOnce({
+        uri: "file:///data/user/0/in.pothik.travel/cache/dossier.pdf",
+      });
+    const runtime: CapacitorRuntimeLike = {
+      isNativePlatform: () => true,
+      getPlatform: () => "android",
+      Plugins: {
+        Filesystem: { writeFile },
+        Share: { share },
+      },
+    };
+
+    const result = await savePdfToDevice(
+      new Blob(["%PDF-1.4"], { type: "application/pdf" }),
+      "dossier.pdf",
+      runtime
+    );
+
+    expect(result).toEqual({
+      saved: true,
+      method: "native_filesystem",
+      uri: "file:///data/user/0/in.pothik.travel/cache/dossier.pdf",
+    });
+    expect(writeFile).toHaveBeenNthCalledWith(2, {
+      path: "dossier.pdf",
+      data: "JVBERi0xLjQ=",
+      directory: "CACHE",
+      recursive: true,
+    });
+    expect(share).toHaveBeenCalledWith({
+      title: "dossier.pdf",
+      url: "file:///data/user/0/in.pothik.travel/cache/dossier.pdf",
+    });
+  });
+
+  it("captureNativeGpsPosition normalizes coordinates and handles denial/timeout calmly", async () => {
+    expect(await captureNativeGpsPosition()).toEqual({
+      ok: false,
+      reason: "not_native",
+      userMessage: "",
+    });
+
+    const samplePosition: CapacitorGeolocationPositionLike = {
+      coords: {
+        latitude: 27.3314,
+        longitude: 88.6138,
+        accuracy: 11.6,
+        altitude: 1650.4,
+      },
+      timestamp: 1_766_669_400_000,
+    };
+    const okRuntime: CapacitorRuntimeLike = {
+      isNativePlatform: () => true,
+      getPlatform: () => "android",
+      Plugins: {
+        Geolocation: {
+          requestPermissions: () => Promise.resolve({ location: "granted" }),
+          getCurrentPosition: () => Promise.resolve(samplePosition),
+        },
+      },
+    };
+    expect(
+      await captureNativeGpsPosition({ timeoutMs: 5000, runtime: okRuntime })
+    ).toEqual({
+      ok: true,
+      lat: 27.3314,
+      lng: 88.6138,
+      accuracyM: 12,
+      elevationM: 1650,
+      timestamp: 1_766_669_400_000,
+    });
+
+    const deniedRuntime: CapacitorRuntimeLike = {
+      isNativePlatform: () => true,
+      getPlatform: () => "android",
+      Plugins: {
+        Geolocation: {
+          requestPermissions: () => Promise.resolve({ location: "denied" }),
+          getCurrentPosition: vi.fn(),
+        },
+      },
+    };
+    const denied = await captureNativeGpsPosition({ runtime: deniedRuntime });
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) {
+      expect(denied.reason).toBe("permission_denied");
+      expect(denied.userMessage).toContain("permission was declined");
+    }
+
+    const timeoutRuntime: CapacitorRuntimeLike = {
+      isNativePlatform: () => true,
+      getPlatform: () => "android",
+      Plugins: {
+        Geolocation: {
+          requestPermissions: () => Promise.resolve({ location: "granted" }),
+          getCurrentPosition: () =>
+            Promise.reject(new Error("Location timeout expired")),
+        },
+      },
+    };
+    const timedOut = await captureNativeGpsPosition({ runtime: timeoutRuntime });
+    expect(timedOut.ok).toBe(false);
+    if (!timedOut.ok) {
+      expect(timedOut.reason).toBe("timeout");
+    }
+  });
+
+  it("openExternalIntentUrl launches allowed schemes natively, rejects unsafe URLs, and stores zero VPA data", async () => {
+    const openUrl = vi.fn<
+      (options: { url: string }) => Promise<{ completed: boolean }>
+    >(() => Promise.resolve({ completed: true }));
+    const runtime: CapacitorRuntimeLike = {
+      isNativePlatform: () => true,
+      getPlatform: () => "android",
+      Plugins: {
+        AppLauncher: { openUrl },
+      },
+    };
+
+    const upiUrl = "upi://pay?pa=driver@okaxis&pn=Driver&am=450.00&cu=INR";
+    expect(await openExternalIntentUrl(upiUrl)).toEqual({
+      opened: false,
+      method: "web_fallback",
+    });
+
+    expect(await openExternalIntentUrl(upiUrl, runtime)).toEqual({
+      opened: true,
+      method: "native_app_launcher",
+    });
+    expect(openUrl).toHaveBeenCalledWith({ url: upiUrl });
+
+    expect(await openExternalIntentUrl("tel:112", runtime)).toEqual({
+      opened: true,
+      method: "native_app_launcher",
+    });
+    expect(await openExternalIntentUrl("sms:108?body=SOS", runtime)).toEqual({
+      opened: true,
+      method: "native_app_launcher",
+    });
+    expect(
+      await openExternalIntentUrl("https://wa.me/?text=POTHIK", runtime)
+    ).toEqual({
+      opened: true,
+      method: "native_app_launcher",
+    });
+
+    expect(await openExternalIntentUrl("javascript:alert(1)", runtime)).toEqual({
+      opened: false,
+      method: "web_fallback",
+    });
+    expect(await openExternalIntentUrl("file:///etc/passwd", runtime)).toEqual({
+      opened: false,
+      method: "web_fallback",
+    });
+    expect(await openExternalIntentUrl("data:text/html,hi", runtime)).toEqual({
+      opened: false,
+      method: "web_fallback",
+    });
+    expect(openUrl).toHaveBeenCalledTimes(4);
+
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
   });
 });

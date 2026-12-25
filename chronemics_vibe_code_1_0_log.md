@@ -148,3 +148,4 @@
 | 125 | 20:16 | Sub-Phase 9B: V3 deployment configs, README, release & runbook docs | Added vercel.json, apps/web/vercel.json, render.yaml, V3 docs; updated README | SPA rewrites, /sw.js no-cache, ALLOWED_ORIGINS parity, zero source edits |
 | 126 | 23:06 | Sub-Phase 10A: solar calc, waypoints, ring, WhatsApp SOS, QR, v3 health | Updated health, cors, Vault cards, Crew QR; added solar, waypoints, tests | Zero-API NOAA math, 29 waypoints, Trail-safe ring, offline room QR |
 | 127 | 23:37 | Sub-Phase 10B: Playwright 360px offline E2E and GitHub Actions CI | Added playwright config, 5 E2E specs, ci.yml; excluded e2e in vitest | Mocked API/tiles, real IndexedDB reload, zero-storage UPI, 3-job CI |
+| 128 | 00:11 | Sub-Phase 11A: Capacitor 7 plugins, back stack, native bridge | Updated pkg, bridge, sheet, dossier, gps, UPI, tests; added overlayBackStack | 9 official plugins, LIFO back nav, dynamic imports, zero VPA storage |

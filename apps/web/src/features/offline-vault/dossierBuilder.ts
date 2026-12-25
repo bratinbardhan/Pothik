@@ -286,6 +286,38 @@ export function buildFieldDossierPayload(
   return sanitizePayloadValue(rawPayload);
 }
 
+export async function blobToBase64(blob: Blob): Promise<string> {
+  if (typeof blob.arrayBuffer === "function") {
+    const buffer = await blob.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 1) {
+      const byte = bytes[i];
+      if (byte !== undefined) {
+        binary += String.fromCharCode(byte);
+      }
+    }
+    return btoa(binary);
+  }
+
+  if (typeof FileReader !== "undefined") {
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === "string" ? reader.result : "";
+        const commaIdx = result.indexOf(",");
+        resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+      };
+      reader.onerror = () => {
+        reject(reader.error ?? new Error("Unable to read PDF data."));
+      };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  throw new Error("Base64 encoding is unavailable in this environment.");
+}
+
 export function triggerBlobDownload(
   blob: Blob,
   filename: string

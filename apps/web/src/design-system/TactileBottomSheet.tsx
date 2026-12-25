@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Drawer } from "vaul";
 import { X } from "lucide-react";
+import { registerOverlayBackHandler } from "@/native/overlayBackStack";
 import { cn } from "@/utils/cn";
 import { triggerLightTick } from "./haptics";
 
@@ -66,6 +67,21 @@ export function TactileBottomSheet({
   const [activeSnap, setActiveSnap] = useState<SheetSnapPoint | null>(
     defaultSnap
   );
+
+  const onOpenChangeRef = useRef(onOpenChange);
+
+  useEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  }, [onOpenChange]);
+
+  useEffect(() => {
+    if (!open || !dismissible) {
+      return;
+    }
+    return registerOverlayBackHandler(() => {
+      onOpenChangeRef.current(false);
+    });
+  }, [open, dismissible]);
 
   useEffect(() => {
     if (open) {

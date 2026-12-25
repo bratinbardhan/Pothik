@@ -91,6 +91,77 @@ function mapFailureReason(errorCode: number | undefined): {
 export async function captureAndStoreGpsFix(
   options?: CaptureGpsOptions
 ): Promise<GpsCaptureResult> {
+  const hasCustomProvider = Boolean(options && "geolocation" in options);
+  const isNative =
+    !hasCustomProvider &&
+    typeof window !== "undefined" &&
+    Boolean(
+      (
+        window as Window & {
+          Capacitor?: { isNativePlatform?: () => boolean };
+        }
+      ).Capacitor?.isNativePlatform?.()
+    );
+
+  if (isNative) {
+    try {
+      const { captureNativeGpsPosition } = await import("@/native/nativeBridge");
+      const nativeRes = await captureNativeGpsPosition({
+        ...(options?.timeoutMs !== undefined
+          ? { timeoutMs: options.timeoutMs }
+          : {}),
+      });
+      if (nativeRes.ok) {
+        const lat = roundCoord(nativeRes.lat);
+        const lng = roundCoord(nativeRes.lng);
+        const accuracyM = Number.isFinite(nativeRes.accuracyM)
+          ? Math.round(nativeRes.accuracyM)
+          : null;
+        const elevationM =
+          typeof nativeRes.elevationM === "number" &&
+          Number.isFinite(nativeRes.elevationM)
+            ? Math.round(nativeRes.elevationM)
+            : null;
+        const recordedAt = Number.isFinite(nativeRes.timestamp)
+          ? new Date(nativeRes.timestamp).toISOString()
+          : new Date().toISOString();
+
+        try {
+          const retained = await appendBreadcrumb({
+            lat,
+            lng,
+            accuracyM,
+            elevationM,
+            recordedAt,
+          });
+          const latest = retained[retained.length - 1] ?? {
+            lat,
+            lng,
+            accuracyM,
+            elevationM,
+            recordedAt,
+          };
+          return { ok: true, record: latest };
+        } catch {
+          return {
+            ok: true,
+            record: { lat, lng, accuracyM, elevationM, recordedAt },
+          };
+        }
+      }
+
+      if (nativeRes.reason !== "not_native") {
+        return {
+          ok: false,
+          reason: nativeRes.reason,
+          userMessage: nativeRes.userMessage,
+        };
+      }
+    } catch {
+      // Fall through cleanly to browser geolocation fallback.
+    }
+  }
+
   const provider = resolveGeolocationProvider(options);
   if (!provider) {
     return {

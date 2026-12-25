@@ -88,6 +88,7 @@ export default function FieldDossierSheet({
   );
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportedFilename, setExportedFilename] = useState<string | null>(null);
+  const [exportedToDocuments, setExportedToDocuments] = useState<boolean>(false);
   const [errorState, setErrorState] = useState<SheetErrorState | null>(null);
 
   const hasActiveRoom = Boolean(
@@ -109,6 +110,7 @@ export default function FieldDossierSheet({
     }
     setErrorState(null);
     setExportedFilename(null);
+    setExportedToDocuments(false);
     setIsExporting(true);
     try {
       const effectiveOptions: DossierSectionOptions = {
@@ -124,7 +126,32 @@ export default function FieldDossierSheet({
         buildInput.destination,
         result.filename
       );
-      triggerBlobDownload(result.blob, finalFilename);
+      const isNative =
+        typeof window !== "undefined" &&
+        Boolean(
+          (
+            window as Window & {
+              Capacitor?: { isNativePlatform?: () => boolean };
+            }
+          ).Capacitor?.isNativePlatform?.()
+        );
+
+      let savedNatively = false;
+      if (isNative) {
+        try {
+          const { savePdfToDevice } = await import("@/native/nativeBridge");
+          const nativeResult = await savePdfToDevice(result.blob, finalFilename);
+          savedNatively = nativeResult.saved;
+        } catch {
+          savedNatively = false;
+        }
+      }
+
+      if (!savedNatively) {
+        triggerBlobDownload(result.blob, finalFilename);
+      }
+
+      setExportedToDocuments(savedNatively);
       setExportedFilename(finalFilename);
       void triggerSuccessPulse();
       onDossierExported(finalFilename);
@@ -317,7 +344,9 @@ export default function FieldDossierSheet({
               aria-hidden="true"
             />
             <span className="min-w-0 flex-1 leading-snug break-all">
-              {`Saved ${exportedFilename} for offline use.`}
+              {exportedToDocuments
+                ? `Saved ${exportedFilename} to device Documents.`
+                : `Saved ${exportedFilename} for offline use.`}
             </span>
           </div>
         ) : null}

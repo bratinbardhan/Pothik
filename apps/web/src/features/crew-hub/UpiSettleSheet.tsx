@@ -10,7 +10,6 @@ import type { SettlementTransfer } from "./expenseMath";
 import {
   buildCanonicalUpiUri,
   generateOfflineUpiQrDataUri,
-  openUpiAppLink,
   validateVpa,
 } from "./upiQr";
 
@@ -187,9 +186,24 @@ export default function UpiSettleSheet({
                 <a
                   href={paymentBundle.upiUri}
                   data-testid="launch-upi-app-link"
-                  onClick={() => {
+                  onClick={(event) => {
                     void triggerLightTick();
-                    void openUpiAppLink(paymentBundle.upiUri);
+                    if (typeof window === "undefined") {
+                      return;
+                    }
+                    const cap = (
+                      window as Window & {
+                        Capacitor?: { isNativePlatform?: () => boolean };
+                      }
+                    ).Capacitor;
+                    if (cap?.isNativePlatform?.()) {
+                      event.preventDefault();
+                      void import("@/native/nativeBridge")
+                        .then((mod) =>
+                          mod.openExternalIntentUrl(paymentBundle.upiUri)
+                        )
+                        .catch(() => {});
+                    }
                   }}
                   className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-transparent bg-[#1B5E3F] px-4 py-2 text-sm font-medium text-[#FBF9F4] transition-colors duration-150 hover:bg-[#154B32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
                 >
