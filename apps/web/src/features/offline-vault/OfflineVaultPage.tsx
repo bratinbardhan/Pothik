@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   BatteryCharging,
-  Compass,
   Contrast,
   ZapOff,
 } from "lucide-react";
@@ -27,6 +26,8 @@ import { DeadZoneCapsuleCard } from "./DeadZoneCapsuleCard";
 import type { DossierBuildInput } from "./dossierBuilder";
 import { EmergencySosPanel } from "./EmergencySosPanel";
 import { FieldDossierCard } from "./FieldDossierCard";
+import { HillPhrasebookPanel } from "./HillPhrasebookPanel";
+import { HillUtilitiesPanel } from "./HillUtilitiesPanel";
 
 const LazyFieldDossierSheet = lazy(() => import("./FieldDossierSheet"));
 
@@ -440,27 +441,9 @@ export function OfflineVaultPage() {
         onPrintOffline={handlePrintOffline}
       />
 
-      <EditorialCard as="article" tone="parchment" padding="md">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2 text-[#1B5E3F]">
-            <Compass
-              className="h-4 w-4 shrink-0"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <h2 className="font-serif text-base font-semibold text-[#132625]">
-              Hill Phrasebook & Utilities
-            </h2>
-          </div>
-          <StatusBadge tone="neutral" size="sm">
-            Next: 7B
-          </StatusBadge>
-        </div>
-        <p className="mt-1.5 text-xs leading-relaxed text-[#3B5250]">
-          Offline Nepali, Bangla, and Hindi road phrases, sunrise golden
-          windows, and last reliable ATM or fuel waypoint guides.
-        </p>
-      </EditorialCard>
+      <HillPhrasebookPanel />
+
+      <HillUtilitiesPanel />
 
       {dossierSheetMounted ? (
         <Suspense fallback={null}>
