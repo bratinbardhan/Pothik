@@ -1,0 +1,14 @@
+{
+  "name": "Pothik — Regional Hill Travel OS",
+  "short_name": "Pothik",
+  "start_url": "/plan",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FBF9F4",
+  "theme_color": "#FBF9F4",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "description": "Offline-first travel companion for North Bengal, Dooars, and Sikkim corridors.",
+  "categories": ["travel", "navigation", "utilities"]
+}

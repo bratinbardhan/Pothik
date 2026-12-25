@@ -121,3 +121,4 @@
 | 98 | 01:46 | Sub-Phase 0A: lock V3 ADRs and automated invariant audit script | Added docs/ADR-001..004 and scripts/audit_invariants.py; zero code edits | Locks offline sync, Capacitor 9, zero-VPA privacy, motion budgets, CI audits |
 | 99 | 01:56 | Sub-Phase 0B: extract backend middleware and FastAPI routers | Added backend/middleware, backend/routers; slimmed main.py to 92 lines | Preserves 42 routes, 50 tests, CORS, headers, rate limits, WS sync |
 | 100 | 02:01 | Sub-Phase 0C: author four regional JSON datasets and pytest suite | Added syndicate_fares, permit_rules, hill_phrasebook, corridor_waypoints JSONs and dataset tests | Aligns seed, constraints, corridors; 100% offline, INR-canonical, zero VPA/emojis |
+| 101 | 12:38 | Sub-Phase 1A: scaffold apps/web TS, Vite 8, Tailwind v4 | Created apps/web config, Rolldown chunks, tokens.css, index, manifest, cn, App | Aligns frontend versions, canonical 60-30-10 tokens, safe areas, zero legacy edits |
