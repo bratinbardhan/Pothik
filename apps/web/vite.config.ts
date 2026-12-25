@@ -39,9 +39,8 @@ export default defineConfig({
               priority: 30,
             },
             {
-              name: "vendor-motion",
-              test: /node_modules[\\/](?:motion|framer-motion|vaul)[\\/]/,
-              priority: 30,
+              name: "vendor-sheet",
+              test: /node_modules[\\/](vaul|@radix-ui)[\\/]/,
             },
             {
               name: "vendor-offline",

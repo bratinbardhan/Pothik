@@ -17,6 +17,35 @@ export {
   type FeatureFallbackMode,
 } from "./FeatureErrorBoundary";
 export {
+  isNativeHapticsAvailable,
+  registerHapticsDriver,
+  triggerLightTick,
+  triggerSuccessPulse,
+  triggerWarningPulse,
+  type HapticImpactStyle,
+  type HapticNotificationType,
+  type HapticsDriver,
+} from "./haptics";
+export {
+  AnimatedNumber,
+  EDITORIAL_EASE,
+  GENTLE_SPRING,
+  isTrailModeActive,
+  PageTransition,
+  PothikMotionProvider,
+  SNAPPY_SPRING,
+  StaggerItem,
+  StaggerList,
+  TopographicContourBg,
+  useShouldDisableMotion,
+  type AnimatedNumberProps,
+  type PageTransitionProps,
+  type PothikMotionProviderProps,
+  type StaggerItemProps,
+  type StaggerListProps,
+  type TopographicContourBgProps,
+} from "./motion";
+export {
   MonoMetric,
   type MonoMetricProps,
   type MonoMetricTone,
@@ -32,3 +61,9 @@ export {
   type StatusBadgeProps,
   type StatusBadgeTone,
 } from "./StatusBadge";
+export {
+  MOBILE_SHEET_SNAP_POINTS,
+  TactileBottomSheet,
+  type SheetSnapPoint,
+  type TactileBottomSheetProps,
+} from "./TactileBottomSheet";
