@@ -4,6 +4,8 @@ import type {
   BudgetOptionsRequest,
   BudgetOptionsResponse,
   DossierExportRequest,
+  FairMeetupRequest,
+  FairMeetupResponse,
   FareBenchmarkRequest,
   FareBenchmarkResponse,
   FareRouteCatalogResponse,
@@ -668,6 +670,17 @@ export const pothikApi = {
     options?: ApiRequestOptions
   ): Promise<AmsAssessmentResponse> {
     return requestJson<AmsAssessmentResponse>("/api/intelligence/ams", {
+      ...options,
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  solveFairMeetup(
+    payload: FairMeetupRequest,
+    options?: ApiRequestOptions
+  ): Promise<FairMeetupResponse> {
+    return requestJson<FairMeetupResponse>("/api/meetup", {
       ...options,
       method: "POST",
       body: payload,

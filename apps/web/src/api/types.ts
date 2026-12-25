@@ -625,6 +625,55 @@ export interface RoomJoinRequest {
   origin?: string;
 }
 
+/** F06 POST /api/meetup */
+export interface FairMeetupOriginInput {
+  name: string;
+  location: string;
+  lat?: number | null;
+  lng?: number | null;
+}
+
+export interface FairMeetupRequest {
+  origins: FairMeetupOriginInput[];
+  mode?: "hangout" | "rally";
+}
+
+export interface FairMeetupPerFriend {
+  name: string;
+  location: string;
+  eta_min: number;
+  approx_km: number;
+}
+
+export interface FairMeetupCandidate {
+  id: string;
+  name: string;
+  area?: string;
+  mode?: string;
+  lat: number;
+  lng: number;
+  note?: string;
+  avg_eta_min?: number;
+  min_eta_min?: number;
+  max_eta_min?: number;
+  eta_spread_min?: number;
+  per_friend?: FairMeetupPerFriend[];
+}
+
+export interface FairMeetupResponse {
+  mode: string;
+  matrix_source?: string;
+  data_quality?: string;
+  centroid?: {
+    lat: number;
+    lng: number;
+    label: string;
+  };
+  recommended: FairMeetupCandidate | null;
+  candidates: FairMeetupCandidate[];
+  per_friend?: FairMeetupPerFriend[];
+}
+
 /** POST /api/rooms/{room_code}/sync-ops */
 export interface RoomSyncOp {
   op_id: string;

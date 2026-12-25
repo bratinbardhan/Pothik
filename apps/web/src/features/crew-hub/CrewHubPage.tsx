@@ -64,6 +64,7 @@ import {
   ExpenseLedgerPanel,
   type AddExpenseFormInput,
 } from "./ExpenseLedgerPanel";
+import { FairMeetupPanel } from "./FairMeetupPanel";
 import { connectRoomSocket } from "./roomSocket";
 import { StopVotingPanel, type CandidateStopItem } from "./StopVotingPanel";
 
@@ -1225,22 +1226,18 @@ export function CrewHubPage() {
       ) : null}
 
       {activeTab === "meetup" ? (
-        <EditorialCard as="section" tone="parchment" padding="lg">
-          <div className="flex items-center gap-2 text-[#1B5E3F]">
-            <Compass className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="font-serif text-xl font-semibold text-[#132625]">
-              Fair Meet-Up Solver
-            </h2>
-          </div>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#3B5250]">
-            Find the fairest hangout cafe or trip rally hub across Siliguri, Bagdogra, NJP, and hill towns based on balanced road travel times for every traveler.
-          </p>
-          <div className="mt-3">
-            <StatusBadge tone="neutral" size="sm">
-              Available next update
-            </StatusBadge>
-          </div>
-        </EditorialCard>
+        <FairMeetupPanel
+          roomCode={activeRoomCode}
+          members={members}
+          guestName={guestName}
+          isOnline={isOnline}
+          onAdoptTripOrigin={(hubName) => {
+            useTripStore.getState().setTripParams({ origin: hubName });
+          }}
+          onProposeMeetupStop={(stopLabel) => {
+            handleProposeStop(stopLabel);
+          }}
+        />
       ) : null}
 
       {upiSheetMounted ? (
