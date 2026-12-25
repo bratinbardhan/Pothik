@@ -130,3 +130,4 @@
 | 107 | 15:43 | Sub-Phase 2D: lockable day itinerary timeline and cost breakdown | Added normalizer, ItineraryTimeline, CostBreakdownSheet, replan guard, 10 tests | Locked-day replan safe, lazy sheet, zero drift math, zero jargon |
 | 108 | 15:50 | Sub-Phase 3A: F29 fare benchmark and F30 AMS backend engines | Added backend/engines, routers/intelligence.py, main.py mount, 14 offline tests | Deterministic JSON-backed engines, zero network, INR-canonical, zero VPA/emojis |
 | 109 | 15:59 | Sub-Phase 3B: F29 FareBenchmarkCard and F30 AltitudeAmsChart UI | Added API methods, elevationSvgMath, 2 widgets, TripStudio wiring, 10 tests | Zero-dep SVG pathLength, Trail Mode safe, non-blocking Promise.allSettled, zero jargon |
+| 110 | 16:08 | Sub-Phase 4A: 2D Leaflet Live Map Cockpit and HUD | Added leaflet dep, live-cockpit module, LiveCockpitRoute, 11 Vitest tests | L.layerGroup isolation, static frame, lazy sheet and vendor-leaflet, zero jargon |
