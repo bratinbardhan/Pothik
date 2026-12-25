@@ -139,3 +139,4 @@
 | 116 | 18:27 | Sub-Phase 5C: offline expense ledger and zero-storage UPI QR | Added expenseMath, upiQr, UpiSettleSheet, Ledger, shim, 12 tests; CrewHub, vitest cap | Transient VPA wipe, offline qrcode-svg img, @-free notes, client_uuid cancel, maxWorkers 4 |
 | 117 | 18:52 | Sub-Phase 5D: Fair Meet-Up solver (F06) in Crew Hub | Added meetupSolver, FairMeetupPanel, 11 tests; wired CrewHubPage, meetup API helper | 15 hubs, minimax vs total-drive, offline fallback, STOP_VOTE & origin links |
 | 118 | 19:04 | Sub-Phase 6A: Permit & Checkpost Desk (F28) end-to-end | Added permit_engine, models, 2 API routes, PermitDeskPage, fallback, 22 tests | Deterministic ruleset, non-Aadhaar trap, dynamic syncEngine, zero jargon |
+| 119 | 19:14 | Sub-Phase 6B: Offline Vault capsule and GPS SOS | Added offline-vault module, 5-step capsule, SOS panel, VaultRoute, 12 tests | 50-pt breadcrumbs, Haversine trauma lookup, SOS_OFFLINE_PING, Trail Mode static |
