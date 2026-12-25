@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useRef } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence } from "motion/react";
 import { AppShell } from "@/components/shell/AppShell";
 import { FeatureErrorBoundary } from "@/design-system/FeatureErrorBoundary";
@@ -24,6 +24,12 @@ function RouteLoadingFallback() {
 
 export function AppRouter() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+
+  useEffect(() => {
+    navigateRef.current = navigate;
+  }, [navigate]);
 
   useEffect(() => {
     usePreferencesStore.getState().hydratePreferencesFromStorage();
@@ -44,6 +50,7 @@ export function AppRouter() {
 
     let cancelled = false;
     let stopSync: (() => void) | null = null;
+    let stopNativeBridge: (() => void) | null = null;
     void import("@/sync/syncEngine")
       .then((mod) => {
         if (!cancelled) {
@@ -51,10 +58,22 @@ export function AppRouter() {
         }
       })
       .catch(() => {});
+    void import("@/native/nativeBridge")
+      .then((mod) => {
+        if (!cancelled) {
+          stopNativeBridge = mod.initNativeBridge({
+            onNavigate: (path) => {
+              navigateRef.current(path);
+            },
+          });
+        }
+      })
+      .catch(() => {});
 
     return () => {
       cancelled = true;
       stopSync?.();
+      stopNativeBridge?.();
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
