@@ -150,3 +150,4 @@
 | 127 | 23:37 | Sub-Phase 10B: Playwright 360px offline E2E and GitHub Actions CI | Added playwright config, 5 E2E specs, ci.yml; excluded e2e in vitest | Mocked API/tiles, real IndexedDB reload, zero-storage UPI, 3-job CI |
 | 128 | 00:11 | Sub-Phase 11A: Capacitor 7 plugins, back stack, native bridge | Updated pkg, bridge, sheet, dossier, gps, UPI, tests; added overlayBackStack | 9 official plugins, LIFO back nav, dynamic imports, zero VPA storage |
 | 129 | 00:20 | Sub-Phase 11B: Android manifest, signing, assets, release guide | Updated AndroidManifest, build.gradle, theme XML, .gitignore; added SVGs, MOBILE_RELEASE | API 30+ UPI queries, env-var signing, #FBF9F4/#1B5E3F theme, keystore ignores |
+| 130 | 00:28 | Sub-Phase 11C: final V3.0.0 docs sync and release prep | Updated README, V3_RELEASE_NOTES, V3_DEPLOYMENT_RUNBOOK; verified ADR-002 and counts | 102 pytest, 281 Vitest, 5 Playwright, CI, Android 3.0.0, zero broken links |
