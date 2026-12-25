@@ -17,9 +17,11 @@ import {
 } from "lucide-react";
 import { isApiClientError, pothikApi } from "@/api/client";
 import type {
+  AmsAssessmentResponse,
   BudgetOptionsResponse,
   BudgetTierOption,
   DietPreference,
+  FareBenchmarkResponse,
   GeocodeSuggestion,
   TravelerProfile,
 } from "@/api/types";
@@ -37,6 +39,8 @@ import { useTripStore } from "@/store/useTripStore";
 import { cn } from "@/utils/cn";
 import { formatDisplayMoney } from "@/utils/money";
 import { normalizeTravelerProfile } from "@/utils/urlSync";
+import { AltitudeAmsChart } from "./AltitudeAmsChart";
+import { FareBenchmarkCard } from "./FareBenchmarkCard";
 import {
   departureHourToFloat,
   fromBackendFoodPref,
@@ -292,6 +296,12 @@ export function TripStudioPage() {
 
   const [budgetResponse, setBudgetResponse] =
     useState<BudgetOptionsResponse | null>(null);
+  const [fareBenchmark, setFareBenchmark] =
+    useState<FareBenchmarkResponse | null>(null);
+  const [amsAssessment, setAmsAssessment] =
+    useState<AmsAssessmentResponse | null>(null);
+  const [fareLoading, setFareLoading] = useState(false);
+  const [amsLoading, setAmsLoading] = useState(false);
   const [noticeError, setNoticeError] = useState<{
     isOffline: boolean;
     message: string;
@@ -347,6 +357,46 @@ export function TripStudioPage() {
       const foodPref = toBackendFoodPref(diet);
 
       setPlanningStatus(true, null);
+      setFareLoading(true);
+      setAmsLoading(true);
+
+      void (async () => {
+        const [fareResult, amsResult] = await Promise.allSettled([
+          pothikApi.getFareBenchmark(
+            {
+              origin: cleanOrigin,
+              destination: cleanDestination,
+              travelers,
+              travel_month: travelMonth,
+            },
+            { signal: controller.signal }
+          ),
+          pothikApi.getAmsAssessment(
+            {
+              origin: cleanOrigin,
+              destination: cleanDestination,
+              days,
+              travel_month: travelMonth,
+              traveler_profile: profile,
+            },
+            { signal: controller.signal }
+          ),
+        ]);
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        if (fareResult.status === "fulfilled") {
+          setFareBenchmark(fareResult.value);
+        }
+        if (amsResult.status === "fulfilled") {
+          setAmsAssessment(amsResult.value);
+        }
+
+        setFareLoading(false);
+        setAmsLoading(false);
+      })();
 
       void pothikApi
         .getItineraryDetails(
@@ -754,6 +804,28 @@ export function TripStudioPage() {
   };
 
   const requestedFit = budgetResponse?.requested_destination_fit ?? null;
+
+  const recommendedFareMaxInr = useMemo(() => {
+    if (!fareBenchmark) {
+      return null;
+    }
+    const tier = fareBenchmark.tiers.find(
+      (item) => item.tier_id === fareBenchmark.recommended_tier
+    );
+    if (
+      !tier ||
+      !tier.available ||
+      tier.total_max_inr === null ||
+      tier.total_max_inr <= 0
+    ) {
+      return null;
+    }
+    return tier.total_max_inr;
+  }, [fareBenchmark]);
+
+  const handleAddAcclimatizationNight = () => {
+    setTripParams({ days: Math.min(14, days + 1) });
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -1317,6 +1389,38 @@ export function TripStudioPage() {
           </section>
         </div>
       </div>
+
+      <section
+        aria-label="Regional Corridor Intelligence"
+        className="space-y-4"
+      >
+        <SectionHeader
+          as="h2"
+          eyebrow="Regional Intelligence"
+          title="Syndicate Fares & Altitude Safety"
+          subtitle="Transparent INR cab benchmarks and acclimatization guards checked directly against regional ground rules."
+        />
+        <div className="flex flex-col gap-5">
+          <FareBenchmarkCard
+            data={fareBenchmark}
+            loading={fareLoading}
+            displayCurrency={displayCurrency}
+            onSelectFareBudget={
+              recommendedFareMaxInr !== null && recommendedFareMaxInr > budgetInr
+                ? (suggestedInr) => {
+                    void triggerLightTick();
+                    setTripParams({ budgetInr: suggestedInr });
+                  }
+                : undefined
+            }
+          />
+          <AltitudeAmsChart
+            data={amsAssessment}
+            loading={amsLoading}
+            onAddAcclimatizationNight={handleAddAcclimatizationNight}
+          />
+        </div>
+      </section>
 
       <ItineraryTimeline
         days={activeItineraryDays}

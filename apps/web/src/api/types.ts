@@ -709,3 +709,139 @@ export interface HotPicksResponse {
   generated_at: string;
   picks: HotPickItem[];
 }
+
+/** F29 Syndicate Fare Benchmark contracts (backend/engines/intelligence_models.py) */
+export type SeasonKey =
+  | "off_peak"
+  | "standard"
+  | "peak_spring_autumn"
+  | "puja_winter_holiday";
+
+export type VehicleTierId =
+  | "shared_sumo_seat"
+  | "reserved_hatchback"
+  | "reserved_suv";
+
+export interface FareBenchmarkRequest {
+  origin?: string;
+  destination: string;
+  travelers?: number;
+  travel_month?: number;
+  season_override?: SeasonKey | null;
+}
+
+export interface FareTierEstimate {
+  tier_id: VehicleTierId;
+  label: string;
+  available: boolean;
+  unit_basis: "per_seat" | "per_vehicle";
+  vehicles_needed: number;
+  per_unit_min_inr: number | null;
+  per_unit_max_inr: number | null;
+  total_min_inr: number | null;
+  total_max_inr: number | null;
+  per_person_min_inr: number | null;
+  per_person_max_inr: number | null;
+  stand_name: string | null;
+  notes: string;
+}
+
+export interface RangpoSplitEstimate {
+  handoff_hub: string;
+  wb_leg_suv_inr: number;
+  sk_leg_suv_inr: number;
+  total_suv_inr: number;
+  handoff_wait_note: string;
+}
+
+export interface FareBenchmarkResponse {
+  currency: "INR";
+  matched_route_id: string | null;
+  is_estimated_fallback: boolean;
+  origin: string;
+  destination: string;
+  corridor_id: string | null;
+  distance_km: number;
+  typical_duration_min: number;
+  travelers: number;
+  travel_month: number;
+  season_key: SeasonKey;
+  season_label: string;
+  season_multiplier: number;
+  recommended_tier: VehicleTierId;
+  recommended_reason: string;
+  tiers: FareTierEstimate[];
+  cross_border_wb_sk: boolean;
+  handoff_hub: string | null;
+  rangpo_split_inr: RangpoSplitEstimate | null;
+  anti_overcharge_tip: string;
+}
+
+export interface FareRouteCatalogItem {
+  route_id: string;
+  origin: string;
+  destination: string;
+  corridor_id: string | null;
+  distance_km: number;
+  typical_duration_min: number;
+  cross_border_wb_sk: boolean;
+  handoff_hub: string | null;
+}
+
+export interface FareRouteCatalogResponse {
+  schema_version: string;
+  currency: "INR";
+  total_routes: number;
+  routes: FareRouteCatalogItem[];
+}
+
+/** F30 Elevation & AMS Acclimatization Guard contracts (backend/engines/intelligence_models.py) */
+export type AmsRiskLevel = "low" | "moderate" | "high";
+
+export interface AmsAssessmentRequest {
+  origin?: string;
+  destination: string;
+  days?: number;
+  travel_month?: number;
+  traveler_profile?: TravelerProfile;
+  overnight_stops?: string[] | null;
+}
+
+export interface ElevationProfilePoint {
+  day_number: number;
+  stop_name: string;
+  elevation_m: number;
+  sleep_gain_m: number;
+  oxygen_pct: number;
+  estimated_night_temp_c: number;
+  risk_level: AmsRiskLevel;
+  is_day_excursion: boolean;
+  note: string;
+}
+
+export interface AmsWarningFlag {
+  code: string;
+  severity: "advisory" | "alert";
+  day_number: number;
+  title: string;
+  message: string;
+  recommended_action: string;
+}
+
+export interface AmsAssessmentResponse {
+  origin: string;
+  destination: string;
+  days: number;
+  travel_month: number;
+  traveler_profile: TravelerProfile;
+  is_estimated_fallback: boolean;
+  max_elevation_m: number;
+  max_sleep_elevation_m: number;
+  max_single_night_gain_m: number;
+  overall_risk: AmsRiskLevel;
+  requires_acclimatization_night: boolean;
+  flags: AmsWarningFlag[];
+  elevation_profile: ElevationProfilePoint[];
+  acclimatization_tips: string[];
+  nearest_medical_hub: string;
+}

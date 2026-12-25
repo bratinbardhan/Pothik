@@ -1,7 +1,12 @@
 import type {
+  AmsAssessmentRequest,
+  AmsAssessmentResponse,
   BudgetOptionsRequest,
   BudgetOptionsResponse,
   DossierExportRequest,
+  FareBenchmarkRequest,
+  FareBenchmarkResponse,
+  FareRouteCatalogResponse,
   GeocodeSearchResponse,
   HealthResponse,
   HotPicksResponse,
@@ -604,6 +609,40 @@ export const pothikApi = {
     return requestJson<GeocodeSearchResponse>(`/api/geo/search${query}`, {
       ...options,
       method: "GET",
+    });
+  },
+
+  getFareRoutes(
+    options?: ApiRequestOptions
+  ): Promise<FareRouteCatalogResponse> {
+    return requestJson<FareRouteCatalogResponse>(
+      "/api/intelligence/fares/routes",
+      {
+        ...options,
+        method: "GET",
+      }
+    );
+  },
+
+  getFareBenchmark(
+    payload: FareBenchmarkRequest,
+    options?: ApiRequestOptions
+  ): Promise<FareBenchmarkResponse> {
+    return requestJson<FareBenchmarkResponse>("/api/intelligence/fares", {
+      ...options,
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  getAmsAssessment(
+    payload: AmsAssessmentRequest,
+    options?: ApiRequestOptions
+  ): Promise<AmsAssessmentResponse> {
+    return requestJson<AmsAssessmentResponse>("/api/intelligence/ams", {
+      ...options,
+      method: "POST",
+      body: payload,
     });
   },
 } as const;
