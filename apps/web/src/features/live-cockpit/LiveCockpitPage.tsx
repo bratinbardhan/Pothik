@@ -1,4 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -20,7 +28,7 @@ import {
 import { isApiClientError, pothikApi } from "@/api/client";
 import { ActionButton } from "@/design-system/ActionButton";
 import { FeatureErrorBoundary } from "@/design-system/FeatureErrorBoundary";
-import { triggerLightTick } from "@/design-system/haptics";
+import { triggerLightTick, triggerSuccessPulse } from "@/design-system/haptics";
 import { ShimmerSkeleton } from "@/design-system/ShimmerSkeleton";
 import { StatusBadge } from "@/design-system/StatusBadge";
 import { useConnectivityStore } from "@/store/useConnectivityStore";
@@ -45,9 +53,12 @@ import {
   resolveAtmospherePreset,
   type AtmosphereMode,
 } from "./maplibreAdapters";
+import { ProactiveBanner } from "./ProactiveBanner";
+import { buildProactiveOverlay } from "./proactiveOverlay";
 
 const LazyCorridorDetailSheet = lazy(() => import("./CorridorDetailSheet"));
 const LazyMapLibre3DCanvas = lazy(() => import("./MapLibre3DCanvas"));
+const LazyProactiveBypassSheet = lazy(() => import("./ProactiveBypassSheet"));
 
 function renderAtmosphereIcon(mode: AtmosphereMode) {
   switch (mode) {
@@ -130,17 +141,24 @@ function renderFilterIcon(category: WaypointCategory) {
 export function LiveCockpitPage() {
   const origin = useTripStore((state) => state.origin);
   const destination = useTripStore((state) => state.destination);
+  const days = useTripStore((state) => state.days);
+  const travelers = useTripStore((state) => state.travelers);
   const profile = useTripStore((state) => state.profile);
   const travelMonth = useTripStore((state) => state.travelMonth);
   const departureHour = useTripStore((state) => state.departureHour);
+  const lockedDays = useTripStore((state) => state.lockedDays);
   const routePlan = useTripStore((state) => state.routePlan);
+  const proactiveReport = useTripStore((state) => state.proactiveReport);
   const activeCorridorId = useTripStore((state) => state.activeCorridorId);
   const setActiveCorridorId = useTripStore((state) => state.setActiveCorridorId);
+  const setTripParams = useTripStore((state) => state.setTripParams);
   const setRoutePlan = useTripStore((state) => state.setRoutePlan);
+  const setProactiveReport = useTripStore((state) => state.setProactiveReport);
   const setConstraintReport = useTripStore((state) => state.setConstraintReport);
 
   const isOnline = useConnectivityStore((state) => state.isOnline);
   const trailMode = usePreferencesStore((state) => state.trailMode);
+  const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
 
   const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
@@ -155,6 +173,15 @@ export function LiveCockpitPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [isHydrating, setIsHydrating] = useState(false);
   const [hydrateFailed, setHydrateFailed] = useState(false);
+
+  const [isCheckingProactive, setIsCheckingProactive] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [bypassApplied, setBypassApplied] = useState(false);
+  const [bypassSheetMounted, setBypassSheetMounted] = useState(false);
+  const [bypassSheetOpen, setBypassSheetOpen] = useState(false);
+  const [isApplyingBypass, setIsApplyingBypass] = useState(false);
+  const interactiveProactiveAbortRef = useRef<AbortController | null>(null);
+  const activeCorridorDurationRef = useRef<number | undefined>(undefined);
 
   /* Hydrate live corridors once when entering /live without an active routePlan */
   useEffect(() => {
@@ -277,6 +304,225 @@ export function LiveCockpitPage() {
     () => resolveAtmospherePreset(travelMonth, departureHour),
     [travelMonth, departureHour]
   );
+
+  useEffect(() => {
+    activeCorridorDurationRef.current = activeCorridor?.durationMinutes;
+  }, [activeCorridor]);
+
+  useEffect(() => {
+    return () => {
+      interactiveProactiveAbortRef.current?.abort();
+    };
+  }, []);
+
+  /* Silent read-only background disruption check on mount (never auto-mutates routes) */
+  useEffect(() => {
+    if (proactiveReport !== null) {
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    void pothikApi
+      .checkProactiveDisruptions(
+        {
+          origin,
+          destination,
+          corridor_id: useTripStore.getState().activeCorridorId,
+          days,
+          travelers,
+          age_group: profile,
+          route_eta_mins: activeCorridorDurationRef.current,
+          departure_hour: parseDepartureHourToFloat(departureHour),
+          travel_month: travelMonth,
+        },
+        { signal: controller.signal }
+      )
+      .then((response) => {
+        if (cancelled || controller.signal.aborted) {
+          return;
+        }
+        setProactiveReport(response);
+      })
+      .catch(() => {
+        // Silent on background mount so offline boots and unmocked tests remain calm.
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [
+    proactiveReport,
+    origin,
+    destination,
+    days,
+    travelers,
+    profile,
+    departureHour,
+    travelMonth,
+    setProactiveReport,
+  ]);
+
+  const proactiveOverlay = useMemo(
+    () =>
+      buildProactiveOverlay(
+        proactiveReport,
+        corridors,
+        activeCorridor?.id ?? activeCorridorId
+      ),
+    [proactiveReport, corridors, activeCorridor, activeCorridorId]
+  );
+
+  const visibleProactiveOverlay =
+    bannerDismissed || bypassApplied ? null : proactiveOverlay;
+
+  const handleRunProactiveCheck = useCallback(async () => {
+    void triggerLightTick();
+    interactiveProactiveAbortRef.current?.abort();
+    const controller = new AbortController();
+    interactiveProactiveAbortRef.current = controller;
+    setIsCheckingProactive(true);
+
+    try {
+      const response = await pothikApi.checkProactiveDisruptions(
+        {
+          origin,
+          destination,
+          corridor_id: activeCorridor?.id ?? activeCorridorId,
+          days,
+          travelers,
+          age_group: profile,
+          route_eta_mins: activeCorridor?.durationMinutes,
+          departure_hour: parseDepartureHourToFloat(departureHour),
+          travel_month: travelMonth,
+        },
+        { signal: controller.signal }
+      );
+      if (controller.signal.aborted) {
+        return;
+      }
+      setProactiveReport(response);
+      setBannerDismissed(false);
+      setBypassApplied(false);
+      setFallbackNotice(null);
+    } catch (error: unknown) {
+      if (controller.signal.aborted) {
+        return;
+      }
+      if (isApiClientError(error) && error.code === "ABORTED") {
+        return;
+      }
+      if (isApiClientError(error) && error.code === "RATE_LIMITED") {
+        setFallbackNotice(
+          "Weather check is briefly paused. Please try again in a moment."
+        );
+      } else {
+        setFallbackNotice(
+          "Weather updates are unavailable right now. Showing your active corridor map."
+        );
+      }
+    } finally {
+      if (interactiveProactiveAbortRef.current === controller) {
+        interactiveProactiveAbortRef.current = null;
+        setIsCheckingProactive(false);
+      }
+    }
+  }, [
+    origin,
+    destination,
+    activeCorridor,
+    activeCorridorId,
+    days,
+    travelers,
+    profile,
+    departureHour,
+    travelMonth,
+    setProactiveReport,
+  ]);
+
+  const handleReviewBypass = useCallback(() => {
+    setBypassSheetMounted(true);
+    setBypassSheetOpen(true);
+  }, []);
+
+  const handleDismissBanner = useCallback(() => {
+    setBannerDismissed(true);
+  }, []);
+
+  const handleKeepPrimaryRoute = useCallback(() => {
+    void triggerLightTick();
+    setBannerDismissed(true);
+    setBypassSheetOpen(false);
+  }, []);
+
+  const handleConfirmBypass = useCallback(async () => {
+    if (!proactiveOverlay) {
+      setBypassSheetOpen(false);
+      return;
+    }
+
+    setIsApplyingBypass(true);
+
+    if (
+      proactiveOverlay.bypassCorridorId &&
+      corridors.some((item) => item.id === proactiveOverlay.bypassCorridorId)
+    ) {
+      setActiveCorridorId(proactiveOverlay.bypassCorridorId);
+    }
+
+    if (proactiveOverlay.suggestedDepartureHour) {
+      setTripParams({ departureHour: proactiveOverlay.suggestedDepartureHour });
+    }
+
+    if (isOnline) {
+      try {
+        const replanResponse = await pothikApi.replanRoutes({
+          origin,
+          destination,
+          disruption: proactiveOverlay.headline,
+          disruption_type:
+            proactiveOverlay.triggers[0]?.category ?? "weather_disruption",
+          days_left: days,
+          current_route_name: proactiveOverlay.bypassCorridorName,
+          travelers,
+          age_group: profile,
+          departure_hour: parseDepartureHourToFloat(
+            proactiveOverlay.suggestedDepartureHour ?? departureHour
+          ),
+          travel_month: travelMonth,
+          locked_days: lockedDays,
+        });
+        if (replanResponse.constraint_report) {
+          setConstraintReport(replanResponse.constraint_report);
+        }
+      } catch {
+        // Keep local confirmed bypass active even if network flickers mid-replan.
+      }
+    }
+
+    void triggerSuccessPulse();
+    setBypassApplied(true);
+    setBannerDismissed(false);
+    setBypassSheetOpen(false);
+    setIsApplyingBypass(false);
+  }, [
+    proactiveOverlay,
+    corridors,
+    setActiveCorridorId,
+    setTripParams,
+    isOnline,
+    origin,
+    destination,
+    days,
+    travelers,
+    profile,
+    departureHour,
+    travelMonth,
+    lockedDays,
+    setConstraintReport,
+  ]);
 
   /* Automatically step back to lightweight 2D when Trail Mode is enabled */
   useEffect(() => {
@@ -417,6 +663,7 @@ export function LiveCockpitPage() {
                 travelMonth={travelMonth}
                 departureHour={departureHour}
                 recenterNonce={recenterNonce}
+                proactiveOverlay={visibleProactiveOverlay}
                 onSelectCorridor={handleSelectCorridor}
                 onSelectWaypoint={handleSelectWaypoint}
                 onWebglContextLost={handleWebglContextLost}
@@ -430,6 +677,7 @@ export function LiveCockpitPage() {
             layerMode={layerMode}
             waypoints={visibleWaypoints}
             recenterNonce={recenterNonce}
+            proactiveOverlay={visibleProactiveOverlay}
             onSelectCorridor={handleSelectCorridor}
             onSelectWaypoint={handleSelectWaypoint}
           />
@@ -567,6 +815,25 @@ export function LiveCockpitPage() {
 
             <button
               type="button"
+              data-testid="check-weather-bypass-btn"
+              disabled={isCheckingProactive}
+              onClick={() => {
+                void handleRunProactiveCheck();
+              }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/95 px-3 py-2 text-xs font-semibold text-[#132625] backdrop-blur-xs transition-colors hover:bg-[#F1ECE1] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+            >
+              <CloudRain
+                className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>
+                {isCheckingProactive ? "Checking..." : "Weather Check"}
+              </span>
+            </button>
+
+            <button
+              type="button"
               data-testid="recenter-map-button"
               aria-label="Recenter corridor map"
               onClick={handleRecenter}
@@ -576,6 +843,16 @@ export function LiveCockpitPage() {
             </button>
           </div>
           </div>
+
+          {proactiveOverlay && !bannerDismissed ? (
+            <ProactiveBanner
+              overlay={proactiveOverlay}
+              bypassApplied={bypassApplied}
+              displayCurrency={displayCurrency}
+              onReviewBypass={handleReviewBypass}
+              onDismiss={handleDismissBanner}
+            />
+          ) : null}
 
           {fallbackNotice ? (
             <div
@@ -741,6 +1018,23 @@ export function LiveCockpitPage() {
             selectedWaypoint={selectedWaypoint}
             isFallbackActive={isFallbackActive}
             onSelectWaypoint={handleSelectWaypoint}
+          />
+        </Suspense>
+      ) : null}
+
+      {/* Lazy-mounted human-confirmed weather bypass sheet */}
+      {bypassSheetMounted && proactiveOverlay ? (
+        <Suspense fallback={null}>
+          <LazyProactiveBypassSheet
+            open={bypassSheetOpen}
+            onOpenChange={setBypassSheetOpen}
+            overlay={proactiveOverlay}
+            displayCurrency={displayCurrency}
+            isApplying={isApplyingBypass}
+            onConfirmBypass={() => {
+              void handleConfirmBypass();
+            }}
+            onKeepPrimary={handleKeepPrimaryRoute}
           />
         </Suspense>
       ) : null}

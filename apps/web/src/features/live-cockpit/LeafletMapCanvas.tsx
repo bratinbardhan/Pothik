@@ -15,6 +15,7 @@ import {
   type MapLayerMode,
   type NormalizedCorridor,
 } from "./corridorGeometry";
+import type { ProactiveMapOverlay } from "./proactiveOverlay";
 
 export interface LeafletMapCanvasProps {
   corridors: readonly NormalizedCorridor[];
@@ -22,6 +23,7 @@ export interface LeafletMapCanvasProps {
   layerMode: MapLayerMode;
   waypoints: readonly CockpitWaypoint[];
   recenterNonce: number;
+  proactiveOverlay?: ProactiveMapOverlay | null;
   onSelectCorridor?: (corridorId: string) => void;
   onSelectWaypoint?: (waypoint: CockpitWaypoint) => void;
   className?: string;
@@ -67,6 +69,7 @@ export function LeafletMapCanvas({
   layerMode,
   waypoints,
   recenterNonce,
+  proactiveOverlay = null,
   onSelectCorridor,
   onSelectWaypoint,
   className,
@@ -76,6 +79,7 @@ export function LeafletMapCanvas({
   const tileLayerRef = useRef<TileLayer | null>(null);
   const corridorLayerRef = useRef<LayerGroup | null>(null);
   const waypointLayerRef = useRef<LayerGroup | null>(null);
+  const proactiveLayerRef = useRef<LayerGroup | null>(null);
   const onSelectCorridorRef = useRef(onSelectCorridor);
   const onSelectWaypointRef = useRef(onSelectWaypoint);
 
@@ -132,6 +136,10 @@ export function LeafletMapCanvas({
       if (waypointLayerRef.current) {
         waypointLayerRef.current.clearLayers();
         waypointLayerRef.current = null;
+      }
+      if (proactiveLayerRef.current) {
+        proactiveLayerRef.current.clearLayers();
+        proactiveLayerRef.current = null;
       }
       if (mapRef.current) {
         mapRef.current.remove();
@@ -290,7 +298,73 @@ export function LeafletMapCanvas({
     }
   }, [corridors, recenterNonce]);
 
+  /* Effect 6: Isolated proactive disruption comparison layer (lazy-created on demand) */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+
+    if (!proactiveOverlay || !proactiveOverlay.hasBypassProposal) {
+      if (proactiveLayerRef.current) {
+        proactiveLayerRef.current.clearLayers();
+      }
+      return;
+    }
+
+    if (!proactiveLayerRef.current) {
+      proactiveLayerRef.current = L.layerGroup().addTo(map);
+    }
+
+    const layer = proactiveLayerRef.current;
+    layer.clearLayers();
+
+    if (proactiveOverlay.primaryPoints.length >= 2) {
+      L.polyline(proactiveOverlay.primaryPoints, {
+        color: "#B83227",
+        weight: 4.5,
+        opacity: 0.92,
+        dashArray: "8 6",
+        lineCap: "round",
+        lineJoin: "round",
+      })
+        .bindTooltip("Primary corridor (disruption advisory)", { sticky: true })
+        .addTo(layer);
+    }
+
+    if (proactiveOverlay.bypassPoints.length >= 2) {
+      L.polyline(proactiveOverlay.bypassPoints, {
+        color: "#1B5E3F",
+        weight: 5,
+        opacity: 0.98,
+        lineCap: "round",
+        lineJoin: "round",
+      })
+        .bindTooltip(
+          `Proposed safer bypass (+${proactiveOverlay.extraMinutes} min)`,
+          { sticky: true }
+        )
+        .addTo(layer);
+    }
+
+    if (proactiveOverlay.hazardMidpoint) {
+      L.circleMarker(proactiveOverlay.hazardMidpoint, {
+        radius: 7,
+        color: "#FBF9F4",
+        fillColor: "#B83227",
+        weight: 2.5,
+        opacity: 1,
+        fillOpacity: 0.95,
+      })
+        .bindTooltip(proactiveOverlay.headline, { direction: "top" })
+        .addTo(layer);
+    }
+  }, [proactiveOverlay]);
+
   const activeCorridor = resolveActiveCorridor(corridors, activeCorridorId);
+  const proactiveOverlayAttr = proactiveOverlay?.hasBypassProposal
+    ? "active"
+    : "none";
 
   if (mapUnavailable) {
     return (
@@ -298,6 +372,7 @@ export function LeafletMapCanvas({
         data-testid="leaflet-map-canvas"
         data-layer-mode={layerMode}
         data-map-fallback="true"
+        data-proactive-overlay={proactiveOverlayAttr}
         role="img"
         aria-label="Corridor map preview"
         className={cn(
@@ -328,6 +403,7 @@ export function LeafletMapCanvas({
       data-corridor-count={corridors.length}
       data-active-corridor-id={activeCorridor?.id ?? ""}
       data-waypoint-count={waypoints.length}
+      data-proactive-overlay={proactiveOverlayAttr}
       className={cn("h-full w-full bg-[#F1ECE1]", className)}
     />
   );

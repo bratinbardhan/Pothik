@@ -26,6 +26,11 @@ import {
   type PointGeometry,
   type WaypointFeatureProperties,
 } from "./maplibreAdapters";
+import {
+  proactiveOverlayToGeoJson,
+  type ProactiveLineProperties,
+  type ProactiveMapOverlay,
+} from "./proactiveOverlay";
 
 if (typeof maplibregl.setWorkerUrl === "function") {
   maplibregl.setWorkerUrl(maplibreWorkerUrl);
@@ -39,6 +44,7 @@ export interface MapLibre3DCanvasProps {
   travelMonth: number;
   departureHour: string;
   recenterNonce: number;
+  proactiveOverlay?: ProactiveMapOverlay | null;
   onSelectCorridor?: (corridorId: string) => void;
   onSelectWaypoint?: (waypoint: CockpitWaypoint) => void;
   onWebglContextLost?: () => void;
@@ -76,7 +82,8 @@ function applyAtmosphere(
 type CockpitGeoJsonData =
   | GeoJsonFeatureCollection<LineStringGeometry, CorridorFeatureProperties>
   | GeoJsonFeatureCollection<PointGeometry, EndpointFeatureProperties>
-  | GeoJsonFeatureCollection<PointGeometry, WaypointFeatureProperties>;
+  | GeoJsonFeatureCollection<PointGeometry, WaypointFeatureProperties>
+  | GeoJsonFeatureCollection<LineStringGeometry, ProactiveLineProperties>;
 
 function isMutableGeoJsonSource(
   source: unknown
@@ -123,6 +130,7 @@ export default function MapLibre3DCanvas({
   travelMonth,
   departureHour,
   recenterNonce,
+  proactiveOverlay = null,
   onSelectCorridor,
   onSelectWaypoint,
   onWebglContextLost,
@@ -145,6 +153,9 @@ export default function MapLibre3DCanvas({
   const initialAtmosphereRef = useRef<AtmospherePreset>(atmosphere);
   const initialCorridorsRef = useRef(corridors);
   const initialActiveCorridorIdRef = useRef(activeCorridorId);
+  const initialProactiveOverlayRef = useRef<ProactiveMapOverlay | null>(
+    proactiveOverlay
+  );
   const waypointsRef = useRef(waypoints);
   const cameraDurationRef = useRef(cameraDuration);
 
@@ -256,6 +267,11 @@ export default function MapLibre3DCanvas({
         data: waypointsToGeoJson(waypointsRef.current),
       });
 
+      mapInstance.addSource("proactive-overlay-source", {
+        type: "geojson",
+        data: proactiveOverlayToGeoJson(initialProactiveOverlayRef.current),
+      });
+
       mapInstance.addLayer({
         id: "corridors-alternate",
         type: "line",
@@ -339,6 +355,33 @@ export default function MapLibre3DCanvas({
           "circle-stroke-color": "#FBF9F4",
           "circle-stroke-width": 2,
           "circle-opacity": 0.95,
+        },
+      });
+
+      mapInstance.addLayer({
+        id: "proactive-primary-disrupted-layer",
+        type: "line",
+        source: "proactive-overlay-source",
+        filter: ["==", ["get", "role"], "primary_disrupted"],
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: {
+          "line-color": "#B83227",
+          "line-width": 4.5,
+          "line-opacity": 0.92,
+          "line-dasharray": [2, 1.5],
+        },
+      });
+
+      mapInstance.addLayer({
+        id: "proactive-bypass-layer",
+        type: "line",
+        source: "proactive-overlay-source",
+        filter: ["==", ["get", "role"], "proposed_bypass"],
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: {
+          "line-color": "#1B5E3F",
+          "line-width": 5,
+          "line-opacity": 0.98,
         },
       });
 
@@ -475,6 +518,19 @@ export default function MapLibre3DCanvas({
     }
   }, [corridors, recenterNonce, mapReady]);
 
+  /* Effect 7: Update proactive disruption comparison GeoJSON source */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) {
+      return;
+    }
+    updateGeoJsonSource(
+      map,
+      "proactive-overlay-source",
+      proactiveOverlayToGeoJson(proactiveOverlay)
+    );
+  }, [proactiveOverlay, mapReady]);
+
   return (
     <div
       ref={containerRef}
@@ -482,6 +538,7 @@ export default function MapLibre3DCanvas({
       data-atmosphere-mode={atmosphere.mode}
       data-layer-mode={layerMode}
       data-camera-duration={cameraDuration}
+      data-proactive-overlay={proactiveOverlay?.hasBypassProposal ? "active" : "none"}
       className={cn("h-full w-full bg-[#F1ECE1]", className)}
     />
   );
