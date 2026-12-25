@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   BatteryCharging,
   Compass,
   Contrast,
-  FileText,
   ZapOff,
 } from "lucide-react";
 import { ActionButton } from "@/design-system/ActionButton";
@@ -25,7 +24,11 @@ import {
   type DeadZoneCapsuleState,
 } from "./capsuleManager";
 import { DeadZoneCapsuleCard } from "./DeadZoneCapsuleCard";
+import type { DossierBuildInput } from "./dossierBuilder";
 import { EmergencySosPanel } from "./EmergencySosPanel";
+import { FieldDossierCard } from "./FieldDossierCard";
+
+const LazyFieldDossierSheet = lazy(() => import("./FieldDossierSheet"));
 
 function createInitialCapsuleState(
   origin: string,
@@ -108,6 +111,7 @@ export function OfflineVaultPage() {
   const pendingOpsCount = useConnectivityStore((state) => state.pendingOpsCount);
   const roomCode = useRoomStore((state) => state.roomCode);
 
+  const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
   const trailMode = usePreferencesStore((state) => state.trailMode);
   const toggleTrailMode = usePreferencesStore((state) => state.toggleTrailMode);
   const highContrast = usePreferencesStore((state) => state.highContrast);
@@ -117,6 +121,11 @@ export function OfflineVaultPage() {
 
   const [breadcrumbs, setBreadcrumbs] = useState<GpsBreadcrumbRecord[]>([]);
   const [dossierVerified, setDossierVerified] = useState<boolean>(false);
+  const [dossierSheetMounted, setDossierSheetMounted] = useState<boolean>(false);
+  const [dossierSheetOpen, setDossierSheetOpen] = useState<boolean>(false);
+  const [lastExportedFilename, setLastExportedFilename] = useState<string | null>(
+    null
+  );
   const [isPreparing, setIsPreparing] = useState<boolean>(false);
   const [capsuleState, setCapsuleState] = useState<DeadZoneCapsuleState>(() =>
     createInitialCapsuleState(origin, destination, roomCode)
@@ -215,6 +224,78 @@ export function OfflineVaultPage() {
       setCapsuleState(updated);
     } finally {
       setIsPreparing(false);
+    }
+  };
+
+  const dossierBuildInput = useMemo<Omit<DossierBuildInput, "options">>(
+    () => ({
+      origin,
+      destination,
+      corridorId: activeCorridorId,
+      days,
+      travelers,
+      budgetInr,
+      profile,
+      travelMonth,
+      departureHour,
+      roomCode,
+      constraintReport,
+      proactiveReport,
+      routePlan,
+      itineraryDetails,
+    }),
+    [
+      origin,
+      destination,
+      activeCorridorId,
+      days,
+      travelers,
+      budgetInr,
+      profile,
+      travelMonth,
+      departureHour,
+      roomCode,
+      constraintReport,
+      proactiveReport,
+      routePlan,
+      itineraryDetails,
+    ]
+  );
+
+  const handleOpenDossierSheet = (): void => {
+    setDossierSheetMounted(true);
+    setDossierSheetOpen(true);
+  };
+
+  const markDossierReadiness = (): void => {
+    setDossierVerified(true);
+    void evaluateDeadZoneCapsule({
+      origin,
+      destination,
+      roomCode,
+      trailMode,
+      highContrast,
+      dossierVerified: true,
+    })
+      .then((evaluated) => {
+        setCapsuleState(evaluated);
+      })
+      .catch(() => {});
+  };
+
+  const handleDossierExported = (filename: string): void => {
+    setLastExportedFilename(filename);
+    markDossierReadiness();
+  };
+
+  const handlePrintOffline = (): void => {
+    markDossierReadiness();
+    if (typeof window !== "undefined" && typeof window.print === "function") {
+      try {
+        window.print();
+      } catch {
+        // Ignore restricted WebView print errors gracefully.
+      }
     }
   };
 
@@ -352,51 +433,48 @@ export function OfflineVaultPage() {
         </div>
       </EditorialCard>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <EditorialCard as="article" tone="parchment" padding="md">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2 text-[#1B5E3F]">
-              <FileText
-                className="h-4 w-4 shrink-0"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <h2 className="font-serif text-base font-semibold text-[#132625]">
-                Offline Field Dossier PDF
-              </h2>
-            </div>
-            <StatusBadge tone="neutral" size="sm">
-              Next: 7A
-            </StatusBadge>
-          </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#3B5250]">
-            Preview and save a printable A4 brief with corridor backups,
-            schedules, crew notes, and emergency helplines for paper carry.
-          </p>
-        </EditorialCard>
+      <FieldDossierCard
+        buildInput={dossierBuildInput}
+        lastExportedFilename={lastExportedFilename}
+        onOpenSheet={handleOpenDossierSheet}
+        onPrintOffline={handlePrintOffline}
+      />
 
-        <EditorialCard as="article" tone="parchment" padding="md">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2 text-[#1B5E3F]">
-              <Compass
-                className="h-4 w-4 shrink-0"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <h2 className="font-serif text-base font-semibold text-[#132625]">
-                Hill Phrasebook & Utilities
-              </h2>
-            </div>
-            <StatusBadge tone="neutral" size="sm">
-              Next: 7B
-            </StatusBadge>
+      <EditorialCard as="article" tone="parchment" padding="md">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2 text-[#1B5E3F]">
+            <Compass
+              className="h-4 w-4 shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <h2 className="font-serif text-base font-semibold text-[#132625]">
+              Hill Phrasebook & Utilities
+            </h2>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#3B5250]">
-            Offline Nepali, Bangla, and Hindi road phrases, sunrise golden
-            windows, and last reliable ATM or fuel waypoint guides.
-          </p>
-        </EditorialCard>
-      </div>
+          <StatusBadge tone="neutral" size="sm">
+            Next: 7B
+          </StatusBadge>
+        </div>
+        <p className="mt-1.5 text-xs leading-relaxed text-[#3B5250]">
+          Offline Nepali, Bangla, and Hindi road phrases, sunrise golden
+          windows, and last reliable ATM or fuel waypoint guides.
+        </p>
+      </EditorialCard>
+
+      {dossierSheetMounted ? (
+        <Suspense fallback={null}>
+          <LazyFieldDossierSheet
+            open={dossierSheetOpen}
+            onOpenChange={setDossierSheetOpen}
+            buildInput={dossierBuildInput}
+            displayCurrency={displayCurrency}
+            isOnline={isOnline}
+            onDossierExported={handleDossierExported}
+            onTriggerPrintFallback={handlePrintOffline}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

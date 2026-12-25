@@ -140,3 +140,4 @@
 | 117 | 18:52 | Sub-Phase 5D: Fair Meet-Up solver (F06) in Crew Hub | Added meetupSolver, FairMeetupPanel, 11 tests; wired CrewHubPage, meetup API helper | 15 hubs, minimax vs total-drive, offline fallback, STOP_VOTE & origin links |
 | 118 | 19:04 | Sub-Phase 6A: Permit & Checkpost Desk (F28) end-to-end | Added permit_engine, models, 2 API routes, PermitDeskPage, fallback, 22 tests | Deterministic ruleset, non-Aadhaar trap, dynamic syncEngine, zero jargon |
 | 119 | 19:14 | Sub-Phase 6B: Offline Vault capsule and GPS SOS | Added offline-vault module, 5-step capsule, SOS panel, VaultRoute, 12 tests | 50-pt breadcrumbs, Haversine trauma lookup, SOS_OFFLINE_PING, Trail Mode static |
+| 120 | 19:21 | Sub-Phase 7A: Field Dossier PDF sheet and print fallback | Added dossierBuilder, Sheet, Card, VaultPage wiring, 11 Vitest tests | Exact F26 schema, zero VPA, lazy sheet, print view, capsule sync |
