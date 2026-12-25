@@ -99,3 +99,46 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* GPU-only warm parchment shimmer skeleton */
+@keyframes pothik-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.pothik-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--pothik-parchment, #F1ECE1);
+}
+
+.pothik-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(251, 249, 244, 0.72) 50%,
+    transparent 100%
+  );
+  animation: pothik-shimmer 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+[data-trail-mode="true"] .pothik-shimmer::after {
+  animation: none;
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pothik-shimmer::after {
+    animation: none;
+    display: none;
+  }
+}
