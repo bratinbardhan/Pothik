@@ -149,3 +149,4 @@
 | 126 | 23:06 | Sub-Phase 10A: solar calc, waypoints, ring, WhatsApp SOS, QR, v3 health | Updated health, cors, Vault cards, Crew QR; added solar, waypoints, tests | Zero-API NOAA math, 29 waypoints, Trail-safe ring, offline room QR |
 | 127 | 23:37 | Sub-Phase 10B: Playwright 360px offline E2E and GitHub Actions CI | Added playwright config, 5 E2E specs, ci.yml; excluded e2e in vitest | Mocked API/tiles, real IndexedDB reload, zero-storage UPI, 3-job CI |
 | 128 | 00:11 | Sub-Phase 11A: Capacitor 7 plugins, back stack, native bridge | Updated pkg, bridge, sheet, dossier, gps, UPI, tests; added overlayBackStack | 9 official plugins, LIFO back nav, dynamic imports, zero VPA storage |
+| 129 | 00:20 | Sub-Phase 11B: Android manifest, signing, assets, release guide | Updated AndroidManifest, build.gradle, theme XML, .gitignore; added SVGs, MOBILE_RELEASE | API 30+ UPI queries, env-var signing, #FBF9F4/#1B5E3F theme, keystore ignores |
