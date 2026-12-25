@@ -147,3 +147,4 @@
 | 124 | 19:55 | Sub-Phase 9A: V3 E2E journeys, backend parity, release-gate script | Added backend E2E parity suite, AppRouter journeys, audit_v3_release_gates.py | Zero prod edits, offline mocked, zero VPA/emojis, 6 release gates |
 | 125 | 20:16 | Sub-Phase 9B: V3 deployment configs, README, release & runbook docs | Added vercel.json, apps/web/vercel.json, render.yaml, V3 docs; updated README | SPA rewrites, /sw.js no-cache, ALLOWED_ORIGINS parity, zero source edits |
 | 126 | 23:06 | Sub-Phase 10A: solar calc, waypoints, ring, WhatsApp SOS, QR, v3 health | Updated health, cors, Vault cards, Crew QR; added solar, waypoints, tests | Zero-API NOAA math, 29 waypoints, Trail-safe ring, offline room QR |
+| 127 | 23:37 | Sub-Phase 10B: Playwright 360px offline E2E and GitHub Actions CI | Added playwright config, 5 E2E specs, ci.yml; excluded e2e in vitest | Mocked API/tiles, real IndexedDB reload, zero-storage UPI, 3-job CI |

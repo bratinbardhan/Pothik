@@ -109,6 +109,7 @@ export default function ProactiveBypassSheet({
       onOpenChange={onOpenChange}
       title="Weather Disruption & Proposed Bypass"
       description="Review corridor impact, buffer time, and fare delta before confirming any route change."
+      initialSnapPoint={1}
       footer={footer}
     >
       <div className="flex flex-col gap-4">

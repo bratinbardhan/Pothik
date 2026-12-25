@@ -15,5 +15,6 @@ export default defineConfig({
     globals: false,
     maxWorkers: 4,
     include: ["src/**/*.test.{ts,tsx}"],
+    exclude: ["node_modules", "dist", "e2e/**"],
   },
 });

@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { triggerLightTick } from "./haptics";
 
-export const MOBILE_SHEET_SNAP_POINTS = [0.25, 0.55, 0.9] as const;
+export const MOBILE_SHEET_SNAP_POINTS = [0.25, 0.55, 1] as const;
 
 export type SheetSnapPoint = number | string;
 
@@ -88,12 +88,12 @@ export function TactileBottomSheet({
   const sheetInner = (
     <>
       {!isDesktop ? (
-        <div className="flex justify-center pt-3 pb-1.5" aria-hidden="true">
+        <div className="flex shrink-0 justify-center pt-3 pb-1.5" aria-hidden="true">
           <div className="h-1.5 w-11 rounded-full bg-[#132625]/20" />
         </div>
       ) : null}
 
-      <div className="flex items-start justify-between gap-3 border-b border-[#132625]/12 px-5 py-3.5">
+      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#132625]/12 px-5 py-3.5">
         <div className="min-w-0 flex-1 space-y-0.5">
           <Drawer.Title className="font-serif text-lg font-semibold text-[#132625] leading-snug">
             {title}
@@ -121,14 +121,14 @@ export function TactileBottomSheet({
         ) : null}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
 
       {footer ? (
-        <div className="border-t border-[#132625]/12 bg-[#F1ECE1]/60 px-5 py-3 safe-pb">
+        <div className="shrink-0 border-t border-[#132625]/12 bg-[#FBF9F4] px-5 py-3 safe-pb">
           {footer}
         </div>
       ) : (
-        <div className="safe-pb" aria-hidden="true" />
+        <div className="shrink-0 safe-pb" aria-hidden="true" />
       )}
     </>
   );
@@ -175,7 +175,7 @@ export function TactileBottomSheet({
           data-testid="tactile-sheet-content"
           data-sheet-layout="mobile-sheet"
           className={cn(
-            "fixed right-0 bottom-0 left-0 z-50 flex max-h-[92dvh] flex-col rounded-t-2xl border-t border-[#132625]/15 bg-[#FBF9F4] text-[#132625] outline-none",
+            "fixed right-0 bottom-0 left-0 z-50 flex max-h-[90dvh] flex-col overflow-hidden rounded-t-2xl border-t border-[#132625]/15 bg-[#FBF9F4] text-[#132625] outline-none",
             className
           )}
         >
