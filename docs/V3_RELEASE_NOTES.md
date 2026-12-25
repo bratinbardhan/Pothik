@@ -29,7 +29,7 @@
 | Check | Verified Baseline |
 | :--- | :--- |
 | Backend pytest suite (`backend/tests/`) | `102` tests passing (isolated `tmp_path` SQLite, zero live network) |
-| Frontend Vitest suite (`apps/web`) | `281` tests across `26` suites (`258` across 25 suites + `23` in `nativeBridge.test.ts`) |
+| Frontend Vitest suite (`apps/web`) | `293` tests across `26` suites (`258` across 25 suites + `23` in `nativeBridge.test.ts`) |
 | Playwright mobile & offline E2E (`apps/web/e2e/`) | `5` tests (`360x800` Chromium, real IndexedDB offline reload, zero-storage UPI) |
 | CI/CD pipeline ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) | `3` jobs (`backend-tests`, `frontend-build-and-audits`, `playwright-mobile-e2e`) |
 | TypeScript check (`apps/web`) | `tsc --noEmit` (`0` errors, `strict: true`) |

@@ -114,7 +114,7 @@ npm run dev
 Automated CI runs in [.github/workflows/ci.yml](.github/workflows/ci.yml) across 3 jobs (`backend-tests`, `frontend-build-and-audits`, and `playwright-mobile-e2e`). Baseline metrics verified for `v3.0.0`:
 
 - **Backend pytest:** `102` offline tests passing (isolated `tmp_path` SQLite, zero live network).
-- **Frontend Vitest:** `281` tests across `26` suites (`258` across 25 suites + `23` in `nativeBridge.test.ts`).
+- **Frontend Vitest:** `293` tests across `26` suites (`258` across 25 suites + `23` in `nativeBridge.test.ts`).
 - **Playwright E2E:** `5` real-browser `360x800` mobile & offline tests (`apps/web/e2e/mobile-and-offline.spec.ts`).
 - **Bundle & Invariants:** `6/6` release gates (`< 120 KB` gz initial JS, `10/10` deferred chunks) and `0` strict invariant violations.
 
