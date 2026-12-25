@@ -4,7 +4,6 @@ import {
   useEffect,
   useMemo,
   useState,
-  type FormEvent,
 } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -13,7 +12,6 @@ import {
   Minus,
   Plus,
   Search,
-  Sparkles,
 } from "lucide-react";
 import { isApiClientError, pothikApi } from "@/api/client";
 import type {
@@ -38,16 +36,15 @@ import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { useTripStore } from "@/store/useTripStore";
 import { cn } from "@/utils/cn";
 import { formatDisplayMoney } from "@/utils/money";
-import { normalizeTravelerProfile } from "@/utils/urlSync";
 import { AltitudeAmsChart } from "./AltitudeAmsChart";
 import { FareBenchmarkCard } from "./FareBenchmarkCard";
 import {
   departureHourToFloat,
-  fromBackendFoodPref,
   toBackendFoodPref,
   type SuggestedFixAction,
   type TripFixContext,
 } from "./fixMapper";
+import { HotPicksStrip } from "./HotPicksStrip";
 import {
   computeCostBreakdown,
   mergeReplanPreservingLockedDays,
@@ -66,6 +63,7 @@ import {
   REGIONAL_CORRIDOR_PRESETS,
   type RegionalCorridorPreset,
 } from "./regionalPresets";
+import { VibePromptCard } from "./VibePromptCard";
 
 const LazyExplainableRuleSheet = lazy(() => import("./ExplainableRuleSheet"));
 const LazyCostBreakdownSheet = lazy(() => import("./CostBreakdownSheet"));
@@ -286,13 +284,6 @@ export function TripStudioPage() {
   const setPlanningStatus = useTripStore((state) => state.setPlanningStatus);
 
   const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
-
-  const [vibePrompt, setVibePrompt] = useState("");
-  const [isParsingVibe, setIsParsingVibe] = useState(false);
-  const [vibeFeedback, setVibeFeedback] = useState<{
-    tone: "emerald" | "advisory";
-    message: string;
-  } | null>(null);
 
   const [budgetResponse, setBudgetResponse] =
     useState<BudgetOptionsResponse | null>(null);
@@ -546,7 +537,6 @@ export function TripStudioPage() {
 
   const handleApplyPreset = (preset: RegionalCorridorPreset) => {
     void triggerLightTick();
-    setVibeFeedback(null);
     setTripParams({
       origin: preset.origin,
       destination: preset.destination,
@@ -562,74 +552,6 @@ export function TripStudioPage() {
   const handleSwapEndpoints = () => {
     void triggerLightTick();
     setTripParams({ origin: destination, destination: origin });
-  };
-
-  const handleParseVibe = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmed = vibePrompt.trim();
-    if (trimmed.length === 0 || isParsingVibe) {
-      return;
-    }
-
-    setIsParsingVibe(true);
-    setVibeFeedback(null);
-
-    try {
-      const response = await pothikApi.parseVibePlan({
-        prompt: trimmed,
-        origin,
-        days,
-        travelers,
-        budget_inr: budgetInr,
-        age_group: profile,
-        food_pref: toBackendFoodPref(diet),
-        travel_month: travelMonth,
-        departure_hour: departureHourToFloat(departureHour),
-      });
-
-      const parsed = response.parsed_intent ?? response.parsed;
-      const nextProfile = normalizeTravelerProfile(parsed.age_group);
-      const nextBudget = parsed.total_budget_inr || parsed.budget_inr;
-
-      setTripParams({
-        origin: parsed.origin || origin,
-        destination: parsed.target_destination ?? destination,
-        days: parsed.days,
-        travelers: parsed.travelers,
-        budgetInr: nextBudget,
-        profile: nextProfile ?? profile,
-        diet: fromBackendFoodPref(parsed.food_pref),
-      });
-
-      if (response.options.length > 0) {
-        setBudgetResponse({
-          query: {
-            origin: parsed.origin || origin,
-            destination: parsed.target_destination ?? destination,
-            days: parsed.days,
-            travelers: parsed.travelers,
-            budget_inr: nextBudget,
-          },
-          options: response.options,
-          budget_fit: response.budget_fit,
-          requested_destination_fit: response.requested_destination_fit,
-          within_budget_alternatives: response.within_budget_alternatives,
-        });
-      }
-
-      void triggerSuccessPulse();
-      setVibeFeedback({
-        tone: "emerald",
-        message: `Updated trip to ${parsed.origin || origin} to ${parsed.target_destination ?? destination} for ${parsed.days} days and ${parsed.travelers} travelers.`,
-      });
-    } catch (err) {
-      const message = isApiClientError(err)
-        ? err.userMessage
-        : "Could not read your trip description right now. Adjust the controls below manually.";
-      setVibeFeedback({ tone: "advisory", message });
-    } finally {
-      setIsParsingVibe(false);
-    }
   };
 
   const handleApplyFix = (fix: SuggestedFixAction) => {
@@ -828,7 +750,7 @@ export function TripStudioPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 overflow-x-clip">
       <SectionHeader
         as="h1"
         eyebrow="01 · Trip Studio"
@@ -893,58 +815,7 @@ export function TripStudioPage() {
             </div>
           </EditorialCard>
 
-          <EditorialCard
-            tone="canvas"
-            padding="md"
-            aria-label="Plain-language trip intake"
-          >
-            <form onSubmit={(event) => void handleParseVibe(event)} className="space-y-3">
-              <label
-                htmlFor="vibe-prompt-input"
-                className="flex items-center gap-1.5 font-mono text-xs font-medium uppercase tracking-wider text-[#3B5250]"
-              >
-                <Sparkles
-                  className="h-3.5 w-3.5 text-[#9A5B10]"
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
-                Describe Your Trip
-              </label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  id="vibe-prompt-input"
-                  type="text"
-                  value={vibePrompt}
-                  onChange={(event) => setVibePrompt(event.target.value)}
-                  placeholder="4 friends from Siliguri to Darjeeling for 3 days under 20000"
-                  className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#132625]/15 bg-[#FFFFFF] px-3 py-2 text-sm text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
-                />
-                <ActionButton
-                  type="submit"
-                  variant="secondary"
-                  loading={isParsingVibe}
-                  loadingLabel="Reading..."
-                  disabled={vibePrompt.trim().length === 0}
-                  className="shrink-0"
-                >
-                  Parse Vibe
-                </ActionButton>
-              </div>
-              {vibeFeedback ? (
-                <p
-                  role="status"
-                  className={cn(
-                    "text-xs leading-relaxed",
-                    vibeFeedback.tone === "emerald"
-                      ? "text-[#1B5E3F]"
-                      : "text-[#9A5B10]"
-                  )}
-                >
-                  {vibeFeedback.message}
-                </p>
-              ) : null}
-            </form>
-          </EditorialCard>
+          <VibePromptCard onBudgetOptions={setBudgetResponse} />
 
           <EditorialCard
             tone="canvas"
@@ -1389,6 +1260,8 @@ export function TripStudioPage() {
           </section>
         </div>
       </div>
+
+      <HotPicksStrip />
 
       <section
         aria-label="Regional Corridor Intelligence"

@@ -30,6 +30,7 @@ import { FieldDossierCard } from "./FieldDossierCard";
 import { HillPhrasebookPanel } from "./HillPhrasebookPanel";
 import { HillUtilitiesPanel } from "./HillUtilitiesPanel";
 import { MicroWaypointsPanel } from "./MicroWaypointsPanel";
+import { SurvivalModePanel } from "./SurvivalModePanel";
 
 const LazyFieldDossierSheet = lazy(() => import("./FieldDossierSheet"));
 
@@ -347,6 +348,8 @@ export function OfflineVaultPage() {
         isPreparing={isPreparing}
         onPrepareCapsule={handlePrepareCapsule}
       />
+
+      <SurvivalModePanel breadcrumbs={breadcrumbs} />
 
       <EmergencySosPanel
         breadcrumbs={breadcrumbs}

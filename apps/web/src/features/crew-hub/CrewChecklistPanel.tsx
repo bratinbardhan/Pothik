@@ -1,11 +1,16 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { CheckSquare, Plus, ShieldCheck, Square } from "lucide-react";
 import type { RoomChecklistItem } from "@/api/types";
 import { ActionButton } from "@/design-system/ActionButton";
 import { EditorialCard } from "@/design-system/EditorialCard";
 import { triggerLightTick } from "@/design-system/haptics";
+import { useShouldDisableMotion } from "@/design-system/motion";
 import { StatusBadge } from "@/design-system/StatusBadge";
+import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { cn } from "@/utils/cn";
+
+const SWIPE_CHECK_THRESHOLD_PX = 56;
+const SWIPE_MAX_DRAG_PX = 88;
 
 export const REGIONAL_ESSENTIAL_ITEMS: readonly Omit<
   RoomChecklistItem,
@@ -61,6 +66,167 @@ function prettifyKeyLabel(key: string): string {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+interface SwipeChecklistRowProps {
+  item: RoomChecklistItem;
+  disableMotion: boolean;
+  onToggleItem: (item: RoomChecklistItem, nextChecked: boolean) => void;
+}
+
+function SwipeChecklistRow({
+  item,
+  disableMotion,
+  onToggleItem,
+}: SwipeChecklistRowProps) {
+  const startXRef = useRef<number | null>(null);
+  const startYRef = useRef<number | null>(null);
+  const dragDxRef = useRef<number>(0);
+  const swipingRef = useRef<boolean>(false);
+  const suppressClickRef = useRef<boolean>(false);
+
+  const [dragDx, setDragDx] = useState(0);
+
+  const resetGesture = (): void => {
+    startXRef.current = null;
+    startYRef.current = null;
+    dragDxRef.current = 0;
+    swipingRef.current = false;
+    setDragDx(0);
+  };
+
+  const handlePointerDown = (event: PointerEvent<HTMLLIElement>): void => {
+    if (event.pointerType === "mouse" && event.button !== 0) {
+      return;
+    }
+    suppressClickRef.current = false;
+    startXRef.current = event.clientX;
+    startYRef.current = event.clientY;
+    dragDxRef.current = 0;
+    swipingRef.current = false;
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLLIElement>): void => {
+    if (startXRef.current === null) {
+      return;
+    }
+    const rawDx = event.clientX - startXRef.current;
+    const rawDy =
+      startYRef.current !== null ? event.clientY - startYRef.current : 0;
+
+    if (
+      !swipingRef.current &&
+      Math.abs(rawDy) > 16 &&
+      Math.abs(rawDy) > Math.abs(rawDx)
+    ) {
+      resetGesture();
+      return;
+    }
+
+    const nextDx = Math.min(SWIPE_MAX_DRAG_PX, Math.max(0, rawDx));
+    dragDxRef.current = nextDx;
+    if (nextDx > 6) {
+      swipingRef.current = true;
+    }
+    if (!disableMotion) {
+      setDragDx(nextDx);
+    }
+  };
+
+  const handlePointerUp = (): void => {
+    if (startXRef.current === null) {
+      return;
+    }
+    const finalDx = dragDxRef.current;
+    resetGesture();
+
+    if (finalDx >= SWIPE_CHECK_THRESHOLD_PX) {
+      suppressClickRef.current = true;
+      void triggerLightTick();
+      onToggleItem(item, !item.checked);
+    }
+  };
+
+  const handleButtonClick = (): void => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    void triggerLightTick();
+    onToggleItem(item, !item.checked);
+  };
+
+  const showReveal = !disableMotion && dragDx > 0;
+
+  return (
+    <li
+      data-testid={`checklist-swipe-row-${item.id}`}
+      data-swipe-static={disableMotion ? "true" : "false"}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={resetGesture}
+      className="relative overflow-hidden rounded-lg touch-pan-y"
+    >
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-0 flex items-center bg-[#1B5E3F] px-3 text-xs font-semibold text-[#FBF9F4] transition-opacity duration-150",
+          showReveal ? "opacity-100" : "opacity-0"
+        )}
+      >
+        Toggle Check
+      </div>
+
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={item.checked}
+        onClick={handleButtonClick}
+        style={
+          showReveal ? { transform: `translateX(${dragDx}px)` } : undefined
+        }
+        className={cn(
+          "relative flex min-h-[44px] w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+          item.checked
+            ? "border-[#1B5E3F]/30 bg-[#FFFFFF]"
+            : "border-[#132625]/12 bg-[#FBF9F4] hover:border-[#132625]/25"
+        )}
+      >
+        {item.checked ? (
+          <CheckSquare
+            className="h-5 w-5 shrink-0 text-[#1B5E3F]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+        ) : (
+          <Square
+            className="h-5 w-5 shrink-0 text-[#3B5250]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+        )}
+        <span
+          className={cn(
+            "min-w-0 flex-1 text-sm leading-snug",
+            item.checked
+              ? "text-[#3B5250] line-through"
+              : "font-medium text-[#132625]"
+          )}
+        >
+          {item.label}
+        </span>
+        {item.priority === "Mandatory" ? (
+          <StatusBadge
+            tone={item.checked ? "verified" : "advisory"}
+            size="sm"
+          >
+            Mandatory
+          </StatusBadge>
+        ) : null}
+      </button>
+    </li>
+  );
+}
+
 export function CrewChecklistPanel({
   items,
   checklistState,
@@ -68,6 +234,9 @@ export function CrewChecklistPanel({
   onAddItem,
   onLoadRegionalEssentials,
 }: CrewChecklistPanelProps) {
+  const shouldDisableMotion = useShouldDisableMotion();
+  const reduceMotion = usePreferencesStore((state) => state.reduceMotion);
+  const swipeStatic = shouldDisableMotion || reduceMotion;
   const [draftLabel, setDraftLabel] = useState("");
   const [draftError, setDraftError] = useState<string | null>(null);
 
@@ -226,60 +395,14 @@ export function CrewChecklistPanel({
 
       {mergedItems.length > 0 ? (
         <ul className="mt-4 flex flex-col gap-2">
-          {mergedItems.map((item) => {
-            const nextChecked = !item.checked;
-            return (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={item.checked}
-                  onClick={() => {
-                    void triggerLightTick();
-                    onToggleItem(item, nextChecked);
-                  }}
-                  className={cn(
-                    "flex min-h-[44px] w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
-                    item.checked
-                      ? "border-[#1B5E3F]/25 bg-[#1B5E3F]/[0.06]"
-                      : "border-[#132625]/12 bg-[#F1ECE1]/45 hover:border-[#132625]/25"
-                  )}
-                >
-                  {item.checked ? (
-                    <CheckSquare
-                      className="h-5 w-5 shrink-0 text-[#1B5E3F]"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Square
-                      className="h-5 w-5 shrink-0 text-[#3B5250]"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span
-                    className={cn(
-                      "min-w-0 flex-1 text-sm leading-snug",
-                      item.checked
-                        ? "text-[#3B5250] line-through"
-                        : "font-medium text-[#132625]"
-                    )}
-                  >
-                    {item.label}
-                  </span>
-                  {item.priority === "Mandatory" ? (
-                    <StatusBadge
-                      tone={item.checked ? "verified" : "advisory"}
-                      size="sm"
-                    >
-                      Mandatory
-                    </StatusBadge>
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
+          {mergedItems.map((item) => (
+            <SwipeChecklistRow
+              key={item.id}
+              item={item}
+              disableMotion={swipeStatic}
+              onToggleItem={onToggleItem}
+            />
+          ))}
         </ul>
       ) : null}
     </EditorialCard>

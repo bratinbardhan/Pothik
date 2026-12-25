@@ -217,6 +217,9 @@ export function CrewHubPage() {
   const [joinCodeInput, setJoinCodeInput] = useState("");
   const [joinName, setJoinName] = useState(guestName);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [isRefreshingCrew, setIsRefreshingCrew] = useState(false);
+
+  const pullStartYRef = useRef<number | null>(null);
 
   const checklistItemsRef = useRef<RoomChecklistItem[]>(checklistItems);
   checklistItemsRef.current = checklistItems;
@@ -790,6 +793,42 @@ export function CrewHubPage() {
     void flushAllPendingOps({ force: true });
   };
 
+  const handlePullRefreshCrew = async (): Promise<void> => {
+    if (isRefreshingCrew) {
+      return;
+    }
+    setIsRefreshingCrew(true);
+    try {
+      await flushAllPendingOps({ force: true });
+      if (
+        activeRoomCode &&
+        useConnectivityStore.getState().isOnline &&
+        typeof pothikApi.getRoom === "function"
+      ) {
+        try {
+          const remote = await pothikApi.getRoom(activeRoomCode);
+          if (remote) {
+            const pending = await getPendingOps({
+              roomCode: activeRoomCode,
+              status: "pending",
+            });
+            const merged = mergeRoomSnapshotWithPendingOps(remote, pending);
+            await saveCachedRoom(activeRoomCode, merged);
+            setChecklistItems((prev) =>
+              deriveChecklistItemsFromSnapshot(merged, prev)
+            );
+            applyRoomSnapshot(merged);
+          }
+        } catch {
+          // Keep cached room intact if refresh fails offline.
+        }
+      }
+      void triggerSuccessPulse();
+    } finally {
+      setIsRefreshingCrew(false);
+    }
+  };
+
   const handleSwitchRoom = (): void => {
     void triggerLightTick();
     setUpiSheetOpen(false);
@@ -1090,6 +1129,51 @@ export function CrewHubPage() {
             >
               Sync Now
             </ActionButton>
+
+            <button
+              type="button"
+              data-testid="crew-pull-sync-btn"
+              aria-label="Pull or tap to refresh crew room"
+              disabled={isRefreshingCrew}
+              onClick={() => {
+                void handlePullRefreshCrew();
+              }}
+              onPointerDown={(event) => {
+                pullStartYRef.current = event.clientY;
+              }}
+              onPointerUp={(event) => {
+                const startY = pullStartYRef.current;
+                pullStartYRef.current = null;
+                if (startY !== null && event.clientY - startY >= 48) {
+                  void handlePullRefreshCrew();
+                }
+              }}
+              onPointerCancel={() => {
+                pullStartYRef.current = null;
+              }}
+              className={cn(
+                "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] disabled:opacity-60",
+                pendingOpsCount > 0
+                  ? "border-[#C97A1B]/35 bg-[#C97A1B]/12 text-[#9A5B10]"
+                  : "border-[#1B5E3F]/30 bg-[#FBF9F4] text-[#1B5E3F] hover:bg-[#1B5E3F]/[0.06]"
+              )}
+            >
+              <RefreshCw
+                className={cn(
+                  "h-3.5 w-3.5 shrink-0",
+                  isRefreshingCrew && "motion-safe:animate-spin"
+                )}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>
+                {isRefreshingCrew
+                  ? "Refreshing"
+                  : pendingOpsCount > 0
+                    ? "Sync Pending"
+                    : "Room Synced"}
+              </span>
+            </button>
 
             <ActionButton
               variant="ghost"
