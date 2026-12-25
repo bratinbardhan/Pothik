@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#1B5E3F</color>
+    <color name="colorPrimaryDark">#FBF9F4</color>
+    <color name="colorAccent">#C97A1B</color>
+
+    <color name="pothik_cream">#FBF9F4</color>
+    <color name="pothik_parchment">#F1ECE1</color>
+    <color name="pothik_slate">#132625</color>
+    <color name="pothik_emerald">#1B5E3F</color>
+    <color name="pothik_brass">#C97A1B</color>
+</resources>

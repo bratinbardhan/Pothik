@@ -1,0 +1,144 @@
+:root {
+  /* Canonical 60-30-10 Himalayan Editorial Palette */
+  --pothik-canvas: #FBF9F4;
+  --pothik-parchment: #F1ECE1;
+  --pothik-print-ground: #FFFFFF;
+  --pothik-ink: #132625;
+  --pothik-muted: #3B5250;
+  --pothik-hairline: rgba(19, 38, 37, 0.12);
+  --pothik-hairline-strong: rgba(19, 38, 37, 0.22);
+  --pothik-emerald: #1B5E3F;
+  --pothik-emerald-tint: rgba(27, 94, 63, 0.10);
+  --pothik-muga: #C97A1B;
+  --pothik-muga-dark: #9A5B10;
+  --pothik-muga-tint: rgba(201, 122, 27, 0.12);
+  --pothik-vermilion: #B83227;
+  --pothik-vermilion-tint: rgba(184, 50, 39, 0.10);
+
+  /* Typography */
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-body: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Device Safe-Area Insets */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+@theme inline {
+  --color-canvas: var(--pothik-canvas);
+  --color-parchment: var(--pothik-parchment);
+  --color-print-ground: var(--pothik-print-ground);
+  --color-ink: var(--pothik-ink);
+  --color-muted: var(--pothik-muted);
+  --color-hairline: var(--pothik-hairline);
+  --color-hairline-strong: var(--pothik-hairline-strong);
+  --color-emerald: var(--pothik-emerald);
+  --color-emerald-tint: var(--pothik-emerald-tint);
+  --color-muga: var(--pothik-muga);
+  --color-muga-dark: var(--pothik-muga-dark);
+  --color-muga-tint: var(--pothik-muga-tint);
+  --color-vermilion: var(--pothik-vermilion);
+  --color-vermilion-tint: var(--pothik-vermilion-tint);
+
+  --font-serif: var(--font-display);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
+}
+
+@layer utilities {
+  .safe-pt {
+    padding-top: var(--safe-top);
+  }
+
+  .safe-pb {
+    padding-bottom: var(--safe-bottom);
+  }
+
+  .safe-px {
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* High-contrast surface overrides for bright mountain glare */
+[data-high-contrast="true"] {
+  --pothik-canvas: #FFFFFF;
+  --pothik-parchment: #FFFFFF;
+  --pothik-ink: #0B1716;
+  --pothik-muted: #132625;
+  --pothik-hairline: #132625;
+  --pothik-hairline-strong: #0B1716;
+}
+
+/* Battery-saver Trail Mode pauses CSS transitions and animations */
+[data-trail-mode="true"] *,
+[data-trail-mode="true"] *::before,
+[data-trail-mode="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* GPU-only warm parchment shimmer skeleton */
+@keyframes pothik-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.pothik-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--pothik-parchment, #F1ECE1);
+}
+
+.pothik-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(251, 249, 244, 0.72) 50%,
+    transparent 100%
+  );
+  animation: pothik-shimmer 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+[data-trail-mode="true"] .pothik-shimmer::after {
+  animation: none;
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pothik-shimmer::after {
+    animation: none;
+    display: none;
+  }
+}

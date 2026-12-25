@@ -1,0 +1,42 @@
+{
+  "id": "/plan",
+  "name": "Pothik — Hill & Local Travel Companion",
+  "short_name": "Pothik",
+  "description": "Offline-first adaptive travel companion for North Bengal, Dooars, and Sikkim.",
+  "start_url": "/plan",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FBF9F4",
+  "theme_color": "#1B5E3F",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "categories": ["travel", "navigation", "utilities"],
+  "shortcuts": [
+    {
+      "name": "Trip Studio",
+      "short_name": "Plan",
+      "url": "/plan"
+    },
+    {
+      "name": "Live Map Cockpit",
+      "short_name": "Live Map",
+      "url": "/live"
+    },
+    {
+      "name": "Crew Hub",
+      "short_name": "Crew",
+      "url": "/crew"
+    },
+    {
+      "name": "Permit Desk",
+      "short_name": "Permits",
+      "url": "/permits"
+    },
+    {
+      "name": "Offline Vault",
+      "short_name": "Vault",
+      "url": "/vault"
+    }
+  ]
+}

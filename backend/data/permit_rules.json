@@ -1,0 +1,391 @@
+{
+  "schema_version": "3.0",
+  "region": "North Bengal, Dooars & Sikkim",
+  "last_verified_season": "2026-2027",
+  "id_policy_summary": {
+    "aadhaar_warning": "Aadhaar alone is NOT accepted for Sikkim Protected Area Permits (Nathula, Tsomgo, Lachen, Lachung, Gurudongmar). Always carry original physical government IDs.",
+    "accepted_primary_ids": ["Voter ID", "Passport", "Driving License"],
+    "min_passport_photos": 2,
+    "child_under_18_guidance": "Minors require an original Birth Certificate or School Photo ID accompanied by a parent's accepted primary ID and passport-size photographs.",
+    "photocopy_tip": "Carry at least 2 clear photocopies per destination permit; hill checkposts frequently have limited printing access."
+  },
+  "destinations": [
+    {
+      "destination_id": "tsomgo_lake",
+      "name": "Tsomgo Lake & Baba Mandir",
+      "state": "Sikkim",
+      "elevation_m": 3753,
+      "permit_type": "PAP",
+      "lead_time_hours": 24,
+      "cutoff_submission_time_ist": "15:00",
+      "closed_weekdays": [],
+      "monsoon_closed_months": [],
+      "monsoon_closure_window": null,
+      "checkpost_hub": "Rangpo Checkpost",
+      "wb_sk_vehicle_handoff_required": true,
+      "traveler_rules": {
+        "indian_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Voter ID, Passport, or Driving License",
+            "2 passport-size color photographs",
+            "2 photocopies of primary photo ID"
+          ],
+          "notes": "Submit documents to a Gangtok-registered tour operator by 15:00 IST on the day prior to departure."
+        },
+        "foreign_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Passport with valid Indian visa",
+            "Sikkim Inner Line Permit (ILP) stamped at Rangpo or Melli",
+            "4 passport-size photographs"
+          ],
+          "notes": "Permitted to Tsomgo Lake only in groups of 2 or more via a registered Sikkim tour operator; Baba Mandir access depends on current border directives."
+        },
+        "child_under_18": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Birth Certificate or School Photo ID",
+            "Accompanying parent's Voter ID, Passport, or Driving License",
+            "2 passport-size photographs"
+          ],
+          "notes": "Acclimatize in Gangtok overnight first and dress children in windproof layers for sub-zero afternoon gusts."
+        }
+      },
+      "official_filing_channel": "Registered Gangtok tour operator filing via Sikkim Tourism Police Checkpost Desk"
+    },
+    {
+      "destination_id": "nathula_pass",
+      "name": "Nathula Pass",
+      "state": "Sikkim",
+      "elevation_m": 4310,
+      "permit_type": "PAP",
+      "lead_time_hours": 24,
+      "cutoff_submission_time_ist": "15:00",
+      "closed_weekdays": ["Monday", "Tuesday"],
+      "monsoon_closed_months": [],
+      "monsoon_closure_window": null,
+      "checkpost_hub": "Rangpo Checkpost",
+      "wb_sk_vehicle_handoff_required": true,
+      "traveler_rules": {
+        "indian_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Voter ID, Passport, or Driving License",
+            "2 passport-size color photographs",
+            "2 photocopies of primary photo ID"
+          ],
+          "notes": "Strictly closed every Monday and Tuesday. Snowfall or military movement can close the pass at short notice."
+        },
+        "foreign_national": {
+          "eligible": false,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [],
+          "notes": "Foreign nationals are NOT permitted to visit Nathula Pass. Plan Tsomgo Lake viewpoint under group RAP rules instead."
+        },
+        "child_under_18": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Birth Certificate or School Photo ID",
+            "Parent's accepted non-Aadhaar photo ID",
+            "2 passport-size photographs"
+          ],
+          "notes": "High-altitude oxygen dip at 4,310m; avoid rushing ascent with infants or toddlers and carry warm layers."
+        }
+      },
+      "official_filing_channel": "Registered Gangtok tour operator via Sikkim Tourism Department (closed Mon/Tue)"
+    },
+    {
+      "destination_id": "lachung_yumthang",
+      "name": "Lachung & Yumthang Valley",
+      "state": "Sikkim",
+      "elevation_m": 3564,
+      "permit_type": "RAP",
+      "lead_time_hours": 48,
+      "cutoff_submission_time_ist": "15:00",
+      "closed_weekdays": [],
+      "monsoon_closed_months": [],
+      "monsoon_closure_window": null,
+      "checkpost_hub": "Chungthang Checkpost",
+      "wb_sk_vehicle_handoff_required": true,
+      "traveler_rules": {
+        "indian_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Voter ID, Passport, or Driving License",
+            "2 passport-size color photographs",
+            "2 photocopies of primary photo ID"
+          ],
+          "notes": "Overnight in Gangtok first and carry physical permit copies through the Mangan and Chungthang checkpoints."
+        },
+        "foreign_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Passport with valid Indian visa",
+            "Sikkim ILP stamped at Rangpo or Melli",
+            "4 passport-size photographs"
+          ],
+          "notes": "Allowed up to Yumthang Valley only in groups of 2 or more via registered operator with guide; Zero Point is closed to foreign nationals."
+        },
+        "child_under_18": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Birth Certificate or School Photo ID",
+            "Parent's accepted non-Aadhaar photo ID",
+            "2 passport-size photographs"
+          ],
+          "notes": "Stage overnight at Lachung (2,700m) before visiting Yumthang (3,564m) in early morning daylight."
+        }
+      },
+      "official_filing_channel": "Registered Gangtok/North Sikkim tour operator and Mangan Police checkpost clearance"
+    },
+    {
+      "destination_id": "lachen_gurudongmar",
+      "name": "Lachen & Gurudongmar Lake",
+      "state": "Sikkim",
+      "elevation_m": 5430,
+      "permit_type": "RAP",
+      "lead_time_hours": 48,
+      "cutoff_submission_time_ist": "15:00",
+      "closed_weekdays": [],
+      "monsoon_closed_months": [],
+      "monsoon_closure_window": null,
+      "checkpost_hub": "Chungthang Checkpost",
+      "wb_sk_vehicle_handoff_required": true,
+      "traveler_rules": {
+        "indian_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Voter ID, Passport, or Driving License",
+            "2 passport-size color photographs",
+            "2 photocopies of primary photo ID"
+          ],
+          "notes": "Stage overnight in Gangtok (1,650m) and Lachen (2,750m) before the dawn ascent to Gurudongmar Lake (5,430m)."
+        },
+        "foreign_national": {
+          "eligible": false,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Passport with valid Indian visa",
+            "Sikkim ILP stamped at Rangpo or Melli"
+          ],
+          "notes": "Foreign nationals are restricted to Thangu and Chopta Valley (groups of 2+) and are NOT permitted up to Gurudongmar Lake."
+        },
+        "child_under_18": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Birth Certificate or School Photo ID",
+            "Parent's accepted non-Aadhaar photo ID",
+            "2 passport-size photographs"
+          ],
+          "notes": "Children under 5 years are strongly discouraged and often denied onward clearance beyond Thangu due to severe altitude hypoxia risk at 5,430m."
+        }
+      },
+      "official_filing_channel": "Registered Gangtok tour operator with Lachen checkpost clearance (04:00-05:00 IST dispatch)"
+    },
+    {
+      "destination_id": "sandakphu_singalila",
+      "name": "Singalila National Park / Sandakphu",
+      "state": "West Bengal",
+      "elevation_m": 3636,
+      "permit_type": "Forest Entry / Safari Permit",
+      "lead_time_hours": 24,
+      "cutoff_submission_time_ist": "16:00",
+      "closed_weekdays": [],
+      "monsoon_closed_months": [6, 7, 8, 9],
+      "monsoon_closure_window": "June 16 to September 15",
+      "checkpost_hub": "Manebhanjan Forest Gate",
+      "wb_sk_vehicle_handoff_required": false,
+      "traveler_rules": {
+        "indian_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": true,
+          "required_documents": [
+            "Valid original government photo ID (Voter ID, Passport, Driving License, or Aadhaar)",
+            "Forest entry ticket and mandatory local guide slip at Manebhanjan"
+          ],
+          "notes": "National park closed for monsoon breeding from June 16 to September 15; authorized 4x4 Land Rover/Bolero required on ridge track."
+        },
+        "foreign_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Passport with valid Indian visa",
+            "2 photocopies of passport and visa page",
+            "Registered guide slip issued at Manebhanjan"
+          ],
+          "notes": "Carry passport for SSB border checks along the India-Nepal ridge line."
+        },
+        "child_under_18": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Birth Certificate or School Photo ID",
+            "Accompanying parent's valid photo ID"
+          ],
+          "notes": "Very rough 4x4 boulder trail and cold ridge nights; acclimatize in Darjeeling or Manebhanjan beforehand."
+        }
+      },
+      "official_filing_channel": "Manebhanjan Singalila Forest Range Entry Counter and Land Rover Syndicate"
+    },
+    {
+      "destination_id": "gorumara_dooars",
+      "name": "Gorumara / Lataguri National Park",
+      "state": "West Bengal",
+      "elevation_m": 105,
+      "permit_type": "Forest Entry / Safari Permit",
+      "lead_time_hours": 24,
+      "cutoff_submission_time_ist": "15:30",
+      "closed_weekdays": [],
+      "monsoon_closed_months": [6, 7, 8, 9],
+      "monsoon_closure_window": "June 16 to September 15",
+      "checkpost_hub": "Lataguri Nature Interpretation Centre",
+      "wb_sk_vehicle_handoff_required": false,
+      "traveler_rules": {
+        "indian_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": true,
+          "required_documents": [
+            "Original government photo ID matching safari ticket name"
+          ],
+          "notes": "Core jeep safari shifts run 06:00-09:00 IST and 14:00-17:00 IST; park closed June 16 to September 15."
+        },
+        "foreign_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Passport with valid Indian visa"
+          ],
+          "notes": "Higher foreign-national forest entry tariff applies at the Lataguri counter."
+        },
+        "child_under_18": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": true,
+          "required_documents": [
+            "School Photo ID, Birth Certificate, or Aadhaar matching booking slip"
+          ],
+          "notes": "Keep children seated inside the gypsy during forest watchtower approaches and obey silence rules."
+        }
+      },
+      "official_filing_channel": "Lataguri Nature Interpretation Centre forest counter or WB Forest Dept portal"
+    },
+    {
+      "destination_id": "jaldapara_dooars",
+      "name": "Jaldapara National Park",
+      "state": "West Bengal",
+      "elevation_m": 100,
+      "permit_type": "Forest Entry / Safari Permit",
+      "lead_time_hours": 24,
+      "cutoff_submission_time_ist": "15:30",
+      "closed_weekdays": [],
+      "monsoon_closed_months": [6, 7, 8, 9],
+      "monsoon_closure_window": "June 16 to September 15",
+      "checkpost_hub": "Madarihat Forest Range Counter",
+      "wb_sk_vehicle_handoff_required": false,
+      "traveler_rules": {
+        "indian_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": true,
+          "required_documents": [
+            "Original government photo ID matching safari reservation"
+          ],
+          "notes": "Jeep shifts run 06:00-09:30 IST and 14:00-17:00 IST; park closed June 16 to September 15."
+        },
+        "foreign_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Passport with valid Indian visa"
+          ],
+          "notes": "Confirm foreign-visitor permit counter fees in INR cash ahead of the morning slot."
+        },
+        "child_under_18": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": true,
+          "required_documents": [
+            "School Photo ID, Birth Certificate, or Aadhaar matching booking slip"
+          ],
+          "notes": "Arrive 30 minutes before entry cutoff at Madarihat range office."
+        }
+      },
+      "official_filing_channel": "Madarihat Forest Range Counter or WB Forest Dept online booking portal"
+    },
+    {
+      "destination_id": "gangtok_pelling_general",
+      "name": "General Sikkim Entry (Gangtok, Pelling & Namchi)",
+      "state": "Sikkim",
+      "elevation_m": 1650,
+      "permit_type": "ILP",
+      "lead_time_hours": 0,
+      "cutoff_submission_time_ist": "19:00",
+      "closed_weekdays": [],
+      "monsoon_closed_months": [],
+      "monsoon_closure_window": null,
+      "checkpost_hub": "Rangpo Checkpost / Melli Checkpost",
+      "wb_sk_vehicle_handoff_required": true,
+      "traveler_rules": {
+        "indian_national": {
+          "eligible": true,
+          "permit_required": false,
+          "aadhaar_alone_accepted": true,
+          "required_documents": [
+            "Valid photo ID for hotel check-in and state gate checks"
+          ],
+          "notes": "No PAP required for Gangtok, Pelling, or Namchi town sightseeing, but WB commercial cabs must hand off at Rangpo or Melli."
+        },
+        "foreign_national": {
+          "eligible": true,
+          "permit_required": true,
+          "aadhaar_alone_accepted": false,
+          "required_documents": [
+            "Original Passport with valid Indian visa",
+            "2 passport-size color photographs",
+            "Completed ILP entry form"
+          ],
+          "notes": "Free Inner Line Permit (ILP) issued on arrival at Rangpo or Melli checkpost (valid initially for 30 days); keep passport handy."
+        },
+        "child_under_18": {
+          "eligible": true,
+          "permit_required": false,
+          "aadhaar_alone_accepted": true,
+          "required_documents": [
+            "School ID, Birth Certificate, or Aadhaar (Passport + visa if foreign national)"
+          ],
+          "notes": "Cross Rangpo or Melli in daylight (06:00-19:00 IST) to minimize queue fatigue."
+        }
+      },
+      "official_filing_channel": "Rangpo or Melli State Border Tourism Checkpost Counter"
+    }
+  ]
+}

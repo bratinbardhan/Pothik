@@ -1,0 +1,554 @@
+{
+  "schema_version": "3.0",
+  "region": "North Bengal, Dooars & Sikkim",
+  "last_verified_season": "2026-2027",
+  "categories": [
+    "cab_and_transport",
+    "stay_and_homestay",
+    "food_and_diet",
+    "road_and_weather",
+    "medical_and_emergency"
+  ],
+  "phrases": [
+    {
+      "id": "cab_fare_to_hub",
+      "category": "cab_and_transport",
+      "english": "How much is the fare up to Rangpo?",
+      "nepali": {
+        "phonetic": "Rangpo samma kati bhada lagchha?",
+        "context_note": "Standard across Darjeeling, Kalimpong, and Sikkim stands."
+      },
+      "bangla": {
+        "phonetic": "Rangpo porjonto bhara koto?",
+        "context_note": "Useful at Siliguri Junction, NJP, and Dooars counters."
+      },
+      "hindi": {
+        "phonetic": "Rangpo tak kitna kiraya lagega?",
+        "context_note": "Understood by all regional syndicate drivers."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "cab_shared_seat",
+      "category": "cab_and_transport",
+      "english": "Is there one seat left in the shared Sumo?",
+      "nepali": {
+        "phonetic": "Shared Sumo ma euta seat khali chha?",
+        "context_note": "Use at NJP, Junction, or town motor stands."
+      },
+      "bangla": {
+        "phonetic": "Shared Sumo-te ekta seat khali ache?",
+        "context_note": "Common in Siliguri and plains transit hubs."
+      },
+      "hindi": {
+        "phonetic": "Shared Sumo mein ek seat khali hai kya?",
+        "context_note": "Clear across WB and SK stands."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "cab_stop_safely",
+      "category": "cab_and_transport",
+      "english": "Please stop safely at the next viewpoint or tea stall.",
+      "nepali": {
+        "phonetic": "Agadi viewpoint wa chiya pasal ma surakshit roknuhos.",
+        "context_note": "Polite phrasing with 'roknuhos' for hill drivers."
+      },
+      "bangla": {
+        "phonetic": "Samner viewpoint ba chayer dokane ektu daraben.",
+        "context_note": "Use with plains and Dooars drivers."
+      },
+      "hindi": {
+        "phonetic": "Aage viewpoint ya chai ki dukaan par surakshit rok dijiye.",
+        "context_note": "Universally understood polite request."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "cab_drop_homestay",
+      "category": "cab_and_transport",
+      "english": "Will you drop us right at the homestay gate?",
+      "nepali": {
+        "phonetic": "Tapai homestay ko gate samma puryaunu hunchha?",
+        "context_note": "Important for steep tracks like Rishyap or Upper Pelling."
+      },
+      "bangla": {
+        "phonetic": "Apni ki homestay-er gate porjonto namaben?",
+        "context_note": "Ask before loading luggage."
+      },
+      "hindi": {
+        "phonetic": "Kya aap homestay ke gate tak chhod denge?",
+        "context_note": "Clarifies last-mile drop upfront."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "cab_sk_plate_check",
+      "category": "cab_and_transport",
+      "english": "Is this a Sikkim-registered cab or do we change at Rangpo?",
+      "nepali": {
+        "phonetic": "Yo SK number gadi ho ki Rangpo ma badalnu parchha?",
+        "context_note": "Saves surprise border handoff wait."
+      },
+      "bangla": {
+        "phonetic": "Eita ki SK number gari, naki Rangpo-te bodlate hobe?",
+        "context_note": "Confirm at Siliguri SNT stand."
+      },
+      "hindi": {
+        "phonetic": "Kya yeh SK number gaadi hai ya Rangpo mein badalni padegi?",
+        "context_note": "Essential for Gangtok and Pelling drops."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "cab_wait_time",
+      "category": "cab_and_transport",
+      "english": "Please wait ten minutes, we are coming right back.",
+      "nepali": {
+        "phonetic": "Das minute parkhinu hos, hami turuntai aunchhaun.",
+        "context_note": "Useful at permit desks and roadside stops."
+      },
+      "bangla": {
+        "phonetic": "Dash minute ektu daraben, amra ekhuni phirchi.",
+        "context_note": "Polite halt confirmation."
+      },
+      "hindi": {
+        "phonetic": "Das minute rukiyega, hum turant aa rahe hain.",
+        "context_note": "Prevents unexpected stand departure."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "stay_room_available",
+      "category": "stay_and_homestay",
+      "english": "Do you have a clean room with hot water tonight?",
+      "nepali": {
+        "phonetic": "Aaja rati tato pani bhayeko sapha kotha chha?",
+        "context_note": "Essential after cold evening arrivals."
+      },
+      "bangla": {
+        "phonetic": "Aj rate gorom jol soho porishkar ghor ache?",
+        "context_note": "Useful across plains and hill guesthouses."
+      },
+      "hindi": {
+        "phonetic": "Aaj raat ke liye garam paani wala saaf kamra milega?",
+        "context_note": "Direct and polite check-in inquiry."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "stay_heater_blanket",
+      "category": "stay_and_homestay",
+      "english": "Can we please have an extra blanket or room heater?",
+      "nepali": {
+        "phonetic": "Kripaya euta thap sirak wa heater dinuhos na.",
+        "context_note": "Helpful above 2,000m in winter months."
+      },
+      "bangla": {
+        "phonetic": "Doya kore ekta barati kombol ba heater deben?",
+        "context_note": "Polite request for hill homestays."
+      },
+      "hindi": {
+        "phonetic": "Kripya ek extra kambal ya room heater mil sakta hai?",
+        "context_note": "Check if heater carries a daily INR charge."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "stay_power_backup",
+      "category": "stay_and_homestay",
+      "english": "Is there power backup for charging phones tonight?",
+      "nepali": {
+        "phonetic": "Rati phone charge garna batti backup chha?",
+        "context_note": "Important during hill storms and fog."
+      },
+      "bangla": {
+        "phonetic": "Rate phone charge korar jonno power backup ache?",
+        "context_note": "Verify before remote homestay stays."
+      },
+      "hindi": {
+        "phonetic": "Raat mein phone charge karne ke liye power backup hai?",
+        "context_note": "Clarifies inverter or generator timing."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "stay_early_checkout",
+      "category": "stay_and_homestay",
+      "english": "We need to leave at five in the morning for sunrise.",
+      "nepali": {
+        "phonetic": "Hami bholi bihana panch baje sunrise ko lagi niskinuparchha.",
+        "context_note": "Alerts hosts to unlock main gates early."
+      },
+      "bangla": {
+        "phonetic": "Amra kal sokal panchtay sunrise-er jonno berobo.",
+        "context_note": "Good for Tiger Hill or Dooars morning safari."
+      },
+      "hindi": {
+        "phonetic": "Humein kal subah paanch baje sunrise ke liye nikalna hai.",
+        "context_note": "Helps arrange packed breakfast or tea."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "stay_cash_or_upi",
+      "category": "stay_and_homestay",
+      "english": "Do you take cash only here, or is UPI working?",
+      "nepali": {
+        "phonetic": "Yahan cash matra chalchha ki UPI pani kaam garchha?",
+        "context_note": "Crucial in Lava, Lachen, and Lachung dead zones."
+      },
+      "bangla": {
+        "phonetic": "Ekhane ki shudhu cash cholbe, naki UPI kaj korche?",
+        "context_note": "Prevents checkout delays."
+      },
+      "hindi": {
+        "phonetic": "Yahan sirf cash chalega ya UPI network kaam kar raha hai?",
+        "context_note": "Ask at check-in while ATM access is nearby."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "stay_washroom_clean",
+      "category": "stay_and_homestay",
+      "english": "Where is the cleanest public washroom nearby?",
+      "nepali": {
+        "phonetic": "Najikai sabai bhanda sapha shauchalaya kahan chha?",
+        "context_note": "Useful at motor stands and bazaar stops."
+      },
+      "bangla": {
+        "phonetic": "Kachhe shobcheye porishkar washroom kothay ache?",
+        "context_note": "Polite highway rest-stop question."
+      },
+      "hindi": {
+        "phonetic": "Paas mein sabse saaf washroom kahan hai?",
+        "context_note": "Widely understood across tourist corridors."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "food_pure_veg",
+      "category": "food_and_diet",
+      "english": "Please make this strictly vegetarian, without egg or meat.",
+      "nepali": {
+        "phonetic": "Yo anda ra masu nabhai shuddha shakahari banaidinuhos.",
+        "context_note": "Helpful when ordering momo or thukpa broths."
+      },
+      "bangla": {
+        "phonetic": "Eita dim ba mangsho chara ekdom niramish banaben.",
+        "context_note": "Clear in plains and Dooars kitchens."
+      },
+      "hindi": {
+        "phonetic": "Kripya bina ande aur meat ke shuddh shakahari banaiyega.",
+        "context_note": "Clarifies stock/broth ingredients."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "food_less_spicy",
+      "category": "food_and_diet",
+      "english": "Please keep the spice level very mild.",
+      "nepali": {
+        "phonetic": "Kripaya piro dherai kam halnuhos.",
+        "context_note": "Dalle chillies in Sikkim and Darjeeling are very hot."
+      },
+      "bangla": {
+        "phonetic": "Doya kore jhal khub kom deben.",
+        "context_note": "Useful for kids and seniors."
+      },
+      "hindi": {
+        "phonetic": "Kripya mirch bilkul kam rakhiyega.",
+        "context_note": "Ask before local soup or curry is cooked."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "food_hot_water",
+      "category": "food_and_diet",
+      "english": "Could we get warm drinking water for our flask?",
+      "nepali": {
+        "phonetic": "Hamro thermos ko lagi manitato khane pani paunchha?",
+        "context_note": "Essential for cold high-altitude drives."
+      },
+      "bangla": {
+        "phonetic": "Amader flask-er jonno ektu gorom khawar jol pawa jabe?",
+        "context_note": "Helpful for morning hill journeys."
+      },
+      "hindi": {
+        "phonetic": "Kya hamare flask ke liye garam peene ka paani mil jayega?",
+        "context_note": "Aids hydration at higher altitudes."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "food_bill_price",
+      "category": "food_and_diet",
+      "english": "How much is one plate of momo or thukpa?",
+      "nepali": {
+        "phonetic": "Ek plate momo wa thukpa ko kati ho?",
+        "context_note": "Friendly check at roadside tea shops."
+      },
+      "bangla": {
+        "phonetic": "Ek plate momo ba thukpa-r dam koto?",
+        "context_note": "Simple pricing check before ordering."
+      },
+      "hindi": {
+        "phonetic": "Ek plate momo ya thukpa kitne ka hai?",
+        "context_note": "Universal everyday phrase."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "food_ginger_tea",
+      "category": "food_and_diet",
+      "english": "Two cups of hot ginger tea, less sugar please.",
+      "nepali": {
+        "phonetic": "Dui cup adua chiya, chini kam halnuhos.",
+        "context_note": "Helps settle hill-motion nausea."
+      },
+      "bangla": {
+        "phonetic": "Du cup ada cha, chini kom deben.",
+        "context_note": "Great morning road halt order."
+      },
+      "hindi": {
+        "phonetic": "Do cup adrak chai, cheeni kam dena ji.",
+        "context_note": "Warm comfort on foggy climbs."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "food_boiled_light",
+      "category": "food_and_diet",
+      "english": "Do you have simple dal, rice, and boiled vegetables?",
+      "nepali": {
+        "phonetic": "Sadharan dal, bhat ra usineko tarkari painchha?",
+        "context_note": "Best light meal when acclimatizing above 2,500m."
+      },
+      "bangla": {
+        "phonetic": "Sadharon dal, bhat ar seddho sobji pawa jabe?",
+        "context_note": "Easy on the stomach for seniors."
+      },
+      "hindi": {
+        "phonetic": "Kya saada dal, chawal aur ubli sabzi mil sakti hai?",
+        "context_note": "Recommended before high-altitude passes."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "road_open_ahead",
+      "category": "road_and_weather",
+      "english": "Is the road ahead open right now, or is there a landslide?",
+      "nepali": {
+        "phonetic": "Agadi bato khula chha ki pahiro gayeko chha?",
+        "context_note": "Critical check on NH10 and North Sikkim gorges."
+      },
+      "bangla": {
+        "phonetic": "Samner rasta ki khola ache, naki dhos nemecche?",
+        "context_note": "Ask at Sevoke, Teesta Bazaar, or police bays."
+      },
+      "hindi": {
+        "phonetic": "Aage rasta khula hai ya kahin landslide hua hai?",
+        "context_note": "Verify before leaving checkpost towns."
+      },
+      "urgency": "high"
+    },
+    {
+      "id": "road_alternate_route",
+      "category": "road_and_weather",
+      "english": "Which alternate road is safe to reach Gangtok?",
+      "nepali": {
+        "phonetic": "Gangtok pugna kun baikalpik bato surakshit chha?",
+        "context_note": "Helps confirm Kalimpong-Pedong vs. Lava bypass."
+      },
+      "bangla": {
+        "phonetic": "Gangtok jawar jonno kon bikolpo rasta nirapod?",
+        "context_note": "Ask local taxi syndicate supervisors."
+      },
+      "hindi": {
+        "phonetic": "Gangtok jaane ke liye kaun sa alternate rasta safe hai?",
+        "context_note": "Confirm road surface for hatchbacks vs. SUVs."
+      },
+      "urgency": "high"
+    },
+    {
+      "id": "road_clear_before_dark",
+      "category": "road_and_weather",
+      "english": "Can we cross this stretch safely before dark?",
+      "nepali": {
+        "phonetic": "Andhyaro hunu bhanda agadi yo bato surakshit par garna sakincha?",
+        "context_note": "Winter mountain dusk arrives around 17:00 IST."
+      },
+      "bangla": {
+        "phonetic": "Ondhokar howar age ei rasta nirapode perono jabe?",
+        "context_note": "Helps decide whether to stage overnight."
+      },
+      "hindi": {
+        "phonetic": "Kya andhera hone se pehle yeh rasta safe paar ho jayega?",
+        "context_note": "Essential for family and senior hill travel."
+      },
+      "urgency": "high"
+    },
+    {
+      "id": "road_last_atm_fuel",
+      "category": "road_and_weather",
+      "english": "Where is the last working ATM or fuel pump on this route?",
+      "nepali": {
+        "phonetic": "Yo bato ma antim chalu ATM wa petrol pump kahan chha?",
+        "context_note": "Check at Rangpo, Mangan, and Kalimpong."
+      },
+      "bangla": {
+        "phonetic": "Ei rastay shesh chalu ATM ba petrol pump kothay?",
+        "context_note": "Ask before leaving plains or district towns."
+      },
+      "hindi": {
+        "phonetic": "Is raste par aakhiri chalu ATM ya petrol pump kahan hai?",
+        "context_note": "Avoid running dry before mountain climbs."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "road_fog_visibility",
+      "category": "road_and_weather",
+      "english": "Is there heavy fog up near Ghoom or Tiger Hill today?",
+      "nepali": {
+        "phonetic": "Aaja Ghoom wa Tiger Hill tira kasto kuhiro lageko chha?",
+        "context_note": "Decides sunrise departure vs. afternoon swap."
+      },
+      "bangla": {
+        "phonetic": "Aj Ghoom ba Tiger Hill-er dike khub kuasha ache ki?",
+        "context_note": "Helpful check with returning morning cabs."
+      },
+      "hindi": {
+        "phonetic": "Aaj Ghoom ya Tiger Hill ki taraf zyada kohra hai kya?",
+        "context_note": "Use before pre-dawn taxi dispatches."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "road_network_point",
+      "category": "road_and_weather",
+      "english": "Where nearby can I get mobile signal to make a call?",
+      "nepali": {
+        "phonetic": "Phone garna najikai mobile network kahan aunchha?",
+        "context_note": "Ridge bends often regain voice signal before data."
+      },
+      "bangla": {
+        "phonetic": "Phone korar jonno kachhe mobile network kothay pawa jabe?",
+        "context_note": "Useful inside Teesta Gorge or forest pockets."
+      },
+      "hindi": {
+        "phonetic": "Call karne ke liye paas mein mobile network kahan milega?",
+        "context_note": "Remember 112 works on emergency roaming."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "med_need_help",
+      "category": "medical_and_emergency",
+      "english": "Please help us immediately, someone is unwell.",
+      "nepali": {
+        "phonetic": "Kripaya turuntai maddat garnuhos, ekjana birami hunubhayo.",
+        "context_note": "Immediate distress alert in hills and Sikkim."
+      },
+      "bangla": {
+        "phonetic": "Doya kore ekhuni sahajjo korun, ekjon oshustho hoyechen.",
+        "context_note": "Clear urgent call for help."
+      },
+      "hindi": {
+        "phonetic": "Kripya turant madad kijiye, ek vyakti ki tabiyat kharab hai.",
+        "context_note": "Universal emergency alert phrase."
+      },
+      "urgency": "high"
+    },
+    {
+      "id": "med_nearest_hospital",
+      "category": "medical_and_emergency",
+      "english": "Where is the nearest hospital or army medical post?",
+      "nepali": {
+        "phonetic": "Najikai aspatal wa army medical camp kahan chha?",
+        "context_note": "Army posts assist critically ill travelers on upper Sikkim roads."
+      },
+      "bangla": {
+        "phonetic": "Kachhe haspatal ba swastho kendro kothay ache?",
+        "context_note": "Critical on plains and highway stretches."
+      },
+      "hindi": {
+        "phonetic": "Sabse nazdeeki aspatal ya army medical post kahan hai?",
+        "context_note": "Direct medical navigation question."
+      },
+      "urgency": "high"
+    },
+    {
+      "id": "med_altitude_sickness",
+      "category": "medical_and_emergency",
+      "english": "They are feeling dizzy and short of breath from the altitude.",
+      "nepali": {
+        "phonetic": "Uchhai le garda ringata lagyo ra sas pherna garo bhayo.",
+        "context_note": "Descend immediately to lower altitude if symptoms persist."
+      },
+      "bangla": {
+        "phonetic": "Ucchotar karone matha ghorcche ar shwash nite koshto hocche.",
+        "context_note": "Clear symptom phrasing for doctors."
+      },
+      "hindi": {
+        "phonetic": "Unchai ki wajah se chakkar aa raha hai aur saans lene mein takleef hai.",
+        "context_note": "Signals urgent AMS assessment."
+      },
+      "urgency": "high"
+    },
+    {
+      "id": "med_call_ambulance",
+      "category": "medical_and_emergency",
+      "english": "Please call 112 or an ambulance to this location.",
+      "nepali": {
+        "phonetic": "Kripaya 112 wa ambulance yahan bolai dinuhos.",
+        "context_note": "112 routes over available carrier signals."
+      },
+      "bangla": {
+        "phonetic": "Doya kore ekhane 112 ba ambulance dakun.",
+        "context_note": "Pair with nearest milestone or checkpost name."
+      },
+      "hindi": {
+        "phonetic": "Kripya yahan 112 ya ambulance bula dijiye.",
+        "context_note": "State landmark clearly once connected."
+      },
+      "urgency": "high"
+    },
+    {
+      "id": "med_pharmacy_medicine",
+      "category": "medical_and_emergency",
+      "english": "Where is an open pharmacy for motion sickness medicine?",
+      "nepali": {
+        "phonetic": "Banta lagne ausadhi paune khula medical pasal kahan chha?",
+        "context_note": "Helpful before hairpin climbs."
+      },
+      "bangla": {
+        "phonetic": "Bomi bhab komanor oshudh-er khola dokan kothay?",
+        "context_note": "Ask in bazaar towns before ascending."
+      },
+      "hindi": {
+        "phonetic": "Ulat ya chakkar ki dawai ke liye khuli medical dukaan kahan hai?",
+        "context_note": "Carry basic kit when leaving Siliguri or Gangtok."
+      },
+      "urgency": "normal"
+    },
+    {
+      "id": "med_police_checkpost",
+      "category": "medical_and_emergency",
+      "english": "Please direct us to the nearest police checkpost.",
+      "nepali": {
+        "phonetic": "Kripaya najikai ko police checkpost ko bato dekhainuhos.",
+        "context_note": "Checkposts hold wireless radios during cell outages."
+      },
+      "bangla": {
+        "phonetic": "Doya kore kachher police checkpost-er rasta dekhan.",
+        "context_note": "Safe refuge during roadblocks or dusk."
+      },
+      "hindi": {
+        "phonetic": "Kripya sabse paas wale police checkpost ka rasta bataiye.",
+        "context_note": "Checkposts coordinate road clearance and rescue."
+      },
+      "urgency": "high"
+    }
+  ]
+}
