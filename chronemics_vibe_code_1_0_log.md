@@ -144,3 +144,4 @@
 | 121 | 19:33 | Sub-Phase 7B: offline Hill Phrasebook and utilities | Added 30 phrases, speechHelper, math, 2 panels, Vault wiring, 12 tests | JSON parity, dynamic syncEngine, Trail-safe voice, 360px ready |
 | 122 | 19:37 | Sub-Phase 8A: Capacitor config, deep-link router, native bridge | Added capacitor config, deepLinkRouter, nativeBridge, 14 tests; updated pkg, manifest, AppRouter | ADR-002 aligned, zero-VPA links, #FBF9F4 bar, deferred boot, web no-op |
 | 123 | 19:44 | Sub-Phase 8B: accessibility, sunlight display, print, mobile readiness | Added RouteAnnouncer, DisplaySettingsSheet, mobileReadiness, 12 tests; updated CSS, store, shell, Vault | Lazy sheet, 4 DOM attrs, print rules, AAA focus, zero jargon |
+| 124 | 19:55 | Sub-Phase 9A: V3 E2E journeys, backend parity, release-gate script | Added backend E2E parity suite, AppRouter journeys, audit_v3_release_gates.py | Zero prod edits, offline mocked, zero VPA/emojis, 6 release gates |
