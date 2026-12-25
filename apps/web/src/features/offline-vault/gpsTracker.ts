@@ -252,3 +252,7 @@ export function buildSosSmsHref(
   const cleanRecipient = (recipientNumber ?? "").replace(/[^0-9+]/g, "");
   return `sms:${cleanRecipient}?body=${encodeURIComponent(messageText)}`;
 }
+
+export function buildSosWhatsAppHref(messageText: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(messageText)}`;
+}

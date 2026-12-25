@@ -56,6 +56,14 @@ _EXPECTED_FEATURES = [
     "F24_proactive_triggers",
     "F25_offline_maps_upi",
     "F26_field_dossier_pdf",
+    "F27_dead_zone_capsule",
+    "F28_permit_desk",
+    "F29_syndicate_fares",
+    "F30_altitude_ams",
+    "F31_gps_sos_beacon",
+    "F32_crew_stop_voting",
+    "F33_hill_utilities",
+    "F34_native_mobile_shell",
 ]
 
 _SEED_DATA = json.loads(
@@ -185,7 +193,7 @@ def test_security_headers_and_readiness_health_check(client: TestClient) -> None
     _assert_no_emojis(body)
     assert body["status"] == "ok"
     assert body["service"] == "pothik-api"
-    assert body["version"] == "2.6.0"
+    assert body["version"] == "3.0.0"
     assert body["journal_mode"] == "wal"
     assert isinstance(body["seed_destinations"], int)
     assert body["seed_destinations"] >= 1

@@ -14,14 +14,24 @@ from db import get_connection
 
 logger = logging.getLogger(__name__)
 
-APP_VERSION = "2.6.0"
-V2_FEATURES: Tuple[str, ...] = (
+APP_VERSION = "3.0.0"
+V3_FEATURES: Tuple[str, ...] = (
     "F22_constraints",
     "F23_offline_sync",
     "F24_proactive_triggers",
     "F25_offline_maps_upi",
     "F26_field_dossier_pdf",
+    "F27_dead_zone_capsule",
+    "F28_permit_desk",
+    "F29_syndicate_fares",
+    "F30_altitude_ams",
+    "F31_gps_sos_beacon",
+    "F32_crew_stop_voting",
+    "F33_hill_utilities",
+    "F34_native_mobile_shell",
 )
+# Backward-compatible export kept for main.py __all__.
+V2_FEATURES: Tuple[str, ...] = V3_FEATURES[:5]
 
 SEED_PATH = Path(__file__).resolve().parent.parent / "data" / "north_bengal_seed.json"
 
@@ -67,5 +77,5 @@ def health_check():
         "journal_mode": journal_mode,
         "seed_destinations": seed_count,
         "tables": tables,
-        "features": list(V2_FEATURES),
+        "features": list(V3_FEATURES),
     }

@@ -146,3 +146,4 @@
 | 123 | 19:44 | Sub-Phase 8B: accessibility, sunlight display, print, mobile readiness | Added RouteAnnouncer, DisplaySettingsSheet, mobileReadiness, 12 tests; updated CSS, store, shell, Vault | Lazy sheet, 4 DOM attrs, print rules, AAA focus, zero jargon |
 | 124 | 19:55 | Sub-Phase 9A: V3 E2E journeys, backend parity, release-gate script | Added backend E2E parity suite, AppRouter journeys, audit_v3_release_gates.py | Zero prod edits, offline mocked, zero VPA/emojis, 6 release gates |
 | 125 | 20:16 | Sub-Phase 9B: V3 deployment configs, README, release & runbook docs | Added vercel.json, apps/web/vercel.json, render.yaml, V3 docs; updated README | SPA rewrites, /sw.js no-cache, ALLOWED_ORIGINS parity, zero source edits |
+| 126 | 23:06 | Sub-Phase 10A: solar calc, waypoints, ring, WhatsApp SOS, QR, v3 health | Updated health, cors, Vault cards, Crew QR; added solar, waypoints, tests | Zero-API NOAA math, 29 waypoints, Trail-safe ring, offline room QR |

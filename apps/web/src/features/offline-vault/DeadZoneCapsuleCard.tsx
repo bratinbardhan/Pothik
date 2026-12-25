@@ -35,6 +35,9 @@ export function DeadZoneCapsuleCard({
     0,
     Math.min(1, state.readyCount / state.totalSteps)
   );
+  const radialRadius = 26;
+  const radialCircumference = 2 * Math.PI * radialRadius;
+  const radialOffset = radialCircumference * (1 - progressRatio);
 
   const handlePrepareClick = () => {
     void triggerSuccessPulse();
@@ -55,18 +58,73 @@ export function DeadZoneCapsuleCard({
         title="Dead-Zone Preparedness Capsule"
         subtitle="Lock trip plans, corridor maps, permit checks, and GPS coordinates before losing hill signal."
         action={
-          <StatusBadge
-            tone={isComplete ? "verified" : "advisory"}
-            mono
-            size="md"
-            icon={
-              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
-            }
-          >
-            {isComplete
-              ? "Dead-Zone Ready 5/5"
-              : `${state.readyCount}/${state.totalSteps} Ready`}
-          </StatusBadge>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+              <svg
+                width="64"
+                height="64"
+                viewBox="0 0 64 64"
+                className="-rotate-90"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="32"
+                  cy="32"
+                  r={radialRadius}
+                  fill="none"
+                  stroke="#E5DEC9"
+                  strokeWidth="5"
+                />
+                {disableMotion ? (
+                  <circle
+                    data-testid="capsule-radial-progress"
+                    data-static="true"
+                    cx="32"
+                    cy="32"
+                    r={radialRadius}
+                    fill="none"
+                    stroke={isComplete ? "#1B5E3F" : "#C97A1B"}
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                    strokeDasharray={radialCircumference}
+                    strokeDashoffset={radialOffset}
+                  />
+                ) : (
+                  <m.circle
+                    data-testid="capsule-radial-progress"
+                    data-static="false"
+                    cx="32"
+                    cy="32"
+                    r={radialRadius}
+                    fill="none"
+                    stroke={isComplete ? "#1B5E3F" : "#C97A1B"}
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                    strokeDasharray={radialCircumference}
+                    initial={{ strokeDashoffset: radialCircumference }}
+                    animate={{ strokeDashoffset: radialOffset }}
+                    transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
+                  />
+                )}
+              </svg>
+              <span className="font-mono-num pointer-events-none absolute inset-0 flex items-center justify-center text-xs font-semibold text-[#132625]">
+                {`${state.readyCount}/${state.totalSteps}`}
+              </span>
+            </div>
+
+            <StatusBadge
+              tone={isComplete ? "verified" : "advisory"}
+              mono
+              size="md"
+              icon={
+                <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
+              }
+            >
+              {isComplete
+                ? "Dead-Zone Ready 5/5"
+                : `${state.readyCount}/${state.totalSteps} Ready`}
+            </StatusBadge>
+          </div>
         }
       />
 

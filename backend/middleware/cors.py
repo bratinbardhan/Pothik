@@ -1,4 +1,4 @@
-"""Hybrid CORS resolver supporting Vercel Web/PWA and Capacitor 9 native origins."""
+"""Hybrid CORS resolver supporting Vercel Web/PWA and Capacitor native origins."""
 
 from __future__ import annotations
 
@@ -45,6 +45,13 @@ def configure_cors(app: FastAPI) -> List[str]:
         allow_origin_regex=VERCEL_ORIGIN_REGEX,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "Accept",
+            "Origin",
+            "X-Requested-With",
+            "X-Request-ID",
+        ],
     )
     return allow_origins

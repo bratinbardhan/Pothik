@@ -36,6 +36,7 @@ import {
 import {
   buildSosMessageText,
   buildSosSmsHref,
+  buildSosWhatsAppHref,
   captureAndStoreGpsFix,
   recordManualHubBreadcrumb,
 } from "./gpsTracker";
@@ -89,6 +90,10 @@ export function EmergencySosPanel({
   );
 
   const smsHref = useMemo(() => buildSosSmsHref(sosMessageText), [sosMessageText]);
+  const whatsappHref = useMemo(
+    () => buildSosWhatsAppHref(sosMessageText),
+    [sosMessageText]
+  );
 
   const recentTrail = useMemo(
     () => [...breadcrumbs].slice(-3).reverse(),
@@ -400,6 +405,20 @@ export function EmergencySosPanel({
           >
             <MessageSquare className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>Compose Offline SOS SMS</span>
+          </a>
+
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="sos-whatsapp-link"
+            onClick={() => {
+              void triggerWarningPulse();
+            }}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#1B5E3F]/35 bg-[#1B5E3F]/10 px-4 py-2 text-sm font-medium text-[#1B5E3F] transition-colors hover:bg-[#1B5E3F]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+          >
+            <MessageSquare className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span>Share SOS on WhatsApp</span>
           </a>
 
           <ActionButton

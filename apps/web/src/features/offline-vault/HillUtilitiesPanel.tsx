@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ClipboardPlus, Layers, Calculator } from "lucide-react";
+import {
+  Calculator,
+  CheckCircle2,
+  ClipboardPlus,
+  Layers,
+  Sun,
+} from "lucide-react";
 import { ActionButton } from "@/design-system/ActionButton";
 import { EditorialCard } from "@/design-system/EditorialCard";
 import { triggerLightTick, triggerSuccessPulse } from "@/design-system/haptics";
@@ -12,6 +18,7 @@ import {
   formatDisplayMoney,
   SUPPORTED_DISPLAY_CURRENCIES,
 } from "@/utils/money";
+import { cn } from "@/utils/cn";
 import {
   celsiusToFahrenheit,
   computeHillLayeringPlan,
@@ -19,6 +26,12 @@ import {
   feetToMeters,
   metersToFeet,
 } from "./hillUtilitiesMath";
+import {
+  calculateSolarWindow,
+  clampMonthDay,
+  REGIONAL_SOLAR_VIEWPOINTS,
+  resolveDefaultViewpoint,
+} from "./solarCalculator";
 
 const MONTH_LABELS: readonly string[] = [
   "January",
@@ -79,6 +92,59 @@ export function HillUtilitiesPanel() {
   );
   const [isPushingGear, setIsPushingGear] = useState<boolean>(false);
   const [gearStatus, setGearStatus] = useState<string | null>(null);
+  const [solarViewpointId, setSolarViewpointId] = useState<string>(
+    () => resolveDefaultViewpoint(destination).id
+  );
+  const [solarMonth, setSolarMonth] = useState<number>(
+    () => clampMonthDay(travelMonth, 15).month
+  );
+  const [solarDay, setSolarDay] = useState<number>(15);
+
+  useEffect(() => {
+    setSolarViewpointId(resolveDefaultViewpoint(destination).id);
+  }, [destination]);
+
+  useEffect(() => {
+    const safe = clampMonthDay(travelMonth, 15);
+    setSolarMonth(safe.month);
+    setSolarDay((prev) => clampMonthDay(safe.month, prev).day);
+  }, [travelMonth]);
+
+  const activeSolarViewpoint = useMemo(
+    () =>
+      REGIONAL_SOLAR_VIEWPOINTS.find((vp) => vp.id === solarViewpointId) ??
+      REGIONAL_SOLAR_VIEWPOINTS[0] ??
+      resolveDefaultViewpoint(destination),
+    [solarViewpointId, destination]
+  );
+
+  const solarWindow = useMemo(
+    () => calculateSolarWindow(activeSolarViewpoint, solarMonth, solarDay),
+    [activeSolarViewpoint, solarMonth, solarDay]
+  );
+
+  const solarMonthLabel =
+    MONTH_LABELS[Math.min(11, Math.max(0, solarWindow.month - 1))] ??
+    "November";
+
+  const handleSelectSolarViewpoint = (id: string): void => {
+    void triggerLightTick();
+    setSolarViewpointId(id);
+  };
+
+  const handleSolarMonthChange = (raw: string): void => {
+    const parsed = Number(raw);
+    const next = clampMonthDay(parsed, solarDay);
+    setSolarMonth(next.month);
+    setSolarDay(next.day);
+  };
+
+  const handleSolarDayChange = (raw: string): void => {
+    const parsed = parseFiniteInput(raw);
+    if (parsed !== null) {
+      setSolarDay(clampMonthDay(solarMonth, parsed).day);
+    }
+  };
 
   useEffect(() => {
     setMetersInput(String(layeringPlan.elevationM));
@@ -302,6 +368,170 @@ export function HillUtilitiesPanel() {
             )}
           </div>
         ) : null}
+      </EditorialCard>
+
+      <EditorialCard
+        as="section"
+        tone="canvas"
+        padding="md"
+        data-testid="solar-calculator-card"
+        aria-label="Astronomical sunrise and golden-window calculator"
+        className="space-y-4"
+      >
+        <SectionHeader
+          as="h2"
+          eyebrow="First Light & Dusk · Offline"
+          title="Sunrise & Golden-Window Calculator"
+          subtitle={`Calculated offline for ${activeSolarViewpoint.name} (${activeSolarViewpoint.region}) on ${solarMonthLabel} ${solarWindow.day}.`}
+          action={
+            solarWindow.isWinterEarlyDusk ? (
+              <span data-testid="solar-dusk-badge" className="inline-flex">
+                <StatusBadge
+                  tone="advisory"
+                  size="sm"
+                  icon={<Sun className="h-3.5 w-3.5" strokeWidth={1.75} />}
+                >
+                  {"Early Winter Dusk <= 17:15 IST"}
+                </StatusBadge>
+              </span>
+            ) : (
+              <span data-testid="solar-dusk-badge" className="inline-flex">
+                <StatusBadge
+                  tone="verified"
+                  size="sm"
+                  icon={<Sun className="h-3.5 w-3.5" strokeWidth={1.75} />}
+                >
+                  Extended Daylight Window
+                </StatusBadge>
+              </span>
+            )
+          }
+        />
+
+        <div className="flex flex-col gap-3">
+          <div
+            role="group"
+            aria-label="Sunrise viewpoint"
+            className="flex flex-wrap gap-2"
+          >
+            {REGIONAL_SOLAR_VIEWPOINTS.map((vp) => {
+              const selected = vp.id === activeSolarViewpoint.id;
+              return (
+                <button
+                  key={vp.id}
+                  type="button"
+                  data-testid={`solar-viewpoint-${vp.id}`}
+                  aria-pressed={selected}
+                  onClick={() => handleSelectSolarViewpoint(vp.id)}
+                  className={cn(
+                    "inline-flex min-h-[44px] items-center justify-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                    selected
+                      ? "border-[#132625] bg-[#132625] text-[#FBF9F4]"
+                      : "border-[#132625]/15 bg-[#F1ECE1] text-[#3B5250] hover:text-[#132625]"
+                  )}
+                >
+                  {vp.name}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:max-w-md">
+            <div className="space-y-1">
+              <label
+                htmlFor="solar-month-select"
+                className="font-mono text-xs uppercase tracking-wider text-[#3B5250]"
+              >
+                Month
+              </label>
+              <select
+                id="solar-month-select"
+                data-testid="solar-month-select"
+                value={solarWindow.month}
+                onChange={(event) => handleSolarMonthChange(event.target.value)}
+                className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+              >
+                {MONTH_LABELS.map((label, index) => (
+                  <option key={label} value={index + 1}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="solar-day-input"
+                className="font-mono text-xs uppercase tracking-wider text-[#3B5250]"
+              >
+                Day of Month
+              </label>
+              <input
+                id="solar-day-input"
+                data-testid="solar-day-input"
+                type="number"
+                min={1}
+                max={31}
+                inputMode="numeric"
+                value={solarWindow.day}
+                onChange={(event) => handleSolarDayChange(event.target.value)}
+                className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 font-mono-num text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#132625]/12 bg-[#F1ECE1]/70 p-3.5 sm:grid-cols-3">
+          <MonoMetric
+            label="First Light Dawn"
+            value={solarWindow.dawnIst}
+            unit="IST"
+            size="md"
+          />
+          <MonoMetric
+            label="Sunrise"
+            value={solarWindow.sunriseIst}
+            unit="IST"
+            tone="verified"
+            size="md"
+          />
+          <MonoMetric
+            label="Morning Golden Window"
+            value={`${solarWindow.sunriseIst} - ${solarWindow.morningGoldenEndIst}`}
+            unit="IST"
+            size="sm"
+          />
+          <MonoMetric
+            label="Sunset"
+            value={solarWindow.sunsetIst}
+            unit="IST"
+            tone={solarWindow.isWinterEarlyDusk ? "advisory" : "default"}
+            size="md"
+          />
+          <MonoMetric
+            label="Civil Dusk"
+            value={solarWindow.duskIst}
+            unit="IST"
+            tone={solarWindow.isWinterEarlyDusk ? "advisory" : "default"}
+            size="md"
+          />
+          <MonoMetric
+            label="Suggested Departure"
+            value={solarWindow.recommendedLeaveTimeIst}
+            unit="IST"
+            hint="35 min before dawn"
+            size="md"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1 border-t border-[#132625]/10 pt-3 text-xs text-[#3B5250]">
+          <p className="leading-relaxed text-[#132625]">
+            {activeSolarViewpoint.bestViewingNote}
+          </p>
+          <p className="font-mono-num">
+            {`${activeSolarViewpoint.elevationM.toLocaleString("en-IN")} m · ${activeSolarViewpoint.lat.toFixed(4)} N, ${activeSolarViewpoint.lng.toFixed(4)} E · ${Math.floor(solarWindow.daylightMinutes / 60)}h ${solarWindow.daylightMinutes % 60}m daylight`}
+          </p>
+        </div>
       </EditorialCard>
 
       <EditorialCard
