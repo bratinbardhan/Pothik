@@ -13,6 +13,7 @@ import {
   CloudRain,
   Crosshair,
   Fuel,
+  HardDriveDownload,
   HeartPulse,
   Landmark,
   Layers,
@@ -34,6 +35,10 @@ import { StatusBadge } from "@/design-system/StatusBadge";
 import { useConnectivityStore } from "@/store/useConnectivityStore";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { useTripStore } from "@/store/useTripStore";
+import {
+  listSavedCorridorPacks,
+  type CorridorPackBounds,
+} from "@/sync/corridorPackManager";
 import { cn } from "@/utils/cn";
 import {
   DEFAULT_ACTIVE_WAYPOINT_CATEGORIES,
@@ -59,6 +64,7 @@ import { buildProactiveOverlay } from "./proactiveOverlay";
 const LazyCorridorDetailSheet = lazy(() => import("./CorridorDetailSheet"));
 const LazyMapLibre3DCanvas = lazy(() => import("./MapLibre3DCanvas"));
 const LazyProactiveBypassSheet = lazy(() => import("./ProactiveBypassSheet"));
+const LazyOfflinePacksSheet = lazy(() => import("./OfflinePacksSheet"));
 
 function renderAtmosphereIcon(mode: AtmosphereMode) {
   switch (mode) {
@@ -180,6 +186,14 @@ export function LiveCockpitPage() {
   const [bypassSheetMounted, setBypassSheetMounted] = useState(false);
   const [bypassSheetOpen, setBypassSheetOpen] = useState(false);
   const [isApplyingBypass, setIsApplyingBypass] = useState(false);
+  const [offlineSheetMounted, setOfflineSheetMounted] = useState(false);
+  const [offlineSheetOpen, setOfflineSheetOpen] = useState(false);
+  const [previewPackId, setPreviewPackId] = useState<string | null>(null);
+  const [packPreviewBounds, setPackPreviewBounds] =
+    useState<CorridorPackBounds | null>(null);
+  const [savedPacksCount, setSavedPacksCount] = useState<number>(
+    () => listSavedCorridorPacks().length
+  );
   const interactiveProactiveAbortRef = useRef<AbortController | null>(null);
   const activeCorridorDurationRef = useRef<number | undefined>(undefined);
 
@@ -628,6 +642,26 @@ export function LiveCockpitPage() {
     setSheetOpen(true);
   }, []);
 
+  const handleOpenOfflinePacks = useCallback(() => {
+    void triggerLightTick();
+    setOfflineSheetMounted(true);
+    setOfflineSheetOpen(true);
+  }, []);
+
+  const handlePreviewBounds = useCallback(
+    (bounds: CorridorPackBounds | null, packId: string | null) => {
+      setPackPreviewBounds(bounds);
+      setPreviewPackId(packId);
+    },
+    []
+  );
+
+  const handleClearPackPreview = useCallback(() => {
+    void triggerLightTick();
+    setPackPreviewBounds(null);
+    setPreviewPackId(null);
+  }, []);
+
   return (
     <section
       aria-label="Live corridor map cockpit"
@@ -664,6 +698,7 @@ export function LiveCockpitPage() {
                 departureHour={departureHour}
                 recenterNonce={recenterNonce}
                 proactiveOverlay={visibleProactiveOverlay}
+                packPreviewBounds={packPreviewBounds}
                 onSelectCorridor={handleSelectCorridor}
                 onSelectWaypoint={handleSelectWaypoint}
                 onWebglContextLost={handleWebglContextLost}
@@ -678,6 +713,7 @@ export function LiveCockpitPage() {
             waypoints={visibleWaypoints}
             recenterNonce={recenterNonce}
             proactiveOverlay={visibleProactiveOverlay}
+            packPreviewBounds={packPreviewBounds}
             onSelectCorridor={handleSelectCorridor}
             onSelectWaypoint={handleSelectWaypoint}
           />
@@ -815,6 +851,28 @@ export function LiveCockpitPage() {
 
             <button
               type="button"
+              data-testid="open-offline-packs-btn"
+              onClick={handleOpenOfflinePacks}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/95 px-3 py-2 text-xs font-semibold text-[#132625] backdrop-blur-xs transition-colors hover:bg-[#F1ECE1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+            >
+              <HardDriveDownload
+                className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>Offline Maps</span>
+              {savedPacksCount > 0 ? (
+                <span
+                  data-testid="offline-packs-saved-badge"
+                  className="font-mono-num rounded-full bg-[#1B5E3F] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#FBF9F4]"
+                >
+                  {savedPacksCount}
+                </span>
+              ) : null}
+            </button>
+
+            <button
+              type="button"
               data-testid="check-weather-bypass-btn"
               disabled={isCheckingProactive}
               onClick={() => {
@@ -852,6 +910,31 @@ export function LiveCockpitPage() {
               onReviewBypass={handleReviewBypass}
               onDismiss={handleDismissBanner}
             />
+          ) : null}
+
+          {packPreviewBounds ? (
+            <div
+              role="status"
+              data-testid="pack-preview-banner"
+              className="pointer-events-auto flex max-w-sm items-center gap-2 rounded-xl border border-[#C97A1B]/40 bg-[#FBF9F4]/95 px-3 py-1.5 text-xs font-medium text-[#9A5B10] backdrop-blur-xs"
+            >
+              <HardDriveDownload
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span className="min-w-0 flex-1 leading-snug">
+                Previewing offline map area
+              </span>
+              <button
+                type="button"
+                data-testid="clear-pack-preview-btn"
+                onClick={handleClearPackPreview}
+                className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-[#C97A1B]/35 bg-[#C97A1B]/12 px-2.5 text-xs font-semibold text-[#9A5B10] transition-colors hover:bg-[#C97A1B]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+              >
+                Clear Preview
+              </button>
+            </div>
           ) : null}
 
           {fallbackNotice ? (
@@ -1035,6 +1118,20 @@ export function LiveCockpitPage() {
               void handleConfirmBypass();
             }}
             onKeepPrimary={handleKeepPrimaryRoute}
+          />
+        </Suspense>
+      ) : null}
+
+      {/* Lazy-mounted bounded offline corridor map packs sheet */}
+      {offlineSheetMounted ? (
+        <Suspense fallback={null}>
+          <LazyOfflinePacksSheet
+            open={offlineSheetOpen}
+            onOpenChange={setOfflineSheetOpen}
+            activeDestination={destination}
+            previewPackId={previewPackId}
+            onPreviewBounds={handlePreviewBounds}
+            onSavedPacksChanged={setSavedPacksCount}
           />
         </Suspense>
       ) : null}

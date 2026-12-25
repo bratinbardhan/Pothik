@@ -3,6 +3,7 @@ import * as maplibregl from "maplibre-gl";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useShouldDisableMotion } from "@/design-system/motion";
+import type { CorridorPackBounds } from "@/sync/corridorPackManager";
 import { cn } from "@/utils/cn";
 import type {
   CockpitWaypoint,
@@ -45,6 +46,7 @@ export interface MapLibre3DCanvasProps {
   departureHour: string;
   recenterNonce: number;
   proactiveOverlay?: ProactiveMapOverlay | null;
+  packPreviewBounds?: CorridorPackBounds | null;
   onSelectCorridor?: (corridorId: string) => void;
   onSelectWaypoint?: (waypoint: CockpitWaypoint) => void;
   onWebglContextLost?: () => void;
@@ -79,11 +81,61 @@ function applyAtmosphere(
   }
 }
 
+interface PolygonGeometry {
+  type: "Polygon";
+  coordinates: [number, number][][];
+}
+
+interface PackPreviewProperties {
+  label: string;
+}
+
+type PackPreviewGeoJson = GeoJsonFeatureCollection<
+  PolygonGeometry,
+  PackPreviewProperties
+>;
+
+function packPreviewBoundsToGeoJson(
+  bounds: CorridorPackBounds | null
+): PackPreviewGeoJson {
+  if (!bounds) {
+    return {
+      type: "FeatureCollection",
+      features: [],
+    };
+  }
+
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [bounds.west, bounds.south],
+              [bounds.east, bounds.south],
+              [bounds.east, bounds.north],
+              [bounds.west, bounds.north],
+              [bounds.west, bounds.south],
+            ],
+          ],
+        },
+        properties: {
+          label: "Offline download corridor footprint",
+        },
+      },
+    ],
+  };
+}
+
 type CockpitGeoJsonData =
   | GeoJsonFeatureCollection<LineStringGeometry, CorridorFeatureProperties>
   | GeoJsonFeatureCollection<PointGeometry, EndpointFeatureProperties>
   | GeoJsonFeatureCollection<PointGeometry, WaypointFeatureProperties>
-  | GeoJsonFeatureCollection<LineStringGeometry, ProactiveLineProperties>;
+  | GeoJsonFeatureCollection<LineStringGeometry, ProactiveLineProperties>
+  | PackPreviewGeoJson;
 
 function isMutableGeoJsonSource(
   source: unknown
@@ -131,6 +183,7 @@ export default function MapLibre3DCanvas({
   departureHour,
   recenterNonce,
   proactiveOverlay = null,
+  packPreviewBounds = null,
   onSelectCorridor,
   onSelectWaypoint,
   onWebglContextLost,
@@ -155,6 +208,9 @@ export default function MapLibre3DCanvas({
   const initialActiveCorridorIdRef = useRef(activeCorridorId);
   const initialProactiveOverlayRef = useRef<ProactiveMapOverlay | null>(
     proactiveOverlay
+  );
+  const initialPackPreviewBoundsRef = useRef<CorridorPackBounds | null>(
+    packPreviewBounds
   );
   const waypointsRef = useRef(waypoints);
   const cameraDurationRef = useRef(cameraDuration);
@@ -272,6 +328,11 @@ export default function MapLibre3DCanvas({
         data: proactiveOverlayToGeoJson(initialProactiveOverlayRef.current),
       });
 
+      mapInstance.addSource("pack-preview-source", {
+        type: "geojson",
+        data: packPreviewBoundsToGeoJson(initialPackPreviewBoundsRef.current),
+      });
+
       mapInstance.addLayer({
         id: "corridors-alternate",
         type: "line",
@@ -382,6 +443,28 @@ export default function MapLibre3DCanvas({
           "line-color": "#1B5E3F",
           "line-width": 5,
           "line-opacity": 0.98,
+        },
+      });
+
+      mapInstance.addLayer({
+        id: "pack-preview-fill",
+        type: "fill",
+        source: "pack-preview-source",
+        paint: {
+          "fill-color": "#C97A1B",
+          "fill-opacity": 0.12,
+        },
+      });
+
+      mapInstance.addLayer({
+        id: "pack-preview-outline",
+        type: "line",
+        source: "pack-preview-source",
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: {
+          "line-color": "#C97A1B",
+          "line-width": 2.5,
+          "line-dasharray": [2, 1.5],
         },
       });
 
@@ -531,6 +614,19 @@ export default function MapLibre3DCanvas({
     );
   }, [proactiveOverlay, mapReady]);
 
+  /* Effect 8: Update offline pack bounding-box preview GeoJSON polygon */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) {
+      return;
+    }
+    updateGeoJsonSource(
+      map,
+      "pack-preview-source",
+      packPreviewBoundsToGeoJson(packPreviewBounds)
+    );
+  }, [packPreviewBounds, mapReady]);
+
   return (
     <div
       ref={containerRef}
@@ -539,6 +635,7 @@ export default function MapLibre3DCanvas({
       data-layer-mode={layerMode}
       data-camera-duration={cameraDuration}
       data-proactive-overlay={proactiveOverlay?.hasBypassProposal ? "active" : "none"}
+      data-pack-preview={packPreviewBounds ? "active" : "none"}
       className={cn("h-full w-full bg-[#F1ECE1]", className)}
     />
   );

@@ -7,6 +7,7 @@ import L, {
 import "leaflet/dist/leaflet.css";
 import { Map as MapIcon } from "lucide-react";
 import { cn } from "@/utils/cn";
+import type { CorridorPackBounds } from "@/sync/corridorPackManager";
 import {
   computeCorridorBounds,
   TILE_LAYER_CONFIG,
@@ -24,6 +25,7 @@ export interface LeafletMapCanvasProps {
   waypoints: readonly CockpitWaypoint[];
   recenterNonce: number;
   proactiveOverlay?: ProactiveMapOverlay | null;
+  packPreviewBounds?: CorridorPackBounds | null;
   onSelectCorridor?: (corridorId: string) => void;
   onSelectWaypoint?: (waypoint: CockpitWaypoint) => void;
   className?: string;
@@ -70,6 +72,7 @@ export function LeafletMapCanvas({
   waypoints,
   recenterNonce,
   proactiveOverlay = null,
+  packPreviewBounds = null,
   onSelectCorridor,
   onSelectWaypoint,
   className,
@@ -80,6 +83,7 @@ export function LeafletMapCanvas({
   const corridorLayerRef = useRef<LayerGroup | null>(null);
   const waypointLayerRef = useRef<LayerGroup | null>(null);
   const proactiveLayerRef = useRef<LayerGroup | null>(null);
+  const packPreviewLayerRef = useRef<LayerGroup | null>(null);
   const onSelectCorridorRef = useRef(onSelectCorridor);
   const onSelectWaypointRef = useRef(onSelectWaypoint);
 
@@ -140,6 +144,10 @@ export function LeafletMapCanvas({
       if (proactiveLayerRef.current) {
         proactiveLayerRef.current.clearLayers();
         proactiveLayerRef.current = null;
+      }
+      if (packPreviewLayerRef.current) {
+        packPreviewLayerRef.current.clearLayers();
+        packPreviewLayerRef.current = null;
       }
       if (mapRef.current) {
         mapRef.current.remove();
@@ -361,10 +369,54 @@ export function LeafletMapCanvas({
     }
   }, [proactiveOverlay]);
 
+  /* Effect 7: Isolated offline pack bounding-box preview layer (lazy-created on demand) */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+
+    if (!packPreviewBounds) {
+      if (packPreviewLayerRef.current) {
+        packPreviewLayerRef.current.clearLayers();
+      }
+      return;
+    }
+
+    if (!packPreviewLayerRef.current) {
+      packPreviewLayerRef.current = L.layerGroup().addTo(map);
+    }
+
+    const layer = packPreviewLayerRef.current;
+    layer.clearLayers();
+
+    const bounds: [[number, number], [number, number]] = [
+      [packPreviewBounds.south, packPreviewBounds.west],
+      [packPreviewBounds.north, packPreviewBounds.east],
+    ];
+
+    L.rectangle(bounds, {
+      color: "#C97A1B",
+      weight: 2.5,
+      dashArray: "6 5",
+      fillColor: "#C97A1B",
+      fillOpacity: 0.12,
+    })
+      .bindTooltip("Offline download corridor footprint", { sticky: true })
+      .addTo(layer);
+
+    try {
+      map.fitBounds(bounds, { padding: [44, 44], maxZoom: 12 });
+    } catch {
+      // Ignore fitBounds errors in minimal headless views.
+    }
+  }, [packPreviewBounds]);
+
   const activeCorridor = resolveActiveCorridor(corridors, activeCorridorId);
   const proactiveOverlayAttr = proactiveOverlay?.hasBypassProposal
     ? "active"
     : "none";
+  const packPreviewAttr = packPreviewBounds ? "active" : "none";
 
   if (mapUnavailable) {
     return (
@@ -373,6 +425,7 @@ export function LeafletMapCanvas({
         data-layer-mode={layerMode}
         data-map-fallback="true"
         data-proactive-overlay={proactiveOverlayAttr}
+        data-pack-preview={packPreviewAttr}
         role="img"
         aria-label="Corridor map preview"
         className={cn(
@@ -404,6 +457,7 @@ export function LeafletMapCanvas({
       data-active-corridor-id={activeCorridor?.id ?? ""}
       data-waypoint-count={waypoints.length}
       data-proactive-overlay={proactiveOverlayAttr}
+      data-pack-preview={packPreviewAttr}
       className={cn("h-full w-full bg-[#F1ECE1]", className)}
     />
   );
