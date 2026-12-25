@@ -1,0 +1,1149 @@
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  ArrowLeftRight,
+  MapPin,
+  Minus,
+  Plus,
+  Search,
+  Sparkles,
+} from "lucide-react";
+import { isApiClientError, pothikApi } from "@/api/client";
+import type {
+  BudgetOptionsResponse,
+  BudgetTierOption,
+  DietPreference,
+  GeocodeSuggestion,
+  TravelerProfile,
+} from "@/api/types";
+import { ActionButton } from "@/design-system/ActionButton";
+import { EditorialCard } from "@/design-system/EditorialCard";
+import { ErrorNotice } from "@/design-system/ErrorNotice";
+import { triggerLightTick, triggerSuccessPulse } from "@/design-system/haptics";
+import { MonoMetric } from "@/design-system/MonoMetric";
+import { AnimatedNumber } from "@/design-system/motion";
+import { SectionHeader } from "@/design-system/SectionHeader";
+import { ShimmerSkeleton } from "@/design-system/ShimmerSkeleton";
+import { StatusBadge } from "@/design-system/StatusBadge";
+import { usePreferencesStore } from "@/store/usePreferencesStore";
+import { useTripStore } from "@/store/useTripStore";
+import { cn } from "@/utils/cn";
+import { formatDisplayMoney } from "@/utils/money";
+import { normalizeTravelerProfile } from "@/utils/urlSync";
+import {
+  departureHourToFloat,
+  fromBackendFoodPref,
+  toBackendFoodPref,
+  type SuggestedFixAction,
+  type TripFixContext,
+} from "./fixMapper";
+import { LiveFeasibilityGauge } from "./LiveFeasibilityGauge";
+import {
+  BUDGET_SLIDER_MAX_INR,
+  BUDGET_SLIDER_MIN_INR,
+  BUDGET_SLIDER_STEP_INR,
+  DEPARTURE_HOUR_OPTIONS,
+  MONTH_OPTIONS,
+  REGIONAL_CORRIDOR_PRESETS,
+  type RegionalCorridorPreset,
+} from "./regionalPresets";
+
+const LazyExplainableRuleSheet = lazy(() => import("./ExplainableRuleSheet"));
+
+const PROFILE_OPTIONS: readonly TravelerProfile[] = [
+  "Youth",
+  "Family",
+  "Seniors",
+  "Mixed",
+] as const;
+
+const DIET_OPTIONS: readonly DietPreference[] = [
+  "Any",
+  "Veg",
+  "Non-Veg",
+  "Regional",
+] as const;
+
+const DEBOUNCE_MS = 250;
+
+interface PlaceSearchFieldProps {
+  id: string;
+  label: string;
+  value: string;
+  placeholder: string;
+  onChange: (nextValue: string) => void;
+}
+
+function PlaceSearchField({
+  id,
+  label,
+  value,
+  placeholder,
+  onChange,
+}: PlaceSearchFieldProps) {
+  const [userEdited, setUserEdited] = useState(false);
+  const [suggestions, setSuggestions] = useState<GeocodeSuggestion[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!userEdited) {
+      return;
+    }
+    const trimmed = value.trim();
+    if (trimmed.length < 2) {
+      setSuggestions([]);
+      setIsOpen(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void pothikApi
+        .searchPlaces({ q: trimmed, limit: 5 }, { signal: controller.signal })
+        .then((response) => {
+          if (controller.signal.aborted) {
+            return;
+          }
+          const items = Array.isArray(response.results) ? response.results : [];
+          setSuggestions(items);
+          setIsOpen(items.length > 0);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setSuggestions([]);
+            setIsOpen(false);
+          }
+        });
+    }, DEBOUNCE_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [userEdited, value]);
+
+  const handleSelect = (suggestion: GeocodeSuggestion) => {
+    void triggerLightTick();
+    setUserEdited(false);
+    setSuggestions([]);
+    setIsOpen(false);
+    onChange(suggestion.name);
+  };
+
+  return (
+    <div className="relative min-w-0 flex-1 space-y-1.5">
+      <label
+        htmlFor={id}
+        className="block text-xs font-medium text-[#3B5250]"
+      >
+        {label}
+      </label>
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#3B5250]"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+        <input
+          id={id}
+          type="text"
+          value={value}
+          placeholder={placeholder}
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? `${id}-suggestions` : undefined}
+          aria-autocomplete="list"
+          onChange={(event) => {
+            setUserEdited(true);
+            onChange(event.target.value);
+          }}
+          onBlur={() => {
+            setIsOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              setIsOpen(false);
+            }
+          }}
+          className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FFFFFF] py-2 pr-3 pl-9 text-sm text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+        />
+      </div>
+
+      {isOpen && suggestions.length > 0 ? (
+        <ul
+          id={`${id}-suggestions`}
+          role="listbox"
+          aria-label={`${label} suggestions`}
+          className="absolute right-0 left-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border border-[#132625]/15 bg-[#FFFFFF] p-1"
+        >
+          {suggestions.map((suggestion, index) => (
+            <li key={`${suggestion.name}-${suggestion.lat}-${index}`} role="option" aria-selected={false}>
+              <button
+                type="button"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => handleSelect(suggestion)}
+                className="flex min-h-[44px] w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm text-[#132625] transition-colors hover:bg-[#F1ECE1] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B5E3F]"
+              >
+                <MapPin
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#1B5E3F]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">
+                    {suggestion.name}
+                  </span>
+                  {suggestion.state || suggestion.locality ? (
+                    <span className="block truncate text-xs text-[#3B5250]">
+                      {[suggestion.locality, suggestion.state]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function resolveOptionTotals(
+  option: BudgetTierOption,
+  travelers: number
+): { totalInr: number; perPersonInr: number } {
+  const safePax = Math.max(1, travelers);
+  const rawTotal =
+    typeof option.estimated_total_inr === "number" &&
+    Number.isFinite(option.estimated_total_inr)
+      ? option.estimated_total_inr
+      : 0;
+  const rawPerPerson =
+    typeof option.per_person_inr === "number" &&
+    Number.isFinite(option.per_person_inr)
+      ? option.per_person_inr
+      : 0;
+
+  if (rawTotal > 0 && rawPerPerson > 0) {
+    return { totalInr: rawTotal, perPersonInr: rawPerPerson };
+  }
+  if (rawTotal > 0) {
+    return { totalInr: rawTotal, perPersonInr: Math.round(rawTotal / safePax) };
+  }
+  return {
+    totalInr: Math.round(rawPerPerson * safePax),
+    perPersonInr: rawPerPerson,
+  };
+}
+
+export function TripStudioPage() {
+  const navigate = useNavigate();
+
+  const origin = useTripStore((state) => state.origin);
+  const destination = useTripStore((state) => state.destination);
+  const days = useTripStore((state) => state.days);
+  const travelers = useTripStore((state) => state.travelers);
+  const budgetInr = useTripStore((state) => state.budgetInr);
+  const profile = useTripStore((state) => state.profile);
+  const diet = useTripStore((state) => state.diet);
+  const travelMonth = useTripStore((state) => state.travelMonth);
+  const departureHour = useTripStore((state) => state.departureHour);
+  const constraintReport = useTripStore((state) => state.constraintReport);
+  const isPlanning = useTripStore((state) => state.isPlanning);
+
+  const setTripParams = useTripStore((state) => state.setTripParams);
+  const setRoutePlan = useTripStore((state) => state.setRoutePlan);
+  const setConstraintReport = useTripStore((state) => state.setConstraintReport);
+  const setActiveCorridorId = useTripStore((state) => state.setActiveCorridorId);
+  const setPlanningStatus = useTripStore((state) => state.setPlanningStatus);
+
+  const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
+
+  const [vibePrompt, setVibePrompt] = useState("");
+  const [isParsingVibe, setIsParsingVibe] = useState(false);
+  const [vibeFeedback, setVibeFeedback] = useState<{
+    tone: "emerald" | "advisory";
+    message: string;
+  } | null>(null);
+
+  const [budgetResponse, setBudgetResponse] =
+    useState<BudgetOptionsResponse | null>(null);
+  const [noticeError, setNoticeError] = useState<{
+    isOffline: boolean;
+    message: string;
+  } | null>(null);
+  const [refreshNonce, setRefreshNonce] = useState(0);
+
+  const [sheetMounted, setSheetMounted] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const departureOptions = useMemo(() => {
+    if (DEPARTURE_HOUR_OPTIONS.some((opt) => opt.value === departureHour)) {
+      return DEPARTURE_HOUR_OPTIONS;
+    }
+    return [
+      ...DEPARTURE_HOUR_OPTIONS,
+      { value: departureHour, label: `${departureHour} IST` },
+    ].sort((a, b) => a.value.localeCompare(b.value));
+  }, [departureHour]);
+
+  const tripFixContext: TripFixContext = useMemo(
+    () => ({
+      days,
+      departureHour,
+      travelMonth,
+      profile,
+    }),
+    [days, departureHour, travelMonth, profile]
+  );
+
+  useEffect(() => {
+    const cleanOrigin = origin.trim();
+    const cleanDestination = destination.trim();
+    if (cleanOrigin.length === 0 || cleanDestination.length === 0) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const departureFloat = departureHourToFloat(departureHour);
+      const foodPref = toBackendFoodPref(diet);
+
+      setPlanningStatus(true, null);
+
+      void (async () => {
+        const [routeResult, budgetResult] = await Promise.allSettled([
+          pothikApi.planRoutes(
+            {
+              origin: cleanOrigin,
+              destination: cleanDestination,
+              age_group: profile,
+              departure_hour: departureFloat,
+              travel_month: travelMonth,
+            },
+            { signal: controller.signal }
+          ),
+          pothikApi.getBudgetOptions(
+            {
+              origin: cleanOrigin,
+              destination: cleanDestination,
+              preferred_destination: cleanDestination,
+              days,
+              travelers,
+              budget_inr: budgetInr,
+              total_budget_inr: budgetInr,
+              age_group: profile,
+              food_pref: foodPref,
+              departure_hour: departureFloat,
+              travel_month: travelMonth,
+              strict_budget: true,
+            },
+            { signal: controller.signal }
+          ),
+        ]);
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        const routeAborted =
+          routeResult.status === "rejected" &&
+          isApiClientError(routeResult.reason) &&
+          routeResult.reason.code === "ABORTED";
+        const budgetAborted =
+          budgetResult.status === "rejected" &&
+          isApiClientError(budgetResult.reason) &&
+          budgetResult.reason.code === "ABORTED";
+
+        if (routeAborted && budgetAborted) {
+          return;
+        }
+
+        let nextError: { isOffline: boolean; message: string } | null = null;
+
+        if (routeResult.status === "fulfilled") {
+          setRoutePlan(routeResult.value);
+          setConstraintReport(routeResult.value.constraint_report ?? null);
+          if (routeResult.value.active_route_id) {
+            setActiveCorridorId(routeResult.value.active_route_id);
+          }
+        } else if (!routeAborted) {
+          const reason: unknown = routeResult.reason;
+          if (isApiClientError(reason)) {
+            nextError = {
+              isOffline: reason.isOffline,
+              message: reason.userMessage,
+            };
+          } else {
+            nextError = {
+              isOffline: false,
+              message:
+                "Unable to check regional safety right now. Saved trip details remain available.",
+            };
+          }
+        }
+
+        if (budgetResult.status === "fulfilled") {
+          setBudgetResponse(budgetResult.value);
+          const fallbackReport =
+            budgetResult.value.options[0]?.constraint_report;
+          if (routeResult.status === "rejected" && !routeAborted && fallbackReport) {
+            setConstraintReport(fallbackReport);
+          }
+        } else if (!budgetAborted && !nextError) {
+          const reason: unknown = budgetResult.reason;
+          if (isApiClientError(reason)) {
+            nextError = {
+              isOffline: reason.isOffline,
+              message: reason.userMessage,
+            };
+          } else {
+            nextError = {
+              isOffline: false,
+              message:
+                "Budget tiers could not refresh right now. Your inputs are preserved.",
+            };
+          }
+        }
+
+        setNoticeError(nextError);
+        setPlanningStatus(false, nextError?.message ?? null);
+      })();
+    }, DEBOUNCE_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    origin,
+    destination,
+    days,
+    travelers,
+    budgetInr,
+    profile,
+    diet,
+    travelMonth,
+    departureHour,
+    refreshNonce,
+    setPlanningStatus,
+    setRoutePlan,
+    setConstraintReport,
+    setActiveCorridorId,
+  ]);
+
+  const handleApplyPreset = (preset: RegionalCorridorPreset) => {
+    void triggerLightTick();
+    setVibeFeedback(null);
+    setTripParams({
+      origin: preset.origin,
+      destination: preset.destination,
+      days: preset.days,
+      travelers: preset.travelers,
+      budgetInr: preset.budgetInr,
+      profile: preset.profile,
+      travelMonth: preset.travelMonth,
+      departureHour: preset.departureHour,
+    });
+  };
+
+  const handleSwapEndpoints = () => {
+    void triggerLightTick();
+    setTripParams({ origin: destination, destination: origin });
+  };
+
+  const handleParseVibe = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = vibePrompt.trim();
+    if (trimmed.length === 0 || isParsingVibe) {
+      return;
+    }
+
+    setIsParsingVibe(true);
+    setVibeFeedback(null);
+
+    try {
+      const response = await pothikApi.parseVibePlan({
+        prompt: trimmed,
+        origin,
+        days,
+        travelers,
+        budget_inr: budgetInr,
+        age_group: profile,
+        food_pref: toBackendFoodPref(diet),
+        travel_month: travelMonth,
+        departure_hour: departureHourToFloat(departureHour),
+      });
+
+      const parsed = response.parsed_intent ?? response.parsed;
+      const nextProfile = normalizeTravelerProfile(parsed.age_group);
+      const nextBudget = parsed.total_budget_inr || parsed.budget_inr;
+
+      setTripParams({
+        origin: parsed.origin || origin,
+        destination: parsed.target_destination ?? destination,
+        days: parsed.days,
+        travelers: parsed.travelers,
+        budgetInr: nextBudget,
+        profile: nextProfile ?? profile,
+        diet: fromBackendFoodPref(parsed.food_pref),
+      });
+
+      if (response.options.length > 0) {
+        setBudgetResponse({
+          query: {
+            origin: parsed.origin || origin,
+            destination: parsed.target_destination ?? destination,
+            days: parsed.days,
+            travelers: parsed.travelers,
+            budget_inr: nextBudget,
+          },
+          options: response.options,
+          budget_fit: response.budget_fit,
+          requested_destination_fit: response.requested_destination_fit,
+          within_budget_alternatives: response.within_budget_alternatives,
+        });
+      }
+
+      void triggerSuccessPulse();
+      setVibeFeedback({
+        tone: "emerald",
+        message: `Updated trip to ${parsed.origin || origin} to ${parsed.target_destination ?? destination} for ${parsed.days} days and ${parsed.travelers} travelers.`,
+      });
+    } catch (err) {
+      const message = isApiClientError(err)
+        ? err.userMessage
+        : "Could not read your trip description right now. Adjust the controls below manually.";
+      setVibeFeedback({ tone: "advisory", message });
+    } finally {
+      setIsParsingVibe(false);
+    }
+  };
+
+  const handleApplyFix = (fix: SuggestedFixAction) => {
+    if (fix.navigateTo) {
+      void triggerLightTick();
+      navigate(fix.navigateTo);
+      return;
+    }
+    if (fix.tripPatch) {
+      void triggerSuccessPulse();
+      setTripParams(fix.tripPatch);
+    }
+  };
+
+  const handleOpenRuleSheet = () => {
+    setSheetMounted(true);
+    setSheetOpen(true);
+  };
+
+  const handleRetry = () => {
+    void triggerLightTick();
+    setRefreshNonce((prev) => prev + 1);
+  };
+
+  const sliderBudgetValue = Math.min(
+    BUDGET_SLIDER_MAX_INR,
+    Math.max(BUDGET_SLIDER_MIN_INR, budgetInr)
+  );
+  const perPersonBudget = Math.round(budgetInr / Math.max(1, travelers));
+
+  const displayedOptions: BudgetTierOption[] = useMemo(() => {
+    if (!budgetResponse) {
+      return [];
+    }
+    if (budgetResponse.options.length > 0) {
+      return budgetResponse.options.slice(0, 3);
+    }
+    return budgetResponse.budget_fit.closest_options.slice(0, 3);
+  }, [budgetResponse]);
+
+  const requestedFit = budgetResponse?.requested_destination_fit ?? null;
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <SectionHeader
+        as="h1"
+        eyebrow="01 · Trip Studio"
+        title="Plan Your Hill Corridor"
+        subtitle="Calibrate regional presets, budget ceilings, departure timing, and traveler pacing with live hill safety checks."
+      />
+
+      {noticeError ? (
+        <ErrorNotice
+          tone="advisory"
+          title={
+            noticeError.isOffline
+              ? "Offline mode active"
+              : "Live check temporarily paused"
+          }
+          message={noticeError.message}
+          onRetry={handleRetry}
+        />
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="min-w-0 space-y-5 lg:col-span-7">
+          <EditorialCard
+            tone="parchment"
+            padding="md"
+            aria-label="Regional corridor presets"
+          >
+            <div className="space-y-3">
+              <p className="font-mono text-xs font-medium uppercase tracking-wider text-[#3B5250]">
+                Quick Hill Presets
+              </p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {REGIONAL_CORRIDOR_PRESETS.map((preset) => {
+                  const isActive =
+                    origin.trim().toLowerCase() === preset.origin.toLowerCase() &&
+                    destination.trim().toLowerCase() ===
+                      preset.destination.toLowerCase();
+
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => handleApplyPreset(preset)}
+                      className={cn(
+                        "flex min-h-[44px] flex-col items-start justify-center rounded-lg border px-3 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                        isActive
+                          ? "border-[#1B5E3F]/35 bg-[#1B5E3F]/[0.09] text-[#132625]"
+                          : "border-[#132625]/12 bg-[#FBF9F4] text-[#132625] hover:border-[#132625]/25"
+                      )}
+                    >
+                      <span className="text-xs font-semibold leading-tight">
+                        {preset.label}
+                      </span>
+                      <span className="mt-0.5 text-[11px] text-[#3B5250]">
+                        {preset.tag}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </EditorialCard>
+
+          <EditorialCard
+            tone="canvas"
+            padding="md"
+            aria-label="Plain-language trip intake"
+          >
+            <form onSubmit={(event) => void handleParseVibe(event)} className="space-y-3">
+              <label
+                htmlFor="vibe-prompt-input"
+                className="flex items-center gap-1.5 font-mono text-xs font-medium uppercase tracking-wider text-[#3B5250]"
+              >
+                <Sparkles
+                  className="h-3.5 w-3.5 text-[#9A5B10]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                Describe Your Trip
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  id="vibe-prompt-input"
+                  type="text"
+                  value={vibePrompt}
+                  onChange={(event) => setVibePrompt(event.target.value)}
+                  placeholder="4 friends from Siliguri to Darjeeling for 3 days under 20000"
+                  className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#132625]/15 bg-[#FFFFFF] px-3 py-2 text-sm text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                />
+                <ActionButton
+                  type="submit"
+                  variant="secondary"
+                  loading={isParsingVibe}
+                  loadingLabel="Reading..."
+                  disabled={vibePrompt.trim().length === 0}
+                  className="shrink-0"
+                >
+                  Parse Vibe
+                </ActionButton>
+              </div>
+              {vibeFeedback ? (
+                <p
+                  role="status"
+                  className={cn(
+                    "text-xs leading-relaxed",
+                    vibeFeedback.tone === "emerald"
+                      ? "text-[#1B5E3F]"
+                      : "text-[#9A5B10]"
+                  )}
+                >
+                  {vibeFeedback.message}
+                </p>
+              ) : null}
+            </form>
+          </EditorialCard>
+
+          <EditorialCard
+            tone="canvas"
+            padding="md"
+            aria-label="Corridor and trip parameters"
+          >
+            <div className="space-y-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <PlaceSearchField
+                  id="trip-origin-input"
+                  label="Origin"
+                  value={origin}
+                  placeholder="Search hill towns or stations"
+                  onChange={(nextOrigin) =>
+                    setTripParams({ origin: nextOrigin })
+                  }
+                />
+
+                <button
+                  type="button"
+                  aria-label="Swap origin and destination"
+                  onClick={handleSwapEndpoints}
+                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center self-center rounded-lg border border-[#132625]/15 bg-[#F1ECE1] text-[#132625] transition-colors hover:border-[#132625]/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:self-end"
+                >
+                  <ArrowLeftRight
+                    className="h-4 w-4"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <PlaceSearchField
+                  id="trip-destination-input"
+                  label="Destination"
+                  value={destination}
+                  placeholder="Search hill towns or passes"
+                  onChange={(nextDestination) =>
+                    setTripParams({ destination: nextDestination })
+                  }
+                />
+              </div>
+
+              <div className="space-y-2 border-t border-[#132625]/12 pt-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <label
+                    htmlFor="budget-slider"
+                    className="text-xs font-medium text-[#3B5250]"
+                  >
+                    Total Group Budget Ceiling
+                  </label>
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <AnimatedNumber
+                      value={budgetInr}
+                      format={(value) =>
+                        formatDisplayMoney(value, displayCurrency)
+                      }
+                      className="text-xl font-semibold tracking-tight text-[#132625]"
+                      aria-label={`Total budget ${formatDisplayMoney(budgetInr, displayCurrency)}`}
+                    />
+                    <span className="font-mono-num text-xs text-[#3B5250]">
+                      ({formatDisplayMoney(perPersonBudget, displayCurrency)} / pax)
+                    </span>
+                  </div>
+                </div>
+                <input
+                  id="budget-slider"
+                  type="range"
+                  min={BUDGET_SLIDER_MIN_INR}
+                  max={BUDGET_SLIDER_MAX_INR}
+                  step={BUDGET_SLIDER_STEP_INR}
+                  value={sliderBudgetValue}
+                  onChange={(event) => {
+                    const nextVal = Number(event.target.value);
+                    if (Number.isFinite(nextVal)) {
+                      setTripParams({ budgetInr: nextVal });
+                    }
+                  }}
+                  className="h-11 w-full cursor-pointer accent-[#1B5E3F]"
+                />
+                <div className="flex justify-between font-mono-num text-[11px] text-[#3B5250]">
+                  <span>{formatDisplayMoney(BUDGET_SLIDER_MIN_INR, displayCurrency)}</span>
+                  <span>{formatDisplayMoney(BUDGET_SLIDER_MAX_INR, displayCurrency)}</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 border-t border-[#132625]/12 pt-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-medium text-[#3B5250]">
+                    Duration (Days)
+                  </span>
+                  <div className="flex items-center justify-between rounded-lg border border-[#132625]/15 bg-[#FFFFFF] p-1">
+                    <button
+                      type="button"
+                      aria-label="Decrease days"
+                      disabled={days <= 1}
+                      onClick={() => {
+                        void triggerLightTick();
+                        setTripParams({ days: days - 1 });
+                      }}
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40"
+                    >
+                      <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    <span className="font-mono-num text-base font-semibold text-[#132625]">
+                      {days} {days === 1 ? "day" : "days"}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Increase days"
+                      disabled={days >= 14}
+                      onClick={() => {
+                        void triggerLightTick();
+                        setTripParams({ days: days + 1 });
+                      }}
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40"
+                    >
+                      <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-medium text-[#3B5250]">
+                    Travelers
+                  </span>
+                  <div className="flex items-center justify-between rounded-lg border border-[#132625]/15 bg-[#FFFFFF] p-1">
+                    <button
+                      type="button"
+                      aria-label="Decrease travelers"
+                      disabled={travelers <= 1}
+                      onClick={() => {
+                        void triggerLightTick();
+                        setTripParams({ travelers: travelers - 1 });
+                      }}
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40"
+                    >
+                      <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    <span className="font-mono-num text-base font-semibold text-[#132625]">
+                      {travelers} pax
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Increase travelers"
+                      disabled={travelers >= 20}
+                      onClick={() => {
+                        void triggerLightTick();
+                        setTripParams({ travelers: travelers + 1 });
+                      }}
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40"
+                    >
+                      <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 border-t border-[#132625]/12 pt-4">
+                <span className="block text-xs font-medium text-[#3B5250]">
+                  Traveler Profile
+                </span>
+                <div
+                  role="group"
+                  aria-label="Traveler profile"
+                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                >
+                  {PROFILE_OPTIONS.map((option) => {
+                    const active = profile === option;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          void triggerLightTick();
+                          setTripParams({ profile: option });
+                        }}
+                        className={cn(
+                          "min-h-[44px] rounded-lg border px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                          active
+                            ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
+                            : "border-[#132625]/15 bg-[#FBF9F4] text-[#132625] hover:bg-[#F1ECE1]"
+                        )}
+                      >
+                        {option}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 border-t border-[#132625]/12 pt-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="travel-month-select"
+                    className="block text-xs font-medium text-[#3B5250]"
+                  >
+                    Travel Month
+                  </label>
+                  <select
+                    id="travel-month-select"
+                    value={travelMonth}
+                    onChange={(event) => {
+                      const nextMonth = Number(event.target.value);
+                      if (Number.isFinite(nextMonth)) {
+                        void triggerLightTick();
+                        setTripParams({ travelMonth: nextMonth });
+                      }
+                    }}
+                    className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FFFFFF] px-3 py-2 text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                  >
+                    {MONTH_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="departure-hour-select"
+                    className="block text-xs font-medium text-[#3B5250]"
+                  >
+                    Departure Hour
+                  </label>
+                  <select
+                    id="departure-hour-select"
+                    value={departureHour}
+                    onChange={(event) => {
+                      void triggerLightTick();
+                      setTripParams({ departureHour: event.target.value });
+                    }}
+                    className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FFFFFF] px-3 py-2 font-mono-num text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                  >
+                    {departureOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 border-t border-[#132625]/12 pt-4">
+                <span className="block text-xs font-medium text-[#3B5250]">
+                  Food Preference
+                </span>
+                <div
+                  role="group"
+                  aria-label="Food preference"
+                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                >
+                  {DIET_OPTIONS.map((option) => {
+                    const active = diet === option;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          void triggerLightTick();
+                          setTripParams({ diet: option });
+                        }}
+                        className={cn(
+                          "min-h-[44px] rounded-lg border px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                          active
+                            ? "border-[#1B5E3F]/40 bg-[#1B5E3F]/10 text-[#1B5E3F]"
+                            : "border-[#132625]/15 bg-[#FBF9F4] text-[#132625] hover:bg-[#F1ECE1]"
+                        )}
+                      >
+                        {option}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </EditorialCard>
+        </div>
+
+        <div className="min-w-0 space-y-5 lg:sticky lg:top-24 lg:col-span-5">
+          <LiveFeasibilityGauge
+            report={constraintReport}
+            isPlanning={isPlanning}
+            tripContext={tripFixContext}
+            onInspectRules={handleOpenRuleSheet}
+            onApplyFix={handleApplyFix}
+          />
+
+          <section aria-label="Budget tier options" className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-serif text-lg font-semibold text-[#132625]">
+                Budget Tiers
+              </h2>
+              <span className="font-mono-num text-xs text-[#3B5250]">
+                {displayedOptions.length > 0
+                  ? `${displayedOptions.length} option${displayedOptions.length === 1 ? "" : "s"}`
+                  : "Live"}
+              </span>
+            </div>
+
+            {requestedFit && !requestedFit.fits ? (
+              <EditorialCard tone="muga" padding="sm">
+                <div className="space-y-2">
+                  <p className="font-serif text-sm font-semibold text-[#132625]">
+                    {requestedFit.destination_name} sits above your ceiling
+                  </p>
+                  <p className="text-xs leading-relaxed text-[#3B5250]">
+                    {requestedFit.reason ??
+                      `Shortfall of ${formatDisplayMoney(requestedFit.shortfall_total_inr, displayCurrency)} for this corridor.`}
+                  </p>
+                  {typeof requestedFit.min_viable_total_inr === "number" &&
+                  requestedFit.min_viable_total_inr > 0 ? (
+                    <ActionButton
+                      variant="secondary"
+                      onClick={() => {
+                        void triggerLightTick();
+                        setTripParams({
+                          budgetInr: Math.round(
+                            requestedFit.min_viable_total_inr ?? budgetInr
+                          ),
+                        });
+                      }}
+                    >
+                      {`Match Minimum (${formatDisplayMoney(requestedFit.min_viable_total_inr, displayCurrency)})`}
+                    </ActionButton>
+                  ) : null}
+                </div>
+              </EditorialCard>
+            ) : null}
+
+            {isPlanning && !budgetResponse ? (
+              <ShimmerSkeleton
+                label="Loading budget options"
+                variant="card"
+              />
+            ) : null}
+
+            {displayedOptions.length > 0 ? (
+              <div className="space-y-3">
+                {displayedOptions.map((option, index) => {
+                  const fits = Boolean(option.fits_budget || option.within_budget);
+                  const { totalInr, perPersonInr } = resolveOptionTotals(
+                    option,
+                    travelers
+                  );
+                  const matchTarget =
+                    option.min_viable_total_inr > 0
+                      ? option.min_viable_total_inr
+                      : totalInr;
+                  const title =
+                    option.destination_name ||
+                    option.matched_tier_label ||
+                    option.tier_label ||
+                    `Tier Option ${index + 1}`;
+                  const tierLabel =
+                    option.matched_tier_label || option.tier_label || "Standard";
+
+                  return (
+                    <EditorialCard
+                      key={`${option.destination_id ?? title}-${index}`}
+                      as="article"
+                      tone={fits ? "canvas" : "parchment"}
+                      padding="sm"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <h3 className="truncate font-serif text-base font-semibold text-[#132625]">
+                              {title}
+                            </h3>
+                            <p className="text-xs text-[#3B5250]">{tierLabel}</p>
+                          </div>
+                          <StatusBadge
+                            tone={fits ? "verified" : "advisory"}
+                            size="sm"
+                          >
+                            {fits ? "Fits Budget" : "Shortfall"}
+                          </StatusBadge>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <MonoMetric
+                            label="Per Person"
+                            value={formatDisplayMoney(
+                              perPersonInr,
+                              displayCurrency
+                            )}
+                            tone={fits ? "verified" : "default"}
+                            size="sm"
+                          />
+                          <MonoMetric
+                            label="Total Group"
+                            value={formatDisplayMoney(totalInr, displayCurrency)}
+                            size="sm"
+                          />
+                        </div>
+
+                        <p className="text-xs leading-relaxed text-[#3B5250]">
+                          {[option.vehicle_recommendation, option.stay_style]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+
+                        {!fits && option.shortfall_total_inr > 0 ? (
+                          <p className="font-mono-num text-xs text-[#9A5B10]">
+                            Shortfall:{" "}
+                            {formatDisplayMoney(
+                              option.shortfall_total_inr,
+                              displayCurrency
+                            )}
+                          </p>
+                        ) : null}
+
+                        {!fits && matchTarget > 0 && matchTarget !== budgetInr ? (
+                          <ActionButton
+                            variant="secondary"
+                            onClick={() => {
+                              void triggerLightTick();
+                              setTripParams({
+                                budgetInr: Math.round(matchTarget),
+                              });
+                            }}
+                          >
+                            Match Tier Budget
+                          </ActionButton>
+                        ) : null}
+                      </div>
+                    </EditorialCard>
+                  );
+                })}
+              </div>
+            ) : budgetResponse ? (
+              <EditorialCard tone="parchment" padding="sm">
+                <p className="text-xs leading-relaxed text-[#3B5250]">
+                  {budgetResponse.budget_fit.advisory ||
+                    "Raise the budget ceiling slightly or adjust days to compare regional tiers."}
+                </p>
+              </EditorialCard>
+            ) : null}
+          </section>
+        </div>
+      </div>
+
+      {sheetMounted ? (
+        <Suspense fallback={null}>
+          <LazyExplainableRuleSheet
+            open={sheetOpen}
+            onOpenChange={setSheetOpen}
+            report={constraintReport}
+            tripContext={tripFixContext}
+            onApplyFix={handleApplyFix}
+          />
+        </Suspense>
+      ) : null}
+    </div>
+  );
+}
