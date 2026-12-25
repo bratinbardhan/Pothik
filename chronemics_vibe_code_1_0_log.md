@@ -127,3 +127,4 @@
 | 104 | 13:44 | Sub-Phase 2A: typed API client, Zustand stores, URL sync | Added api client/types, 4 stores, urlSync, money, 20 Vitest tests | Backend schema parity, timeout/offline classification, zero VPA/emojis, safe storage |
 | 105 | 14:01 | Sub-Phase 2B: 5-destination AppShell, TripContextBar, lazy routes | Added navItems, TripContextBar, AppShell, 5 lazy routes, AppRouter, App, 11 tests | LazyMotion strict, direct imports, URL/room hydration, 360px safe, zero jargon |
 | 106 | 15:30 | Sub-Phase 2C: interactive Trip Studio and Feasibility Gauge (F22) | Added presets, fixMapper, gauge, lazy rule sheet, TripStudioPage, route sync, 11 tests | Backend parity, LazyMotion strict, AbortController debounce, 360px safe, zero jargon |
+| 107 | 15:43 | Sub-Phase 2D: lockable day itinerary timeline and cost breakdown | Added normalizer, ItineraryTimeline, CostBreakdownSheet, replan guard, 10 tests | Locked-day replan safe, lazy sheet, zero drift math, zero jargon |

@@ -321,6 +321,9 @@ export interface ItineraryDayPlan {
   activities?: string[];
   advisory?: string;
   adapted?: boolean;
+  estimated_inr?: number;
+  transit_eta_min?: number;
+  stay_hint?: string;
 }
 
 export interface ItineraryStayDiningItem {
@@ -440,6 +443,7 @@ export interface RouteReplanRequest {
   lead_time_hours?: number | null;
   include_return_transit?: boolean | null;
   excursions?: string[] | null;
+  locked_days?: number[];
 }
 
 export interface ReplanBudgetAdjustment {

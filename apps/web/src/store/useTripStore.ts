@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type {
   ConstraintReport,
   DietPreference,
+  ItineraryDetailsResponse,
   ProactiveCheckResponse,
   RoutePlanResponse,
   TravelerProfile,
@@ -39,6 +40,7 @@ export interface TripState {
   constraintReport: ConstraintReport | null;
   proactiveReport: ProactiveCheckResponse | null;
   routePlan: RoutePlanResponse | null;
+  itineraryDetails: ItineraryDetailsResponse | null;
   isPlanning: boolean;
   lastError: string | null;
   lastUpdatedAt: string | null;
@@ -55,6 +57,7 @@ export interface TripActions {
   setConstraintReport: (report: ConstraintReport | null) => void;
   setProactiveReport: (report: ProactiveCheckResponse | null) => void;
   setRoutePlan: (plan: RoutePlanResponse | null) => void;
+  setItineraryDetails: (details: ItineraryDetailsResponse | null) => void;
   setPlanningStatus: (isPlanning: boolean, error?: string | null) => void;
   reset: () => void;
 }
@@ -77,6 +80,7 @@ function createInitialTripState(): TripState {
     constraintReport: null,
     proactiveReport: null,
     routePlan: null,
+    itineraryDetails: null,
     isPlanning: false,
     lastError: null,
     lastUpdatedAt: null,
@@ -253,6 +257,13 @@ export const useTripStore = create<TripStore>()((set, get) => ({
   setRoutePlan: (plan) => {
     set({
       routePlan: plan,
+      lastUpdatedAt: new Date().toISOString(),
+    });
+  },
+
+  setItineraryDetails: (details) => {
+    set({
+      itineraryDetails: details,
       lastUpdatedAt: new Date().toISOString(),
     });
   },

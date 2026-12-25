@@ -44,6 +44,14 @@ import {
   type SuggestedFixAction,
   type TripFixContext,
 } from "./fixMapper";
+import {
+  computeCostBreakdown,
+  mergeReplanPreservingLockedDays,
+  normalizeItineraryDays,
+  normalizeReplanDayPlans,
+  type NormalizedItineraryDay,
+} from "./itineraryNormalizer";
+import { ItineraryTimeline } from "./ItineraryTimeline";
 import { LiveFeasibilityGauge } from "./LiveFeasibilityGauge";
 import {
   BUDGET_SLIDER_MAX_INR,
@@ -56,6 +64,7 @@ import {
 } from "./regionalPresets";
 
 const LazyExplainableRuleSheet = lazy(() => import("./ExplainableRuleSheet"));
+const LazyCostBreakdownSheet = lazy(() => import("./CostBreakdownSheet"));
 
 const PROFILE_OPTIONS: readonly TravelerProfile[] = [
   "Youth",
@@ -258,11 +267,16 @@ export function TripStudioPage() {
   const diet = useTripStore((state) => state.diet);
   const travelMonth = useTripStore((state) => state.travelMonth);
   const departureHour = useTripStore((state) => state.departureHour);
+  const lockedDays = useTripStore((state) => state.lockedDays);
+  const routePlan = useTripStore((state) => state.routePlan);
+  const itineraryDetails = useTripStore((state) => state.itineraryDetails);
   const constraintReport = useTripStore((state) => state.constraintReport);
   const isPlanning = useTripStore((state) => state.isPlanning);
 
   const setTripParams = useTripStore((state) => state.setTripParams);
+  const toggleLockedDay = useTripStore((state) => state.toggleLockedDay);
   const setRoutePlan = useTripStore((state) => state.setRoutePlan);
+  const setItineraryDetails = useTripStore((state) => state.setItineraryDetails);
   const setConstraintReport = useTripStore((state) => state.setConstraintReport);
   const setActiveCorridorId = useTripStore((state) => state.setActiveCorridorId);
   const setPlanningStatus = useTripStore((state) => state.setPlanningStatus);
@@ -284,8 +298,16 @@ export function TripStudioPage() {
   } | null>(null);
   const [refreshNonce, setRefreshNonce] = useState(0);
 
+  const [replannedDays, setReplannedDays] = useState<
+    NormalizedItineraryDay[] | null
+  >(null);
+  const [isReplanning, setIsReplanning] = useState(false);
+  const [replanNotice, setReplanNotice] = useState<string | null>(null);
+
   const [sheetMounted, setSheetMounted] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [costSheetMounted, setCostSheetMounted] = useState(false);
+  const [costSheetOpen, setCostSheetOpen] = useState(false);
 
   const departureOptions = useMemo(() => {
     if (DEPARTURE_HOUR_OPTIONS.some((opt) => opt.value === departureHour)) {
@@ -308,6 +330,11 @@ export function TripStudioPage() {
   );
 
   useEffect(() => {
+    setReplannedDays(null);
+    setReplanNotice(null);
+  }, [origin, destination, days, profile]);
+
+  useEffect(() => {
     const cleanOrigin = origin.trim();
     const cleanDestination = destination.trim();
     if (cleanOrigin.length === 0 || cleanDestination.length === 0) {
@@ -320,6 +347,30 @@ export function TripStudioPage() {
       const foodPref = toBackendFoodPref(diet);
 
       setPlanningStatus(true, null);
+
+      void pothikApi
+        .getItineraryDetails(
+          {
+            origin: cleanOrigin,
+            destination: cleanDestination,
+            days,
+            budget_inr: budgetInr,
+            food_pref: foodPref,
+            travelers,
+            age_group: profile,
+            departure_hour: departureFloat,
+            travel_month: travelMonth,
+          },
+          { signal: controller.signal }
+        )
+        .then((details) => {
+          if (!controller.signal.aborted && details) {
+            setItineraryDetails(details);
+          }
+        })
+        .catch(() => {
+          // Keep deterministic fallback timeline active if itinerary details fail or abort.
+        });
 
       void (async () => {
         const [routeResult, budgetResult] = await Promise.allSettled([
@@ -438,6 +489,7 @@ export function TripStudioPage() {
     refreshNonce,
     setPlanningStatus,
     setRoutePlan,
+    setItineraryDetails,
     setConstraintReport,
     setActiveCorridorId,
   ]);
@@ -547,6 +599,11 @@ export function TripStudioPage() {
     setSheetOpen(true);
   };
 
+  const handleOpenCostSheet = () => {
+    setCostSheetMounted(true);
+    setCostSheetOpen(true);
+  };
+
   const handleRetry = () => {
     void triggerLightTick();
     setRefreshNonce((prev) => prev + 1);
@@ -567,6 +624,134 @@ export function TripStudioPage() {
     }
     return budgetResponse.budget_fit.closest_options.slice(0, 3);
   }, [budgetResponse]);
+
+  const baseItineraryDays = useMemo(
+    () =>
+      normalizeItineraryDays({
+        details: itineraryDetails,
+        routePlan,
+        origin,
+        destination,
+        days,
+        budgetInr,
+      }),
+    [itineraryDetails, routePlan, origin, destination, days, budgetInr]
+  );
+
+  const activeItineraryDays = replannedDays ?? baseItineraryDays;
+
+  const costBreakdown = useMemo(
+    () =>
+      computeCostBreakdown({
+        budgetInr,
+        travelers,
+        days: activeItineraryDays.length || days,
+        details: itineraryDetails,
+        activeTier: budgetResponse?.options[0] ?? null,
+        destination,
+      }),
+    [
+      budgetInr,
+      travelers,
+      activeItineraryDays.length,
+      days,
+      itineraryDetails,
+      budgetResponse,
+      destination,
+    ]
+  );
+
+  const handleTriggerReplan = async (reason: "weather" | "pace" | "budget") => {
+    if (isReplanning || activeItineraryDays.length === 0) {
+      return;
+    }
+
+    const currentDays = activeItineraryDays;
+    const currentLocked = [...lockedDays];
+    const activeRouteName =
+      routePlan?.routes.find(
+        (route) => route.id === routePlan.active_route_id || route.is_recommended
+      )?.name ?? "";
+
+    setIsReplanning(true);
+    setReplanNotice(null);
+
+    try {
+      const response = await pothikApi.replanRoutes({
+        origin,
+        destination,
+        disruption:
+          reason === "weather"
+            ? "Weather / Rain Advisory"
+            : reason === "pace"
+              ? "Slower Pace"
+              : "Budget Trim",
+        disruption_type: reason,
+        days_left: currentDays.length,
+        remaining_days: currentDays.length,
+        current_route_name: activeRouteName,
+        travelers,
+        current_days_plan: currentDays.map((day) => ({
+          day: day.dayNumber,
+          title: day.title,
+          best_hours: "07:00 AM - 04:30 PM",
+          rush_level: day.rushLevel,
+          stops: day.blocks.map((block) => block.title),
+          estimated_inr: day.estimatedInr,
+          transit_eta_min: day.transitEtaMinutes,
+          stay_hint: day.stayHint,
+        })),
+        current_total_inr: budgetInr,
+        age_group: profile,
+        departure_hour: departureHourToFloat(departureHour),
+        travel_month: travelMonth,
+        locked_days: currentLocked,
+      });
+
+      const normalizedReplanned = normalizeReplanDayPlans({
+        updatedDays: response.updated_days_plan ?? [],
+        origin,
+        destination,
+        budgetInr,
+        routePlan,
+        fallbackDays: currentDays,
+      });
+
+      const merged = mergeReplanPreservingLockedDays(
+        currentDays,
+        normalizedReplanned,
+        currentLocked
+      );
+
+      setReplannedDays(merged);
+      if (response.constraint_report) {
+        setConstraintReport(response.constraint_report);
+      }
+
+      void triggerSuccessPulse();
+      if (currentLocked.length > 0) {
+        const labelList = currentLocked
+          .map((num) => `Day ${num}`)
+          .join(", ");
+        setReplanNotice(
+          `Remaining days adapted. Locked ${labelList} preserved intact.`
+        );
+      } else {
+        setReplanNotice("Schedule adapted for current hill conditions.");
+      }
+    } catch (err) {
+      const message = isApiClientError(err)
+        ? err.userMessage
+        : "Could not adapt remaining days right now. Your saved schedule stays unchanged.";
+      setReplanNotice(
+        currentLocked.length > 0
+          ? `${message} Locked day plans remain preserved.`
+          : message
+      );
+    } finally {
+      setIsReplanning(false);
+    }
+  };
 
   const requestedFit = budgetResponse?.requested_destination_fit ?? null;
 
@@ -1133,6 +1318,18 @@ export function TripStudioPage() {
         </div>
       </div>
 
+      <ItineraryTimeline
+        days={activeItineraryDays}
+        lockedDays={lockedDays}
+        onToggleLockDay={toggleLockedDay}
+        onTriggerReplan={(reason) => void handleTriggerReplan(reason)}
+        isReplanning={isReplanning}
+        replanNotice={replanNotice}
+        totalInr={costBreakdown.totalInr}
+        displayCurrency={displayCurrency}
+        onOpenCostBreakdown={handleOpenCostSheet}
+      />
+
       {sheetMounted ? (
         <Suspense fallback={null}>
           <LazyExplainableRuleSheet
@@ -1141,6 +1338,17 @@ export function TripStudioPage() {
             report={constraintReport}
             tripContext={tripFixContext}
             onApplyFix={handleApplyFix}
+          />
+        </Suspense>
+      ) : null}
+
+      {costSheetMounted ? (
+        <Suspense fallback={null}>
+          <LazyCostBreakdownSheet
+            open={costSheetOpen}
+            onOpenChange={setCostSheetOpen}
+            breakdown={costBreakdown}
+            displayCurrency={displayCurrency}
           />
         </Suspense>
       ) : null}
