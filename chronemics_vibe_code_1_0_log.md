@@ -138,3 +138,4 @@
 | 115 | 18:05 | Sub-Phase 5B: Crew Hub rooms, roster, stop voting, checklists | Added crew-hub UI/socket, backend STOP_VOTE/CHECKLIST_ADD, API helpers, tests | Guest access, WS echo guard, scaleX tally, field-level merge, zero jargon |
 | 116 | 18:27 | Sub-Phase 5C: offline expense ledger and zero-storage UPI QR | Added expenseMath, upiQr, UpiSettleSheet, Ledger, shim, 12 tests; CrewHub, vitest cap | Transient VPA wipe, offline qrcode-svg img, @-free notes, client_uuid cancel, maxWorkers 4 |
 | 117 | 18:52 | Sub-Phase 5D: Fair Meet-Up solver (F06) in Crew Hub | Added meetupSolver, FairMeetupPanel, 11 tests; wired CrewHubPage, meetup API helper | 15 hubs, minimax vs total-drive, offline fallback, STOP_VOTE & origin links |
+| 118 | 19:04 | Sub-Phase 6A: Permit & Checkpost Desk (F28) end-to-end | Added permit_engine, models, 2 API routes, PermitDeskPage, fallback, 22 tests | Deterministic ruleset, non-Aadhaar trap, dynamic syncEngine, zero jargon |

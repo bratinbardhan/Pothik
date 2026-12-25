@@ -155,3 +155,108 @@ class AmsAssessmentResponse(BaseModel):
     elevation_profile: list[ElevationProfilePoint]
     acclimatization_tips: list[str]
     nearest_medical_hub: str
+
+
+NationalityType = Literal["indian", "foreign", "oci_nri"]
+WeekdayName = Literal["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+PermitStatusLevel = Literal[
+    "no_permit",
+    "permit_required",
+    "restricted_entry",
+    "closed_season",
+]
+
+
+class PermitEvaluationRequest(BaseModel):
+    """Input parameters for deterministic regional permit compliance evaluation (F28)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    destination: str = Field(..., min_length=1, max_length=80)
+    nationality: NationalityType = "indian"
+    travelers: int = Field(default=4, ge=1, le=20)
+    travel_month: int = Field(default=11, ge=1, le=12)
+    travel_weekday: WeekdayName = "Thu"
+    lead_time_hours: int = Field(default=48, ge=0, le=720)
+    includes_child_under_5: bool = False
+
+
+class PermitAlertItem(BaseModel):
+    """Deterministic compliance advisory or hard alert for permit eligibility."""
+
+    code: str
+    severity: Literal["advisory", "alert"]
+    title: str
+    message: str
+    action_tip: str
+
+
+class CheckpostStep(BaseModel):
+    """Sequential border or forest checkpost step for a matched corridor."""
+
+    order: int = Field(ge=1)
+    checkpoint_name: str
+    location_note: str
+    requirement: str
+
+
+class PermitDocumentRequirement(BaseModel):
+    """Single document checklist entry for permit submission."""
+
+    id: str
+    label: str
+    mandatory: bool
+    copies_per_person: int = Field(ge=1)
+    note: str
+
+
+class PermitEvaluationResponse(BaseModel):
+    """Complete deterministic F28 Permit & Checkpost Compliance Desk payload."""
+
+    currency: Literal["INR"] = "INR"
+    matched_zone_id: str | None = None
+    zone_name: str
+    destination: str
+    is_estimated_fallback: bool
+    status: PermitStatusLevel
+    permit_code: str
+    permit_label: str
+    issuing_authority: str
+    minimum_lead_time_hours: int = Field(ge=0)
+    estimated_fee_per_person_inr: int = Field(ge=0)
+    estimated_total_fee_inr: int = Field(ge=0)
+    aadhaar_accepted: bool
+    accepted_ids: list[str]
+    rejected_ids: list[str]
+    closed_weekdays: list[str]
+    alerts: list[PermitAlertItem]
+    documents: list[PermitDocumentRequirement]
+    checkpost_steps: list[CheckpostStep]
+    wb_sk_handoff_note: str | None = None
+    summary_note: str
+
+
+class PermitZoneCatalogItem(BaseModel):
+    """Summary entry for a verified permit or protected-area zone."""
+
+    destination_id: str
+    name: str
+    state: str
+    elevation_m: int = Field(ge=0)
+    permit_code: str
+    permit_type: str
+    lead_time_hours: int = Field(ge=0)
+    closed_weekdays: list[str]
+    monsoon_closure_window: str | None = None
+    checkpost_hub: str
+    wb_sk_vehicle_handoff_required: bool
+    aadhaar_alone_accepted_indian: bool
+    foreign_eligible: bool
+
+
+class PermitZoneCatalogResponse(BaseModel):
+    """Catalog of all verified North Bengal, Dooars, and Sikkim permit zones."""
+
+    schema_version: str
+    total_zones: int = Field(ge=0)
+    zones: list[PermitZoneCatalogItem]

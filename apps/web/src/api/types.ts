@@ -910,3 +910,100 @@ export interface AmsAssessmentResponse {
   acclimatization_tips: string[];
   nearest_medical_hub: string;
 }
+
+/** F28 Permit & Checkpost Compliance Desk contracts (backend/engines/intelligence_models.py) */
+export type NationalityType = "indian" | "foreign" | "oci_nri";
+
+export type WeekdayName =
+  | "Mon"
+  | "Tue"
+  | "Wed"
+  | "Thu"
+  | "Fri"
+  | "Sat"
+  | "Sun";
+
+export type PermitStatusLevel =
+  | "no_permit"
+  | "permit_required"
+  | "restricted_entry"
+  | "closed_season";
+
+export interface PermitEvaluationRequest {
+  destination: string;
+  nationality?: NationalityType;
+  travelers?: number;
+  travel_month?: number;
+  travel_weekday?: WeekdayName;
+  lead_time_hours?: number;
+  includes_child_under_5?: boolean;
+}
+
+export interface PermitAlertItem {
+  code: string;
+  severity: "advisory" | "alert";
+  title: string;
+  message: string;
+  action_tip: string;
+}
+
+export interface CheckpostStep {
+  order: number;
+  checkpoint_name: string;
+  location_note: string;
+  requirement: string;
+}
+
+export interface PermitDocumentRequirement {
+  id: string;
+  label: string;
+  mandatory: boolean;
+  copies_per_person: number;
+  note: string;
+}
+
+export interface PermitEvaluationResponse {
+  currency: "INR";
+  matched_zone_id: string | null;
+  zone_name: string;
+  destination: string;
+  is_estimated_fallback: boolean;
+  status: PermitStatusLevel;
+  permit_code: string;
+  permit_label: string;
+  issuing_authority: string;
+  minimum_lead_time_hours: number;
+  estimated_fee_per_person_inr: number;
+  estimated_total_fee_inr: number;
+  aadhaar_accepted: boolean;
+  accepted_ids: string[];
+  rejected_ids: string[];
+  closed_weekdays: string[];
+  alerts: PermitAlertItem[];
+  documents: PermitDocumentRequirement[];
+  checkpost_steps: CheckpostStep[];
+  wb_sk_handoff_note: string | null;
+  summary_note: string;
+}
+
+export interface PermitZoneCatalogItem {
+  destination_id: string;
+  name: string;
+  state: string;
+  elevation_m: number;
+  permit_code: string;
+  permit_type: string;
+  lead_time_hours: number;
+  closed_weekdays: string[];
+  monsoon_closure_window: string | null;
+  checkpost_hub: string;
+  wb_sk_vehicle_handoff_required: boolean;
+  aadhaar_alone_accepted_indian: boolean;
+  foreign_eligible: boolean;
+}
+
+export interface PermitZoneCatalogResponse {
+  schema_version: string;
+  total_zones: number;
+  zones: PermitZoneCatalogItem[];
+}

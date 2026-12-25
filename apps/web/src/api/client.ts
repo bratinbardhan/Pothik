@@ -14,6 +14,9 @@ import type {
   HotPicksResponse,
   ItineraryDetailsRequest,
   ItineraryDetailsResponse,
+  PermitEvaluationRequest,
+  PermitEvaluationResponse,
+  PermitZoneCatalogResponse,
   ProactiveCheckRequest,
   ProactiveCheckResponse,
   RoomCreateRequest,
@@ -681,6 +684,29 @@ export const pothikApi = {
     options?: ApiRequestOptions
   ): Promise<FairMeetupResponse> {
     return requestJson<FairMeetupResponse>("/api/meetup", {
+      ...options,
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  getPermitZones(
+    options?: ApiRequestOptions
+  ): Promise<PermitZoneCatalogResponse> {
+    return requestJson<PermitZoneCatalogResponse>(
+      "/api/intelligence/permits/zones",
+      {
+        ...options,
+        method: "GET",
+      }
+    );
+  },
+
+  evaluatePermitRequirements(
+    payload: PermitEvaluationRequest,
+    options?: ApiRequestOptions
+  ): Promise<PermitEvaluationResponse> {
+    return requestJson<PermitEvaluationResponse>("/api/intelligence/permits", {
       ...options,
       method: "POST",
       body: payload,

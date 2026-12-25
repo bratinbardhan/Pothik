@@ -1,4 +1,4 @@
-"""Deterministic regional intelligence router for F29 Fare Benchmark and F30 AMS Guard."""
+"""Deterministic regional intelligence router for F28 Permits, F29 Fares, and F30 AMS."""
 
 from __future__ import annotations
 
@@ -12,7 +12,11 @@ from engines.intelligence_models import (
     FareBenchmarkRequest,
     FareBenchmarkResponse,
     FareRouteCatalogResponse,
+    PermitEvaluationRequest,
+    PermitEvaluationResponse,
+    PermitZoneCatalogResponse,
 )
+from engines.permit_engine import evaluate_permit_requirements, list_permit_zones
 
 router = APIRouter(prefix="/api/intelligence", tags=["intelligence"])
 
@@ -33,3 +37,15 @@ def post_fare_benchmark(req: FareBenchmarkRequest) -> FareBenchmarkResponse:
 def post_ams_assessment(req: AmsAssessmentRequest) -> AmsAssessmentResponse:
     """Evaluate deterministic elevation progression, oxygen drop, and AMS risk flags."""
     return evaluate_ams_assessment(req)
+
+
+@router.get("/permits/zones", response_model=PermitZoneCatalogResponse)
+def get_permit_zones() -> PermitZoneCatalogResponse:
+    """List verified North Bengal, Dooars, and Sikkim permit zones."""
+    return list_permit_zones()
+
+
+@router.post("/permits", response_model=PermitEvaluationResponse)
+def post_permit_evaluation(req: PermitEvaluationRequest) -> PermitEvaluationResponse:
+    """Evaluate deterministic permit rules, ID requirements, closures, and checkpost steps."""
+    return evaluate_permit_requirements(req)
