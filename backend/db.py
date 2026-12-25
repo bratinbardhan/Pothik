@@ -119,6 +119,14 @@ def init_db() -> None:
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_expenses_client_uuid "
             "ON expenses(client_uuid) WHERE client_uuid IS NOT NULL;"
         )
+        trip_room_cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(trip_rooms)").fetchall()
+        }
+        if trip_room_cols and "stop_votes_json" not in trip_room_cols:
+            conn.execute(
+                "ALTER TABLE trip_rooms ADD COLUMN stop_votes_json TEXT NOT NULL DEFAULT '{}';"
+            )
         conn.commit()
     finally:
         conn.close()

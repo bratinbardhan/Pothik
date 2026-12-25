@@ -14,6 +14,8 @@ import type {
   ItineraryDetailsResponse,
   ProactiveCheckRequest,
   ProactiveCheckResponse,
+  RoomCreateRequest,
+  RoomJoinRequest,
   RoomSyncOpsRequest,
   RoomSyncOpsResponse,
   RoutePlanRequest,
@@ -551,6 +553,32 @@ export const pothikApi = {
       {
         ...options,
         method: "GET",
+      }
+    );
+  },
+
+  createRoom(
+    payload: RoomCreateRequest,
+    options?: ApiRequestOptions
+  ): Promise<TripRoomSnapshot> {
+    return requestJson<TripRoomSnapshot>("/api/rooms/create", {
+      ...options,
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  joinRoom(
+    roomCode: string,
+    payload: RoomJoinRequest,
+    options?: ApiRequestOptions
+  ): Promise<TripRoomSnapshot> {
+    return requestJson<TripRoomSnapshot>(
+      `/api/rooms/${encodeRoomSegment(roomCode)}/join`,
+      {
+        ...options,
+        method: "POST",
+        body: payload,
       }
     );
   },

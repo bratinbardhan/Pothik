@@ -609,6 +609,22 @@ export interface TripRoomSnapshot {
   updated_at?: string;
 }
 
+/** POST /api/rooms/create and POST /api/rooms/{room_code}/join */
+export interface RoomCreateRequest {
+  destination?: string;
+  origin?: string;
+  days?: number;
+  age_group?: string;
+  season?: string;
+  members?: Array<{ name: string; origin?: string }>;
+  custom_room_code?: string | null;
+}
+
+export interface RoomJoinRequest {
+  member_name: string;
+  origin?: string;
+}
+
 /** POST /api/rooms/{room_code}/sync-ops */
 export interface RoomSyncOp {
   op_id: string;

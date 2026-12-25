@@ -150,6 +150,8 @@ class RoomSyncOp(BaseModel):
         "EXPENSE_ADD",
         "EXPENSE_DELETE",
         "CHECKLIST_TOGGLE",
+        "CHECKLIST_ADD",
+        "STOP_VOTE",
         "MEMBER_JOIN",
         "SOS_OFFLINE_PING",
     ]
