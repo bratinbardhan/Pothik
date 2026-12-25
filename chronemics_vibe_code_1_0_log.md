@@ -134,3 +134,4 @@
 | 111 | 16:19 | Sub-Phase 4B: lazy 3D MapLibre terrain and atmosphere | Added maplibre-gl, adapters, MapLibre3DCanvas, LiveCockpit toggle, 10 tests | Terrarium DEM, sky presets, [lng,lat] adapter, WebGL2 and Trail fallbacks, zero jargon |
 | 112 | 16:28 | Sub-Phase 4C: proactive weather bypass overlay (F24) | Added proactiveOverlay, Banner, lazy BypassSheet, 2D/3D layers, 10 tests | Human-in-the-loop confirm gate, isolated layer, [lng,lat] GeoJSON, zero jargon |
 | 113 | 16:36 | Sub-Phase 4D: offline corridor map packs and SW (F25) | Added sw.js, corridorPackManager, OfflinePacksSheet, preview layers, 16 tests | <=160 tiles/pack, concurrency 4, shared-tile delete, Cache-First SW, zero jargon |
+| 114 | 17:55 | Sub-Phase 5A: Dexie v4 offlineStore and idempotent syncEngine | Added offlineStore, syncEngine, index, 20 tests; updated pkg, AppRouter | 5-table Dexie, memory fallback, client_uuid cancel, <=100 batch, deferred vendor-offline |

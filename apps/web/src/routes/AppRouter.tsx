@@ -41,7 +41,20 @@ export function AppRouter() {
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
+
+    let cancelled = false;
+    let stopSync: (() => void) | null = null;
+    void import("@/sync/syncEngine")
+      .then((mod) => {
+        if (!cancelled) {
+          stopSync = mod.startSyncLifecycle();
+        }
+      })
+      .catch(() => {});
+
     return () => {
+      cancelled = true;
+      stopSync?.();
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
