@@ -10,6 +10,7 @@ import { useRoomStore } from "@/store/useRoomStore";
 import { cn } from "@/utils/cn";
 import { buildCrewRoutePath } from "@/utils/urlSync";
 import { TRAVEL_OS_NAV_ITEMS, type TravelOsNavItem } from "./navItems";
+import { RouteAnnouncer } from "./RouteAnnouncer";
 import { TripContextBar } from "./TripContextBar";
 
 export interface AppShellProps {
@@ -57,6 +58,7 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="flex min-h-[100dvh] w-full overflow-x-clip bg-[#FBF9F4] text-[#132625]">
+      <RouteAnnouncer />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[#1B5E3F] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[#FBF9F4]"
@@ -186,7 +188,7 @@ export function AppShell({ children }: AppShellProps) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="min-w-0 flex-1 px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:pb-8 print:p-0"
+          className="min-w-0 flex-1 px-4 py-5 pb-24 focus:outline-none sm:px-6 lg:px-8 lg:pb-8 print:p-0"
         >
           {children}
         </main>

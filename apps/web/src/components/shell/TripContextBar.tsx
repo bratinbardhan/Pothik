@@ -1,3 +1,4 @@
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import * as m from "motion/react-m";
 import {
@@ -10,10 +11,13 @@ import {
   HardDriveDownload,
   Shield,
   ShieldCheck,
+  SlidersHorizontal,
+  Type,
   Users,
   WifiOff,
   type LucideIcon,
 } from "lucide-react";
+import { triggerLightTick } from "@/design-system/haptics";
 import type { ConstraintReport } from "@/api/types";
 import { EDITORIAL_EASE, useShouldDisableMotion } from "@/design-system/motion";
 import { StatusBadge, type StatusBadgeTone } from "@/design-system/StatusBadge";
@@ -26,6 +30,8 @@ import { useRoomStore } from "@/store/useRoomStore";
 import { useTripStore } from "@/store/useTripStore";
 import { formatDisplayMoney } from "@/utils/money";
 import { buildCrewRoutePath } from "@/utils/urlSync";
+
+const LazyDisplaySettingsSheet = lazy(() => import("./DisplaySettingsSheet"));
 
 interface SealMeta {
   tone: StatusBadgeTone;
@@ -143,8 +149,18 @@ export function TripContextBar() {
 
   const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
   const trailMode = usePreferencesStore((state) => state.trailMode);
+  const elderlyMode = usePreferencesStore((state) => state.elderlyMode);
+
+  const [settingsMounted, setSettingsMounted] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const disableMotion = useShouldDisableMotion();
+
+  const handleOpenDisplaySettings = (): void => {
+    void triggerLightTick();
+    setSettingsMounted(true);
+    setSettingsOpen(true);
+  };
 
   const seal = deriveVerificationSeal(constraintReport);
   const SealIcon = seal.icon;
@@ -255,8 +271,42 @@ export function TripContextBar() {
               Trail Mode
             </StatusBadge>
           ) : null}
+
+          {elderlyMode ? (
+            <StatusBadge
+              tone="neutral"
+              size="sm"
+              icon={<Type className="h-3.5 w-3.5" strokeWidth={1.75} />}
+            >
+              Large Text
+            </StatusBadge>
+          ) : null}
+
+          <button
+            type="button"
+            data-testid="open-display-settings-btn"
+            aria-label="Field Display and Accessibility Settings"
+            onClick={handleOpenDisplaySettings}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#132625]/15 bg-[#F1ECE1] px-3 text-xs font-medium text-[#132625] transition-colors duration-150 hover:border-[#132625]/30 hover:bg-[#FBF9F4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+          >
+            <SlidersHorizontal
+              className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span className="hidden sm:inline">Display</span>
+          </button>
         </div>
       </div>
+
+      {settingsMounted ? (
+        <Suspense fallback={null}>
+          <LazyDisplaySettingsSheet
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+          />
+        </Suspense>
+      ) : null}
     </header>
   );
 }

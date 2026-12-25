@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   BatteryCharging,
   Contrast,
+  Type,
   ZapOff,
 } from "lucide-react";
 import { ActionButton } from "@/design-system/ActionButton";
@@ -118,6 +119,10 @@ export function OfflineVaultPage() {
   const highContrast = usePreferencesStore((state) => state.highContrast);
   const toggleHighContrast = usePreferencesStore(
     (state) => state.toggleHighContrast
+  );
+  const elderlyMode = usePreferencesStore((state) => state.elderlyMode);
+  const toggleElderlyMode = usePreferencesStore(
+    (state) => state.toggleElderlyMode
   );
 
   const [breadcrumbs, setBreadcrumbs] = useState<GpsBreadcrumbRecord[]>([]);
@@ -310,6 +315,11 @@ export function OfflineVaultPage() {
     toggleHighContrast();
   };
 
+  const handleToggleElderlyMode = (): void => {
+    void triggerLightTick();
+    toggleElderlyMode();
+  };
+
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 overflow-x-clip">
       <SectionHeader
@@ -343,7 +353,7 @@ export function OfflineVaultPage() {
       />
 
       <EditorialCard
-        tone={trailMode || highContrast ? "muga" : "parchment"}
+        tone={trailMode || highContrast || elderlyMode ? "muga" : "parchment"}
         padding="md"
         aria-label="Field display and battery controls"
         className="space-y-4"
@@ -361,7 +371,7 @@ export function OfflineVaultPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#132625]/12 bg-[#FBF9F4] p-3.5">
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
@@ -428,6 +438,37 @@ export function OfflineVaultPage() {
                 {highContrast
                   ? "Disable High Contrast"
                   : "Enable High Contrast"}
+              </ActionButton>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#132625]/12 bg-[#FBF9F4] p-3.5">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-serif text-base font-semibold text-[#132625]">
+                  Elderly / Large-Text Mode
+                </h3>
+                <StatusBadge
+                  tone={elderlyMode ? "verified" : "neutral"}
+                  size="sm"
+                >
+                  {elderlyMode ? "Active" : "Off"}
+                </StatusBadge>
+              </div>
+              <p className="text-xs leading-relaxed text-[#3B5250]">
+                Enlarges text and relaxes line spacing for seniors and easier
+                reading during bumpy hill drives.
+              </p>
+            </div>
+            <div>
+              <ActionButton
+                data-testid="vault-elderly-mode-toggle"
+                variant={elderlyMode ? "primary" : "secondary"}
+                aria-pressed={elderlyMode}
+                onClick={handleToggleElderlyMode}
+                leftIcon={<Type className="h-4 w-4" strokeWidth={1.75} />}
+              >
+                {elderlyMode ? "Disable Large Text" : "Enable Large Text"}
               </ActionButton>
             </div>
           </div>

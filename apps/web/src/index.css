@@ -26,6 +26,51 @@
   }
 }
 
+/* Elderly / Large-Text Mode for seniors and bumpy hill rides */
+[data-elderly-mode="true"] {
+  font-size: 112.5%;
+}
+
+[data-elderly-mode="true"] body {
+  line-height: 1.6;
+}
+
+[data-elderly-mode="true"] button,
+[data-elderly-mode="true"] input,
+[data-elderly-mode="true"] select,
+[data-elderly-mode="true"] textarea {
+  line-height: 1.45;
+}
+
+/* Hardened High-Contrast Sunlight Mode for mountain glare */
+[data-high-contrast="true"] {
+  --pothik-ink: #0B1A19;
+  --pothik-muted: #132625;
+  --pothik-border: rgba(19, 38, 37, 0.36);
+  --pothik-hairline: rgba(19, 38, 37, 0.36);
+  --pothik-hairline-strong: #0B1A19;
+}
+
+[data-high-contrast="true"] :focus-visible {
+  outline: 3px solid #1B5E3F;
+  outline-offset: 2px;
+}
+
+/* User-controlled Reduce Motion override across all transitions */
+[data-reduce-motion="true"] *,
+[data-reduce-motion="true"] *::before,
+[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+[data-reduce-motion="true"] .pothik-shimmer::after {
+  animation: none;
+  display: none;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -34,11 +79,25 @@
 
   html,
   body {
+    background: #FFFFFF !important;
     background-color: #FFFFFF !important;
     color: #132625 !important;
     overflow: visible !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  main {
+    position: static !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  section,
+  article,
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .print-hidden {

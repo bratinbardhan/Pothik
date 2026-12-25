@@ -143,3 +143,4 @@
 | 120 | 19:21 | Sub-Phase 7A: Field Dossier PDF sheet and print fallback | Added dossierBuilder, Sheet, Card, VaultPage wiring, 11 Vitest tests | Exact F26 schema, zero VPA, lazy sheet, print view, capsule sync |
 | 121 | 19:33 | Sub-Phase 7B: offline Hill Phrasebook and utilities | Added 30 phrases, speechHelper, math, 2 panels, Vault wiring, 12 tests | JSON parity, dynamic syncEngine, Trail-safe voice, 360px ready |
 | 122 | 19:37 | Sub-Phase 8A: Capacitor config, deep-link router, native bridge | Added capacitor config, deepLinkRouter, nativeBridge, 14 tests; updated pkg, manifest, AppRouter | ADR-002 aligned, zero-VPA links, #FBF9F4 bar, deferred boot, web no-op |
+| 123 | 19:44 | Sub-Phase 8B: accessibility, sunlight display, print, mobile readiness | Added RouteAnnouncer, DisplaySettingsSheet, mobileReadiness, 12 tests; updated CSS, store, shell, Vault | Lazy sheet, 4 DOM attrs, print rules, AAA focus, zero jargon |

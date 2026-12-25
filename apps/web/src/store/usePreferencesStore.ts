@@ -22,6 +22,7 @@ export interface PreferencesActions {
   setTrailMode: (enabled: boolean) => void;
   toggleTrailMode: () => void;
   setElderlyMode: (enabled: boolean) => void;
+  toggleElderlyMode: () => void;
   setVoiceNarration: (enabled: boolean) => void;
   hydratePreferencesFromStorage: () => void;
   reset: () => void;
@@ -39,7 +40,10 @@ const DEFAULT_PREFERENCES: PreferencesState = {
 };
 
 export function syncPreferencesToDom(
-  prefs: Pick<PreferencesState, "highContrast" | "trailMode">
+  prefs: Pick<
+    PreferencesState,
+    "highContrast" | "trailMode" | "elderlyMode" | "reduceMotion"
+  >
 ): void {
   if (typeof document === "undefined" || !document.documentElement) {
     return;
@@ -55,6 +59,18 @@ export function syncPreferencesToDom(
     dataset.trailMode = "true";
   } else {
     delete dataset.trailMode;
+  }
+
+  if (prefs.elderlyMode) {
+    dataset.elderlyMode = "true";
+  } else {
+    delete dataset.elderlyMode;
+  }
+
+  if (prefs.reduceMotion) {
+    dataset.reduceMotion = "true";
+  } else {
+    delete dataset.reduceMotion;
   }
 }
 
@@ -190,6 +206,10 @@ export const usePreferencesStore = create<PreferencesStore>()((set, get) => {
 
     setElderlyMode: (enabled) => {
       applyUpdate({ elderlyMode: Boolean(enabled) });
+    },
+
+    toggleElderlyMode: () => {
+      applyUpdate({ elderlyMode: !get().elderlyMode });
     },
 
     setVoiceNarration: (enabled) => {
