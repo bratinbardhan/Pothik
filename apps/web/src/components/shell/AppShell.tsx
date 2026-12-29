@@ -24,6 +24,8 @@ const LazyDisplaySettingsSheet = lazy(() => import("./DisplaySettingsSheet"));
 const ShellAtmosphereLayer = lazy(
   () => import("../atmosphere/ShellAtmosphereLayer")
 );
+const HeaderAuthSlot = lazy(() => import("../auth/HeaderAuthSlot"));
+const ShellStatusChrome = lazy(() => import("./ShellStatusChrome"));
 
 export interface AppShellProps {
   children: ReactNode;
@@ -278,11 +280,19 @@ export function AppShell({ children }: AppShellProps) {
                 Display
               </span>
             </button>
+
+            <Suspense fallback={null}>
+              <HeaderAuthSlot />
+            </Suspense>
           </div>
         </div>
 
         <TripContextBar compact={isLiveRoute} />
       </header>
+
+      <Suspense fallback={null}>
+        <ShellStatusChrome />
+      </Suspense>
 
       {!isLiveRoute ? (
         <div id="pothik-atmosphere-backdrop" aria-hidden="true" />
