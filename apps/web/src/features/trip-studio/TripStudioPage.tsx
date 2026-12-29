@@ -7,12 +7,16 @@ import {
 } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  ArrowDown,
   ArrowLeftRight,
+  ArrowRight,
   MapPin,
   Minus,
   Plus,
   Search,
 } from "lucide-react";
+import heroPhoto from "@/assets/hero.png";
+import { EditorialSplitText } from "@/components/crafted/EditorialSplitText";
 import { isApiClientError, pothikApi } from "@/api/client";
 import type {
   AmsAssessmentResponse,
@@ -67,6 +71,9 @@ import { VibePromptCard } from "./VibePromptCard";
 
 const LazyExplainableRuleSheet = lazy(() => import("./ExplainableRuleSheet"));
 const LazyCostBreakdownSheet = lazy(() => import("./CostBreakdownSheet"));
+const LazyHimalayanMistBg = lazy(
+  () => import("@/components/atmosphere/HimalayanMistBg")
+);
 
 const PROFILE_OPTIONS: readonly TravelerProfile[] = [
   "Youth",
@@ -284,6 +291,10 @@ export function TripStudioPage() {
   const setPlanningStatus = useTripStore((state) => state.setPlanningStatus);
 
   const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
+  const trailMode = usePreferencesStore((state) => state.trailMode);
+  const reduceMotion = usePreferencesStore((state) => state.reduceMotion);
+  const highContrast = usePreferencesStore((state) => state.highContrast);
+  const staticHero = trailMode || reduceMotion || highContrast;
 
   const [budgetResponse, setBudgetResponse] =
     useState<BudgetOptionsResponse | null>(null);
@@ -749,14 +760,179 @@ export function TripStudioPage() {
     setTripParams({ days: Math.min(14, days + 1) });
   };
 
+  const handleJumpToPlanner = () => {
+    void triggerLightTick();
+    const target = document.getElementById("corridor-planner-controls");
+    if (target) {
+      target.scrollIntoView({
+        behavior: staticHero ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+  };
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 overflow-x-clip">
-      <SectionHeader
-        as="h1"
-        eyebrow="01 · Trip Studio"
-        title="Plan Your Hill Corridor"
-        subtitle="Calibrate regional presets, budget ceilings, departure timing, and traveler pacing with live hill safety checks."
-      />
+      <section
+        data-testid="pothik-hero-landing"
+        aria-label="Himalayan corridor planner overview"
+        className={cn(
+          "relative flex min-h-[280px] flex-col justify-between overflow-hidden rounded-[28px] border bg-[#132625] px-5 py-8 text-[#FBF9F4] sm:min-h-[340px] sm:px-8 sm:py-11 lg:min-h-[400px] lg:px-12 lg:py-14 print-hidden",
+          highContrast
+            ? "border-[#FFFFFF] shadow-none"
+            : "border-[color:var(--pothik-hairline)] shadow-[var(--pothik-shadow-editorial)]"
+        )}
+      >
+        {trailMode ? (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1200 420"
+            fill="none"
+            preserveAspectRatio="xMidYMid slice"
+            data-testid="pothik-hero-topo-fallback"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <g stroke="#FBF9F4" strokeOpacity="0.14" strokeWidth="1.25">
+              <path d="M-40 330 C160 250 320 340 520 265 C710 190 900 280 1240 195" />
+              <path d="M-40 280 C150 195 340 290 560 205 C760 130 930 220 1240 140" />
+              <path d="M-40 225 C170 135 370 235 595 145 C800 65 980 165 1240 85" />
+              <path d="M-40 165 C190 80 410 175 630 88 C840 12 1030 105 1240 38" />
+              <path d="M-40 380 C190 315 390 385 620 325 C830 270 1020 340 1240 265" />
+              <path d="M520 420 C650 345 770 305 900 325 C1015 342 1125 300 1240 315" />
+              <ellipse cx="930" cy="155" rx="145" ry="52" strokeOpacity="0.1" />
+              <ellipse cx="930" cy="155" rx="88" ry="30" strokeOpacity="0.12" />
+              <ellipse cx="260" cy="295" rx="115" ry="38" strokeOpacity="0.09" />
+            </g>
+          </svg>
+        ) : highContrast ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[#132625]"
+          />
+        ) : (
+          <>
+            <img
+              src={heroPhoto}
+              alt="Kanchenjunga ridge and Himalayan stupa overlooking Darjeeling and Sikkim hills"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+            />
+            {!staticHero ? (
+              <Suspense fallback={null}>
+                <LazyHimalayanMistBg />
+              </Suspense>
+            ) : null}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(105deg, rgba(19, 38, 37, 0.84) 0%, rgba(19, 38, 37, 0.62) 48%, rgba(19, 38, 37, 0.28) 100%)",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-28"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(19, 38, 37, 0) 0%, rgba(19, 38, 37, 0.58) 100%)",
+              }}
+            />
+          </>
+        )}
+
+        <div className="relative z-10 flex max-w-2xl flex-col gap-3.5 sm:gap-4">
+          <EditorialSplitText
+            as="h2"
+            text="The hills are calling. Let's plan your escape."
+            disableMotion={staticHero}
+            className={cn(
+              "font-display max-w-2xl text-3xl font-semibold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl",
+              highContrast ? "text-[#FFFFFF]" : "text-[#FBF9F4]"
+            )}
+          />
+          <p
+            className={cn(
+              "max-w-xl font-sans text-sm leading-relaxed sm:text-base",
+              highContrast ? "text-[#FFFFFF]" : "text-[#FBF9F4]/[0.88]"
+            )}
+          >
+            Verified hill corridors, monsoon bypasses, permit rules, and offline-ready budgets across North Bengal, Dooars, and Sikkim.
+          </p>
+        </div>
+
+        <div
+          className={cn(
+            "relative z-10 mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4 sm:mt-8",
+            highContrast ? "border-[#FFFFFF]/40" : "border-[#FBF9F4]/20"
+          )}
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm">
+            <span
+              className={cn(
+                "inline-flex min-w-0 items-center gap-1.5 font-mono-num",
+                highContrast ? "text-[#FFFFFF]" : "text-[#FBF9F4]"
+              )}
+            >
+              <MapPin
+                className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span className="truncate">{origin.trim() || "Siliguri"}</span>
+              <ArrowRight
+                className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span className="truncate">
+                {destination.trim() || "Darjeeling"}
+              </span>
+            </span>
+            <span
+              className={cn(
+                "font-mono-num text-xs",
+                highContrast ? "text-[#FFFFFF]" : "text-[#FBF9F4]/80"
+              )}
+            >
+              {days}d · {travelers} pax ·{" "}
+              {formatDisplayMoney(budgetInr, displayCurrency)}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleJumpToPlanner}
+            className={cn(
+              "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C97A1B]",
+              highContrast
+                ? "border-[#FFFFFF] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                : "border-[#FBF9F4]/30 bg-[#132625]/70 text-[#FBF9F4] hover:border-[#C97A1B] hover:bg-[#132625]"
+            )}
+          >
+            <span>Jump to Corridor Planner</span>
+            <ArrowDown
+              className={cn(
+                "h-3.5 w-3.5",
+                highContrast ? "text-[#9A5B10]" : "text-[#C97A1B]"
+              )}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </section>
+
+      <div id="corridor-planner-controls" className="scroll-mt-24">
+        <SectionHeader
+          as="h1"
+          eyebrow="01 · Trip Studio"
+          title="Plan Your Hill Corridor"
+          subtitle="Calibrate regional presets, budget ceilings, departure timing, and traveler pacing with live hill safety checks."
+        />
+      </div>
 
       {noticeError ? (
         <ErrorNotice
