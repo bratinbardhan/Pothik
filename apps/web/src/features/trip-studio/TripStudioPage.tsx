@@ -15,6 +15,7 @@ import {
   Minus,
   Plus,
   Search,
+  Share2,
 } from "lucide-react";
 import heroPhoto from "@/assets/hero.png";
 import { HeritagePanoramaSvg } from "@/components/atmosphere/HeritagePanoramaSvg";
@@ -44,6 +45,7 @@ import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { useTripStore } from "@/store/useTripStore";
 import { cn } from "@/utils/cn";
 import { formatDisplayMoney } from "@/utils/money";
+import { buildPlanSearchParams } from "@/utils/urlSync";
 import { AltitudeAmsChart } from "./AltitudeAmsChart";
 import { FareBenchmarkCard } from "./FareBenchmarkCard";
 import {
@@ -79,6 +81,9 @@ const LazyExplainableRuleSheet = lazy(() => import("./ExplainableRuleSheet"));
 const LazyCostBreakdownSheet = lazy(() => import("./CostBreakdownSheet"));
 const LazyHimalayanMistBg = lazy(
   () => import("@/components/atmosphere/HimalayanMistBg")
+);
+const LazySharePreviewModal = lazy(
+  () => import("@/components/sharing/SharePreviewModal")
 );
 
 const PROFILE_OPTIONS: readonly TravelerProfile[] = [
@@ -328,6 +333,7 @@ export function TripStudioPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [costSheetMounted, setCostSheetMounted] = useState(false);
   const [costSheetOpen, setCostSheetOpen] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
 
   const departureOptions = useMemo(() => {
     if (DEPARTURE_HOUR_OPTIONS.some((opt) => opt.value === departureHour)) {
@@ -605,6 +611,61 @@ export function TripStudioPage() {
     Math.max(BUDGET_SLIDER_MIN_INR, budgetInr)
   );
   const perPersonBudget = Math.round(budgetInr / Math.max(1, travelers));
+
+  const shareOrigin = origin.trim() || "Siliguri";
+  const shareDestination = destination.trim() || "Darjeeling";
+  const activeMonthLabel = useMemo(
+    () =>
+      MONTH_OPTIONS.find((option) => option.value === travelMonth)?.label ??
+      "November",
+    [travelMonth]
+  );
+  const formattedShareBudget = formatDisplayMoney(budgetInr, displayCurrency);
+  const formattedSharePerPerson = formatDisplayMoney(
+    perPersonBudget,
+    displayCurrency
+  );
+  const planShareUrl = useMemo(() => {
+    const query = buildPlanSearchParams({
+      origin: shareOrigin,
+      destination: shareDestination,
+      days,
+      travelers,
+      budgetInr,
+      profile,
+      travelMonth,
+      departureHour,
+    });
+    const path = query.length > 0 ? `/plan?${query}` : "/plan";
+    if (typeof window !== "undefined" && window.location.origin) {
+      return `${window.location.origin}${path}`;
+    }
+    return `https://pothik-planner.vercel.app${path}`;
+  }, [
+    shareOrigin,
+    shareDestination,
+    days,
+    travelers,
+    budgetInr,
+    profile,
+    travelMonth,
+    departureHour,
+  ]);
+  const planShareMetaItems = useMemo(
+    () =>
+      [
+        { label: "Days", value: String(days) },
+        { label: "Travelers", value: String(travelers) },
+        { label: "Budget", value: formattedShareBudget },
+        { label: "Month", value: activeMonthLabel },
+      ] as const,
+    [days, travelers, formattedShareBudget, activeMonthLabel]
+  );
+  const planShareText = [
+    `Pothik Corridor Plan: ${shareOrigin} to ${shareDestination}`,
+    `${days} ${days === 1 ? "Day" : "Days"} | ${travelers} ${travelers === 1 ? "Traveler" : "Travelers"} | ${profile} | ${activeMonthLabel}`,
+    `Group Budget: ${formattedShareBudget} (${formattedSharePerPerson} per person)`,
+  ].join("\n");
 
   const displayedOptions: BudgetTierOption[] = useMemo(() => {
     if (!budgetResponse) {
@@ -953,12 +1014,31 @@ export function TripStudioPage() {
         <FloatingPlannerBar
           id="corridor-planner-controls"
           header={
-            <SectionHeader
-              as="h1"
-              eyebrow="Trip Studio"
-              title="Plan Your Hill Corridor"
-              subtitle="Set your route, budget ceiling, departure time, and traveler pace with live hill safety checks."
-            />
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <SectionHeader
+                as="h1"
+                eyebrow="Trip Studio"
+                title="Plan Your Hill Corridor"
+                subtitle="Set your route, budget ceiling, departure time, and traveler pace with live hill safety checks."
+                className="min-w-0 flex-1"
+              />
+              <button
+                type="button"
+                data-testid="open-plan-share-preview-btn"
+                onClick={() => {
+                  void triggerLightTick();
+                  setShareModalOpen(true);
+                }}
+                className="print-hidden inline-flex min-h-[44px] shrink-0 self-start items-center justify-center gap-1.5 rounded-full border border-[color:var(--pothik-hairline-strong)] bg-[var(--pothik-surface)] px-4 py-2 text-xs font-semibold text-[#132625] transition-colors duration-150 hover:border-[#1B5E3F] hover:bg-[#FBF9F4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] cursor-pointer"
+              >
+                <Share2
+                  className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>Share Plan</span>
+              </button>
+            </div>
           }
           vibeSlot={<VibePromptCard embedded onBudgetOptions={setBudgetResponse} />}
         >
@@ -1555,6 +1635,23 @@ export function TripStudioPage() {
             onOpenChange={setCostSheetOpen}
             breakdown={costBreakdown}
             displayCurrency={displayCurrency}
+          />
+        </Suspense>
+      ) : null}
+
+      {shareModalOpen ? (
+        <Suspense fallback={null}>
+          <LazySharePreviewModal
+            open={shareModalOpen}
+            onClose={() => setShareModalOpen(false)}
+            mode="trip"
+            title={`${shareOrigin} to ${shareDestination} · ${days} ${days === 1 ? "Day" : "Days"}`}
+            subtitle={`${travelers} ${travelers === 1 ? "traveler" : "travelers"} · ${profile} pace · ${formattedShareBudget} (${formattedSharePerPerson}/pax) · ${activeMonthLabel}`}
+            destination={shareDestination}
+            shareUrl={planShareUrl}
+            shareText={planShareText}
+            badgeLabel="Corridor Plan"
+            metaItems={planShareMetaItems}
           />
         </Suspense>
       ) : null}

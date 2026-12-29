@@ -17,6 +17,7 @@ import {
   PlusCircle,
   Receipt,
   RefreshCw,
+  Share2,
   ThumbsUp,
   UserPlus,
   Users,
@@ -69,6 +70,9 @@ import { connectRoomSocket } from "./roomSocket";
 import { StopVotingPanel, type CandidateStopItem } from "./StopVotingPanel";
 
 const LazyUpiSettleSheet = lazy(() => import("./UpiSettleSheet"));
+const LazySharePreviewModal = lazy(
+  () => import("@/components/sharing/SharePreviewModal")
+);
 
 type CrewHubTab = "crew_votes" | "checklist" | "expenses" | "meetup";
 
@@ -200,6 +204,7 @@ export function CrewHubPage() {
   const [activeTransfer, setActiveTransfer] = useState<SettlementTransfer | null>(
     null
   );
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [roomMeta, setRoomMeta] = useState<RoomMetadataState>({
     origin: tripOrigin,
     destination: tripDestination,
@@ -237,6 +242,7 @@ export function CrewHubPage() {
       setActiveTab("crew_votes");
       setUpiSheetOpen(false);
       setActiveTransfer(null);
+      setShareModalOpen(false);
       setRoomMeta({
         origin: tripOrigin,
         destination: tripDestination,
@@ -833,6 +839,7 @@ export function CrewHubPage() {
     void triggerLightTick();
     setUpiSheetOpen(false);
     setActiveTransfer(null);
+    setShareModalOpen(false);
     clearRoom();
     navigate("/crew");
   };
@@ -873,6 +880,48 @@ export function CrewHubPage() {
   }, [checklistItems, checklistState]);
 
   const activeVoterName = guestName.trim() || "Guest";
+
+  const crewShareOrigin = roomMeta.origin.trim() || tripOrigin.trim() || "Siliguri";
+  const crewShareDestination =
+    roomMeta.destination.trim() || tripDestination.trim() || "Darjeeling";
+  const crewShareDays = roomMeta.days > 0 ? roomMeta.days : Math.max(1, tripDays);
+  const crewShareUrl = useMemo(() => {
+    if (!activeRoomCode) {
+      return "";
+    }
+    const guestPath = buildCrewRoutePath(activeRoomCode, { guest: true });
+    if (typeof window !== "undefined" && window.location.origin) {
+      return `${window.location.origin}${guestPath}`;
+    }
+    return `https://pothik-planner.vercel.app${guestPath}`;
+  }, [activeRoomCode]);
+  const crewShareMetaItems = useMemo(
+    () =>
+      activeRoomCode
+        ? ([
+            { label: "Room", value: activeRoomCode },
+            { label: "Days", value: String(crewShareDays) },
+            { label: "Travelers", value: String(members.length) },
+            {
+              label: "Checklist",
+              value: `${checklistCounts.packed}/${checklistCounts.total}`,
+            },
+          ] as const)
+        : [],
+    [
+      activeRoomCode,
+      checklistCounts.packed,
+      checklistCounts.total,
+      crewShareDays,
+      members.length,
+    ]
+  );
+  const crewShareText = activeRoomCode
+    ? [
+        `Pothik Crew Room ${activeRoomCode}: ${crewShareOrigin} to ${crewShareDestination}`,
+        `${crewShareDays} ${crewShareDays === 1 ? "Day" : "Days"} | ${members.length} ${members.length === 1 ? "Traveler" : "Travelers"} | Guest access (no sign-up required)`,
+      ].join("\n")
+    : "";
 
   if (!activeRoomCode) {
     return (
@@ -1175,6 +1224,23 @@ export function CrewHubPage() {
               </span>
             </button>
 
+            <button
+              type="button"
+              data-testid="open-crew-share-preview-btn"
+              onClick={() => {
+                void triggerLightTick();
+                setShareModalOpen(true);
+              }}
+              className="print-hidden inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[color:var(--pothik-hairline-strong)] bg-[var(--pothik-surface)] px-3 py-2 text-xs font-semibold text-[#132625] transition-colors duration-150 hover:border-[#1B5E3F] hover:bg-[#FBF9F4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] cursor-pointer"
+            >
+              <Share2
+                className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>Share Card</span>
+            </button>
+
             <ActionButton
               variant="ghost"
               leftIcon={<LogOut className="h-4 w-4" strokeWidth={1.75} />}
@@ -1332,6 +1398,24 @@ export function CrewHubPage() {
             roomCode={activeRoomCode}
             transfer={activeTransfer}
             displayCurrency={displayCurrency}
+          />
+        </Suspense>
+      ) : null}
+
+      {shareModalOpen ? (
+        <Suspense fallback={null}>
+          <LazySharePreviewModal
+            open={shareModalOpen}
+            onClose={() => setShareModalOpen(false)}
+            mode="crew"
+            title={`${crewShareOrigin} to ${crewShareDestination} · ${crewShareDays} ${crewShareDays === 1 ? "Day" : "Days"}`}
+            subtitle={`Crew Room ${activeRoomCode} with guest access. Vote on stops, track checklists, and coordinate shared expenses.`}
+            destination={crewShareDestination}
+            shareUrl={crewShareUrl}
+            shareText={crewShareText}
+            roomCode={activeRoomCode}
+            badgeLabel="Guest Access"
+            metaItems={crewShareMetaItems}
           />
         </Suspense>
       ) : null}
