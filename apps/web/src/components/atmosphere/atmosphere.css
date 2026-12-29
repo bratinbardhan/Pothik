@@ -1,0 +1,145 @@
+/* Lazy-loaded atmospheric keyframes for CherryBlossomBg and MountainFooter */
+/* Imported exclusively inside CherryBlossomBg.tsx to stay out of the initial CSS/JS bundle */
+
+@keyframes pothik-petal-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(40px, 108vh, 0) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+@keyframes pothik-petal-sway {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-12deg);
+  }
+  50% {
+    transform: translate3d(26px, 0, 0) rotate(18deg);
+  }
+}
+
+.pothik-petal-wrap {
+  position: absolute;
+  top: -8vh;
+  will-change: transform, opacity;
+  animation-name: pothik-petal-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.pothik-petal-sway {
+  display: block;
+  will-change: transform;
+  animation-name: pothik-petal-sway;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+/* Horizontal Heritage Ribbon Marquee (GPU transform only; pauses on hover/focus) */
+@keyframes pothik-heritage-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.pothik-heritage-marquee-wrap {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000000 7%,
+    #000000 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000000 7%,
+    #000000 93%,
+    transparent 100%
+  );
+}
+
+.pothik-heritage-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: pothik-heritage-marquee 42s linear infinite;
+  will-change: transform;
+}
+
+.pothik-heritage-marquee-wrap:hover .pothik-heritage-marquee-track,
+.pothik-heritage-marquee-wrap:focus-within .pothik-heritage-marquee-track {
+  animation-play-state: paused;
+}
+
+/* MountainFooter circuit row expanding brass underline */
+.pothik-footer-circuit-row {
+  position: relative;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.pothik-footer-circuit-row::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, #C97A1B 0%, rgba(201, 122, 27, 0.15) 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pothik-footer-circuit-row:hover::after,
+.pothik-footer-circuit-row:focus-visible::after {
+  transform: scaleX(1);
+}
+
+html[data-reduce-motion="true"] .pothik-petal-wrap,
+html[data-reduce-motion="true"] .pothik-petal-sway,
+html[data-reduce-motion="true"] .pothik-heritage-marquee-track,
+html[data-trail-mode="true"] .pothik-petal-wrap,
+html[data-trail-mode="true"] .pothik-petal-sway,
+html[data-trail-mode="true"] .pothik-heritage-marquee-track,
+html[data-high-contrast="true"] .pothik-petal-wrap,
+html[data-high-contrast="true"] .pothik-petal-sway,
+html[data-high-contrast="true"] .pothik-heritage-marquee-track {
+  animation: none !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pothik-petal-wrap,
+  .pothik-petal-sway,
+  .pothik-heritage-marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+html[data-high-contrast="true"] [data-footer-canvas="true"] {
+  background-color: #0B1716 !important;
+}
+
+html[data-high-contrast="true"] [data-footer-canvas="true"] a,
+html[data-high-contrast="true"] [data-footer-canvas="true"] button,
+html[data-high-contrast="true"] [data-footer-canvas="true"] p,
+html[data-high-contrast="true"] [data-footer-canvas="true"] span,
+html[data-high-contrast="true"] [data-footer-canvas="true"] h3 {
+  color: #FFFFFF !important;
+}

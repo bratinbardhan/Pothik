@@ -21,6 +21,9 @@ import { RouteAnnouncer } from "./RouteAnnouncer";
 import { TripContextBar } from "./TripContextBar";
 
 const LazyDisplaySettingsSheet = lazy(() => import("./DisplaySettingsSheet"));
+const ShellAtmosphereLayer = lazy(
+  () => import("../atmosphere/ShellAtmosphereLayer")
+);
 
 export interface AppShellProps {
   children: ReactNode;
@@ -281,11 +284,15 @@ export function AppShell({ children }: AppShellProps) {
         <TripContextBar compact={isLiveRoute} />
       </header>
 
+      {!isLiveRoute ? (
+        <div id="pothik-atmosphere-backdrop" aria-hidden="true" />
+      ) : null}
+
       <main
         id="main-content"
         tabIndex={-1}
         className={cn(
-          "min-w-0 flex-1 focus:outline-none print:max-w-none print:p-0",
+          "relative min-w-0 flex-1 focus:outline-none print:max-w-none print:p-0",
           isLiveRoute
             ? "flex min-h-0 w-full flex-col px-3 pt-3 pb-24 sm:px-4 lg:px-5 lg:pb-4"
             : "mx-auto w-full max-w-6xl px-4 pb-24 pt-5 sm:px-6 lg:pb-12 lg:pt-7"
@@ -293,6 +300,12 @@ export function AppShell({ children }: AppShellProps) {
       >
         {children}
       </main>
+
+      {!isLiveRoute ? (
+        <Suspense fallback={null}>
+          <ShellAtmosphereLayer />
+        </Suspense>
+      ) : null}
 
       <nav
         aria-label="Mobile navigation"
