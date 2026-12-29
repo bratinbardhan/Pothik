@@ -313,9 +313,6 @@ export function SharePreviewModal({
       >
         <div className="flex items-start justify-between gap-3 border-b border-[color:var(--pothik-hairline)] pb-3.5">
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-mono-num text-[11px] font-medium uppercase tracking-wider text-[#3B5250]">
-              {isCrewMode ? "Crew Room Share" : "Corridor Plan Share"}
-            </p>
             <h2
               id={titleId}
               className="font-display text-xl font-semibold leading-snug text-[#132625] sm:text-2xl"

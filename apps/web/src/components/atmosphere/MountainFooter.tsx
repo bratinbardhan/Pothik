@@ -300,7 +300,7 @@ export function MountainFooter() {
                 <span className="font-display italic font-medium text-[#FBF9F4]">
                   Pothik (পথিক)
                 </span>{" "}
-                means the wayfarer. Crafted for honest budgets, real hill corridors, and unhurried journeys across North Bengal, Dooars, and Sikkim.
+                means the wayfarer. Built for honest budgets, real hill corridors, and unhurried journeys across North Bengal, Dooars, and Sikkim.
               </p>
 
               <div className="mt-5 inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-xs text-[#FBF9F4]/85">

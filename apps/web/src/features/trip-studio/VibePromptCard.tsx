@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { Sparkles } from "lucide-react";
 import { pothikApi } from "@/api/client";
 import type { BudgetOptionsResponse } from "@/api/types";
 import { ActionButton } from "@/design-system/ActionButton";
@@ -202,13 +201,8 @@ export function VibePromptCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label
           htmlFor="vibe-prompt-input"
-          className="flex items-center gap-1.5 font-mono text-xs font-medium uppercase tracking-wider text-[#3B5250]"
+          className="font-mono text-xs font-medium uppercase tracking-wider text-[#3B5250]"
         >
-          <Sparkles
-            className="h-3.5 w-3.5 text-[#9A5B10]"
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
           Describe Your Trip
         </label>
         {feedback?.badge ? (

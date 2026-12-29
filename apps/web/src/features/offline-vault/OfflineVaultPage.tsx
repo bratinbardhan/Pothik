@@ -378,9 +378,6 @@ export function OfflineVaultPage() {
         }
       >
         <div className="space-y-1">
-          <p className="font-mono text-xs uppercase tracking-wider text-[#3B5250]">
-            Display & Power
-          </p>
           <h2 className="font-display text-lg font-semibold text-[#132625]">
             Field Display & Battery Controls
           </h2>
@@ -407,8 +404,7 @@ export function OfflineVaultPage() {
                 </StatusBadge>
               </div>
               <p className="text-xs leading-relaxed text-[#3B5250]">
-                Pauses 3D terrain effects and visual transitions to stretch
-                battery life on climbs and low-signal stretches.
+                Pauses 3D terrain and animations to save battery on climbs.
               </p>
             </div>
             <div>
@@ -446,8 +442,7 @@ export function OfflineVaultPage() {
                 </StatusBadge>
               </div>
               <p className="text-xs leading-relaxed text-[#3B5250]">
-                Sharpens surface contrast and ink hierarchy for direct outdoor
-                glare across passes and viewpoints.
+                Sharpens contrast for outdoor glare on passes and viewpoints.
               </p>
             </div>
             <div>
@@ -481,8 +476,7 @@ export function OfflineVaultPage() {
                 </StatusBadge>
               </div>
               <p className="text-xs leading-relaxed text-[#3B5250]">
-                Enlarges text and relaxes line spacing for seniors and easier
-                reading during bumpy hill drives.
+                Enlarges text and line spacing for easier reading on hill roads.
               </p>
             </div>
             <div>

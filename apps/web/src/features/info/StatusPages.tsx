@@ -462,10 +462,7 @@ export function StatusPage() {
         className={cn("space-y-4 border-t pt-7", borderClass)}
       >
         <div>
-          <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9A5B10]">
-            Always Ready
-          </p>
-          <h2 className="font-display mt-1 text-2xl font-bold leading-snug text-[#132625]">
+          <h2 className="font-display text-2xl font-bold leading-snug text-[#132625]">
             Offline Tools &amp; Hill Helplines
           </h2>
           <p className="mt-1.5 max-w-[72ch] text-sm leading-relaxed text-[#3B5250]">

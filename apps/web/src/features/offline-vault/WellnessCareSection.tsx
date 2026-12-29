@@ -473,7 +473,7 @@ export function WellnessCareSection({
                   {facility.name}
                 </h4>
                 <p className="text-xs leading-relaxed text-[#3B5250]">
-                  {`${facility.town}, ${facility.state} — ${facility.note}`}
+                  {`${facility.town}, ${facility.state} · ${facility.note}`}
                 </p>
               </div>
 
@@ -516,7 +516,7 @@ export function WellnessCareSection({
           aria-hidden="true"
         />
         <p className="text-xs leading-relaxed text-[#132625]">
-          General mountain travel wellness guidance only — not medical advice.
+          General mountain travel wellness guidance only, not medical advice.
           Consult a doctor before high-altitude travel if anyone has allergies,
           prescriptions, or heart or lung conditions, and dial{" "}
           <span className="font-mono-num font-semibold">108 / 112</span>{" "}

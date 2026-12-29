@@ -42,13 +42,11 @@ interface HillHelpline {
 }
 
 interface TrailPrinciple {
-  readonly index: string;
   readonly title: string;
   readonly detail: string;
 }
 
 interface CharterPledge {
-  readonly num: string;
   readonly title: string;
   readonly body: string;
 }
@@ -90,19 +88,16 @@ export const HILL_HELPLINES: readonly HillHelpline[] = [
 
 const TRAIL_PRINCIPLES: readonly TrailPrinciple[] = [
   {
-    index: "01",
     title: "Honest Budget Ceilings",
     detail:
       "Pothik evaluates shared Sumo or sedan fares, stay tiers, and meals against your real rupee cap. When a budget falls short for a steeper corridor or longer stay, Pothik reports the exact gap instead of hiding costs.",
   },
   {
-    index: "02",
     title: "Route Feasibility & Monsoon Bypasses",
     detail:
       "Mountain travel across Teesta, Kurseong, and Kalimpong bends shifts quickly with rain and winter dusk. Every corridor plan checks daylight arrival windows and pairs primary highways with open bypass roads.",
   },
   {
-    index: "03",
     title: "Zero-Account Rooms & Dead-Zone Readiness",
     detail:
       "Signal often fades past Sevoke, Lava, and North Sikkim valleys. Crew rooms open directly by room code without mandatory sign-in, while the Offline Vault keeps your printable field dossier and helpline dialer ready without cellular data.",
@@ -111,22 +106,18 @@ const TRAIL_PRINCIPLES: readonly TrailPrinciple[] = [
 
 const CHARTER_PLEDGES: readonly CharterPledge[] = [
   {
-    num: "01",
     title: "Carry back plastics",
     body: "Pack out water bottles, snack wrappers, and pouches from Tiger Hill, Tsomgo, and Dooars forest edges down to municipal collection points.",
   },
   {
-    num: "02",
     title: "Keep monastery courtyards quiet",
     body: "Step softly around prayer wheels at Ghoom, Rumtek, and Pemayangtse, lower voices inside sacred halls, and follow photography notices.",
   },
   {
-    num: "03",
     title: "Support family-run homestays",
     body: "Favor locally hosted tea-garden cottages, village homestays, and seasonal kitchens that return visitor income to mountain households.",
   },
   {
-    num: "04",
     title: "Depart early on monsoon slopes",
     body: "Climb before midday mist thickens along narrow hairpins, and yield patiently to uphill shared jeeps and local supply trucks.",
   },
@@ -189,7 +180,7 @@ const FAQ_GROUPS: readonly FaqGroup[] = [
         id: "fair-meetup",
         question: "How does Fair Meet-Up pick a midway stop for scattered friends?",
         answer:
-          "Add each traveler's starting town — such as Siliguri, Bagdogra, Jalpaiguri, or Kalimpong — and Fair Meet-Up compares road drive times to recommend a balanced midway tea halt or hill hub so no single traveler carries an unfair detour.",
+          "Add each traveler's starting town (such as Siliguri, Bagdogra, Jalpaiguri, or Kalimpong), and Fair Meet-Up compares road drive times to recommend a balanced midway tea halt or hill hub so no single traveler carries an unfair detour.",
       },
     ],
   },
@@ -261,23 +252,14 @@ const QUICK_ROUTE_LINKS: readonly InfoNavItem[] = [
 ];
 
 function InfoSectionHeading({
-  index,
   title,
-  prefix = "Chapter",
 }: {
-  readonly index: string;
   readonly title: string;
-  readonly prefix?: string;
 }) {
   return (
-    <div>
-      <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9A5B10]">
-        {prefix} {index}
-      </p>
-      <h2 className="font-display mt-1 text-2xl font-bold leading-snug text-[#132625] sm:text-3xl">
-        {title}
-      </h2>
-    </div>
+    <h2 className="font-display text-2xl font-bold leading-snug text-[#132625] sm:text-3xl">
+      {title}
+    </h2>
   );
 }
 
@@ -516,23 +498,20 @@ export function AboutPage() {
       >
         {[
           {
-            num: "01",
             title: "Honest Ceilings",
             body: "Three travel tiers matched strictly against your real rupee cap.",
           },
           {
-            num: "02",
             title: "Real Hill Corridors",
             body: "Daylight checks paired with monsoon detours and permit rules.",
           },
           {
-            num: "03",
             title: "Offline Safety",
             body: "Printable field dossier and hill helplines ready without signal.",
           },
         ].map((pillar) => (
           <div
-            key={pillar.num}
+            key={pillar.title}
             className={cn(
               "rounded-2xl border p-4",
               highContrast
@@ -542,15 +521,7 @@ export function AboutPage() {
           >
             <p
               className={cn(
-                "font-mono-num text-[11px] font-semibold uppercase tracking-[0.14em]",
-                highContrast ? "text-[#9A5B10]" : "text-[#C97A1B]"
-              )}
-            >
-              {pillar.num}
-            </p>
-            <p
-              className={cn(
-                "font-display mt-1 text-base font-bold leading-snug sm:text-lg",
+                "font-display text-base font-bold leading-snug sm:text-lg",
                 highContrast ? "text-[#132625]" : "text-[#FBF9F4]"
               )}
             >
@@ -581,11 +552,11 @@ export function AboutPage() {
       heroSlot={heroCrest}
     >
       <section id="meaning" className="scroll-mt-24 space-y-4">
-        <InfoSectionHeading index="01" title='Why "Pothik" (পথিক)?' />
+        <InfoSectionHeading title='Why "Pothik" (পথিক)?' />
         <p className="max-w-[72ch] text-sm leading-relaxed text-[#3B5250] sm:text-base">
           In Bengali tradition,{" "}
           <span className="font-display italic text-[#132625]">Pothik (পথিক)</span>{" "}
-          means the mindful wayfarer — someone who travels with patience and respect for the terrain rather than rushing through a checklist.
+          means the mindful wayfarer, someone who travels with patience and respect for the terrain rather than rushing through a checklist.
         </p>
         <p className="max-w-[72ch] text-sm leading-relaxed text-[#3B5250] sm:text-base">
           Starting from the plains gateway of{" "}
@@ -599,7 +570,7 @@ export function AboutPage() {
           <strong className="font-semibold text-[#132625]">Lataguri</strong> in the Dooars, and high Sikkim hubs across{" "}
           <strong className="font-semibold text-[#132625]">Gangtok</strong>,{" "}
           <strong className="font-semibold text-[#132625]">Pelling</strong>, and{" "}
-          <strong className="font-semibold text-[#132625]">Lachung</strong>. Generic city travel apps miss shared-jeep realities, border handoffs, monsoon detours, and signal dead zones — so we built a companion grounded in this region.
+          <strong className="font-semibold text-[#132625]">Lachung</strong>. Generic city travel apps miss shared-jeep realities, border handoffs, monsoon detours, and signal dead zones, so we built a companion grounded in this region.
         </p>
       </section>
 
@@ -610,11 +581,11 @@ export function AboutPage() {
           highContrast ? "border-[#132625]" : "border-[#E2DACB]"
         )}
       >
-        <InfoSectionHeading index="02" title="How Pothik Helps Travelers" />
+        <InfoSectionHeading title="How Pothik Helps Travelers" />
         <div className="space-y-3.5">
           {TRAIL_PRINCIPLES.map((item, idx) => (
             <div
-              key={item.index}
+              key={item.title}
               className={cn(
                 "rounded-2xl border p-5 sm:p-6",
                 highContrast
@@ -624,10 +595,7 @@ export function AboutPage() {
                     : "border-[#E2DACB] bg-[#FBF9F4]"
               )}
             >
-              <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9A5B10]">
-                Principle {item.index}
-              </p>
-              <h3 className="font-display mt-1 text-xl font-bold text-[#132625] sm:text-2xl">
+              <h3 className="font-display text-xl font-bold text-[#132625] sm:text-2xl">
                 {item.title}
               </h3>
               <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-[#3B5250]">
@@ -645,14 +613,14 @@ export function AboutPage() {
           highContrast ? "border-[#132625]" : "border-[#E2DACB]"
         )}
       >
-        <InfoSectionHeading index="03" title="Responsible Himalayan Travel Charter" />
+        <InfoSectionHeading title="Responsible Himalayan Travel Charter" />
         <p className="max-w-[72ch] text-sm leading-relaxed text-[#3B5250] sm:text-base">
           Fragile tea slopes, alpine lakes, and elephant corridors depend on thoughtful visitors. Every Pothik journey encourages four quiet commitments:
         </p>
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           {CHARTER_PLEDGES.map((pledge) => (
             <div
-              key={pledge.num}
+              key={pledge.title}
               className={cn(
                 "rounded-2xl border p-5",
                 highContrast
@@ -660,17 +628,7 @@ export function AboutPage() {
                   : "border-[#E2DACB] bg-[#FBF9F4]"
               )}
             >
-              <span
-                className={cn(
-                  "font-mono-num inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-bold text-[#132625]",
-                  highContrast
-                    ? "border-[#132625] bg-[#FFFFFF]"
-                    : "border-[#E2DACB] bg-[#F1ECE1]"
-                )}
-              >
-                {pledge.num}
-              </span>
-              <h3 className="font-display mt-2.5 text-lg font-bold text-[#132625]">
+              <h3 className="font-display text-lg font-bold text-[#132625]">
                 {pledge.title}
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-[#3B5250] sm:text-sm">
@@ -688,7 +646,7 @@ export function AboutPage() {
           highContrast ? "border-[#132625]" : "border-[#E2DACB]"
         )}
       >
-        <InfoSectionHeading index="04" title="Crafted by Team CHRONEMICS'" />
+        <InfoSectionHeading title="Crafted by Team CHRONEMICS'" />
         <div
           className={cn(
             "rounded-2xl border p-5 sm:p-6",
@@ -798,7 +756,7 @@ export function HelpPage() {
       sections={HELP_SECTIONS}
     >
       <section id="faq" className="scroll-mt-24 space-y-6">
-        <InfoSectionHeading index="01" title="Frequently Asked Questions" />
+        <InfoSectionHeading title="Frequently Asked Questions" />
 
         <div className="space-y-6">
           {FAQ_GROUPS.map((group) => (
@@ -893,7 +851,7 @@ export function HelpPage() {
           highContrast ? "border-[#132625]" : "border-[#E2DACB]"
         )}
       >
-        <InfoSectionHeading index="02" title="Regional Permits & Entry Checklist" />
+        <InfoSectionHeading title="Regional Permits & Entry Checklist" />
         <p className="max-w-[72ch] text-sm leading-relaxed text-[#3B5250]">
           Quick reference for travelers crossing between West Bengal plains, Darjeeling hills, Dooars wildlife parks, and Sikkim valleys:
         </p>
@@ -993,13 +951,13 @@ export function HelpPage() {
           highContrast ? "border-[#132625]" : "border-[#E2DACB]"
         )}
       >
-        <InfoSectionHeading index="03" title="Emergency SOS & Offline Helplines" />
+        <InfoSectionHeading title="Emergency SOS & Offline Helplines" />
         <div
           className={cn(
-            "rounded-2xl border p-5 sm:p-6",
+            "rounded-2xl p-5 sm:p-6",
             highContrast
-              ? "border-[#132625] bg-[#FFFFFF]"
-              : "border-[#E2DACB] bg-[#F1ECE1]"
+              ? "border border-[#132625] bg-[#FFFFFF]"
+              : "bg-[#F1ECE1]"
           )}
         >
           <div
@@ -1008,14 +966,9 @@ export function HelpPage() {
               highContrast ? "border-[#132625]" : "border-[#E2DACB]"
             )}
           >
-            <div>
-              <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9A5B10]">
-                Direct Dial Directory
-              </p>
-              <h3 className="font-display mt-1 text-2xl font-bold text-[#132625]">
-                Emergency &amp; Tourist Assistance
-              </h3>
-            </div>
+            <h3 className="font-display text-2xl font-bold text-[#132625]">
+              Emergency &amp; Tourist Assistance
+            </h3>
             <Link
               to="/vault"
               className={cn(
@@ -1045,10 +998,10 @@ export function HelpPage() {
                 <span className="inline-flex min-w-0 items-center gap-2.5 font-semibold text-[#132625]">
                   <span
                     className={cn(
-                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border",
+                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
                       highContrast
-                        ? "border-[#132625] bg-[#FFFFFF] text-[#132625]"
-                        : "border-[#E2DACB] bg-[#F1ECE1] text-[#1B5E3F]"
+                        ? "bg-[#FFFFFF] text-[#132625]"
+                        : "bg-[#F1ECE1] text-[#1B5E3F]"
                     )}
                   >
                     <Phone className="h-3.5 w-3.5" aria-hidden="true" />

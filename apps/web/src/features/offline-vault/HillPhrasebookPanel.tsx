@@ -177,7 +177,7 @@ export function HillPhrasebookPanel() {
         as="h2"
         eyebrow="Offline Field Language"
         title="Hill Phrasebook"
-        subtitle="Verified Nepali, Bengali, and Hindi phrases for drivers, homestays, checkposts, and emergencies — 100% offline."
+        subtitle="Verified Nepali, Bengali, and Hindi phrases for drivers, homestays, checkposts, and emergencies, available offline."
         action={
           <StatusBadge tone="verified" size="sm">
             Works Offline

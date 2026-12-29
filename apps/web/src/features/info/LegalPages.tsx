@@ -126,7 +126,7 @@ export function PrivacyPage() {
       testId="info-privacy-page"
       eyebrow="Privacy Policy"
       title="Quiet Privacy for Mountain Journeys"
-      subtitle="Pothik collects only what is needed to plan corridors, sync crew rooms, and keep emergency tools responsive — with zero ad trackers."
+      subtitle="Pothik collects only what is needed to plan corridors, sync crew rooms, and keep emergency tools responsive, with zero ad trackers."
       readTime="4 min read"
       sections={PRIVACY_SECTIONS}
     >
@@ -220,7 +220,7 @@ export function PrivacyPage() {
       >
         <LegalSectionHeading index="05" title="On-Device Offline Trip Storage" />
         <p className="max-w-[72ch] text-sm leading-relaxed text-[#3B5250] sm:text-base">
-          Display preferences, active trip briefs, queued offline room changes, and offline app files stay on your own device so you stay oriented when hill signal drops. Open map, routing, and mountain weather requests send only geographic coordinates or place queries — never your email or private crew ledgers.
+          Display preferences, active trip briefs, queued offline room changes, and offline app files stay on your own device so you stay oriented when hill signal drops. Open map, routing, and mountain weather requests send only geographic coordinates or place queries, never your email or private crew ledgers.
         </p>
       </section>
 
@@ -410,12 +410,12 @@ export function DisclaimerPage() {
       <section id="roads" className="scroll-mt-24 space-y-4">
         <LegalSectionHeading index="01" title="NH10 Landslides, Monsoon & Snow Closures" />
         <p className="max-w-[72ch] text-sm leading-relaxed text-[#3B5250] sm:text-base">
-          Eastern Himalayan highways — including{" "}
+          Eastern Himalayan highways, including{" "}
           <strong className="font-semibold text-[#132625]">NH10 along the Teesta gorge</strong>,{" "}
           <strong className="font-semibold text-[#132625]">NH110 (Hill Cart Road)</strong>,{" "}
           <strong className="font-semibold text-[#132625]">Rohini Road</strong>,{" "}
           <strong className="font-semibold text-[#132625]">Pankhabari</strong>, and the{" "}
-          <strong className="font-semibold text-[#132625]">Kalimpong-Lava-Algarah</strong> ridge — can close abruptly due to monsoon landslides, falling rocks, thick mist, or winter snowfall and black ice.
+          <strong className="font-semibold text-[#132625]">Kalimpong-Lava-Algarah</strong> ridge, can close abruptly due to monsoon landslides, falling rocks, thick mist, or winter snowfall and black ice.
         </p>
         <div
           className={cn(
@@ -504,10 +504,10 @@ export function DisclaimerPage() {
         <LegalSectionHeading index="04" title="Offline Readiness & Emergency Helplines" />
         <div
           className={cn(
-            "rounded-2xl border p-5 sm:p-6",
+            "rounded-2xl p-5 sm:p-6",
             highContrast
-              ? "border-[#132625] bg-[#FFFFFF]"
-              : "border-[#E2DACB] bg-[#F1ECE1]"
+              ? "border border-[#132625] bg-[#FFFFFF]"
+              : "bg-[#F1ECE1]"
           )}
         >
           <div
@@ -516,14 +516,9 @@ export function DisclaimerPage() {
               highContrast ? "border-[#132625]" : "border-[#E2DACB]"
             )}
           >
-            <div>
-              <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9A5B10]">
-                Tap-to-Call Support
-              </p>
-              <h3 className="font-display mt-1 text-2xl font-bold text-[#132625]">
-                North Bengal &amp; Sikkim Helplines
-              </h3>
-            </div>
+            <h3 className="font-display text-2xl font-bold text-[#132625]">
+              North Bengal &amp; Sikkim Helplines
+            </h3>
             <Link
               to="/vault"
               className={cn(
@@ -553,10 +548,10 @@ export function DisclaimerPage() {
                 <span className="flex min-w-0 items-center gap-3">
                   <span
                     className={cn(
-                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border",
+                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
                       highContrast
-                        ? "border-[#132625] bg-[#FFFFFF] text-[#132625]"
-                        : "border-[#E2DACB] bg-[#F1ECE1] text-[#1B5E3F]"
+                        ? "bg-[#FFFFFF] text-[#132625]"
+                        : "bg-[#F1ECE1] text-[#1B5E3F]"
                     )}
                   >
                     <Phone className="h-3.5 w-3.5" aria-hidden="true" />
@@ -641,7 +636,7 @@ export function CookiesPage() {
       testId="info-cookies-page"
       eyebrow="Cookies & Device Notice"
       title="Cookies & On-Device Storage"
-      subtitle="Strictly functional device storage for display preferences, offline trip continuity, and optional sign-in — zero third-party ad trackers."
+      subtitle="Strictly functional device storage for display preferences, offline trip continuity, and optional sign-in, with zero third-party ad trackers."
       readTime="3 min read"
       sections={COOKIES_SECTIONS}
     >

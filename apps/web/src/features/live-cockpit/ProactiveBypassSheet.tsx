@@ -306,7 +306,7 @@ export default function ProactiveBypassSheet({
             aria-hidden="true"
           />
           <p className="min-w-0 text-xs leading-relaxed text-[#3B5250]">
-            Locked days remain untouched until you confirm. No route or departure time changes automatically; your active trip updates only after you confirm below.
+            Locked days remain untouched. Nothing changes until you confirm below.
           </p>
         </div>
       </div>
