@@ -282,7 +282,9 @@ export function ElevationAscentStrip({
   const highContrast = usePreferencesStore((state) => state.highContrast);
   const reduceMotion = usePreferencesStore((state) => state.reduceMotion);
   const disableMotion = useShouldDisableMotion();
-  const staticMode = disableMotion || reduceMotion || highContrast;
+  const canObserveViewport = typeof IntersectionObserver !== "undefined";
+  const staticMode =
+    !canObserveViewport || disableMotion || reduceMotion || highContrast;
 
   const oElev = Math.max(0, Number(originElevationM) || 122);
   const dElev = Math.max(0, Number(destinationElevationM) || 1650);

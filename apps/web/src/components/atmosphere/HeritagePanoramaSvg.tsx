@@ -72,7 +72,9 @@ export function HeritagePanoramaSvg({ className }: HeritagePanoramaSvgProps) {
   const disableMotion = useShouldDisableMotion();
   const [activeId, setActiveId] = useState<LandmarkId | null>(null);
 
-  const staticMode = disableMotion || reduceMotion || highContrast;
+  const canObserveViewport = typeof IntersectionObserver !== "undefined";
+  const staticMode =
+    !canObserveViewport || disableMotion || reduceMotion || highContrast;
   const activeLandmark =
     LANDMARKS.find((item) => item.id === activeId) ?? null;
 
