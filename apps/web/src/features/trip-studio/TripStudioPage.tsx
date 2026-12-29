@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import heroPhoto from "@/assets/hero.png";
 import { EditorialSplitText } from "@/components/crafted/EditorialSplitText";
+import { FloatingPlannerBar } from "@/components/crafted/FloatingPlannerBar";
 import { isApiClientError, pothikApi } from "@/api/client";
 import type {
   AmsAssessmentResponse,
@@ -191,7 +192,7 @@ function PlaceSearchField({
               setIsOpen(false);
             }
           }}
-          className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FFFFFF] py-2 pr-3 pl-9 text-sm text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+          className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] py-2 pr-3 pl-9 text-base text-[#132625] placeholder:text-[#3B5250]/70 transition-colors focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
         />
       </div>
 
@@ -200,7 +201,7 @@ function PlaceSearchField({
           id={`${id}-suggestions`}
           role="listbox"
           aria-label={`${label} suggestions`}
-          className="absolute right-0 left-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border border-[#132625]/15 bg-[#FFFFFF] p-1"
+          className="absolute right-0 left-0 z-40 mt-1 max-h-60 overflow-y-auto rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FFFFFF] p-1 shadow-[var(--pothik-shadow-floating)]"
         >
           {suggestions.map((suggestion, index) => (
             <li key={`${suggestion.name}-${suggestion.lat}-${index}`} role="option" aria-selected={false}>
@@ -772,17 +773,18 @@ export function TripStudioPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 overflow-x-clip">
-      <section
-        data-testid="pothik-hero-landing"
-        aria-label="Himalayan corridor planner overview"
-        className={cn(
-          "relative flex min-h-[280px] flex-col justify-between overflow-hidden rounded-[28px] border bg-[#132625] px-5 py-8 text-[#FBF9F4] sm:min-h-[340px] sm:px-8 sm:py-11 lg:min-h-[400px] lg:px-12 lg:py-14 print-hidden",
-          highContrast
-            ? "border-[#FFFFFF] shadow-none"
-            : "border-[color:var(--pothik-hairline)] shadow-[var(--pothik-shadow-editorial)]"
-        )}
-      >
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 overflow-x-clip">
+      <div className="relative w-full min-w-0 max-w-full">
+        <section
+          data-testid="pothik-hero-landing"
+          aria-label="Himalayan corridor planner overview"
+          className={cn(
+            "relative flex min-h-[280px] flex-col justify-between overflow-hidden rounded-[28px] border bg-[#132625] px-5 pt-8 pb-12 text-[#FBF9F4] sm:min-h-[340px] sm:px-8 sm:pt-10 sm:pb-16 lg:min-h-[400px] lg:px-12 lg:pt-12 lg:pb-20 print-hidden",
+            highContrast
+              ? "border-[#FFFFFF] shadow-none"
+              : "border-[color:var(--pothik-hairline)] shadow-[var(--pothik-shadow-editorial)]"
+          )}
+        >
         {trailMode ? (
           <svg
             aria-hidden="true"
@@ -923,118 +925,128 @@ export function TripStudioPage() {
             />
           </button>
         </div>
-      </section>
+        </section>
 
-      <div id="corridor-planner-controls" className="scroll-mt-24">
-        <SectionHeader
-          as="h1"
-          eyebrow="01 · Trip Studio"
-          title="Plan Your Hill Corridor"
-          subtitle="Calibrate regional presets, budget ceilings, departure timing, and traveler pacing with live hill safety checks."
-        />
-      </div>
-
-      {noticeError ? (
-        <ErrorNotice
-          tone="advisory"
-          title={
-            noticeError.isOffline
-              ? "Offline mode active"
-              : "Live check temporarily paused"
+        <FloatingPlannerBar
+          id="corridor-planner-controls"
+          header={
+            <SectionHeader
+              as="h1"
+              eyebrow="Trip Studio"
+              title="Plan Your Hill Corridor"
+              subtitle="Set your route, budget ceiling, departure time, and traveler pace with live hill safety checks."
+            />
           }
-          message={noticeError.message}
-          onRetry={handleRetry}
-        />
-      ) : null}
+          vibeSlot={<VibePromptCard embedded onBudgetOptions={setBudgetResponse} />}
+        >
+          <div className="space-y-4 sm:space-y-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <PlaceSearchField
+                id="trip-origin-input"
+                label="Origin"
+                value={origin}
+                placeholder="Search hill towns or stations"
+                onChange={(nextOrigin) =>
+                  setTripParams({ origin: nextOrigin })
+                }
+              />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="min-w-0 space-y-5 lg:col-span-7">
-          <EditorialCard
-            tone="parchment"
-            padding="md"
-            aria-label="Regional corridor presets"
-          >
-            <div className="space-y-3">
-              <p className="font-mono text-xs font-medium uppercase tracking-wider text-[#3B5250]">
-                Quick Hill Presets
-              </p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {REGIONAL_CORRIDOR_PRESETS.map((preset) => {
-                  const isActive =
-                    origin.trim().toLowerCase() === preset.origin.toLowerCase() &&
-                    destination.trim().toLowerCase() ===
-                      preset.destination.toLowerCase();
+              <button
+                type="button"
+                aria-label="Swap origin and destination"
+                onClick={handleSwapEndpoints}
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center self-center rounded-full border border-[color:var(--pothik-hairline)] bg-[#F1ECE1] text-[#132625] transition-colors duration-150 hover:border-[#1B5E3F] hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:self-end"
+              >
+                <ArrowLeftRight
+                  className="h-4 w-4"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </button>
 
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => handleApplyPreset(preset)}
-                      className={cn(
-                        "flex min-h-[44px] flex-col items-start justify-center rounded-lg border px-3 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
-                        isActive
-                          ? "border-[#1B5E3F]/35 bg-[#1B5E3F]/[0.09] text-[#132625]"
-                          : "border-[#132625]/12 bg-[#FBF9F4] text-[#132625] hover:border-[#132625]/25"
-                      )}
-                    >
-                      <span className="text-xs font-semibold leading-tight">
-                        {preset.label}
-                      </span>
-                      <span className="mt-0.5 text-[11px] text-[#3B5250]">
-                        {preset.tag}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <PlaceSearchField
+                id="trip-destination-input"
+                label="Destination"
+                value={destination}
+                placeholder="Search hill towns or passes"
+                onChange={(nextDestination) =>
+                  setTripParams({ destination: nextDestination })
+                }
+              />
             </div>
-          </EditorialCard>
 
-          <VibePromptCard onBudgetOptions={setBudgetResponse} />
-
-          <EditorialCard
-            tone="canvas"
-            padding="md"
-            aria-label="Corridor and trip parameters"
-          >
-            <div className="space-y-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <PlaceSearchField
-                  id="trip-origin-input"
-                  label="Origin"
-                  value={origin}
-                  placeholder="Search hill towns or stations"
-                  onChange={(nextOrigin) =>
-                    setTripParams({ origin: nextOrigin })
-                  }
-                />
-
-                <button
-                  type="button"
-                  aria-label="Swap origin and destination"
-                  onClick={handleSwapEndpoints}
-                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center self-center rounded-lg border border-[#132625]/15 bg-[#F1ECE1] text-[#132625] transition-colors hover:border-[#132625]/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:self-end"
-                >
-                  <ArrowLeftRight
-                    className="h-4 w-4"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                </button>
-
-                <PlaceSearchField
-                  id="trip-destination-input"
-                  label="Destination"
-                  value={destination}
-                  placeholder="Search hill towns or passes"
-                  onChange={(nextDestination) =>
-                    setTripParams({ destination: nextDestination })
-                  }
-                />
+            <div className="grid grid-cols-1 gap-4 border-t border-[color:var(--pothik-hairline)] pt-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-start">
+              <div className="space-y-1.5 lg:col-span-3">
+                <span className="block text-xs font-medium text-[#3B5250]">
+                  Duration (Days)
+                </span>
+                <div className="flex items-center justify-between rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] p-1">
+                  <button
+                    type="button"
+                    aria-label="Decrease days"
+                    disabled={days <= 1}
+                    onClick={() => {
+                      void triggerLightTick();
+                      setTripParams({ days: days - 1 });
+                    }}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] disabled:opacity-40"
+                  >
+                    <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                  <span className="font-mono-num text-sm font-semibold text-[#132625]">
+                    {days} {days === 1 ? "day" : "days"}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase days"
+                    disabled={days >= 14}
+                    onClick={() => {
+                      void triggerLightTick();
+                      setTripParams({ days: days + 1 });
+                    }}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] disabled:opacity-40"
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
 
-              <div className="space-y-2 border-t border-[#132625]/12 pt-4">
+              <div className="space-y-1.5 lg:col-span-3">
+                <span className="block text-xs font-medium text-[#3B5250]">
+                  Travelers
+                </span>
+                <div className="flex items-center justify-between rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] p-1">
+                  <button
+                    type="button"
+                    aria-label="Decrease travelers"
+                    disabled={travelers <= 1}
+                    onClick={() => {
+                      void triggerLightTick();
+                      setTripParams({ travelers: travelers - 1 });
+                    }}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] disabled:opacity-40"
+                  >
+                    <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                  <span className="font-mono-num text-sm font-semibold text-[#132625]">
+                    {travelers} pax
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase travelers"
+                    disabled={travelers >= 20}
+                    onClick={() => {
+                      void triggerLightTick();
+                      setTripParams({ travelers: travelers + 1 });
+                    }}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] disabled:opacity-40"
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2 lg:col-span-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <label
                     htmlFor="budget-slider"
@@ -1076,115 +1088,50 @@ export function TripStudioPage() {
                   <span>{formatDisplayMoney(BUDGET_SLIDER_MAX_INR, displayCurrency)}</span>
                 </div>
               </div>
+            </div>
 
-              <div className="grid grid-cols-1 gap-4 border-t border-[#132625]/12 pt-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
+            <div
+              className={cn(
+                "space-y-3 rounded-2xl border border-[color:var(--pothik-hairline)] p-3 sm:p-4",
+                highContrast ? "bg-[#FFFFFF]" : "bg-[#F1ECE1]/55"
+              )}
+            >
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-end">
+                <div className="space-y-1.5 lg:col-span-6">
                   <span className="block text-xs font-medium text-[#3B5250]">
-                    Duration (Days)
+                    Traveler Profile
                   </span>
-                  <div className="flex items-center justify-between rounded-lg border border-[#132625]/15 bg-[#FFFFFF] p-1">
-                    <button
-                      type="button"
-                      aria-label="Decrease days"
-                      disabled={days <= 1}
-                      onClick={() => {
-                        void triggerLightTick();
-                        setTripParams({ days: days - 1 });
-                      }}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40"
-                    >
-                      <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                    <span className="font-mono-num text-base font-semibold text-[#132625]">
-                      {days} {days === 1 ? "day" : "days"}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Increase days"
-                      disabled={days >= 14}
-                      onClick={() => {
-                        void triggerLightTick();
-                        setTripParams({ days: days + 1 });
-                      }}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40"
-                    >
-                      <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    </button>
+                  <div
+                    role="group"
+                    aria-label="Traveler profile"
+                    className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
+                  >
+                    {PROFILE_OPTIONS.map((option) => {
+                      const active = profile === option;
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            void triggerLightTick();
+                            setTripParams({ profile: option });
+                          }}
+                          className={cn(
+                            "min-h-[44px] rounded-lg border px-2.5 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                            active
+                              ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
+                              : "border-[color:var(--pothik-hairline)] bg-[#FFFFFF] text-[#132625] hover:bg-[#FBF9F4]"
+                          )}
+                        >
+                          {option}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <span className="block text-xs font-medium text-[#3B5250]">
-                    Travelers
-                  </span>
-                  <div className="flex items-center justify-between rounded-lg border border-[#132625]/15 bg-[#FFFFFF] p-1">
-                    <button
-                      type="button"
-                      aria-label="Decrease travelers"
-                      disabled={travelers <= 1}
-                      onClick={() => {
-                        void triggerLightTick();
-                        setTripParams({ travelers: travelers - 1 });
-                      }}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40"
-                    >
-                      <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                    <span className="font-mono-num text-base font-semibold text-[#132625]">
-                      {travelers} pax
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Increase travelers"
-                      disabled={travelers >= 20}
-                      onClick={() => {
-                        void triggerLightTick();
-                        setTripParams({ travelers: travelers + 1 });
-                      }}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40"
-                    >
-                      <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-1.5 border-t border-[#132625]/12 pt-4">
-                <span className="block text-xs font-medium text-[#3B5250]">
-                  Traveler Profile
-                </span>
-                <div
-                  role="group"
-                  aria-label="Traveler profile"
-                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-                >
-                  {PROFILE_OPTIONS.map((option) => {
-                    const active = profile === option;
-                    return (
-                      <button
-                        key={option}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => {
-                          void triggerLightTick();
-                          setTripParams({ profile: option });
-                        }}
-                        className={cn(
-                          "min-h-[44px] rounded-lg border px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
-                          active
-                            ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                            : "border-[#132625]/15 bg-[#FBF9F4] text-[#132625] hover:bg-[#F1ECE1]"
-                        )}
-                      >
-                        {option}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 border-t border-[#132625]/12 pt-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 lg:col-span-3">
                   <label
                     htmlFor="travel-month-select"
                     className="block text-xs font-medium text-[#3B5250]"
@@ -1201,7 +1148,7 @@ export function TripStudioPage() {
                         setTripParams({ travelMonth: nextMonth });
                       }
                     }}
-                    className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FFFFFF] px-3 py-2 text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                    className="min-h-[44px] w-full rounded-lg border border-[color:var(--pothik-hairline)] bg-[#FFFFFF] px-3 py-2 text-base text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                   >
                     {MONTH_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -1211,7 +1158,7 @@ export function TripStudioPage() {
                   </select>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 lg:col-span-3">
                   <label
                     htmlFor="departure-hour-select"
                     className="block text-xs font-medium text-[#3B5250]"
@@ -1225,7 +1172,7 @@ export function TripStudioPage() {
                       void triggerLightTick();
                       setTripParams({ departureHour: event.target.value });
                     }}
-                    className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FFFFFF] px-3 py-2 font-mono-num text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                    className="min-h-[44px] w-full rounded-lg border border-[color:var(--pothik-hairline)] bg-[#FFFFFF] px-3 py-2 font-mono-num text-base text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                   >
                     {departureOptions.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -1236,14 +1183,14 @@ export function TripStudioPage() {
                 </div>
               </div>
 
-              <div className="space-y-1.5 border-t border-[#132625]/12 pt-4">
-                <span className="block text-xs font-medium text-[#3B5250]">
+              <div className="flex flex-col gap-2 border-t border-[color:var(--pothik-hairline)] pt-3 sm:flex-row sm:items-center sm:justify-between">
+                <span className="shrink-0 text-xs font-medium text-[#3B5250]">
                   Food Preference
                 </span>
                 <div
                   role="group"
                   aria-label="Food preference"
-                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                  className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap"
                 >
                   {DIET_OPTIONS.map((option) => {
                     const active = diet === option;
@@ -1260,7 +1207,7 @@ export function TripStudioPage() {
                           "min-h-[44px] rounded-lg border px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
                           active
                             ? "border-[#1B5E3F]/40 bg-[#1B5E3F]/10 text-[#1B5E3F]"
-                            : "border-[#132625]/15 bg-[#FBF9F4] text-[#132625] hover:bg-[#F1ECE1]"
+                            : "border-[color:var(--pothik-hairline)] bg-[#FFFFFF] text-[#132625] hover:bg-[#FBF9F4]"
                         )}
                       >
                         {option}
@@ -1270,10 +1217,62 @@ export function TripStudioPage() {
                 </div>
               </div>
             </div>
-          </EditorialCard>
-        </div>
+          </div>
+        </FloatingPlannerBar>
 
-        <div className="min-w-0 space-y-5 lg:sticky lg:top-24 lg:col-span-5">
+        <section
+          aria-label="Regional corridor presets"
+          className="mt-4 w-full min-w-0 max-w-full sm:mt-5 print-hidden"
+        >
+          <div className="flex w-full min-w-0 max-w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+            <span className="shrink-0 font-mono text-[11px] font-medium uppercase tracking-wider text-[#3B5250]">
+              Quick corridors
+            </span>
+            <div className="flex w-full min-w-0 max-w-full items-center gap-2 overflow-x-auto pb-1.5 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin] sm:flex-1">
+              {REGIONAL_CORRIDOR_PRESETS.map((preset) => {
+                const isActive =
+                  origin.trim().toLowerCase() === preset.origin.toLowerCase() &&
+                  destination.trim().toLowerCase() ===
+                    preset.destination.toLowerCase();
+
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    title={preset.tag}
+                    onClick={() => handleApplyPreset(preset)}
+                    className={cn(
+                      "inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                      isActive
+                        ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
+                        : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] text-[#132625] hover:border-[#1B5E3F] hover:bg-[#F1ECE1]"
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {noticeError ? (
+        <ErrorNotice
+          tone="advisory"
+          title={
+            noticeError.isOffline
+              ? "Offline mode active"
+              : "Live check temporarily paused"
+          }
+          message={noticeError.message}
+          onRetry={handleRetry}
+        />
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="min-w-0 lg:sticky lg:top-24 lg:col-span-5">
           <LiveFeasibilityGauge
             report={constraintReport}
             isPlanning={isPlanning}
@@ -1281,7 +1280,9 @@ export function TripStudioPage() {
             onInspectRules={handleOpenRuleSheet}
             onApplyFix={handleApplyFix}
           />
+        </div>
 
+        <div className="min-w-0 lg:col-span-7">
           <section aria-label="Budget tier options" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-serif text-lg font-semibold text-[#132625]">
