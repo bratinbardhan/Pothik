@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type KeyboardEvent,
 } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -24,6 +25,7 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
+import * as m from "motion/react-m";
 import { pothikApi } from "@/api/client";
 import type {
   RoomChecklistItem,
@@ -36,6 +38,7 @@ import { ActionButton } from "@/design-system/ActionButton";
 import { EditorialCard } from "@/design-system/EditorialCard";
 import { triggerLightTick, triggerSuccessPulse } from "@/design-system/haptics";
 import { MonoMetric } from "@/design-system/MonoMetric";
+import { useShouldDisableMotion } from "@/design-system/motion";
 import { SectionHeader } from "@/design-system/SectionHeader";
 import { StatusBadge } from "@/design-system/StatusBadge";
 import { useConnectivityStore } from "@/store/useConnectivityStore";
@@ -196,6 +199,12 @@ export function CrewHubPage() {
   const isSyncing = useConnectivityStore((state) => state.isSyncing);
   const lastSyncError = useConnectivityStore((state) => state.lastSyncError);
   const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
+  const trailMode = usePreferencesStore((state) => state.trailMode);
+  const reduceMotion = usePreferencesStore((state) => state.reduceMotion);
+  const highContrast = usePreferencesStore((state) => state.highContrast);
+  const shouldDisableMotion = useShouldDisableMotion();
+  const disableTabMotion =
+    shouldDisableMotion || trailMode || reduceMotion || highContrast;
 
   const [activeTab, setActiveTab] = useState<CrewHubTab>("crew_votes");
   const [checklistItems, setChecklistItems] = useState<RoomChecklistItem[]>([]);
@@ -923,26 +932,66 @@ export function CrewHubPage() {
       ].join("\n")
     : "";
 
+  const tabOrder: readonly CrewHubTab[] = [
+    "crew_votes",
+    "checklist",
+    "expenses",
+    "meetup",
+  ];
+
+  const handleTabKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    currentTab: CrewHubTab
+  ): void => {
+    const currentIndex = tabOrder.indexOf(currentTab);
+    if (currentIndex === -1) {
+      return;
+    }
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % tabOrder.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (currentIndex - 1 + tabOrder.length) % tabOrder.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabOrder.length - 1;
+    }
+    if (nextIndex === null) {
+      return;
+    }
+    const nextTab = tabOrder[nextIndex];
+    if (!nextTab) {
+      return;
+    }
+    event.preventDefault();
+    void triggerLightTick();
+    setActiveTab(nextTab);
+    const targetBtn = document.getElementById(`crew-tab-${nextTab}`);
+    targetBtn?.focus();
+  };
+
   if (!activeRoomCode) {
     return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-6">
         <SectionHeader
           as="h1"
-          eyebrow="03 · Crew Hub"
+          eyebrow="Crew Hub"
           title="Shared Trip Room & Ledger"
-          subtitle="Start a room or join with a shared code — zero accounts required, ready for mountain dead zones."
+          subtitle="Start a room or join with a shared code. Guest access stays ready for mountain dead zones."
         />
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
           <EditorialCard
             as="section"
             tone="canvas"
             padding="lg"
             aria-label="Create a Crew Room"
+            className="min-w-0"
           >
             <div className="flex items-center gap-2 text-[#1B5E3F]">
               <PlusCircle className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <h2 className="font-serif text-xl font-semibold text-[#132625]">
+              <h2 className="font-display text-xl font-semibold text-[#132625]">
                 Create a Crew Room
               </h2>
             </div>
@@ -954,12 +1003,12 @@ export function CrewHubPage() {
               onSubmit={(event) => {
                 void handleCreateRoom(event);
               }}
-              className="mt-4 flex flex-col gap-3"
+              className="mt-4 flex flex-col gap-3.5"
             >
               <div>
                 <label
                   htmlFor="create-room-name"
-                  className="mb-1 block text-xs font-medium text-[#3B5250]"
+                  className="mb-1.5 block text-xs font-medium text-[#3B5250]"
                 >
                   Your Name
                 </label>
@@ -975,14 +1024,14 @@ export function CrewHubPage() {
                   }}
                   placeholder="e.g., Bratin"
                   maxLength={60}
-                  className="min-h-[44px] w-full rounded-lg border border-[#132625]/20 bg-[#FBF9F4] px-3 text-sm text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 text-base text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="create-room-label"
-                  className="mb-1 block text-xs font-medium text-[#3B5250]"
+                  className="mb-1.5 block text-xs font-medium text-[#3B5250]"
                 >
                   Trip Label
                 </label>
@@ -993,7 +1042,7 @@ export function CrewHubPage() {
                   onChange={(event) => setCreateLabel(event.target.value)}
                   placeholder="e.g., Siliguri to Darjeeling"
                   maxLength={80}
-                  className="min-h-[44px] w-full rounded-lg border border-[#132625]/20 bg-[#FBF9F4] px-3 text-sm text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 text-base text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                 />
               </div>
 
@@ -1018,13 +1067,14 @@ export function CrewHubPage() {
 
           <EditorialCard
             as="section"
-            tone="parchment"
+            tone="canvas"
             padding="lg"
             aria-label="Join with Room Code"
+            className="min-w-0"
           >
             <div className="flex items-center gap-2 text-[#1B5E3F]">
               <UserPlus className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <h2 className="font-serif text-xl font-semibold text-[#132625]">
+              <h2 className="font-display text-xl font-semibold text-[#132625]">
                 Join with Room Code
               </h2>
             </div>
@@ -1036,12 +1086,12 @@ export function CrewHubPage() {
               onSubmit={(event) => {
                 void handleJoinRoomSubmit(event);
               }}
-              className="mt-4 flex flex-col gap-3"
+              className="mt-4 flex flex-col gap-3.5"
             >
               <div>
                 <label
                   htmlFor="join-room-code"
-                  className="mb-1 block text-xs font-medium text-[#3B5250]"
+                  className="mb-1.5 block text-xs font-medium text-[#3B5250]"
                 >
                   Room Code
                 </label>
@@ -1057,14 +1107,14 @@ export function CrewHubPage() {
                   }}
                   placeholder="e.g., GTK-5501"
                   maxLength={20}
-                  className="min-h-[44px] w-full rounded-lg border border-[#132625]/20 bg-[#FBF9F4] px-3 font-mono text-sm uppercase text-[#132625] placeholder:normal-case placeholder:font-sans placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 font-mono-num text-base uppercase tracking-wider text-[#132625] placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="join-room-name"
-                  className="mb-1 block text-xs font-medium text-[#3B5250]"
+                  className="mb-1.5 block text-xs font-medium text-[#3B5250]"
                 >
                   Your Name
                 </label>
@@ -1075,7 +1125,7 @@ export function CrewHubPage() {
                   onChange={(event) => setJoinName(event.target.value)}
                   placeholder="e.g., Meera"
                   maxLength={60}
-                  className="min-h-[44px] w-full rounded-lg border border-[#132625]/20 bg-[#FBF9F4] px-3 text-sm text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 text-base text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                 />
               </div>
 
@@ -1101,10 +1151,10 @@ export function CrewHubPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5">
       <SectionHeader
         as="h1"
-        eyebrow="03 · Crew Hub"
+        eyebrow="Crew Hub"
         title="Shared Trip Room & Ledger"
         subtitle="Coordinate your traveling group, offline packing checklist, and stop votes without mandatory guest logins."
         action={
@@ -1117,12 +1167,13 @@ export function CrewHubPage() {
       />
 
       <EditorialCard
-        tone="emerald"
+        tone="canvas"
         padding="md"
         aria-label="Active crew room summary"
+        className="min-w-0"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1B5E3F]/20 pb-3">
-          <div className="space-y-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--pothik-hairline)] pb-4">
+          <div className="min-w-0 space-y-0.5">
             <p className="text-xs font-medium text-[#3B5250]">
               Active Room Code
             </p>
@@ -1134,7 +1185,7 @@ export function CrewHubPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             {!isOnline ? (
               <StatusBadge
                 tone="advisory"
@@ -1175,6 +1226,7 @@ export function CrewHubPage() {
               loadingLabel="Syncing"
               leftIcon={<RefreshCw className="h-4 w-4" strokeWidth={1.75} />}
               onClick={handleSyncNow}
+              className="rounded-xl"
             >
               Sync Now
             </ActionButton>
@@ -1201,10 +1253,10 @@ export function CrewHubPage() {
                 pullStartYRef.current = null;
               }}
               className={cn(
-                "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] disabled:opacity-60",
+                "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] disabled:opacity-60",
                 pendingOpsCount > 0
                   ? "border-[#C97A1B]/35 bg-[#C97A1B]/12 text-[#9A5B10]"
-                  : "border-[#1B5E3F]/30 bg-[#FBF9F4] text-[#1B5E3F] hover:bg-[#1B5E3F]/[0.06]"
+                  : "border-[#1B5E3F]/30 bg-[var(--pothik-surface)] text-[#1B5E3F] hover:bg-[#1B5E3F]/[0.06]"
               )}
             >
               <RefreshCw
@@ -1231,7 +1283,7 @@ export function CrewHubPage() {
                 void triggerLightTick();
                 setShareModalOpen(true);
               }}
-              className="print-hidden inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[color:var(--pothik-hairline-strong)] bg-[var(--pothik-surface)] px-3 py-2 text-xs font-semibold text-[#132625] transition-colors duration-150 hover:border-[#1B5E3F] hover:bg-[#FBF9F4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] cursor-pointer"
+              className="print-hidden inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] px-3 py-2 text-xs font-semibold text-[#132625] transition-colors duration-150 hover:border-[#1B5E3F] hover:bg-[var(--pothik-paper)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
             >
               <Share2
                 className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
@@ -1245,6 +1297,7 @@ export function CrewHubPage() {
               variant="ghost"
               leftIcon={<LogOut className="h-4 w-4" strokeWidth={1.75} />}
               onClick={handleSwitchRoom}
+              className="rounded-xl"
             >
               Switch Room
             </ActionButton>
@@ -1257,53 +1310,68 @@ export function CrewHubPage() {
           </p>
         ) : null}
 
-        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <MonoMetric
-            label="Members"
-            value={members.length}
-            hint={guestName ? `Signed in as ${guestName}` : "Guest ready"}
-            size="md"
-          />
-          <MonoMetric
-            label="Checklist"
-            value={`${checklistCounts.packed}/${checklistCounts.total}`}
-            hint="Permit & gear items"
-            size="md"
-          />
-          <MonoMetric
-            label="Expenses"
-            value={expenses.length}
-            hint="INR ledger entries"
-            size="md"
-          />
+        <div className="mt-4 grid grid-cols-1 divide-y divide-[color:var(--pothik-hairline)] rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-0">
+          <div className="py-3 sm:px-4">
+            <MonoMetric
+              label="Members"
+              value={members.length}
+              hint={guestName ? `Signed in as ${guestName}` : "Guest ready"}
+              size="md"
+            />
+          </div>
+          <div className="py-3 sm:px-4">
+            <MonoMetric
+              label="Checklist"
+              value={`${checklistCounts.packed}/${checklistCounts.total}`}
+              hint="Permit & gear items"
+              size="md"
+            />
+          </div>
+          <div className="py-3 sm:px-4">
+            <MonoMetric
+              label="Expenses"
+              value={expenses.length}
+              hint="INR ledger entries"
+              size="md"
+            />
+          </div>
         </div>
       </EditorialCard>
 
       <div
         role="tablist"
         aria-label="Crew Hub sections"
-        className="flex gap-1.5 overflow-x-auto rounded-xl border border-[#132625]/12 bg-[#F1ECE1] p-1"
+        className={cn(
+          "flex min-w-0 max-w-full items-center gap-1 overflow-x-auto rounded-2xl border p-1.5 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]",
+          highContrast
+            ? "border-[#132625] bg-[#FFFFFF]"
+            : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]"
+        )}
       >
         {(
           [
             {
               id: "crew_votes",
               label: "Crew & Votes",
+              count: null,
               icon: <ThumbsUp className="h-4 w-4 shrink-0" strokeWidth={1.75} />,
             },
             {
               id: "checklist",
-              label: `Checklist (${checklistCounts.packed}/${checklistCounts.total})`,
+              label: "Checklist",
+              count: `(${checklistCounts.packed}/${checklistCounts.total})`,
               icon: <CheckSquare className="h-4 w-4 shrink-0" strokeWidth={1.75} />,
             },
             {
               id: "expenses",
               label: "Expenses & UPI",
+              count: null,
               icon: <Receipt className="h-4 w-4 shrink-0" strokeWidth={1.75} />,
             },
             {
               id: "meetup",
               label: "Meet-Up",
+              count: null,
               icon: <Compass className="h-4 w-4 shrink-0" strokeWidth={1.75} />,
             },
           ] as const
@@ -1312,29 +1380,71 @@ export function CrewHubPage() {
           return (
             <button
               key={tab.id}
+              id={`crew-tab-${tab.id}`}
               type="button"
               role="tab"
+              tabIndex={isSelected ? 0 : -1}
               aria-selected={isSelected}
+              aria-controls={`crew-panel-${tab.id}`}
+              onKeyDown={(event) => handleTabKeyDown(event, tab.id)}
               onClick={() => {
                 void triggerLightTick();
                 setActiveTab(tab.id);
               }}
               className={cn(
-                "inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                "relative inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
                 isSelected
-                  ? "bg-[#FBF9F4] text-[#132625] shadow-xs"
+                  ? highContrast
+                    ? "text-[#132625]"
+                    : "text-[#1B5E3F]"
                   : "text-[#3B5250] hover:text-[#132625]"
               )}
             >
-              <span aria-hidden="true">{tab.icon}</span>
-              <span>{tab.label}</span>
+              {isSelected ? (
+                disableTabMotion ? (
+                  <span
+                    aria-hidden="true"
+                    data-static="true"
+                    className={cn(
+                      "absolute inset-0 rounded-xl border bg-[var(--pothik-surface)]",
+                      highContrast
+                        ? "border-[#132625]"
+                        : "border-[color:var(--pothik-hairline)] shadow-[var(--pothik-shadow-editorial)]"
+                    )}
+                  />
+                ) : (
+                  <m.span
+                    layoutId="pothik-crew-segment-pill"
+                    aria-hidden="true"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] shadow-[var(--pothik-shadow-editorial)]"
+                  />
+                )
+              ) : null}
+              <span className="relative z-10 inline-flex items-center gap-1.5">
+                <span aria-hidden="true">{tab.icon}</span>
+                <span>{tab.label}</span>
+                {tab.count ? (
+                  <>
+                    {" "}
+                    <span className="font-mono-num text-xs opacity-90">
+                      {tab.count}
+                    </span>
+                  </>
+                ) : null}
+              </span>
             </button>
           );
         })}
       </div>
 
       {activeTab === "crew_votes" ? (
-        <div className="flex flex-col gap-5">
+        <div
+          id="crew-panel-crew_votes"
+          role="tabpanel"
+          aria-labelledby="crew-tab-crew_votes"
+          className="flex min-w-0 flex-col gap-5"
+        >
           <CrewRosterPanel
             roomCode={activeRoomCode}
             members={members}
@@ -1353,41 +1463,62 @@ export function CrewHubPage() {
       ) : null}
 
       {activeTab === "checklist" ? (
-        <CrewChecklistPanel
-          items={checklistItems}
-          checklistState={checklistState}
-          onToggleItem={handleToggleChecklistItem}
-          onAddItem={handleAddChecklistItem}
-          onLoadRegionalEssentials={handleLoadRegionalEssentials}
-        />
+        <div
+          id="crew-panel-checklist"
+          role="tabpanel"
+          aria-labelledby="crew-tab-checklist"
+          className="min-w-0"
+        >
+          <CrewChecklistPanel
+            items={checklistItems}
+            checklistState={checklistState}
+            onToggleItem={handleToggleChecklistItem}
+            onAddItem={handleAddChecklistItem}
+            onLoadRegionalEssentials={handleLoadRegionalEssentials}
+          />
+        </div>
       ) : null}
 
       {activeTab === "expenses" ? (
-        <ExpenseLedgerPanel
-          roomCode={activeRoomCode}
-          members={members}
-          expenses={expenses}
-          defaultPayer={guestName || members[0]?.name || "Guest"}
-          displayCurrency={displayCurrency}
-          onAddExpense={handleAddExpense}
-          onDeleteExpense={handleDeleteExpense}
-          onOpenUpiSettle={handleOpenUpiSettle}
-        />
+        <div
+          id="crew-panel-expenses"
+          role="tabpanel"
+          aria-labelledby="crew-tab-expenses"
+          className="min-w-0"
+        >
+          <ExpenseLedgerPanel
+            roomCode={activeRoomCode}
+            members={members}
+            expenses={expenses}
+            defaultPayer={guestName || members[0]?.name || "Guest"}
+            displayCurrency={displayCurrency}
+            onAddExpense={handleAddExpense}
+            onDeleteExpense={handleDeleteExpense}
+            onOpenUpiSettle={handleOpenUpiSettle}
+          />
+        </div>
       ) : null}
 
       {activeTab === "meetup" ? (
-        <FairMeetupPanel
-          roomCode={activeRoomCode}
-          members={members}
-          guestName={guestName}
-          isOnline={isOnline}
-          onAdoptTripOrigin={(hubName) => {
-            useTripStore.getState().setTripParams({ origin: hubName });
-          }}
-          onProposeMeetupStop={(stopLabel) => {
-            handleProposeStop(stopLabel);
-          }}
-        />
+        <div
+          id="crew-panel-meetup"
+          role="tabpanel"
+          aria-labelledby="crew-tab-meetup"
+          className="min-w-0"
+        >
+          <FairMeetupPanel
+            roomCode={activeRoomCode}
+            members={members}
+            guestName={guestName}
+            isOnline={isOnline}
+            onAdoptTripOrigin={(hubName) => {
+              useTripStore.getState().setTripParams({ origin: hubName });
+            }}
+            onProposeMeetupStop={(stopLabel) => {
+              handleProposeStop(stopLabel);
+            }}
+          />
+        </div>
       ) : null}
 
       {upiSheetMounted ? (

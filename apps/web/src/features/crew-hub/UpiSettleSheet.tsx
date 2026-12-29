@@ -4,7 +4,10 @@ import type { DisplayCurrency } from "@/api/types";
 import { ActionButton } from "@/design-system/ActionButton";
 import { EditorialCard } from "@/design-system/EditorialCard";
 import { triggerLightTick } from "@/design-system/haptics";
+import { MonoMetric } from "@/design-system/MonoMetric";
 import { TactileBottomSheet } from "@/design-system/TactileBottomSheet";
+import { usePreferencesStore } from "@/store/usePreferencesStore";
+import { cn } from "@/utils/cn";
 import { formatDisplayMoney } from "@/utils/money";
 import type { SettlementTransfer } from "./expenseMath";
 import {
@@ -28,6 +31,7 @@ export default function UpiSettleSheet({
   transfer,
   displayCurrency,
 }: UpiSettleSheetProps) {
+  const highContrast = usePreferencesStore((state) => state.highContrast);
   const [vpaInput, setVpaInput] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -98,31 +102,86 @@ export default function UpiSettleSheet({
     }
   };
 
+  const pinnedFooter =
+    transfer && paymentBundle ? (
+      <div className="flex w-full flex-wrap items-center justify-center gap-2.5">
+        <a
+          href={paymentBundle.upiUri}
+          data-testid="launch-upi-app-link"
+          onClick={(event) => {
+            void triggerLightTick();
+            if (typeof window === "undefined") {
+              return;
+            }
+            const cap = (
+              window as Window & {
+                Capacitor?: { isNativePlatform?: () => boolean };
+              }
+            ).Capacitor;
+            if (cap?.isNativePlatform?.()) {
+              event.preventDefault();
+              void import("@/native/nativeBridge")
+                .then((mod) => mod.openExternalIntentUrl(paymentBundle.upiUri))
+                .catch(() => {});
+            }
+          }}
+          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-transparent bg-[#1B5E3F] px-4 py-2 text-sm font-medium text-[#FBF9F4] transition-colors duration-150 hover:bg-[#154B32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+        >
+          <ExternalLink
+            className="h-4 w-4 shrink-0"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <span>Open UPI App</span>
+        </a>
+
+        <ActionButton
+          variant="secondary"
+          leftIcon={
+            copiedLink ? (
+              <Check
+                className="h-4 w-4 text-[#1B5E3F]"
+                strokeWidth={1.75}
+              />
+            ) : (
+              <Copy className="h-4 w-4" strokeWidth={1.75} />
+            )
+          }
+          onClick={() => {
+            void handleCopyLink();
+          }}
+          className="flex-1 whitespace-nowrap rounded-xl border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]"
+        >
+          {copiedLink ? "UPI link copied" : "Copy UPI Link"}
+        </ActionButton>
+      </div>
+    ) : undefined;
+
   return (
     <TactileBottomSheet
       open={open}
       onOpenChange={onOpenChange}
       title="Settle Balance via UPI"
       description="Generate a 100% offline UPI payment QR code on your device. Receiver UPI IDs are never saved."
+      footer={pinnedFooter}
     >
       {transfer ? (
-        <div className="flex flex-col gap-4">
-          <EditorialCard as="div" tone="parchment" padding="sm">
-            <p className="text-xs font-medium text-[#3B5250]">
-              {`${transfer.fromMember} pays ${transfer.toMember}`}
-            </p>
-            <p className="mt-1 font-mono-num text-xl font-semibold text-[#132625]">
-              {`INR ${transfer.amountInr.toFixed(2)}`}
-            </p>
-            {displayCurrency !== "INR" ? (
-              <p className="mt-1 text-xs text-[#3B5250]">
-                {`Approx. ${formatDisplayMoney(
-                  transfer.amountInr,
-                  displayCurrency
-                )} · UPI always settles in canonical INR`}
-              </p>
-            ) : null}
-          </EditorialCard>
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="rounded-2xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] p-4">
+            <MonoMetric
+              label={`${transfer.fromMember} pays ${transfer.toMember}`}
+              value={`INR ${transfer.amountInr.toFixed(2)}`}
+              hint={
+                displayCurrency !== "INR"
+                  ? `Approx. ${formatDisplayMoney(
+                      transfer.amountInr,
+                      displayCurrency
+                    )} · UPI always settles in canonical INR`
+                  : undefined
+              }
+              size="lg"
+            />
+          </div>
 
           <EditorialCard as="div" tone="emerald" padding="sm">
             <div className="flex items-start gap-2.5">
@@ -140,7 +199,7 @@ export default function UpiSettleSheet({
           <div>
             <label
               htmlFor="transient-receiver-vpa"
-              className="mb-1 block text-xs font-medium text-[#3B5250]"
+              className="mb-1.5 block text-xs font-medium text-[#3B5250]"
             >
               {`Receiver UPI ID for ${transfer.toMember}`}
             </label>
@@ -157,7 +216,7 @@ export default function UpiSettleSheet({
               data-lpignore="true"
               data-form-type="other"
               placeholder="e.g., teammate@okaxis"
-              className="min-h-[44px] w-full rounded-lg border border-[#132625]/20 bg-[#FBF9F4] px-3 font-mono text-sm text-[#132625] placeholder:font-sans placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+              className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] px-3.5 font-mono text-base text-[#132625] placeholder:font-sans placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
             />
             {vpaInput.trim().length > 0 && !validation.valid && validation.error ? (
               <p role="alert" className="mt-1.5 text-xs font-medium text-[#B83227]">
@@ -167,72 +226,26 @@ export default function UpiSettleSheet({
           </div>
 
           {paymentBundle ? (
-            <div className="flex flex-col items-center gap-4 pt-1">
-              <div className="inline-flex flex-col items-center rounded-xl border border-[#132625]/15 bg-[#FFFFFF] p-4">
+            <div className="flex flex-col items-center gap-3 pt-1">
+              <div
+                className={cn(
+                  "inline-flex flex-col items-center rounded-2xl border bg-[#FFFFFF] p-4",
+                  highContrast
+                    ? "border-[#132625]"
+                    : "border-[color:var(--pothik-hairline)] shadow-[var(--pothik-shadow-editorial)]"
+                )}
+              >
                 <img
                   data-testid="offline-upi-qr-img"
                   src={paymentBundle.qrDataUri}
                   width={224}
                   height={224}
                   alt={`Offline UPI QR code to pay ${transfer.toMember} INR ${transfer.amountInr.toFixed(2)}`}
-                  className="h-[224px] w-[224px] max-w-full"
+                  className="block h-[224px] w-[224px] max-w-full"
                 />
-                <span className="mt-2 font-mono-num text-xs text-[#3B5250]">
+                <span className="mt-2.5 font-mono-num text-xs text-[#3B5250]">
                   {`Scan in any UPI app · INR ${transfer.amountInr.toFixed(2)}`}
                 </span>
-              </div>
-
-              <div className="flex w-full flex-wrap justify-center gap-2.5">
-                <a
-                  href={paymentBundle.upiUri}
-                  data-testid="launch-upi-app-link"
-                  onClick={(event) => {
-                    void triggerLightTick();
-                    if (typeof window === "undefined") {
-                      return;
-                    }
-                    const cap = (
-                      window as Window & {
-                        Capacitor?: { isNativePlatform?: () => boolean };
-                      }
-                    ).Capacitor;
-                    if (cap?.isNativePlatform?.()) {
-                      event.preventDefault();
-                      void import("@/native/nativeBridge")
-                        .then((mod) =>
-                          mod.openExternalIntentUrl(paymentBundle.upiUri)
-                        )
-                        .catch(() => {});
-                    }
-                  }}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-transparent bg-[#1B5E3F] px-4 py-2 text-sm font-medium text-[#FBF9F4] transition-colors duration-150 hover:bg-[#154B32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
-                >
-                  <ExternalLink
-                    className="h-4 w-4 shrink-0"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <span>Open UPI App</span>
-                </a>
-
-                <ActionButton
-                  variant="secondary"
-                  leftIcon={
-                    copiedLink ? (
-                      <Check
-                        className="h-4 w-4 text-[#1B5E3F]"
-                        strokeWidth={1.75}
-                      />
-                    ) : (
-                      <Copy className="h-4 w-4" strokeWidth={1.75} />
-                    )
-                  }
-                  onClick={() => {
-                    void handleCopyLink();
-                  }}
-                >
-                  {copiedLink ? "UPI link copied" : "Copy UPI Link"}
-                </ActionButton>
               </div>
             </div>
           ) : (

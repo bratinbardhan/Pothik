@@ -164,12 +164,12 @@ function SwipeChecklistRow({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={resetGesture}
-      className="relative overflow-hidden rounded-lg touch-pan-y"
+      className="relative overflow-hidden rounded-xl touch-pan-y"
     >
       <div
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute inset-0 flex items-center bg-[#1B5E3F] px-3 text-xs font-semibold text-[#FBF9F4] transition-opacity duration-150",
+          "pointer-events-none absolute inset-0 flex items-center bg-[#1B5E3F] px-3.5 text-xs font-semibold text-[#FBF9F4] transition-opacity duration-150",
           showReveal ? "opacity-100" : "opacity-0"
         )}
       >
@@ -185,10 +185,10 @@ function SwipeChecklistRow({
           showReveal ? { transform: `translateX(${dragDx}px)` } : undefined
         }
         className={cn(
-          "relative flex min-h-[44px] w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+          "relative flex min-h-[56px] w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
           item.checked
-            ? "border-[#1B5E3F]/30 bg-[#FFFFFF]"
-            : "border-[#132625]/12 bg-[#FBF9F4] hover:border-[#132625]/25"
+            ? "border-[#1B5E3F]/35 bg-[#1B5E3F]/[0.04]"
+            : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] hover:border-[color:var(--pothik-hairline-strong)]"
         )}
       >
         {item.checked ? (
@@ -204,20 +204,28 @@ function SwipeChecklistRow({
             aria-hidden="true"
           />
         )}
-        <span
-          className={cn(
-            "min-w-0 flex-1 text-sm leading-snug",
-            item.checked
-              ? "text-[#3B5250] line-through"
-              : "font-medium text-[#132625]"
-          )}
-        >
-          {item.label}
+        <span className="min-w-0 flex-1 space-y-0.5">
+          <span
+            className={cn(
+              "block text-sm leading-snug",
+              item.checked
+                ? "text-[#3B5250] line-through"
+                : "font-medium text-[#132625]"
+            )}
+          >
+            {item.label}
+          </span>
+          {item.category ? (
+            <span className="block text-xs text-[#3B5250]">
+              {item.category}
+            </span>
+          ) : null}
         </span>
         {item.priority === "Mandatory" ? (
           <StatusBadge
             tone={item.checked ? "verified" : "advisory"}
             size="sm"
+            className="shrink-0"
           >
             Mandatory
           </StatusBadge>
@@ -303,14 +311,15 @@ export function CrewChecklistPanel({
       tone="canvas"
       padding="md"
       aria-label="Crew permit and packing checklist"
+      className="min-w-0"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#132625]/12 pb-3">
-        <div>
-          <h2 className="font-serif text-lg font-semibold text-[#132625]">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[color:var(--pothik-hairline)] pb-3.5">
+        <div className="min-w-0">
+          <h2 className="font-display text-lg font-semibold text-[#132625]">
             Permit &amp; Packing Checklist
           </h2>
-          <p className="mt-0.5 text-xs text-[#3B5250]">
-            Track shared documents, warm layers, and road essentials offline with conflict-safe syncing.
+          <p className="mt-0.5 text-xs leading-relaxed text-[#3B5250]">
+            Track shared documents, warm layers, and road essentials offline. Swipe right or tap to check.
           </p>
         </div>
 
@@ -328,13 +337,13 @@ export function CrewChecklistPanel({
       </div>
 
       {mergedItems.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-[#1B5E3F]/20 bg-[#1B5E3F]/[0.06] p-4">
+        <div className="mt-4 rounded-2xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <p className="text-sm font-semibold text-[#132625]">
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-display text-base font-semibold text-[#132625]">
                 Start with field-checked hill essentials
               </p>
-              <p className="text-xs text-[#3B5250]">
+              <p className="text-xs leading-relaxed text-[#3B5250]">
                 Adds non-Aadhaar Sikkim permit IDs, passport photos, cash buffer, and mountain layers.
               </p>
             </div>
@@ -345,6 +354,7 @@ export function CrewChecklistPanel({
                 void triggerLightTick();
                 onLoadRegionalEssentials();
               }}
+              className="rounded-xl"
             >
               Load Sikkim &amp; Hill Essentials
             </ActionButton>
@@ -352,11 +362,11 @@ export function CrewChecklistPanel({
         </div>
       ) : null}
 
-      <form onSubmit={handleAddSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <div className="flex-1">
+      <form onSubmit={handleAddSubmit} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+        <div className="min-w-0 flex-1">
           <label
             htmlFor="crew-checklist-add-input"
-            className="mb-1 block text-xs font-medium text-[#3B5250]"
+            className="mb-1.5 block text-xs font-medium text-[#3B5250]"
           >
             Add permit or packing item
           </label>
@@ -372,7 +382,7 @@ export function CrewChecklistPanel({
             }}
             placeholder="e.g., Original Voter ID"
             maxLength={120}
-            className="min-h-[44px] w-full rounded-lg border border-[#132625]/20 bg-[#FBF9F4] px-3 text-sm text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+            className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 text-base text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
           />
         </div>
         <div className="sm:self-end">
@@ -380,7 +390,7 @@ export function CrewChecklistPanel({
             type="submit"
             variant="secondary"
             leftIcon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
-            className="w-full sm:w-auto"
+            className="w-full rounded-xl border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] sm:w-auto"
           >
             Add Item
           </ActionButton>

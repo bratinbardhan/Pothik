@@ -16,6 +16,7 @@ import { MonoMetric } from "@/design-system/MonoMetric";
 import { AnimatedNumber } from "@/design-system/motion";
 import { StatusBadge } from "@/design-system/StatusBadge";
 import { formatDisplayMoney } from "@/utils/money";
+import { cn } from "@/utils/cn";
 import {
   computeExpenseSettlement,
   EXPENSE_CATEGORIES,
@@ -135,15 +136,15 @@ export function ExpenseLedgerPanel({
 
   return (
     <div
-      className="flex flex-col gap-5"
+      className="flex min-w-0 max-w-full flex-col gap-5"
       aria-label={`Expense ledger for room ${roomCode}`}
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <EditorialCard as="div" tone="canvas" padding="md">
+      <div className="grid grid-cols-1 divide-y divide-[color:var(--pothik-hairline)] rounded-2xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-0">
+        <div className="py-4 sm:px-5">
           <p className="text-xs font-medium text-[#3B5250]">
             Total Group Spend
           </p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight text-[#132625]">
+          <p className="mt-1 font-mono-num text-2xl font-semibold tracking-tight text-[#132625]">
             <AnimatedNumber
               value={ledgerSummary.totalSpentInr}
               format={(val) => formatDisplayMoney(val, displayCurrency)}
@@ -154,9 +155,9 @@ export function ExpenseLedgerPanel({
               {`INR ${ledgerSummary.totalSpentInr.toFixed(0)}`}
             </p>
           ) : null}
-        </EditorialCard>
+        </div>
 
-        <EditorialCard as="div" tone="canvas" padding="md">
+        <div className="py-4 sm:px-5">
           <MonoMetric
             label="Per-Person Average"
             value={formatDisplayMoney(
@@ -168,36 +169,36 @@ export function ExpenseLedgerPanel({
             }`}
             size="md"
           />
-        </EditorialCard>
+        </div>
 
-        <EditorialCard as="div" tone="canvas" padding="md">
+        <div className="py-4 sm:px-5">
           <MonoMetric
             label="Recorded Expenses"
             value={ledgerSummary.expenseCount}
             hint="Saved offline in INR"
             size="md"
           />
-        </EditorialCard>
+        </div>
       </div>
 
-      <EditorialCard as="section" tone="canvas" padding="md">
-        <div className="flex items-center gap-2 border-b border-[#132625]/12 pb-3">
+      <EditorialCard as="section" tone="canvas" padding="md" className="min-w-0">
+        <div className="flex items-center gap-2 border-b border-[color:var(--pothik-hairline)] pb-3.5">
           <Receipt
             className="h-4 w-4 shrink-0 text-[#1B5E3F]"
             strokeWidth={1.75}
             aria-hidden="true"
           />
-          <h2 className="font-serif text-lg font-semibold text-[#132625]">
+          <h2 className="font-display text-lg font-semibold text-[#132625]">
             Add Shared Expense
           </h2>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3.5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2">
+            <div className="min-w-0 sm:col-span-2">
               <label
                 htmlFor="expense-title-input"
-                className="mb-1 block text-xs font-medium text-[#3B5250]"
+                className="mb-1.5 block text-xs font-medium text-[#3B5250]"
               >
                 Expense Description
               </label>
@@ -213,14 +214,14 @@ export function ExpenseLedgerPanel({
                 }}
                 placeholder="e.g., Rangpo shared SUV leg"
                 maxLength={100}
-                className="min-h-[44px] w-full rounded-lg border border-[#132625]/20 bg-[#FBF9F4] px-3 text-sm text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 text-base text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="expense-amount-input"
-                className="mb-1 block text-xs font-medium text-[#3B5250]"
+                className="mb-1.5 block text-xs font-medium text-[#3B5250]"
               >
                 Amount (INR)
               </label>
@@ -238,15 +239,15 @@ export function ExpenseLedgerPanel({
                   }
                 }}
                 placeholder="e.g., 4000"
-                className="min-h-[44px] w-full rounded-lg border border-[#132625]/20 bg-[#FBF9F4] px-3 font-mono text-sm text-[#132625] placeholder:font-sans placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 font-mono-num text-base text-[#132625] placeholder:font-sans placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
+            <div className="grid min-w-0 grid-cols-2 gap-3">
+              <div className="min-w-0">
                 <label
                   htmlFor="expense-payer-select"
-                  className="mb-1 block text-xs font-medium text-[#3B5250]"
+                  className="mb-1.5 block text-xs font-medium text-[#3B5250]"
                 >
                   Paid By
                 </label>
@@ -254,7 +255,7 @@ export function ExpenseLedgerPanel({
                   id="expense-payer-select"
                   value={effectivePayer}
                   onChange={(event) => setSelectedPayer(event.target.value)}
-                  className="min-h-[44px] w-full rounded-lg border border-[#132625]/20 bg-[#FBF9F4] px-2.5 text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-2.5 text-base text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                 >
                   {payerOptions.map((option) => (
                     <option key={option.toLowerCase()} value={option}>
@@ -264,10 +265,10 @@ export function ExpenseLedgerPanel({
                 </select>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="expense-category-select"
-                  className="mb-1 block text-xs font-medium text-[#3B5250]"
+                  className="mb-1.5 block text-xs font-medium text-[#3B5250]"
                 >
                   Category
                 </label>
@@ -277,7 +278,7 @@ export function ExpenseLedgerPanel({
                   onChange={(event) =>
                     setCategory(event.target.value as ExpenseCategory)
                   }
-                  className="min-h-[44px] w-full rounded-lg border border-[#132625]/20 bg-[#FBF9F4] px-2.5 text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-2.5 text-base text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                 >
                   {EXPENSE_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -300,7 +301,7 @@ export function ExpenseLedgerPanel({
               type="submit"
               variant="primary"
               leftIcon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
-              className="w-full sm:w-auto"
+              className="w-full rounded-xl sm:w-auto"
             >
               Add Expense
             </ActionButton>
@@ -313,13 +314,14 @@ export function ExpenseLedgerPanel({
         tone="parchment"
         padding="md"
         data-testid="settlement-transfers-panel"
+        className="min-w-0"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#132625]/12 pb-3">
-          <div>
-            <h2 className="font-serif text-lg font-semibold text-[#132625]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--pothik-hairline)] pb-3.5">
+          <div className="min-w-0">
+            <h2 className="font-display text-lg font-semibold text-[#132625]">
               Minimal Settlement Transfers
             </h2>
-            <p className="mt-0.5 text-xs text-[#3B5250]">
+            <p className="mt-0.5 text-xs leading-relaxed text-[#3B5250]">
               Settle balances with zero-storage device-only UPI QRs in canonical INR.
             </p>
           </div>
@@ -335,11 +337,11 @@ export function ExpenseLedgerPanel({
         </div>
 
         {ledgerSummary.transfers.length > 0 ? (
-          <ul className="mt-3 flex flex-col gap-2.5">
+          <ul className="mt-3.5 flex flex-col gap-2.5">
             {ledgerSummary.transfers.map((transfer, idx) => (
               <li
                 key={transfer.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#132625]/12 bg-[#FBF9F4] p-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] p-3.5 shadow-[var(--pothik-shadow-editorial)]"
               >
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-[#132625]">
@@ -364,6 +366,7 @@ export function ExpenseLedgerPanel({
                     void triggerLightTick();
                     onOpenUpiSettle(transfer);
                   }}
+                  className="rounded-xl border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]"
                 >
                   Settle via UPI QR
                 </ActionButton>
@@ -377,7 +380,7 @@ export function ExpenseLedgerPanel({
         ) : null}
 
         {ledgerSummary.memberBalances.length > 0 && expenses.length > 0 ? (
-          <div className="mt-4 border-t border-[#132625]/12 pt-3">
+          <div className="mt-4 border-t border-[color:var(--pothik-hairline)] pt-3.5">
             <p className="mb-2 text-xs font-medium text-[#3B5250]">
               Net Member Balances
             </p>
@@ -388,7 +391,7 @@ export function ExpenseLedgerPanel({
                 return (
                   <div
                     key={balance.memberName.toLowerCase()}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-[#132625]/12 bg-[#FBF9F4] px-3 py-2"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] px-3 py-2"
                   >
                     <span className="truncate text-sm font-medium text-[#132625]">
                       {balance.memberName}
@@ -415,9 +418,9 @@ export function ExpenseLedgerPanel({
         ) : null}
       </EditorialCard>
 
-      <EditorialCard as="section" tone="canvas" padding="md">
-        <div className="flex items-center justify-between gap-2 border-b border-[#132625]/12 pb-3">
-          <h2 className="font-serif text-lg font-semibold text-[#132625]">
+      <EditorialCard as="section" tone="canvas" padding="md" className="min-w-0">
+        <div className="flex items-center justify-between gap-2 border-b border-[color:var(--pothik-hairline)] pb-3.5">
+          <h2 className="font-display text-lg font-semibold text-[#132625]">
             Expense History
           </h2>
           <StatusBadge tone="neutral" mono size="sm">
@@ -434,20 +437,24 @@ export function ExpenseLedgerPanel({
             />
           </div>
         ) : (
-          <ul className="mt-3 flex flex-col gap-2.5">
+          <ul className="mt-3.5 flex flex-col gap-2.5">
             {expenses.map((expense, idx) => {
               const title = (expense.note ?? "").trim() || expense.category || "Shared Expense";
+              const isSyncedServer = expense.id !== undefined;
               const key =
                 expense.client_uuid ??
                 (expense.id !== undefined ? `id-${expense.id}` : `idx-${idx}`);
               return (
                 <li
                   key={key}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#132625]/12 bg-[#F1ECE1]/45 px-3.5 py-2.5"
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-l-2 border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] px-3.5 py-3",
+                    isSyncedServer ? "border-l-[#1B5E3F]" : "border-l-[#C97A1B]"
+                  )}
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-sm text-[#132625]">
+                      <span className="text-sm font-medium text-[#132625]">
                         {title}
                       </span>
                       <StatusBadge tone="neutral" size="sm">
@@ -478,7 +485,7 @@ export function ExpenseLedgerPanel({
                         void triggerLightTick();
                         onDeleteExpense(expense);
                       }}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-transparent text-[#3B5250] transition-colors hover:border-[#B83227]/25 hover:bg-[#B83227]/10 hover:text-[#B83227] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B83227]"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-transparent text-[#3B5250] transition-colors hover:border-[#B83227]/30 hover:bg-[#B83227]/[0.08] hover:text-[#B83227] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B83227]"
                     >
                       <Trash2
                         className="h-4 w-4"
