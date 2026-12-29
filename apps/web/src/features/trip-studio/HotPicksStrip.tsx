@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Compass } from "lucide-react";
 import { pothikApi } from "@/api/client";
 import type { HotPickItem } from "@/api/types";
+import { DestinationTiltCard } from "@/components/crafted/DestinationTiltCard";
+import { getPlacePhotoMeta, PLACE_PHOTOS } from "@/data/placePhotos";
 import { EditorialCard } from "@/design-system/EditorialCard";
 import { triggerLightTick } from "@/design-system/haptics";
 import { StatusBadge, type StatusBadgeTone } from "@/design-system/StatusBadge";
@@ -140,6 +142,11 @@ function normalizeMatchKey(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
+function hasDirectPhotoKey(destinationName: string): boolean {
+  const normalized = destinationName.trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(PLACE_PHOTOS, normalized);
+}
+
 export function HotPicksStrip() {
   const origin = useTripStore((state) => state.origin);
   const destination = useTripStore((state) => state.destination);
@@ -247,7 +254,7 @@ export function HotPicksStrip() {
       padding="md"
       aria-label="Regional Hot Picks"
       data-testid="hot-picks-strip"
-      className="min-w-0 max-w-full space-y-3"
+      className="min-w-0 max-w-full space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-0.5">
@@ -268,66 +275,67 @@ export function HotPicksStrip() {
         </StatusBadge>
       </div>
 
-      <div className="flex min-w-0 max-w-full snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
+      <div className="flex min-w-0 max-w-full snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
         {picks.map((pick) => {
           const isSelected =
             destination.trim().toLowerCase() ===
             pick.storeDestination.toLowerCase();
+          const photoMeta = getPlacePhotoMeta(pick.storeDestination);
+          const hasExactPhoto = hasDirectPhotoKey(pick.storeDestination);
 
           return (
-            <article
+            <div
               key={pick.slug}
-              className={cn(
-                "flex w-[236px] shrink-0 snap-start flex-col justify-between gap-3 rounded-xl border p-3.5 sm:w-auto sm:shrink",
-                isSelected
-                  ? "border-[#1B5E3F]/40 bg-[#1B5E3F]/[0.06]"
-                  : "border-[#132625]/12 bg-[#FBF9F4]"
-              )}
+              className="flex w-[264px] shrink-0 snap-start sm:w-auto sm:shrink"
             >
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="truncate font-serif text-base font-semibold text-[#132625]">
-                      {pick.displayName}
-                    </h3>
-                    <p className="text-[11px] text-[#3B5250]">{pick.region}</p>
+              <DestinationTiltCard
+                title={pick.displayName}
+                subtitle={pick.region}
+                imageUrl={photoMeta.url}
+                imageAlt={`${pick.displayName}, ${pick.region}`}
+                theme={photoMeta.theme}
+                motifLabel={hasExactPhoto ? photoMeta.motif : undefined}
+                badgeText={`${pick.elevationM.toLocaleString("en-IN")} m · ${pick.driveHours.toFixed(1)} hr`}
+                isActive={isSelected}
+                className="w-full"
+                topRightSlot={
+                  <span className="inline-flex rounded-full bg-[#FFFFFF]/95">
+                    <StatusBadge
+                      tone={rushTone(pick.rushLevel)}
+                      size="sm"
+                      className="shrink-0 whitespace-nowrap"
+                    >
+                      {pick.rushLevel}
+                    </StatusBadge>
+                  </span>
+                }
+                footerSlot={
+                  <div className="flex flex-col gap-2.5">
+                    <p className="font-mono-num text-xs font-semibold text-[#132625]">
+                      {`${formatDisplayMoney(pick.approxPerPersonDayInr, displayCurrency)} / pax / day`}
+                    </p>
+                    <button
+                      type="button"
+                      data-testid={`hot-pick-plan-${pick.slug}`}
+                      aria-label={`Plan Hot Pick: ${pick.displayName}`}
+                      onClick={() => handlePlanSpot(pick)}
+                      className={cn(
+                        "inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                        isSelected
+                          ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
+                          : "border-[color:var(--pothik-hairline)] bg-[#F1ECE1] text-[#132625] hover:border-[#1B5E3F]/50 hover:bg-[#FFFFFF]"
+                      )}
+                    >
+                      Plan Spot
+                    </button>
                   </div>
-                  <StatusBadge
-                    tone={rushTone(pick.rushLevel)}
-                    size="sm"
-                    className="shrink-0 whitespace-nowrap"
-                  >
-                    {pick.rushLevel}
-                  </StatusBadge>
-                </div>
-
+                }
+              >
                 <p className="line-clamp-2 text-xs leading-relaxed text-[#3B5250]">
                   {pick.fieldNote}
                 </p>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#132625]/10 pt-2 font-mono-num text-[11px] text-[#3B5250]">
-                  <span>{`${pick.elevationM.toLocaleString("en-IN")} m · ${pick.driveHours.toFixed(1)} hr`}</span>
-                  <span className="font-semibold text-[#132625]">
-                    {`${formatDisplayMoney(pick.approxPerPersonDayInr, displayCurrency)} / pax / day`}
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                data-testid={`hot-pick-plan-${pick.slug}`}
-                aria-label={`Plan Hot Pick: ${pick.displayName}`}
-                onClick={() => handlePlanSpot(pick)}
-                className={cn(
-                  "inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
-                  isSelected
-                    ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                    : "border-[#132625]/15 bg-[#F1ECE1] text-[#132625] hover:border-[#1B5E3F]/40"
-                )}
-              >
-                Plan Spot
-              </button>
-            </article>
+              </DestinationTiltCard>
+            </div>
           );
         })}
       </div>

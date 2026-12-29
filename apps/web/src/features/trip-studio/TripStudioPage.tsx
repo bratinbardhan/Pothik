@@ -49,6 +49,7 @@ import {
   type SuggestedFixAction,
   type TripFixContext,
 } from "./fixMapper";
+import { ExploreGallery } from "./ExploreGallery";
 import { HotPicksStrip } from "./HotPicksStrip";
 import {
   computeCostBreakdown,
@@ -772,6 +773,18 @@ export function TripStudioPage() {
     }
   };
 
+  const handleSelectGalleryDestination = (destinationName: string) => {
+    void triggerLightTick();
+    setTripParams({ destination: destinationName });
+    const target = document.getElementById("corridor-planner-controls");
+    if (target && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({
+        behavior: staticHero ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+  };
+
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 overflow-x-clip">
       <div className="relative w-full min-w-0 max-w-full">
@@ -1439,6 +1452,11 @@ export function TripStudioPage() {
       </div>
 
       <HotPicksStrip />
+
+      <ExploreGallery
+        activeDestination={destination}
+        onSelectDestination={handleSelectGalleryDestination}
+      />
 
       <section
         aria-label="Regional Corridor Intelligence"
