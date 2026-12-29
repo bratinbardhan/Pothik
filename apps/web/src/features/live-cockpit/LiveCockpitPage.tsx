@@ -44,7 +44,9 @@ import {
   DEFAULT_ACTIVE_WAYPOINT_CATEGORIES,
   filterWaypointsNearCorridor,
   formatDurationCompact,
+  haversineKm,
   normalizeCorridorsFromPlan,
+  REGIONAL_COCKPIT_WAYPOINTS,
   TILE_LAYER_CONFIG,
   WAYPOINT_CATEGORY_META,
   WAYPOINT_CATEGORY_ORDER,
@@ -53,6 +55,7 @@ import {
   type WaypointCategory,
 } from "./corridorGeometry";
 import { LeafletMapCanvas } from "./LeafletMapCanvas";
+import { LiveLocationBar, type LiveLocationFix } from "./LiveLocationBar";
 import {
   detectWebGL2Support,
   resolveAtmospherePreset,
@@ -164,7 +167,10 @@ export function LiveCockpitPage() {
 
   const isOnline = useConnectivityStore((state) => state.isOnline);
   const trailMode = usePreferencesStore((state) => state.trailMode);
+  const highContrast = usePreferencesStore((state) => state.highContrast);
   const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
+
+  const [userFix, setUserFix] = useState<LiveLocationFix | null>(null);
 
   const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
@@ -662,15 +668,363 @@ export function LiveCockpitPage() {
     setPreviewPackId(null);
   }, []);
 
+  const handleLocationFix = useCallback((nextFix: LiveLocationFix) => {
+    setUserFix(nextFix);
+  }, []);
+
+  const handleClearLocationFix = useCallback(() => {
+    setUserFix(null);
+  }, []);
+
+  const nearestHubLabel = useMemo(() => {
+    if (!userFix) {
+      return undefined;
+    }
+    const pool =
+      visibleWaypoints.length > 0
+        ? visibleWaypoints
+        : REGIONAL_COCKPIT_WAYPOINTS;
+    let closest: CockpitWaypoint | null = null;
+    let closestKm = Number.POSITIVE_INFINITY;
+    for (const waypoint of pool) {
+      const distance = haversineKm(
+        [userFix.lat, userFix.lng],
+        [waypoint.lat, waypoint.lng]
+      );
+      if (distance < closestKm) {
+        closestKm = distance;
+        closest = waypoint;
+      }
+    }
+    if (!closest || !Number.isFinite(closestKm)) {
+      return undefined;
+    }
+    const distanceLabel =
+      closestKm < 0.2
+        ? "nearby"
+        : closestKm < 100
+          ? `${closestKm.toFixed(1)} km`
+          : `${Math.round(closestKm)} km`;
+    return `${closest.name} (${distanceLabel})`;
+  }, [userFix, visibleWaypoints]);
+
+  const hudSurfaceClass = highContrast
+    ? "border border-[#132625] bg-[#FFFFFF]"
+    : trailMode
+      ? "border border-[color:var(--pothik-hairline)] bg-[#FBF9F4]"
+      : "border border-[color:var(--pothik-hairline)] bg-[#FBF9F4]/95 shadow-[var(--pothik-shadow-editorial)] backdrop-blur-xs";
+
+  const trackSurfaceClass = highContrast
+    ? "border border-[#132625] bg-[#FFFFFF]"
+    : trailMode
+      ? "border border-[color:var(--pothik-hairline)] bg-[#F1ECE1]"
+      : "border border-[color:var(--pothik-hairline)] bg-[#F1ECE1]/95 shadow-[var(--pothik-shadow-editorial)] backdrop-blur-xs";
+
+  const activeSegmentClass = highContrast
+    ? "border border-[#132625] bg-[#FFFFFF] text-[#132625] font-bold"
+    : "border border-[color:var(--pothik-hairline)] bg-[#FFFFFF] text-[#1B5E3F] shadow-xs";
+
+  const inactiveSegmentClass = highContrast
+    ? "border border-transparent text-[#132625] hover:bg-[#F1ECE1]"
+    : "border border-transparent text-[#3B5250] hover:text-[#132625]";
+
+  const advisorySurfaceClass = highContrast
+    ? "border border-[#132625] bg-[#FFFFFF] text-[#132625]"
+    : trailMode
+      ? "border border-[#C97A1B]/40 bg-[#FBF9F4] text-[#9A5B10]"
+      : "border border-[#C97A1B]/40 bg-[#FBF9F4]/95 text-[#9A5B10] shadow-[var(--pothik-shadow-editorial)] backdrop-blur-xs";
+
   return (
     <section
       aria-label="Live corridor map cockpit"
-      className="flex w-full flex-col gap-3"
+      className="flex w-full min-w-0 flex-col gap-2.5"
     >
-      {/* Static full-bleed map stage — strictly zero Motion layout wrappers (ADR-004) */}
+      {/* Top editorial HUD bar in normal flex flow — never obstructs map tiles or collides with chips */}
+      <div
+        className={cn(
+          "flex w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2 sm:px-3.5 sm:py-2.5",
+          hudSurfaceClass
+        )}
+      >
+        {/* Corridor readout */}
+        <div className="min-w-0 max-w-full">
+          <h1 className="flex max-w-full items-center gap-1.5 font-display text-sm font-semibold leading-tight tracking-[-0.01em] text-[#132625] sm:text-base">
+            <span className="truncate">{origin}</span>
+            <ArrowRight
+              className="h-3.5 w-3.5 shrink-0 text-[#3B5250]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span className="truncate">{destination}</span>
+          </h1>
+
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            {activeCorridor ? (
+              <span className="font-mono-num text-xs font-medium text-[#3B5250]">
+                {activeCorridor.distanceKm} km ·{" "}
+                {formatDurationCompact(activeCorridor.durationMinutes)}
+              </span>
+            ) : null}
+
+            {showOfflineBadge ? (
+              <StatusBadge
+                tone="advisory"
+                size="sm"
+                icon={<WifiOff className="h-3 w-3" strokeWidth={1.75} />}
+              >
+                Offline Corridor View
+              </StatusBadge>
+            ) : (
+              <StatusBadge tone="verified" size="sm">
+                {isHydrating ? "Updating Route" : "Live Corridor"}
+              </StatusBadge>
+            )}
+
+            {viewMode === "3d" ? (
+              <StatusBadge
+                tone={
+                  atmospherePreset.mode === "winter_dusk"
+                    ? "advisory"
+                    : "neutral"
+                }
+                size="sm"
+                icon={renderAtmosphereIcon(atmospherePreset.mode)}
+              >
+                <span data-testid="atmosphere-badge">
+                  {atmospherePreset.label}
+                </span>
+              </StatusBadge>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Control cluster */}
+        <div className="flex min-w-0 max-w-full flex-wrap items-center justify-start gap-1.5 sm:justify-end">
+          <div
+            role="group"
+            aria-label="Map layer mode"
+            className={cn(
+              "inline-flex items-center rounded-xl p-0.5",
+              trackSurfaceClass
+            )}
+          >
+            <button
+              type="button"
+              data-testid="layer-toggle-street"
+              aria-pressed={layerMode === "street"}
+              onClick={() => handleSelectLayer("street")}
+              className={cn(
+                "inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                layerMode === "street"
+                  ? activeSegmentClass
+                  : inactiveSegmentClass
+              )}
+            >
+              <Layers className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>{TILE_LAYER_CONFIG.street.label}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="layer-toggle-topo"
+              aria-pressed={layerMode === "topo"}
+              onClick={() => handleSelectLayer("topo")}
+              className={cn(
+                "inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                layerMode === "topo"
+                  ? activeSegmentClass
+                  : inactiveSegmentClass
+              )}
+            >
+              <Mountain className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>{TILE_LAYER_CONFIG.topo.label}</span>
+            </button>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Map view mode"
+            className={cn(
+              "inline-flex items-center rounded-xl p-0.5",
+              trackSurfaceClass
+            )}
+          >
+            <button
+              type="button"
+              data-testid="view-toggle-2d"
+              aria-pressed={viewMode === "2d"}
+              onClick={() => handleSelectViewMode("2d")}
+              className={cn(
+                "inline-flex min-h-[44px] items-center whitespace-nowrap rounded-[10px] px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                viewMode === "2d" ? activeSegmentClass : inactiveSegmentClass
+              )}
+            >
+              2D
+            </button>
+            <button
+              type="button"
+              data-testid="view-toggle-3d"
+              aria-pressed={viewMode === "3d"}
+              onClick={() => handleSelectViewMode("3d")}
+              className={cn(
+                "inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                viewMode === "3d" ? activeSegmentClass : inactiveSegmentClass
+              )}
+            >
+              <Mountain className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>3D Terrain</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            data-testid="open-offline-packs-btn"
+            onClick={handleOpenOfflinePacks}
+            className={cn(
+              "inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+              hudSurfaceClass
+            )}
+          >
+            <HardDriveDownload
+              className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>Offline Maps</span>
+            {savedPacksCount > 0 ? (
+              <span
+                data-testid="offline-packs-saved-badge"
+                className="font-mono-num rounded-full bg-[#1B5E3F] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#FBF9F4]"
+              >
+                {savedPacksCount}
+              </span>
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            data-testid="check-weather-bypass-btn"
+            disabled={isCheckingProactive}
+            onClick={() => {
+              void handleRunProactiveCheck();
+            }}
+            className={cn(
+              "inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold text-[#132625] transition-colors hover:bg-[#FFFFFF] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+              hudSurfaceClass
+            )}
+          >
+            <CloudRain
+              className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>
+              {isCheckingProactive ? "Checking..." : "Weather Check"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="recenter-map-button"
+            aria-label="Recenter corridor map"
+            onClick={handleRecenter}
+            className={cn(
+              "inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+              hudSurfaceClass
+            )}
+          >
+            <Crosshair className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <LiveLocationBar
+        onLocationFix={handleLocationFix}
+        onClear={handleClearLocationFix}
+        activeCorridorLabel={`${origin} to ${destination}`}
+        {...(nearestHubLabel !== undefined ? { nearestHubLabel } : {})}
+      />
+
+      {/* Normal-flow weather / preview / fallback banners directly above map stage */}
+      {proactiveOverlay && !bannerDismissed ? (
+        <div className="flex w-full min-w-0 flex-col gap-2">
+          <ProactiveBanner
+            overlay={proactiveOverlay}
+            bypassApplied={bypassApplied}
+            displayCurrency={displayCurrency}
+            onReviewBypass={handleReviewBypass}
+            onDismiss={handleDismissBanner}
+          />
+        </div>
+      ) : null}
+
+      {packPreviewBounds ? (
+        <div
+          role="status"
+          data-testid="pack-preview-banner"
+          className={cn(
+            "flex w-full max-w-sm items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium",
+            advisorySurfaceClass
+          )}
+        >
+          <HardDriveDownload
+            className="h-3.5 w-3.5 shrink-0"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <span className="min-w-0 flex-1 leading-snug">
+            Previewing offline map area
+          </span>
+          <button
+            type="button"
+            data-testid="clear-pack-preview-btn"
+            onClick={handleClearPackPreview}
+            className={cn(
+              "inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+              highContrast
+                ? "border-[#132625] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                : "border-[#C97A1B]/35 bg-[#C97A1B]/12 text-[#9A5B10] hover:bg-[#C97A1B]/20"
+            )}
+          >
+            Clear Preview
+          </button>
+        </div>
+      ) : null}
+
+      {fallbackNotice ? (
+        <div
+          role="status"
+          data-testid="map-fallback-notice"
+          className={cn(
+            "flex w-full max-w-md items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium",
+            advisorySurfaceClass
+          )}
+        >
+          <AlertTriangle
+            className="h-3.5 w-3.5 shrink-0"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <span className="min-w-0 flex-1 leading-snug">{fallbackNotice}</span>
+          <button
+            type="button"
+            aria-label="Dismiss map notice"
+            onClick={() => setFallbackNotice(null)}
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-[#3B5250] transition-colors hover:bg-[#F1ECE1] hover:text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+          >
+            <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+
+      {/* Static unobstructed map stage — strictly zero Motion layout wrappers (ADR-004) */}
       <div
         data-testid="live-cockpit-stage"
-        className="relative h-[calc(100dvh-14.5rem)] min-h-[420px] w-full overflow-hidden rounded-xl border border-[#132625]/15 bg-[#F1ECE1] lg:h-[calc(100dvh-9.5rem)]"
+        className={cn(
+          "relative h-[360px] min-h-[320px] w-full min-w-0 overflow-hidden rounded-2xl bg-[#F1ECE1] sm:h-[420px] sm:min-h-[380px] lg:h-[clamp(420px,calc(100dvh-24rem),660px)]",
+          highContrast
+            ? "border border-[#132625]"
+            : "border border-[color:var(--pothik-hairline)] shadow-[var(--pothik-shadow-editorial)]"
+        )}
       >
         {viewMode === "3d" ? (
           <FeatureErrorBoundary
@@ -718,373 +1072,149 @@ export function LiveCockpitPage() {
             onSelectWaypoint={handleSelectWaypoint}
           />
         )}
+      </div>
 
-        {/* Top floating HUD bar + optional fallback advisory stack */}
-        <div className="pointer-events-none absolute top-3 right-3 left-3 z-[450] flex flex-col gap-2">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-          {/* Top-left corridor readout pill */}
-          <div className="pointer-events-auto max-w-full rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/95 px-3 py-2 backdrop-blur-xs">
-            <h1 className="flex max-w-full items-center gap-1.5 font-serif text-sm font-semibold leading-tight text-[#132625] sm:text-base">
-              <span className="truncate">{origin}</span>
-              <ArrowRight
-                className="h-3.5 w-3.5 shrink-0 text-[#3B5250]"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span className="truncate">{destination}</span>
-            </h1>
-
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              {activeCorridor ? (
-                <span className="font-mono-num text-xs font-medium text-[#3B5250]">
-                  {activeCorridor.distanceKm} km ·{" "}
-                  {formatDurationCompact(activeCorridor.durationMinutes)}
-                </span>
-              ) : null}
-
-              {showOfflineBadge ? (
-                <StatusBadge
-                  tone="advisory"
-                  size="sm"
-                  icon={<WifiOff className="h-3 w-3" strokeWidth={1.75} />}
-                >
-                  Offline Corridor View
-                </StatusBadge>
-              ) : (
-                <StatusBadge tone="verified" size="sm">
-                  {isHydrating ? "Updating Route" : "Live Corridor"}
-                </StatusBadge>
-              )}
-
-              {viewMode === "3d" ? (
-                <StatusBadge
-                  tone={
-                    atmospherePreset.mode === "winter_dusk"
-                      ? "advisory"
-                      : "neutral"
-                  }
-                  size="sm"
-                  icon={renderAtmosphereIcon(atmospherePreset.mode)}
-                >
-                  <span data-testid="atmosphere-badge">
-                    {atmospherePreset.label}
-                  </span>
-                </StatusBadge>
-              ) : null}
+      {/* Selected waypoint preview in normal flex flow directly below map stage */}
+      {selectedWaypoint && !sheetOpen ? (
+        <div
+          data-testid="selected-waypoint-banner"
+          className={cn(
+            "flex w-full min-w-0 items-start gap-2 rounded-2xl px-3.5 py-2.5 sm:max-w-md",
+            hudSurfaceClass
+          )}
+        >
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <p className="truncate font-display text-sm font-semibold text-[#132625]">
+                {selectedWaypoint.name}
+              </p>
+              <span className="font-mono-num text-[11px] font-medium text-[#3B5250]">
+                {selectedWaypoint.elevationM}m
+              </span>
             </div>
+            <p className="line-clamp-2 text-xs text-[#3B5250]">
+              {selectedWaypoint.networkNote}
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={handleInspectSelectedWaypoint}
+            className={cn(
+              "inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+              highContrast
+                ? "border-[#132625] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                : "border-[#1B5E3F]/25 bg-[#1B5E3F]/10 text-[#1B5E3F] hover:bg-[#1B5E3F]/20"
+            )}
+          >
+            Details
+          </button>
+          <button
+            type="button"
+            aria-label="Dismiss waypoint preview"
+            onClick={() => setSelectedWaypoint(null)}
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-[#3B5250] transition-colors hover:bg-[#F1ECE1] hover:text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+          >
+            <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
 
-          {/* Top-right control cluster */}
-          <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
-            <div
-              role="group"
-              aria-label="Map layer mode"
-              className="inline-flex items-center rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/95 p-0.5 backdrop-blur-xs"
-            >
+      {/* Corridor switcher, waypoint filters, and detail sheet trigger in normal flow below map */}
+      <div
+        className={cn(
+          "flex w-full min-w-0 flex-col gap-1.5 rounded-2xl p-2 sm:p-2.5",
+          hudSurfaceClass
+        )}
+      >
+        <div
+          role="group"
+          aria-label="Corridor choices"
+          className="flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto sm:flex-wrap"
+        >
+          {corridors.map((corridor) => {
+            const isActive = activeCorridor?.id === corridor.id;
+            return (
               <button
+                key={corridor.id}
                 type="button"
-                data-testid="layer-toggle-street"
-                aria-pressed={layerMode === "street"}
-                onClick={() => handleSelectLayer("street")}
+                data-testid={`corridor-chip-${corridor.id}`}
+                aria-pressed={isActive}
+                onClick={() => handleSelectCorridor(corridor.id)}
                 className={cn(
-                  "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
-                  layerMode === "street"
-                    ? "bg-[#1B5E3F] text-[#FBF9F4]"
-                    : "text-[#3B5250] hover:bg-[#F1ECE1] hover:text-[#132625]"
+                  "inline-flex min-h-[44px] max-w-[240px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                  isActive
+                    ? corridor.isBlocked
+                      ? highContrast
+                        ? "border-[#132625] bg-[#B83227] text-[#FFFFFF] font-semibold"
+                        : "border-[#B83227] bg-[#B83227] text-[#FBF9F4]"
+                      : highContrast
+                        ? "border-[#132625] bg-[#1B5E3F] text-[#FFFFFF] font-semibold"
+                        : "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
+                    : corridor.isBlocked
+                      ? highContrast
+                        ? "border-[#132625] bg-[#FFFFFF] text-[#B83227]"
+                        : "border-[#B83227]/35 bg-[#B83227]/10 text-[#B83227] hover:bg-[#B83227]/20"
+                      : highContrast
+                        ? "border-[#132625] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                        : "border-[color:var(--pothik-hairline)] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
                 )}
               >
-                <Layers className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>{TILE_LAYER_CONFIG.street.label}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="layer-toggle-topo"
-                aria-pressed={layerMode === "topo"}
-                onClick={() => handleSelectLayer("topo")}
-                className={cn(
-                  "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
-                  layerMode === "topo"
-                    ? "bg-[#1B5E3F] text-[#FBF9F4]"
-                    : "text-[#3B5250] hover:bg-[#F1ECE1] hover:text-[#132625]"
-                )}
-              >
-                <Mountain className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>{TILE_LAYER_CONFIG.topo.label}</span>
-              </button>
-            </div>
-
-            <div
-              role="group"
-              aria-label="Map view mode"
-              className="inline-flex items-center rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/95 p-0.5 backdrop-blur-xs"
-            >
-              <button
-                type="button"
-                data-testid="view-toggle-2d"
-                aria-pressed={viewMode === "2d"}
-                onClick={() => handleSelectViewMode("2d")}
-                className={cn(
-                  "inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
-                  viewMode === "2d"
-                    ? "bg-[#1B5E3F] text-[#FBF9F4]"
-                    : "text-[#3B5250] hover:bg-[#F1ECE1] hover:text-[#132625]"
-                )}
-              >
-                2D
-              </button>
-              <button
-                type="button"
-                data-testid="view-toggle-3d"
-                aria-pressed={viewMode === "3d"}
-                onClick={() => handleSelectViewMode("3d")}
-                className={cn(
-                  "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
-                  viewMode === "3d"
-                    ? "bg-[#1B5E3F] text-[#FBF9F4]"
-                    : "text-[#3B5250] hover:bg-[#F1ECE1] hover:text-[#132625]"
-                )}
-              >
-                <Mountain className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>3D Terrain</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              data-testid="open-offline-packs-btn"
-              onClick={handleOpenOfflinePacks}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/95 px-3 py-2 text-xs font-semibold text-[#132625] backdrop-blur-xs transition-colors hover:bg-[#F1ECE1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
-            >
-              <HardDriveDownload
-                className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span>Offline Maps</span>
-              {savedPacksCount > 0 ? (
+                <span className="truncate">{corridor.name}</span>
                 <span
-                  data-testid="offline-packs-saved-badge"
-                  className="font-mono-num rounded-full bg-[#1B5E3F] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#FBF9F4]"
+                  className={cn(
+                    "font-mono-num shrink-0 text-[11px]",
+                    isActive ? "text-[#FBF9F4]/90" : "text-[#3B5250]"
+                  )}
                 >
-                  {savedPacksCount}
+                  {corridor.distanceKm} km
                 </span>
-              ) : null}
-            </button>
-
-            <button
-              type="button"
-              data-testid="check-weather-bypass-btn"
-              disabled={isCheckingProactive}
-              onClick={() => {
-                void handleRunProactiveCheck();
-              }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/95 px-3 py-2 text-xs font-semibold text-[#132625] backdrop-blur-xs transition-colors hover:bg-[#F1ECE1] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
-            >
-              <CloudRain
-                className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span>
-                {isCheckingProactive ? "Checking..." : "Weather Check"}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="recenter-map-button"
-              aria-label="Recenter corridor map"
-              onClick={handleRecenter}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/95 text-[#132625] backdrop-blur-xs transition-colors hover:bg-[#F1ECE1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
-            >
-              <Crosshair className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          </div>
-          </div>
-
-          {proactiveOverlay && !bannerDismissed ? (
-            <ProactiveBanner
-              overlay={proactiveOverlay}
-              bypassApplied={bypassApplied}
-              displayCurrency={displayCurrency}
-              onReviewBypass={handleReviewBypass}
-              onDismiss={handleDismissBanner}
-            />
-          ) : null}
-
-          {packPreviewBounds ? (
-            <div
-              role="status"
-              data-testid="pack-preview-banner"
-              className="pointer-events-auto flex max-w-sm items-center gap-2 rounded-xl border border-[#C97A1B]/40 bg-[#FBF9F4]/95 px-3 py-1.5 text-xs font-medium text-[#9A5B10] backdrop-blur-xs"
-            >
-              <HardDriveDownload
-                className="h-3.5 w-3.5 shrink-0"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span className="min-w-0 flex-1 leading-snug">
-                Previewing offline map area
-              </span>
-              <button
-                type="button"
-                data-testid="clear-pack-preview-btn"
-                onClick={handleClearPackPreview}
-                className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-[#C97A1B]/35 bg-[#C97A1B]/12 px-2.5 text-xs font-semibold text-[#9A5B10] transition-colors hover:bg-[#C97A1B]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
-              >
-                Clear Preview
               </button>
-            </div>
-          ) : null}
-
-          {fallbackNotice ? (
-            <div
-              role="status"
-              data-testid="map-fallback-notice"
-              className="pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border border-[#C97A1B]/35 bg-[#FBF9F4]/95 px-3 py-1.5 text-xs font-medium text-[#9A5B10] backdrop-blur-xs"
-            >
-              <AlertTriangle
-                className="h-3.5 w-3.5 shrink-0"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span className="min-w-0 flex-1 leading-snug">{fallbackNotice}</span>
-              <button
-                type="button"
-                aria-label="Dismiss map notice"
-                onClick={() => setFallbackNotice(null)}
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-[#3B5250] transition-colors hover:bg-[#F1ECE1] hover:text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
-              >
-                <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </div>
-          ) : null}
+            );
+          })}
         </div>
 
-        {/* Bottom-anchored stack (waypoint preview + control dock) prevents overlap at all viewports */}
-        <div className="pointer-events-none absolute right-14 bottom-7 left-3 z-[450] flex max-w-full flex-col gap-2 sm:right-16 sm:bottom-6">
-          {selectedWaypoint && !sheetOpen ? (
-            <div
-              data-testid="selected-waypoint-banner"
-              className="pointer-events-auto flex max-w-full items-start gap-2 rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/95 px-3 py-2 backdrop-blur-xs sm:max-w-sm"
-            >
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <p className="truncate font-serif text-sm font-semibold text-[#132625]">
-                    {selectedWaypoint.name}
-                  </p>
-                  <span className="font-mono-num text-[11px] font-medium text-[#3B5250]">
-                    {selectedWaypoint.elevationM}m
-                  </span>
-                </div>
-                <p className="line-clamp-2 text-xs text-[#3B5250]">
-                  {selectedWaypoint.networkNote}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleInspectSelectedWaypoint}
-                className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-[#1B5E3F]/25 bg-[#1B5E3F]/10 px-2.5 text-xs font-semibold text-[#1B5E3F] transition-colors hover:bg-[#1B5E3F]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
-              >
-                Details
-              </button>
-              <button
-                type="button"
-                aria-label="Dismiss waypoint preview"
-                onClick={() => setSelectedWaypoint(null)}
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-[#3B5250] transition-colors hover:bg-[#F1ECE1] hover:text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
-              >
-                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </div>
-          ) : null}
-
-          <div className="pointer-events-auto flex max-w-full flex-col gap-1.5 rounded-xl border border-[#132625]/15 bg-[#FBF9F4]/95 p-2 backdrop-blur-xs">
-            {/* Corridor switcher chips */}
-            <div
-              role="group"
-              aria-label="Corridor choices"
-              className="flex max-w-full items-center gap-1.5 overflow-x-auto sm:flex-wrap"
-            >
-              {corridors.map((corridor) => {
-                const isActive = activeCorridor?.id === corridor.id;
-                return (
-                  <button
-                    key={corridor.id}
-                    type="button"
-                    data-testid={`corridor-chip-${corridor.id}`}
-                    aria-pressed={isActive}
-                    onClick={() => handleSelectCorridor(corridor.id)}
-                    className={cn(
-                      "inline-flex min-h-[44px] max-w-[240px] shrink-0 items-center gap-2 rounded-lg border px-3 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
-                      isActive
-                        ? corridor.isBlocked
-                          ? "border-[#B83227] bg-[#B83227] text-[#FBF9F4]"
-                          : "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                        : corridor.isBlocked
-                          ? "border-[#B83227]/35 bg-[#B83227]/10 text-[#B83227] hover:bg-[#B83227]/20"
-                          : "border-[#132625]/15 bg-[#FBF9F4] text-[#132625] hover:bg-[#F1ECE1]"
-                    )}
-                  >
-                    <span className="truncate">{corridor.name}</span>
-                    <span
-                      className={cn(
-                        "font-mono-num shrink-0 text-[11px]",
-                        isActive ? "text-[#FBF9F4]/90" : "text-[#3B5250]"
-                      )}
-                    >
-                      {corridor.distanceKm} km
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Waypoint filters + sheet trigger */}
-            <div className="flex flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between">
-              <div
-                role="group"
-                aria-label="Waypoint filters"
-                className="flex max-w-full items-center gap-1.5 overflow-x-auto sm:flex-wrap"
-              >
-                {WAYPOINT_CATEGORY_ORDER.map((category) => {
-                  const isActive = activeCategories.includes(category);
-                  const meta = WAYPOINT_CATEGORY_META[category];
-                  return (
-                    <button
-                      key={category}
-                      type="button"
-                      data-testid={`waypoint-filter-${category}`}
-                      aria-pressed={isActive}
-                      onClick={() => handleToggleCategory(category)}
-                      className={cn(
-                        "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
-                        isActive
-                          ? category === "dead_zone"
-                            ? "border-[#B83227]/35 bg-[#B83227]/12 text-[#B83227]"
-                            : category === "hospital"
-                              ? "border-[#1B5E3F]/35 bg-[#1B5E3F]/12 text-[#1B5E3F]"
-                              : "border-[#C97A1B]/40 bg-[#C97A1B]/15 text-[#9A5B10]"
-                          : "border-[#132625]/12 bg-[#F1ECE1] text-[#3B5250] hover:border-[#132625]/25 hover:text-[#132625]"
-                      )}
-                    >
-                      {renderFilterIcon(category)}
-                      <span>{meta.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <ActionButton
-                variant="primary"
-                data-testid="open-corridor-sheet"
-                onClick={handleOpenCorridorSheet}
-                className="w-full shrink-0 lg:w-auto"
-              >
-                Inspect Corridor &amp; Waypoints
-              </ActionButton>
-            </div>
+        <div className="flex min-w-0 flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between">
+          <div
+            role="group"
+            aria-label="Waypoint filters"
+            className="flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto sm:flex-wrap"
+          >
+            {WAYPOINT_CATEGORY_ORDER.map((category) => {
+              const isActive = activeCategories.includes(category);
+              const meta = WAYPOINT_CATEGORY_META[category];
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  data-testid={`waypoint-filter-${category}`}
+                  aria-pressed={isActive}
+                  onClick={() => handleToggleCategory(category)}
+                  className={cn(
+                    "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                    isActive
+                      ? highContrast
+                        ? "border-[#132625] bg-[#1B5E3F] text-[#FFFFFF] font-semibold"
+                        : "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
+                      : highContrast
+                        ? "border-[#132625] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                        : "border-[color:var(--pothik-hairline)] bg-[#FFFFFF] text-[#3B5250] hover:border-[#132625]/25 hover:text-[#132625]"
+                  )}
+                >
+                  {renderFilterIcon(category)}
+                  <span>{meta.label}</span>
+                </button>
+              );
+            })}
           </div>
+
+          <ActionButton
+            variant="primary"
+            data-testid="open-corridor-sheet"
+            onClick={handleOpenCorridorSheet}
+            className="w-full shrink-0 rounded-full lg:w-auto"
+          >
+            Inspect Corridor &amp; Waypoints
+          </ActionButton>
         </div>
       </div>
 
