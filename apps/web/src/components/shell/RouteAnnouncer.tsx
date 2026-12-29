@@ -1,20 +1,23 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
+const ROUTE_TITLES: Readonly<Record<string, string>> = {
+  "/live": "Live Map",
+  "/crew": "Crew Hub",
+  "/permits": "Permit Desk",
+  "/vault": "Offline Vault",
+  "/about": "About Pothik",
+  "/help": "Help & Permits",
+  "/privacy": "Privacy Policy",
+  "/terms": "Terms of Use",
+  "/disclaimer": "Hill Safety",
+  "/cookies": "Local Storage",
+  "/status": "Service Status",
+};
+
 function resolveRouteTitle(pathname: string): string {
-  if (pathname === "/live" || pathname.startsWith("/live/")) {
-    return "Live Map";
-  }
-  if (pathname === "/crew" || pathname.startsWith("/crew/")) {
-    return "Crew Hub";
-  }
-  if (pathname === "/permits" || pathname.startsWith("/permits/")) {
-    return "Permit Desk";
-  }
-  if (pathname === "/vault" || pathname.startsWith("/vault/")) {
-    return "Offline Vault";
-  }
-  return "Trip Studio";
+  const segment = pathname.toLowerCase().split("/")[1] ?? "";
+  return ROUTE_TITLES[`/${segment}`] ?? "Trip Studio";
 }
 
 export function RouteAnnouncer() {

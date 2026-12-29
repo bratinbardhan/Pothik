@@ -13,6 +13,17 @@ const LiveCockpitRoute = lazy(() => import("./LiveCockpitRoute"));
 const CrewHubRoute = lazy(() => import("./CrewHubRoute"));
 const PermitDeskRoute = lazy(() => import("./PermitDeskRoute"));
 const OfflineVaultRoute = lazy(() => import("./OfflineVaultRoute"));
+const InfoPagesRoute = lazy(() => import("./InfoPagesRoute"));
+
+const INFO_ROUTE_PATHS = [
+  "/about",
+  "/help",
+  "/privacy",
+  "/terms",
+  "/disclaimer",
+  "/cookies",
+  "/status",
+] as const;
 
 function RouteLoadingFallback() {
   return (
@@ -156,6 +167,19 @@ export function AppRouter() {
               </FeatureErrorBoundary>
             }
           />
+          {INFO_ROUTE_PATHS.map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <Suspense fallback={<RouteLoadingFallback />}>
+                  <PageTransition>
+                    <InfoPagesRoute />
+                  </PageTransition>
+                </Suspense>
+              }
+            />
+          ))}
           <Route path="*" element={<Navigate replace to="/plan" />} />
         </Routes>
       </AnimatePresence>
