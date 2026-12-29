@@ -6,11 +6,65 @@
   body {
     background-color: var(--pothik-canvas);
     color: var(--pothik-ink);
-    font-family: var(--font-body);
+    font-family: var(--font-sans);
     overflow-x: clip;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* OG Pothik V2.6 Sandalwood Cream handmade paper-grain canvas */
+  body {
+    background-color: var(--pothik-canvas);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse 110% 340px at 50% 0%, rgba(201, 122, 27, 0.045), transparent 70%),
+      linear-gradient(180deg, rgba(241, 236, 225, 0.78) 0%, rgba(251, 249, 244, 0) 420px);
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-size: 200px 200px, 100% 360px, 100% 420px;
+    margin: 0;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  input,
+  textarea {
+    caret-color: var(--pothik-gold);
+  }
+
+  ::selection {
+    background-color: rgba(201, 122, 27, 0.2);
+    color: #132625;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(19, 38, 37, 0.22) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: rgba(19, 38, 37, 0.22);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(19, 38, 37, 0.38);
   }
 
   h1,
@@ -23,6 +77,32 @@
   :focus-visible {
     outline: 2px solid var(--pothik-emerald);
     outline-offset: 2px;
+  }
+}
+
+/* Reusable V3.1 editorial surface utilities */
+@layer components {
+  .pothik-card {
+    background-color: var(--pothik-surface);
+    border: 1px solid var(--pothik-hairline);
+    box-shadow: var(--pothik-shadow-editorial);
+  }
+
+  .pothik-card-paper {
+    background-color: var(--pothik-paper);
+    border: 1px solid var(--pothik-hairline);
+  }
+
+  .pothik-card-floating {
+    background-color: var(--pothik-surface);
+    border: 1px solid var(--pothik-hairline);
+    box-shadow: var(--pothik-shadow-floating);
+  }
+
+  .pothik-pill {
+    background-color: var(--pothik-paper);
+    border: 1px solid var(--pothik-hairline);
+    border-radius: 9999px;
   }
 }
 
@@ -42,13 +122,31 @@
   line-height: 1.45;
 }
 
+/* Battery-Saver Trail Mode canvas flattener */
+[data-trail-mode="true"] body {
+  background-image: none;
+  background-color: var(--pothik-canvas);
+}
+
 /* Hardened High-Contrast Sunlight Mode for mountain glare */
 [data-high-contrast="true"] {
+  --pothik-canvas: #FFFFFF;
+  --pothik-parchment: #FFFFFF;
+  --pothik-paper: #FFFFFF;
+  --pothik-surface: #FFFFFF;
   --pothik-ink: #0B1A19;
   --pothik-muted: #132625;
-  --pothik-border: rgba(19, 38, 37, 0.36);
-  --pothik-hairline: rgba(19, 38, 37, 0.36);
+  --pothik-border: #132625;
+  --pothik-hairline: #132625;
+  --pothik-hairline-subtle: #132625;
   --pothik-hairline-strong: #0B1A19;
+  --pothik-shadow-editorial: none;
+  --pothik-shadow-floating: none;
+}
+
+[data-high-contrast="true"] body {
+  background-image: none;
+  background-color: #FFFFFF;
 }
 
 [data-high-contrast="true"] :focus-visible {
@@ -81,6 +179,7 @@
   body {
     background: #FFFFFF !important;
     background-color: #FFFFFF !important;
+    background-image: none !important;
     color: #132625 !important;
     overflow: visible !important;
     -webkit-print-color-adjust: exact;
@@ -98,6 +197,13 @@
   .print-avoid-break {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  .pothik-card,
+  .pothik-card-paper,
+  .pothik-card-floating {
+    background-color: #FFFFFF !important;
+    box-shadow: none !important;
   }
 
   .print-hidden {

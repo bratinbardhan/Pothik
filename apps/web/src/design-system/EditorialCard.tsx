@@ -19,11 +19,12 @@ export interface EditorialCardProps extends HTMLAttributes<HTMLElement> {
 }
 
 const TONE_CLASSES: Record<EditorialCardTone, string> = {
-  canvas: "bg-[#FBF9F4] border-[#132625]/12",
-  parchment: "bg-[#F1ECE1] border-[#132625]/12",
-  emerald: "bg-[#1B5E3F]/[0.07] border-[#1B5E3F]/25",
-  muga: "bg-[#C97A1B]/[0.09] border-[#C97A1B]/30",
-  vermilion: "bg-[#B83227]/[0.08] border-[#B83227]/30",
+  canvas:
+    "pothik-card bg-[var(--pothik-surface)] border-[color:var(--pothik-hairline)]",
+  parchment: "bg-[#F1ECE1] border-[color:var(--pothik-hairline)]",
+  emerald: "bg-[#1B5E3F]/[0.06] border-[#1B5E3F]/20",
+  muga: "bg-[#C97A1B]/[0.08] border-[#C97A1B]/25",
+  vermilion: "bg-[#B83227]/[0.06] border-[#B83227]/25",
 };
 
 const PADDING_CLASSES: Record<EditorialCardPadding, string> = {
@@ -47,10 +48,11 @@ export function EditorialCard({
   return (
     <Component
       className={cn(
-        "rounded-xl border overflow-x-clip print:break-inside-avoid print:border-[#D8D2C5] print:bg-[#FFFFFF]",
+        "rounded-2xl border overflow-x-clip print:break-inside-avoid print:border-[#D8D2C5] print:bg-[#FFFFFF] print:shadow-none",
         TONE_CLASSES[tone],
         PADDING_CLASSES[padding],
-        interactive && "transition-colors duration-150 hover:border-[#132625]/25",
+        interactive &&
+          "transition-colors duration-150 hover:border-[color:var(--pothik-hairline-strong)]",
         className
       )}
       {...rest}

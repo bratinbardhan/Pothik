@@ -153,3 +153,4 @@
 | 130 | 00:28 | Sub-Phase 11C: final V3.0.0 docs sync and release prep | Updated README, V3_RELEASE_NOTES, V3_DEPLOYMENT_RUNBOOK; verified ADR-002 and counts | 102 pytest, 281 Vitest, 5 Playwright, CI, Android 3.0.0, zero broken links |
 | 131 | 00:44 | Sub-Phase 11D: pre-deploy spec parity polish | Added vibeFallback, VibePromptCard, HotPicksStrip, SurvivalModePanel, swipe-to-check, 12 tests | F01/F21/F33/F32 closed, ALLOWED_ORIGINS verified, zero initial bundle growth |
 | 132 | 20:54 | V3.1 Phase 0: workspace rules, design contracts, Vanta types, placePhotos port | Added pothik-v3-1 rule, DESIGN, taste, vanta.d.ts, typed placePhotos.ts | Locks V3.1 precedence, anti-slop guardrails, and strict TS photo parity |
+| 133 | 21:13 | V3.1 Subphase 1A: paper-grain canvas, surface tokens, softened EditorialCard | Updated index.css, tokens.css, EditorialCard.tsx; preserved Gate 4 and tests | Restores OG V2.6 canvas with zero new JS and field-mode flatteners |
