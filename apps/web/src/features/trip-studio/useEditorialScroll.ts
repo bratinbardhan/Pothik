@@ -62,6 +62,19 @@ export function useEditorialScroll(scopeRef: RefObject<HTMLElement | null>): voi
         const ScrollTrigger = scrollTriggerMod.ScrollTrigger;
         gsap.registerPlugin(ScrollTrigger);
 
+        const desktopFinePointer = window.matchMedia(
+          "(min-width: 1024px) and (pointer: fine)"
+        ).matches;
+        const heroSection = desktopFinePointer
+          ? scope.querySelector<HTMLElement>(
+              '[data-testid="pothik-hero-landing"]'
+            )
+          : null;
+        const parallaxImg =
+          heroSection?.querySelector<HTMLImageElement>(
+            'img[data-editorial-parallax="true"]'
+          ) ?? null;
+
         const ctx = gsap.context(() => {
           const foldThreshold = window.innerHeight * 0.95;
           const revealTargets = gsap.utils.toArray<HTMLElement>(
@@ -93,30 +106,17 @@ export function useEditorialScroll(scopeRef: RefObject<HTMLElement | null>): voi
             );
           });
 
-          const desktopFinePointer = window.matchMedia(
-            "(min-width: 1024px) and (pointer: fine)"
-          ).matches;
-
-          if (desktopFinePointer) {
-            const heroSection = scope.querySelector<HTMLElement>(
-              '[data-testid="pothik-hero-landing"]'
-            );
-            const parallaxImg = heroSection?.querySelector<HTMLImageElement>(
-              'img[data-editorial-parallax="true"]'
-            );
-
-            if (heroSection && parallaxImg) {
-              gsap.to(parallaxImg, {
-                yPercent: 5,
-                ease: "none",
-                scrollTrigger: {
-                  trigger: heroSection,
-                  start: "top top",
-                  end: "bottom top",
-                  scrub: 0.4,
-                },
-              });
-            }
+          if (heroSection && parallaxImg) {
+            gsap.to(parallaxImg, {
+              yPercent: 5,
+              ease: "none",
+              scrollTrigger: {
+                trigger: heroSection,
+                start: "top top",
+                end: "bottom top",
+                scrub: 0.4,
+              },
+            });
           }
         }, scope);
 
@@ -125,7 +125,54 @@ export function useEditorialScroll(scopeRef: RefObject<HTMLElement | null>): voi
           return;
         }
 
-        revert = () => ctx.revert();
+        let disposed = false;
+        let refreshRaf = 0;
+
+        const scheduleRefresh = () => {
+          if (
+            cancelled ||
+            disposed ||
+            typeof ScrollTrigger.refresh !== "function"
+          ) {
+            return;
+          }
+          if (refreshRaf !== 0) {
+            window.cancelAnimationFrame(refreshRaf);
+          }
+          refreshRaf = window.requestAnimationFrame(() => {
+            refreshRaf = 0;
+            if (!cancelled && !disposed) {
+              ScrollTrigger.refresh();
+            }
+          });
+        };
+
+        scheduleRefresh();
+
+        const handleHeroLoad = () => {
+          scheduleRefresh();
+        };
+        if (parallaxImg && !parallaxImg.complete) {
+          parallaxImg.addEventListener("load", handleHeroLoad, { once: true });
+        }
+
+        if (typeof document !== "undefined" && document.fonts?.ready) {
+          void document.fonts.ready.then(() => {
+            scheduleRefresh();
+          });
+        }
+
+        revert = () => {
+          disposed = true;
+          if (refreshRaf !== 0) {
+            window.cancelAnimationFrame(refreshRaf);
+            refreshRaf = 0;
+          }
+          if (parallaxImg) {
+            parallaxImg.removeEventListener("load", handleHeroLoad);
+          }
+          ctx.revert();
+        };
       } catch {
         // Keep static CSS layout visible if lazy motion chunks cannot load offline.
       }

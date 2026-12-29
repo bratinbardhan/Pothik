@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { VantaEffect } from "vanta/dist/vanta.fog.min";
+import type { VantaEffect, VantaFogOptions } from "vanta/dist/vanta.fog.min";
 import { useShouldDisableMotion } from "@/design-system/motion";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 
@@ -16,6 +16,56 @@ interface WindowWithCapacitor extends Window {
   Capacitor?: {
     isNativePlatform?: () => boolean;
   };
+}
+
+type VantaFogFactory = (options: VantaFogOptions) => VantaEffect;
+
+interface WindowWithVantaAndThree extends Window {
+  THREE?: unknown;
+  VANTA?: {
+    FOG?: VantaFogFactory;
+  };
+}
+
+/**
+ * Copies Three.js's frozen ES module namespace into a plain mutable object.
+ * Audited against vanta@0.5.24 dist/vanta.fog.min.js, which reads only:
+ * WebGLRenderer, Scene, Color, Vector3, Vector2, ShaderMaterial, TextureLoader,
+ * Mesh, PlaneGeometry, and Camera (no PlaneBufferGeometry or sRGBEncoding).
+ */
+function createCompatThree(
+  threeMod: typeof import("three")
+): typeof import("three") {
+  return Object.assign({}, threeMod);
+}
+
+function isVantaFogFactory(value: unknown): value is VantaFogFactory {
+  return typeof value === "function";
+}
+
+function resolveVantaFogFactory(
+  vantaMod: unknown,
+  win: WindowWithVantaAndThree
+): VantaFogFactory | null {
+  if (vantaMod && typeof vantaMod === "object") {
+    const primaryDefault = (vantaMod as { default?: unknown }).default;
+    if (isVantaFogFactory(primaryDefault)) {
+      return primaryDefault;
+    }
+    if (primaryDefault && typeof primaryDefault === "object") {
+      const nestedDefault = (primaryDefault as { default?: unknown }).default;
+      if (isVantaFogFactory(nestedDefault)) {
+        return nestedDefault;
+      }
+    }
+  }
+
+  const globalFog = win.VANTA?.FOG;
+  if (isVantaFogFactory(globalFog)) {
+    return globalFog;
+  }
+
+  return null;
 }
 
 const DESKTOP_FINE_POINTER_QUERY = "(min-width: 1024px) and (pointer: fine)";
@@ -158,7 +208,7 @@ export function HimalayanMistBg() {
           return;
         }
 
-        const [THREE, vantaMod] = await Promise.all([
+        const [threeMod, vantaMod] = await Promise.all([
           import("three"),
           import("vanta/dist/vanta.fog.min"),
         ]);
@@ -167,27 +217,51 @@ export function HimalayanMistBg() {
           return;
         }
 
-        const createFogEffect = vantaMod.default;
-        if (typeof createFogEffect !== "function") {
+        const win = window as WindowWithVantaAndThree;
+        const createFogEffect = resolveVantaFogFactory(vantaMod, win);
+        if (!createFogEffect) {
           return;
         }
 
-        effect = createFogEffect({
-          el: containerRef.current,
-          THREE,
-          mouseControls: false,
-          touchControls: false,
-          gyroControls: false,
-          minHeight: 200,
-          minWidth: 200,
-          highlightColor: 0xfbf9f4,
-          midtoneColor: 0xf1ece1,
-          lowlightColor: 0x1b5e3f,
-          baseColor: 0x132625,
-          blurFactor: 0.65,
-          speed: 0.45,
-          zoom: 1.0,
-        });
+        const compatThree = createCompatThree(threeMod);
+        const hadWindowThree = Object.prototype.hasOwnProperty.call(
+          win,
+          "THREE"
+        );
+        const prevWindowThree = win.THREE;
+        win.THREE = compatThree;
+
+        const restoreWindowThree = (): void => {
+          if (win.THREE !== compatThree) {
+            return;
+          }
+          if (hadWindowThree) {
+            win.THREE = prevWindowThree;
+          } else {
+            delete win.THREE;
+          }
+        };
+
+        try {
+          effect = createFogEffect({
+            el: containerRef.current,
+            THREE: compatThree,
+            mouseControls: false,
+            touchControls: false,
+            gyroControls: false,
+            minHeight: 200,
+            minWidth: 200,
+            highlightColor: 0xfbf9f4,
+            midtoneColor: 0xf1ece1,
+            lowlightColor: 0x1b5e3f,
+            baseColor: 0x132625,
+            blurFactor: 0.65,
+            speed: 0.45,
+            zoom: 1.0,
+          });
+        } finally {
+          restoreWindowThree();
+        }
       } catch {
         // Abort silently so hero photo and readability scrim remain intact.
       }

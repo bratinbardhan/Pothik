@@ -750,6 +750,7 @@ export function LiveCockpitPage() {
         <div className="min-w-0 max-w-full">
           <h1 className="flex max-w-full items-center gap-1.5 font-display text-sm font-semibold leading-tight tracking-[-0.01em] text-[#132625] sm:text-base">
             <span className="truncate">{origin}</span>
+            <span className="sr-only"> to </span>
             <ArrowRight
               className="h-3.5 w-3.5 shrink-0 text-[#3B5250]"
               strokeWidth={1.75}
