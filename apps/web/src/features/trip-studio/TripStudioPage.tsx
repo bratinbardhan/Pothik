@@ -3,6 +3,7 @@ import {
   Suspense,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useNavigate } from "react-router-dom";
@@ -16,6 +17,8 @@ import {
   Search,
 } from "lucide-react";
 import heroPhoto from "@/assets/hero.png";
+import { HeritagePanoramaSvg } from "@/components/atmosphere/HeritagePanoramaSvg";
+import { NerWaveDivider } from "@/components/atmosphere/NerWaveDivider";
 import { EditorialSplitText } from "@/components/crafted/EditorialSplitText";
 import { FloatingPlannerBar } from "@/components/crafted/FloatingPlannerBar";
 import { isApiClientError, pothikApi } from "@/api/client";
@@ -69,6 +72,7 @@ import {
   REGIONAL_CORRIDOR_PRESETS,
   type RegionalCorridorPreset,
 } from "./regionalPresets";
+import { useEditorialScroll } from "./useEditorialScroll";
 import { VibePromptCard } from "./VibePromptCard";
 
 const LazyExplainableRuleSheet = lazy(() => import("./ExplainableRuleSheet"));
@@ -268,6 +272,8 @@ function resolveOptionTotals(
 
 export function TripStudioPage() {
   const navigate = useNavigate();
+  const pageScopeRef = useRef<HTMLDivElement | null>(null);
+  useEditorialScroll(pageScopeRef);
 
   const origin = useTripStore((state) => state.origin);
   const destination = useTripStore((state) => state.destination);
@@ -786,7 +792,10 @@ export function TripStudioPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 overflow-x-clip">
+    <div
+      ref={pageScopeRef}
+      className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 overflow-x-clip"
+    >
       <div className="relative w-full min-w-0 max-w-full">
         <section
           data-testid="pothik-hero-landing"
@@ -832,7 +841,8 @@ export function TripStudioPage() {
               loading="eager"
               fetchPriority="high"
               decoding="async"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+              data-editorial-parallax="true"
+              className="pointer-events-none absolute -top-[6%] left-0 h-[112%] w-full object-cover object-center"
             />
             {!staticHero ? (
               <Suspense fallback={null}>
@@ -1284,7 +1294,12 @@ export function TripStudioPage() {
         />
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+      <NerWaveDivider className="print-hidden my-1" />
+
+      <div
+        data-editorial-reveal="true"
+        className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
+      >
         <div className="min-w-0 lg:sticky lg:top-24 lg:col-span-5">
           <LiveFeasibilityGauge
             report={constraintReport}
@@ -1451,15 +1466,11 @@ export function TripStudioPage() {
         </div>
       </div>
 
-      <HotPicksStrip />
-
-      <ExploreGallery
-        activeDestination={destination}
-        onSelectDestination={handleSelectGalleryDestination}
-      />
+      <NerWaveDivider className="print-hidden my-1" />
 
       <section
         aria-label="Regional Corridor Intelligence"
+        data-editorial-reveal="true"
         className="space-y-4"
       >
         <SectionHeader
@@ -1468,39 +1479,62 @@ export function TripStudioPage() {
           title="Syndicate Fares & Altitude Safety"
           subtitle="Transparent INR cab benchmarks and acclimatization guards checked directly against regional ground rules."
         />
-        <div className="flex flex-col gap-5">
-          <FareBenchmarkCard
-            data={fareBenchmark}
-            loading={fareLoading}
-            displayCurrency={displayCurrency}
-            onSelectFareBudget={
-              recommendedFareMaxInr !== null && recommendedFareMaxInr > budgetInr
-                ? (suggestedInr) => {
-                    void triggerLightTick();
-                    setTripParams({ budgetInr: suggestedInr });
-                  }
-                : undefined
-            }
-          />
-          <AltitudeAmsChart
-            data={amsAssessment}
-            loading={amsLoading}
-            onAddAcclimatizationNight={handleAddAcclimatizationNight}
-          />
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <div className="min-w-0">
+            <FareBenchmarkCard
+              data={fareBenchmark}
+              loading={fareLoading}
+              displayCurrency={displayCurrency}
+              onSelectFareBudget={
+                recommendedFareMaxInr !== null && recommendedFareMaxInr > budgetInr
+                  ? (suggestedInr) => {
+                      void triggerLightTick();
+                      setTripParams({ budgetInr: suggestedInr });
+                    }
+                  : undefined
+              }
+            />
+          </div>
+          <div className="min-w-0">
+            <AltitudeAmsChart
+              data={amsAssessment}
+              loading={amsLoading}
+              onAddAcclimatizationNight={handleAddAcclimatizationNight}
+            />
+          </div>
         </div>
       </section>
 
-      <ItineraryTimeline
-        days={activeItineraryDays}
-        lockedDays={lockedDays}
-        onToggleLockDay={toggleLockedDay}
-        onTriggerReplan={(reason) => void handleTriggerReplan(reason)}
-        isReplanning={isReplanning}
-        replanNotice={replanNotice}
-        totalInr={costBreakdown.totalInr}
-        displayCurrency={displayCurrency}
-        onOpenCostBreakdown={handleOpenCostSheet}
-      />
+      <NerWaveDivider className="print-hidden my-1" />
+
+      <div data-editorial-reveal="true" className="space-y-5">
+        <ItineraryTimeline
+          days={activeItineraryDays}
+          lockedDays={lockedDays}
+          onToggleLockDay={toggleLockedDay}
+          onTriggerReplan={(reason) => void handleTriggerReplan(reason)}
+          isReplanning={isReplanning}
+          replanNotice={replanNotice}
+          totalInr={costBreakdown.totalInr}
+          displayCurrency={displayCurrency}
+          onOpenCostBreakdown={handleOpenCostSheet}
+        />
+
+        <div className="print-hidden overflow-hidden rounded-2xl border border-[#132625] bg-[#132625] pt-3">
+          <HeritagePanoramaSvg className="mt-0" />
+        </div>
+      </div>
+
+      <NerWaveDivider className="print-hidden my-1" />
+
+      <div data-editorial-reveal="true" className="flex flex-col gap-6">
+        <HotPicksStrip />
+
+        <ExploreGallery
+          activeDestination={destination}
+          onSelectDestination={handleSelectGalleryDestination}
+        />
+      </div>
 
       {sheetMounted ? (
         <Suspense fallback={null}>
