@@ -8,13 +8,13 @@ import {
   X,
 } from "lucide-react";
 import { ActionButton } from "@/design-system/ActionButton";
-import { EditorialCard } from "@/design-system/EditorialCard";
 import { ErrorNotice } from "@/design-system/ErrorNotice";
 import { triggerLightTick, triggerSuccessPulse } from "@/design-system/haptics";
 import { MonoMetric } from "@/design-system/MonoMetric";
 import { StatusBadge } from "@/design-system/StatusBadge";
 import { TactileBottomSheet } from "@/design-system/TactileBottomSheet";
 import { useConnectivityStore } from "@/store/useConnectivityStore";
+import { usePreferencesStore } from "@/store/usePreferencesStore";
 import {
   CURATED_CORRIDOR_PACKS,
   deleteCorridorPack,
@@ -28,6 +28,7 @@ import {
   type PackDownloadProgress,
   type SavedCorridorPackRecord,
 } from "@/sync/corridorPackManager";
+import { cn } from "@/utils/cn";
 
 export interface OfflinePacksSheetProps {
   open: boolean;
@@ -58,6 +59,10 @@ function doesPackMatchDestination(
   );
 }
 
+function formatBoundsRange(bounds: CorridorPackBounds): string {
+  return `${bounds.south.toFixed(2)}°-${bounds.north.toFixed(2)}°N · ${bounds.west.toFixed(2)}°-${bounds.east.toFixed(2)}°E`;
+}
+
 export default function OfflinePacksSheet({
   open,
   onOpenChange,
@@ -66,6 +71,11 @@ export default function OfflinePacksSheet({
   onPreviewBounds,
   onSavedPacksChanged,
 }: OfflinePacksSheetProps) {
+  const highContrast = usePreferencesStore((state) => state.highContrast);
+  const trailMode = usePreferencesStore((state) => state.trailMode);
+  const useFlatSurface = highContrast || trailMode;
+  const hoverTransition = !trailMode ? "transition-colors duration-150" : "";
+
   const setCapsuleReadySteps = useConnectivityStore(
     (state) => state.setCapsuleReadySteps
   );
@@ -219,16 +229,44 @@ export default function OfflinePacksSheet({
     }
   };
 
+  const footer = (
+    <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <span className="font-mono-num min-w-0 text-xs font-medium text-[#3B5250]">
+        {savedPacks.length}/{CURATED_CORRIDOR_PACKS.length} saved · ~
+        {totalEstimatedMb.toFixed(1)} MB
+      </span>
+      <ActionButton
+        variant="secondary"
+        onClick={() => {
+          void triggerLightTick();
+          onOpenChange(false);
+        }}
+        className="shrink-0"
+      >
+        Done
+      </ActionButton>
+    </div>
+  );
+
   return (
     <TactileBottomSheet
       open={open}
       onOpenChange={onOpenChange}
       title="Offline Corridor Map Packs"
       description="Download bounded regional map strips before entering mountain dead zones. Each pack stays under 160 tiles."
+      footer={footer}
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
         {/* Storage summary strip */}
-        <EditorialCard as="section" tone="parchment" padding="sm">
+        <section
+          aria-label="Offline map storage summary"
+          className={cn(
+            "rounded-2xl border p-3.5 sm:p-4",
+            highContrast
+              ? "border-[#132625] bg-[#FFFFFF]"
+              : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]"
+          )}
+        >
           <div className="grid grid-cols-3 gap-2">
             <MonoMetric
               label="Corridors Saved"
@@ -237,7 +275,7 @@ export default function OfflinePacksSheet({
               tone={savedPacks.length > 0 ? "verified" : "default"}
             />
             <MonoMetric
-              label="Cached Tiles"
+              label="Saved Tiles"
               value={totalSavedTiles}
               size="sm"
             />
@@ -248,7 +286,7 @@ export default function OfflinePacksSheet({
               size="sm"
             />
           </div>
-        </EditorialCard>
+        </section>
 
         {!storageSupported ? (
           <ErrorNotice
@@ -262,7 +300,12 @@ export default function OfflinePacksSheet({
           <div
             role="status"
             data-testid="offline-packs-status-notice"
-            className="flex items-start gap-2 rounded-xl border border-[#1B5E3F]/30 bg-[#1B5E3F]/10 px-3 py-2 text-xs font-medium text-[#1B5E3F]"
+            className={cn(
+              "flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium text-[#1B5E3F]",
+              highContrast
+                ? "border-[#132625] bg-[#FFFFFF]"
+                : "border-[#1B5E3F]/30 bg-[#1B5E3F]/[0.06]"
+            )}
           >
             <CheckCircle2
               className="mt-0.5 h-4 w-4 shrink-0"
@@ -281,8 +324,8 @@ export default function OfflinePacksSheet({
           />
         ) : null}
 
-        {/* Curated regional corridor packs */}
-        <ul className="flex flex-col gap-3" aria-label="Curated corridor packs">
+        {/* Regional corridor packs */}
+        <ul className="flex flex-col gap-3" aria-label="Regional corridor packs">
           {sortedPacks.map((pack) => {
             const savedRecord = savedById.get(pack.id);
             const isSaved = Boolean(savedRecord);
@@ -300,17 +343,25 @@ export default function OfflinePacksSheet({
 
             return (
               <li key={pack.id}>
-                <EditorialCard
-                  as="article"
-                  tone={isSaved ? "emerald" : "canvas"}
-                  padding="sm"
+                <article
                   data-testid={`offline-pack-card-${pack.id}`}
+                  className={cn(
+                    "min-w-0 rounded-2xl border p-3.5 sm:p-4",
+                    highContrast
+                      ? "border-[#132625] bg-[#FFFFFF]"
+                      : isSaved
+                        ? "border-[#1B5E3F]/35 bg-[var(--pothik-surface)]"
+                        : isPreviewing
+                          ? "border-[#C97A1B]/50 bg-[var(--pothik-surface)]"
+                          : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)]",
+                    !useFlatSurface && "shadow-[var(--pothik-shadow-editorial)]"
+                  )}
                 >
                   <div className="flex flex-col gap-2.5">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <h3 className="font-serif text-base font-semibold leading-snug text-[#132625]">
+                          <h3 className="font-display text-base font-semibold leading-snug text-[#132625]">
                             {pack.name}
                           </h3>
                           {matchesTrip ? (
@@ -324,18 +375,33 @@ export default function OfflinePacksSheet({
                         </p>
                       </div>
 
-                      <StatusBadge
-                        tone={isSaved ? "verified" : "neutral"}
-                        size="sm"
-                      >
-                        {isSaved ? "Saved Offline" : "Not Downloaded"}
-                      </StatusBadge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {isPreviewing ? (
+                          <StatusBadge tone="advisory" size="sm">
+                            Previewing on Map
+                          </StatusBadge>
+                        ) : null}
+                        <StatusBadge
+                          tone={isSaved ? "verified" : "neutral"}
+                          size="sm"
+                        >
+                          {isSaved ? "Saved Offline" : "Not Downloaded"}
+                        </StatusBadge>
+                      </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-num text-xs text-[#3B5250]">
+                    <div
+                      className={cn(
+                        "flex flex-wrap items-center gap-x-3 gap-y-1 border-y py-2 font-mono-num text-[11px] text-[#3B5250] sm:text-xs",
+                        highContrast
+                          ? "border-[#132625]"
+                          : "border-[color:var(--pothik-hairline)]"
+                      )}
+                    >
                       <span>{tileCount} tiles</span>
                       <span>~{estMb.toFixed(1)} MB</span>
                       <span>{zoomLabel}</span>
+                      <span>{formatBoundsRange(pack.bounds)}</span>
                     </div>
 
                     {isDownloading && packProgress ? (
@@ -351,9 +417,19 @@ export default function OfflinePacksSheet({
                             </span>
                           ) : null}
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F1ECE1]">
+                        <div
+                          className={cn(
+                            "h-1.5 w-full overflow-hidden rounded-full",
+                            highContrast
+                              ? "border border-[#132625]/30 bg-[#FFFFFF]"
+                              : "bg-[var(--pothik-paper)]"
+                          )}
+                        >
                           <div
-                            className="h-full w-full origin-left bg-[#1B5E3F] transition-transform duration-150"
+                            className={cn(
+                              "h-full w-full origin-left bg-[#1B5E3F]",
+                              !trailMode && "transition-transform duration-150"
+                            )}
                             style={{
                               transform: `scaleX(${Math.max(
                                 0,
@@ -377,7 +453,15 @@ export default function OfflinePacksSheet({
                             onPreviewBounds(pack.bounds, pack.id);
                           }
                         }}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 text-xs font-semibold text-[#132625] transition-colors hover:bg-[#F1ECE1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                        className={cn(
+                          "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                          hoverTransition,
+                          highContrast
+                            ? "border-[#132625] bg-[#FFFFFF] text-[#132625]"
+                            : isPreviewing
+                              ? "border-[#C97A1B]/50 bg-[var(--pothik-paper)] text-[#9A5B10] hover:bg-[#E7E0D1]"
+                              : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] text-[#132625] hover:bg-[var(--pothik-paper)]"
+                        )}
                       >
                         {isPreviewing ? (
                           <EyeOff
@@ -439,7 +523,13 @@ export default function OfflinePacksSheet({
                           onClick={() => {
                             void handleDelete(pack.id);
                           }}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#B83227]/30 bg-[#B83227]/10 px-3 text-xs font-semibold text-[#B83227] transition-colors hover:bg-[#B83227]/20 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                          className={cn(
+                            "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold text-[#B83227] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                            hoverTransition,
+                            highContrast
+                              ? "border-[#132625] bg-[#FFFFFF] hover:bg-[#FFFFFF]"
+                              : "border-[#B83227]/30 bg-[#B83227]/[0.06] hover:bg-[#B83227]/[0.14]"
+                          )}
                         >
                           <Trash2
                             className="h-3.5 w-3.5 shrink-0"
@@ -451,7 +541,7 @@ export default function OfflinePacksSheet({
                       ) : null}
                     </div>
                   </div>
-                </EditorialCard>
+                </article>
               </li>
             );
           })}
