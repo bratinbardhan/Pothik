@@ -227,7 +227,7 @@ export function AuthModal({
               aria-selected={mode === "login"}
               onClick={() => switchMode("login")}
               className={cn(
-                "-mb-px min-h-[44px] border-b-2 pb-2 transition-colors duration-150 cursor-pointer",
+                "-mb-px min-h-[44px] border-b-2 pb-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] cursor-pointer",
                 mode === "login"
                   ? "border-[#1B5E3F] text-[#1B5E3F]"
                   : "border-transparent text-[#3B5250] hover:text-[#132625]"
@@ -241,7 +241,7 @@ export function AuthModal({
               aria-selected={mode === "signup"}
               onClick={() => switchMode("signup")}
               className={cn(
-                "-mb-px min-h-[44px] border-b-2 pb-2 transition-colors duration-150 cursor-pointer",
+                "-mb-px min-h-[44px] border-b-2 pb-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] cursor-pointer",
                 mode === "signup"
                   ? "border-[#1B5E3F] text-[#1B5E3F]"
                   : "border-transparent text-[#3B5250] hover:text-[#132625]"
@@ -279,7 +279,7 @@ export function AuthModal({
                         if (error) setError("");
                       }}
                       placeholder="Aarav Sen"
-                      className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] py-2.5 pr-3 pl-9 text-base text-[#132625] transition-colors duration-150 focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus:outline-none sm:text-sm"
+                      className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] py-2.5 pr-3 pl-9 text-base text-[#132625] transition-colors duration-150 focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                     />
                   </div>
                 </div>
@@ -307,7 +307,7 @@ export function AuthModal({
                         if (error) setError("");
                       }}
                       placeholder="Siliguri"
-                      className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] py-2.5 pr-3 pl-9 text-base text-[#132625] transition-colors duration-150 focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus:outline-none sm:text-sm"
+                      className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] py-2.5 pr-3 pl-9 text-base text-[#132625] transition-colors duration-150 focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                     />
                   </div>
                 </div>
@@ -339,7 +339,7 @@ export function AuthModal({
                     if (error) setError("");
                   }}
                   placeholder="you@example.com"
-                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] py-2.5 pr-3 pl-9 text-base text-[#132625] transition-colors duration-150 focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus:outline-none sm:text-sm"
+                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] py-2.5 pr-3 pl-9 text-base text-[#132625] transition-colors duration-150 focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                 />
               </div>
             </div>
@@ -371,7 +371,7 @@ export function AuthModal({
                     if (error) setError("");
                   }}
                   placeholder="At least 6 characters"
-                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] py-2.5 pr-3 pl-9 text-base text-[#132625] transition-colors duration-150 focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus:outline-none sm:text-sm"
+                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] py-2.5 pr-3 pl-9 text-base text-[#132625] transition-colors duration-150 focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                 />
               </div>
             </div>
@@ -422,7 +422,7 @@ export function AuthModal({
             <button
               type="button"
               onClick={() => switchMode(mode === "signup" ? "login" : "signup")}
-              className="ml-1.5 inline-flex min-h-[44px] items-center font-semibold text-[#1B5E3F] underline underline-offset-4 transition-colors duration-150 hover:text-[#9A5B10] cursor-pointer sm:min-h-0"
+              className="ml-1.5 inline-flex min-h-[44px] items-center font-semibold text-[#1B5E3F] underline underline-offset-4 transition-colors duration-150 hover:text-[#9A5B10] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] cursor-pointer"
             >
               {mode === "signup" ? "Sign in" : "Create an account"}
             </button>

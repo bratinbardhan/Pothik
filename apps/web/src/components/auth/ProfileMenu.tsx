@@ -210,7 +210,7 @@ export function ProfileMenu({ user, onSignedOut }: ProfileMenuProps) {
                   <button
                     type="button"
                     onClick={() => setConfirmingLogout(false)}
-                    className="min-h-[44px] rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FFFFFF] px-2 text-xs font-semibold text-[#132625] transition-colors duration-150 hover:bg-[#FBF9F4] cursor-pointer"
+                    className="min-h-[44px] rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FFFFFF] px-2 text-xs font-semibold text-[#132625] transition-colors duration-150 hover:bg-[#FBF9F4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -220,7 +220,7 @@ export function ProfileMenu({ user, onSignedOut }: ProfileMenuProps) {
                     onClick={() => {
                       void handleConfirmLogout();
                     }}
-                    className="min-h-[44px] rounded-xl bg-[#B83227] px-2 text-xs font-semibold text-[#FFFFFF] transition-colors duration-150 hover:bg-[#132625] cursor-pointer"
+                    className="min-h-[44px] rounded-xl bg-[#B83227] px-2 text-xs font-semibold text-[#FFFFFF] transition-colors duration-150 hover:bg-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B83227] cursor-pointer"
                   >
                     Confirm
                   </button>

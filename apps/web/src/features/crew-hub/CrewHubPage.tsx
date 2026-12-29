@@ -1024,7 +1024,7 @@ export function CrewHubPage() {
                   }}
                   placeholder="e.g., Bratin"
                   maxLength={60}
-                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 text-base text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
+                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 text-base text-[#132625] placeholder:text-[#3B5250]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                 />
               </div>
 
@@ -1042,7 +1042,7 @@ export function CrewHubPage() {
                   onChange={(event) => setCreateLabel(event.target.value)}
                   placeholder="e.g., Siliguri to Darjeeling"
                   maxLength={80}
-                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 text-base text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
+                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 text-base text-[#132625] placeholder:text-[#3B5250]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                 />
               </div>
 
@@ -1107,7 +1107,7 @@ export function CrewHubPage() {
                   }}
                   placeholder="e.g., GTK-5501"
                   maxLength={20}
-                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 font-mono-num text-base uppercase tracking-wider text-[#132625] placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
+                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 font-mono-num text-base uppercase tracking-wider text-[#132625] placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-[#3B5250]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                 />
               </div>
 
@@ -1125,7 +1125,7 @@ export function CrewHubPage() {
                   onChange={(event) => setJoinName(event.target.value)}
                   placeholder="e.g., Meera"
                   maxLength={60}
-                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 text-base text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
+                  className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 text-base text-[#132625] placeholder:text-[#3B5250]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                 />
               </div>
 
@@ -1395,7 +1395,7 @@ export function CrewHubPage() {
                 "relative inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
                 isSelected
                   ? highContrast
-                    ? "text-[#132625]"
+                    ? "text-[#FFFFFF]"
                     : "text-[#1B5E3F]"
                   : "text-[#3B5250] hover:text-[#132625]"
               )}
@@ -1406,10 +1406,10 @@ export function CrewHubPage() {
                     aria-hidden="true"
                     data-static="true"
                     className={cn(
-                      "absolute inset-0 rounded-xl border bg-[var(--pothik-surface)]",
+                      "absolute inset-0 rounded-xl border",
                       highContrast
-                        ? "border-[#132625]"
-                        : "border-[color:var(--pothik-hairline)] shadow-[var(--pothik-shadow-editorial)]"
+                        ? "border-2 border-[#132625] bg-[#132625]"
+                        : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] shadow-[var(--pothik-shadow-editorial)]"
                     )}
                   />
                 ) : (

@@ -113,6 +113,7 @@
 
 [data-elderly-mode="true"] body {
   line-height: 1.6;
+  overflow-x: clip;
 }
 
 [data-elderly-mode="true"] button,
@@ -120,6 +121,20 @@
 [data-elderly-mode="true"] select,
 [data-elderly-mode="true"] textarea {
   line-height: 1.45;
+}
+
+[data-elderly-mode="true"] button,
+[data-elderly-mode="true"] [data-testid="offline-readiness-pill"] {
+  min-height: 44px;
+}
+
+[data-elderly-mode="true"] main p,
+[data-elderly-mode="true"] main h1,
+[data-elderly-mode="true"] main h2,
+[data-elderly-mode="true"] main h3,
+[data-elderly-mode="true"] main h4,
+[data-elderly-mode="true"] main li {
+  overflow-wrap: break-word;
 }
 
 /* Battery-Saver Trail Mode canvas flattener */
@@ -147,6 +162,41 @@
 [data-high-contrast="true"] body {
   background-image: none;
   background-color: #FFFFFF;
+}
+
+[data-high-contrast="true"] [class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-high-contrast="true"] header,
+[data-high-contrast="true"] header > div,
+[data-high-contrast="true"] nav[aria-label="Mobile navigation"],
+[data-high-contrast="true"] .pothik-card,
+[data-high-contrast="true"] .pothik-card-paper,
+[data-high-contrast="true"] .pothik-card-floating,
+[data-high-contrast="true"] .pothik-pill,
+[data-high-contrast="true"] [data-sheet-layout],
+[data-high-contrast="true"] [data-testid="live-location-bar"] > div {
+  background-color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+[data-high-contrast="true"] .pothik-card,
+[data-high-contrast="true"] .pothik-card-paper,
+[data-high-contrast="true"] .pothik-card-floating,
+[data-high-contrast="true"] .pothik-pill,
+[data-high-contrast="true"] [class*="border-[#132625]/"] {
+  border-color: #132625 !important;
+}
+
+[data-high-contrast="true"] button[aria-pressed="true"],
+[data-high-contrast="true"] [role="tab"][aria-selected="true"],
+[data-high-contrast="true"] [role="radio"][aria-checked="true"],
+[data-high-contrast="true"] nav a[aria-current="page"] {
+  border-color: #0B1A19 !important;
+  outline: 2px solid #0B1A19;
+  outline-offset: -2px;
 }
 
 [data-high-contrast="true"] :focus-visible {

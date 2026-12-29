@@ -425,7 +425,7 @@ export function HeritagePanoramaSvg({ className }: HeritagePanoramaSvgProps) {
     <div className={cn("relative mt-4 w-full select-none", className)}>
       {/* Quiet Single-Line Caption Whisper */}
       <div className="mx-auto flex min-h-[26px] max-w-7xl items-center justify-between gap-3 px-4 pb-1 sm:px-6 lg:px-8">
-        <span className="font-mono-num shrink-0 text-[10px] uppercase tracking-[0.18em] text-[#FBF9F4]/55">
+        <span className="font-mono-num shrink-0 text-[10px] uppercase tracking-[0.18em] text-[#FBF9F4]/80">
           West Bengal &amp; Eastern Himalayas · Line Atlas
         </span>
         <span
@@ -437,13 +437,13 @@ export function HeritagePanoramaSvg({ className }: HeritagePanoramaSvgProps) {
               <span className="font-semibold text-[#C97A1B]">
                 {activeLandmark.label}
               </span>
-              <span className="hidden text-[#FBF9F4]/65 sm:inline">
+              <span className="hidden text-[#FBF9F4]/85 sm:inline">
                 {" · "}
                 {activeLandmark.detail}
               </span>
             </>
           ) : (
-            <span className="font-display italic font-medium text-[#FBF9F4]/60">
+            <span className="font-display italic font-medium text-[#FBF9F4]/80">
               Hover or tap a silhouette along the horizon
             </span>
           )}

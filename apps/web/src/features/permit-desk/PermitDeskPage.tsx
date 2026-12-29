@@ -715,7 +715,7 @@ export function PermitDeskPage() {
               placeholder="e.g., Tsomgo Lake, Yumthang, Tinchuley"
               maxLength={80}
               className={cn(
-                "min-h-[44px] w-full rounded-xl border bg-[#FFFFFF] px-3.5 py-2 text-base text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1B5E3F] sm:text-sm",
+                "min-h-[44px] w-full rounded-xl border bg-[#FFFFFF] px-3.5 py-2 text-base text-[#132625] placeholder:text-[#3B5250]/85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1B5E3F] sm:text-sm",
                 highContrast
                   ? "border-[#132625]"
                   : "border-[color:var(--pothik-hairline)]"

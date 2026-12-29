@@ -154,6 +154,7 @@ export function HotPicksStrip() {
 
   const isOnline = useConnectivityStore((state) => state.isOnline);
   const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
+  const highContrast = usePreferencesStore((state) => state.highContrast);
 
   const [livePicks, setLivePicks] = useState<readonly HotPickItem[]>([]);
 
@@ -299,7 +300,12 @@ export function HotPicksStrip() {
                 isActive={isSelected}
                 className="w-full"
                 topRightSlot={
-                  <span className="inline-flex rounded-full bg-[#FFFFFF]/95">
+                  <span
+                    className={cn(
+                      "inline-flex rounded-full",
+                      highContrast ? "bg-[#FFFFFF]" : "bg-[#FFFFFF]/95"
+                    )}
+                  >
                     <StatusBadge
                       tone={rushTone(pick.rushLevel)}
                       size="sm"

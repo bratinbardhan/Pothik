@@ -400,7 +400,7 @@ export function EmergencySosPanel({
           placeholder="e.g., Landslide wait near Kalijhora, 4 travelers safe"
           maxLength={140}
           className={cn(
-            "min-h-[44px] w-full rounded-xl border bg-[var(--pothik-surface)] px-3 py-2 text-base text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#B83227] sm:text-sm",
+            "min-h-[44px] w-full rounded-xl border bg-[var(--pothik-surface)] px-3 py-2 text-base text-[#132625] placeholder:text-[#3B5250]/85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#B83227] sm:text-sm",
             highContrast
               ? "border-[#132625]"
               : "border-[color:var(--pothik-hairline)]"

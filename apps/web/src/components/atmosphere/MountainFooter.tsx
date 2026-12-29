@@ -262,12 +262,12 @@ export function MountainFooter() {
                 <Fragment key={`${item.title}-${idx}`}>
                   <Link
                     to={`/plan?dest=${encodeURIComponent(item.destination)}`}
-                    className="group inline-flex shrink-0 items-center gap-2 rounded-full border border-transparent px-3 py-1 text-left transition-[border-color,background-color] duration-200 hover:border-[#C97A1B]/45 hover:bg-white/[0.045] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C97A1B]"
+                    className="group inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border border-transparent px-3 py-1 text-left transition-[border-color,background-color] duration-200 hover:border-[#C97A1B]/45 hover:bg-white/[0.045] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C97A1B]"
                   >
                     <span className="font-display italic font-medium text-sm text-[#FBF9F4]/88 transition-colors group-hover:text-[#FBF9F4]">
                       {item.title}
                     </span>
-                    <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#C97A1B]/95">
+                    <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#C97A1B]">
                       {item.tag}
                     </span>
                   </Link>
@@ -292,7 +292,7 @@ export function MountainFooter() {
                   <span className="font-display block text-2xl font-bold leading-none text-white">
                     pothik<span className="text-[#C97A1B]">.</span>
                   </span>
-                  <span className="font-mono-num mt-1 block text-[10px] uppercase tracking-[0.16em] text-[#FBF9F4]/65">
+                  <span className="font-mono-num mt-1 block text-[10px] uppercase tracking-[0.16em] text-[#FBF9F4]/80">
                     পথিক · Adaptive Hill Companion
                   </span>
                 </div>
@@ -333,7 +333,7 @@ export function MountainFooter() {
                         <span className="truncate">{circuit.name}</span>
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-2">
-                        <span className="font-mono-num text-[10px] text-[#FBF9F4]/60 transition-colors group-hover:text-[#FBF9F4]/85">
+                        <span className="font-mono-num text-[10px] text-[#FBF9F4]/80 transition-colors group-hover:text-[#FBF9F4]">
                           {circuit.elevationM.toLocaleString("en-IN")}m
                         </span>
                         <ArrowUpRight
@@ -396,7 +396,7 @@ export function MountainFooter() {
                 ))}
               </div>
 
-              <p className="font-display italic font-medium mt-3.5 text-xs leading-relaxed text-[#FBF9F4]/68">
+              <p className="font-display italic font-medium mt-3.5 text-xs leading-relaxed text-[#FBF9F4]/85">
                 Carry back single-use plastics, keep monastery courtyards quiet, and depart early on monsoon hill climbs.
               </p>
             </div>
@@ -413,7 +413,7 @@ export function MountainFooter() {
                   <Link
                     to={item.to}
                     title={item.desc}
-                    className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-md px-1 font-medium text-[#FBF9F4]/82 transition-colors hover:text-[#C97A1B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C97A1B]"
+                    className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-md px-1 font-medium text-[#FBF9F4]/82 transition-colors hover:text-[#C97A1B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C97A1B]"
                   >
                     {item.label}
                   </Link>
@@ -430,7 +430,7 @@ export function MountainFooter() {
           </div>
 
           {/* Colophon & Back-to-Summit Button */}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5 text-xs text-[#FBF9F4]/72">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5 text-xs text-[#FBF9F4]/82">
             <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
               <span className="font-semibold text-[#FBF9F4]/92">
                 Pothik · Team CHRONEMICS&apos;

@@ -170,7 +170,7 @@ export function MicroWaypointsPanel() {
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Filter by corridor, town, or service (e.g., Rangpo, Sevoke, ATM)"
             className={cn(
-              "min-h-[44px] w-full rounded-xl border bg-[var(--pothik-surface)] py-2 pr-3 pl-9 text-base text-[#132625] placeholder:text-[#3B5250]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm",
+              "min-h-[44px] w-full rounded-xl border bg-[var(--pothik-surface)] py-2 pr-3 pl-9 text-base text-[#132625] placeholder:text-[#3B5250]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm",
               highContrast
                 ? "border-[#132625]"
                 : "border-[color:var(--pothik-hairline)]"

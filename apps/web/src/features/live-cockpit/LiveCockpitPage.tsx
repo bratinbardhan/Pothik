@@ -721,7 +721,7 @@ export function LiveCockpitPage() {
       : "border border-[color:var(--pothik-hairline)] bg-[#F1ECE1]/95 shadow-[var(--pothik-shadow-editorial)] backdrop-blur-xs";
 
   const activeSegmentClass = highContrast
-    ? "border border-[#132625] bg-[#FFFFFF] text-[#132625] font-bold"
+    ? "border-2 border-[#132625] bg-[#132625] text-[#FFFFFF] font-bold"
     : "border border-[color:var(--pothik-hairline)] bg-[#FFFFFF] text-[#1B5E3F] shadow-xs";
 
   const inactiveSegmentClass = highContrast

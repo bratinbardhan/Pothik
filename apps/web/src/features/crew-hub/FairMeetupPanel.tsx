@@ -378,7 +378,7 @@ export function FairMeetupPanel({
                     "relative inline-flex min-h-[44px] items-center justify-center rounded-xl px-3.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm",
                     active
                       ? highContrast
-                        ? "text-[#132625]"
+                        ? "text-[#FFFFFF]"
                         : "text-[#1B5E3F]"
                       : "text-[#3B5250] hover:text-[#132625]"
                   )}
@@ -389,10 +389,10 @@ export function FairMeetupPanel({
                         aria-hidden="true"
                         data-static="true"
                         className={cn(
-                          "absolute inset-0 rounded-xl border bg-[var(--pothik-surface)]",
+                          "absolute inset-0 rounded-xl border",
                           highContrast
-                            ? "border-[#132625]"
-                            : "border-[color:var(--pothik-hairline)] shadow-[var(--pothik-shadow-editorial)]"
+                            ? "border-2 border-[#132625] bg-[#132625]"
+                            : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] shadow-[var(--pothik-shadow-editorial)]"
                         )}
                       />
                     ) : (

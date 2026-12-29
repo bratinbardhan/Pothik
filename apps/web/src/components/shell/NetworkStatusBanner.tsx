@@ -65,14 +65,14 @@ export function NetworkStatusBanner() {
           <div className="flex shrink-0 items-center gap-2">
             <a
               href="tel:112"
-              className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#B83227]/40 bg-[#FFFFFF] px-3 text-xs font-semibold text-[#B83227] transition-colors duration-150 hover:bg-[#B83227] hover:text-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B83227] sm:min-h-[36px]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#B83227]/40 bg-[#FFFFFF] px-3 text-xs font-semibold text-[#B83227] transition-colors duration-150 hover:bg-[#B83227] hover:text-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B83227]"
             >
               <Phone className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>SOS 112</span>
             </a>
             <Link
               to="/vault"
-              className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[color:var(--pothik-hairline)] bg-[#FFFFFF] px-3 text-xs font-semibold text-[#132625] transition-colors duration-150 hover:border-[color:var(--pothik-hairline-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:min-h-[36px]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[color:var(--pothik-hairline)] bg-[#FFFFFF] px-3 text-xs font-semibold text-[#132625] transition-colors duration-150 hover:border-[color:var(--pothik-hairline-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
             >
               <Compass className="h-3.5 w-3.5 shrink-0 text-[#9A5B10]" strokeWidth={1.75} aria-hidden="true" />
               <span>Offline Vault</span>

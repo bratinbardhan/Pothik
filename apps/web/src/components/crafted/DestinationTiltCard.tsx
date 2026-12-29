@@ -152,7 +152,10 @@ function ContourFallbackPlate({
       {badgeText ? (
         <span
           className={cn(
-            "relative z-10 self-start rounded-full border border-[#132625]/15 bg-[#FFFFFF]/90 px-2.5 py-0.5 font-mono-num text-[11px] font-medium",
+            "relative z-10 self-start rounded-full border px-2.5 py-0.5 font-mono-num text-[11px] font-medium",
+            highContrast
+              ? "border-[#132625] bg-[#FFFFFF]"
+              : "border-[#132625]/15 bg-[#FFFFFF]/90",
             captionClass
           )}
         >

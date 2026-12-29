@@ -202,7 +202,7 @@ function PlaceSearchField({
               setIsOpen(false);
             }
           }}
-          className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] py-2 pr-3 pl-9 text-base text-[#132625] placeholder:text-[#3B5250]/70 transition-colors focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] py-2 pr-3 pl-9 text-base text-[#132625] placeholder:text-[#3B5250]/85 transition-colors focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
         />
       </div>
 
@@ -1093,7 +1093,7 @@ export function TripStudioPage() {
                       void triggerLightTick();
                       setTripParams({ days: days - 1 });
                     }}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] disabled:opacity-40"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] disabled:opacity-40"
                   >
                     <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -1108,7 +1108,7 @@ export function TripStudioPage() {
                       void triggerLightTick();
                       setTripParams({ days: days + 1 });
                     }}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] disabled:opacity-40"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] disabled:opacity-40"
                   >
                     <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -1128,7 +1128,7 @@ export function TripStudioPage() {
                       void triggerLightTick();
                       setTripParams({ travelers: travelers - 1 });
                     }}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] disabled:opacity-40"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] disabled:opacity-40"
                   >
                     <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -1143,7 +1143,7 @@ export function TripStudioPage() {
                       void triggerLightTick();
                       setTripParams({ travelers: travelers + 1 });
                     }}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] disabled:opacity-40"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] disabled:opacity-40"
                   >
                     <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>

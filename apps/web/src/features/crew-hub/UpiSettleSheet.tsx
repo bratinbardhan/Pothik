@@ -216,7 +216,7 @@ export default function UpiSettleSheet({
               data-lpignore="true"
               data-form-type="other"
               placeholder="e.g., teammate@okaxis"
-              className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] px-3.5 font-mono text-base text-[#132625] placeholder:font-sans placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
+              className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] px-3.5 font-mono text-base text-[#132625] placeholder:font-sans placeholder:text-[#3B5250]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
             />
             {vpaInput.trim().length > 0 && !validation.valid && validation.error ? (
               <p role="alert" className="mt-1.5 text-xs font-medium text-[#B83227]">

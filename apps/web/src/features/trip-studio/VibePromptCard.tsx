@@ -233,8 +233,8 @@ export function VibePromptCard({
           placeholder="e.g., 4 days in Gangtok for 4 friends under 32k in December"
           className={
             embedded
-              ? "min-h-[44px] min-w-0 flex-1 rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] px-3.5 py-2 text-base text-[#132625] placeholder:text-[#3B5250]/70 transition-colors focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
-              : "min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#132625]/15 bg-[#FFFFFF] px-3 py-2 text-sm text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+              ? "min-h-[44px] min-w-0 flex-1 rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] px-3.5 py-2 text-base text-[#132625] placeholder:text-[#3B5250]/85 transition-colors focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
+              : "min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#132625]/15 bg-[#FFFFFF] px-3 py-2 text-base text-[#132625] placeholder:text-[#3B5250]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
           }
         />
         <ActionButton

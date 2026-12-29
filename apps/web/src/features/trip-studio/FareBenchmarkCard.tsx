@@ -109,7 +109,7 @@ export function FareBenchmarkCard({
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-1">
         {data.tiers.map((tier) => {
           const isRecommended = tier.tier_id === data.recommended_tier;
           const totalMin = tier.total_min_inr ?? 0;
