@@ -14,6 +14,7 @@ import { EmptyState } from "@/design-system/EmptyState";
 import { triggerLightTick } from "@/design-system/haptics";
 import { SectionHeader } from "@/design-system/SectionHeader";
 import { StatusBadge } from "@/design-system/StatusBadge";
+import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { cn } from "@/utils/cn";
 import {
   filterMicroWaypoints,
@@ -68,16 +69,23 @@ function renderCategoryIcon(category: MicroWaypointCategory) {
   }
 }
 
-function getWaypointTone(
-  category: MicroWaypointCategory
-): "vermilion" | "muga" | "canvas" {
+function getWaypointRailClass(
+  category: MicroWaypointCategory,
+  highContrast: boolean
+): string {
+  if (highContrast) {
+    return "border-l-[3px] border-l-[#132625]";
+  }
   if (category === "dead_zone") {
-    return "vermilion";
+    return "border-l-[3px] border-l-[#B83227]";
   }
   if (category === "checkpost") {
-    return "muga";
+    return "border-l-[3px] border-l-[#C97A1B]";
   }
-  return "canvas";
+  if (category === "hospital") {
+    return "border-l-[3px] border-l-[#1B5E3F]";
+  }
+  return "";
 }
 
 function getCategoryBadgeMeta(wp: MicroWaypointEntry): {
@@ -99,6 +107,8 @@ function getCategoryBadgeMeta(wp: MicroWaypointEntry): {
 }
 
 export function MicroWaypointsPanel() {
+  const highContrast = usePreferencesStore((state) => state.highContrast);
+
   const [activeCategory, setActiveCategory] = useState<
     "all" | MicroWaypointCategory
   >("all");
@@ -127,7 +137,7 @@ export function MicroWaypointsPanel() {
   return (
     <EditorialCard
       as="section"
-      tone="parchment"
+      tone="canvas"
       padding="md"
       data-testid="micro-waypoints-panel"
       aria-label="Offline corridor micro-waypoints directory"
@@ -145,7 +155,7 @@ export function MicroWaypointsPanel() {
         }
       />
 
-      <div className="flex flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-3">
         <div className="relative min-w-0">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#3B5250]"
@@ -159,14 +169,19 @@ export function MicroWaypointsPanel() {
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Filter by corridor, town, or service (e.g., Rangpo, Sevoke, ATM)"
-            className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] py-2 pr-3 pl-9 text-sm text-[#132625] placeholder:text-[#3B5250]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+            className={cn(
+              "min-h-[44px] w-full rounded-xl border bg-[var(--pothik-surface)] py-2 pr-3 pl-9 text-base text-[#132625] placeholder:text-[#3B5250]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm",
+              highContrast
+                ? "border-[#132625]"
+                : "border-[color:var(--pothik-hairline)]"
+            )}
           />
         </div>
 
         <div
           role="group"
           aria-label="Waypoint category filters"
-          className="flex flex-wrap gap-2"
+          className="flex min-w-0 max-w-full flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
           <button
             type="button"
@@ -174,10 +189,12 @@ export function MicroWaypointsPanel() {
             aria-pressed={activeCategory === "all"}
             onClick={() => handleCategoryClick("all")}
             className={cn(
-              "inline-flex min-h-[44px] items-center justify-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+              "inline-flex min-h-[44px] shrink-0 whitespace-nowrap items-center justify-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
               activeCategory === "all"
                 ? "border-[#132625] bg-[#132625] text-[#FBF9F4]"
-                : "border-[#132625]/15 bg-[#FBF9F4] text-[#3B5250] hover:text-[#132625]"
+                : highContrast
+                  ? "border-[#132625] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                  : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] text-[#3B5250] hover:border-[color:var(--pothik-hairline-strong)] hover:text-[#132625]"
             )}
           >
             All Waypoints
@@ -193,10 +210,12 @@ export function MicroWaypointsPanel() {
                 aria-pressed={selected}
                 onClick={() => handleCategoryClick(category.id)}
                 className={cn(
-                  "inline-flex min-h-[44px] items-center justify-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                  "inline-flex min-h-[44px] shrink-0 whitespace-nowrap items-center justify-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
                   selected
                     ? "border-[#132625] bg-[#132625] text-[#FBF9F4]"
-                    : "border-[#132625]/15 bg-[#FBF9F4] text-[#3B5250] hover:text-[#132625]"
+                    : highContrast
+                      ? "border-[#132625] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                      : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] text-[#3B5250] hover:border-[color:var(--pothik-hairline-strong)] hover:text-[#132625]"
                 )}
               >
                 {category.label}
@@ -232,17 +251,20 @@ export function MicroWaypointsPanel() {
               const badge = getCategoryBadgeMeta(wp);
               return (
                 <li key={wp.id} className="min-w-0">
-                  <EditorialCard
-                    as="article"
-                    tone={getWaypointTone(wp.category)}
-                    padding="sm"
+                  <article
                     data-testid={`waypoint-card-${wp.id}`}
-                    className="flex h-full flex-col gap-2"
+                    className={cn(
+                      "flex h-full min-w-0 flex-col gap-2.5 rounded-xl border p-3.5 print:border-[#132625] print:bg-[#FFFFFF]",
+                      highContrast
+                        ? "border-[#132625] bg-[#FFFFFF]"
+                        : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)]",
+                      getWaypointRailClass(wp.category, highContrast)
+                    )}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex min-w-0 flex-1 items-start gap-2">
                         <span className="mt-0.5">{renderCategoryIcon(wp.category)}</span>
-                        <h3 className="min-w-0 font-serif text-base font-semibold leading-snug text-[#132625]">
+                        <h3 className="min-w-0 font-display text-base font-semibold leading-snug text-[#132625]">
                           {wp.name}
                         </h3>
                       </div>
@@ -258,9 +280,19 @@ export function MicroWaypointsPanel() {
                       <span className="font-mono-num">
                         {`${wp.elevationM.toLocaleString("en-IN")} m`}
                       </span>
+                      <span className="font-mono-num">
+                        {`${wp.lat.toFixed(4)} N, ${wp.lng.toFixed(4)} E`}
+                      </span>
                     </div>
 
-                    <div className="space-y-0.5 rounded-lg border border-[#132625]/10 bg-[#FBF9F4]/80 px-2.5 py-2 text-xs text-[#3B5250]">
+                    <div
+                      className={cn(
+                        "space-y-0.5 rounded-lg border px-2.5 py-2 text-xs text-[#3B5250]",
+                        highContrast
+                          ? "border-[#132625] bg-[#FFFFFF]"
+                          : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/65"
+                      )}
+                    >
                       <p>
                         <span className="font-medium text-[#132625]">
                           Hours:{" "}
@@ -278,7 +310,7 @@ export function MicroWaypointsPanel() {
                     <p className="text-xs leading-relaxed text-[#3B5250]">
                       {wp.fieldTip}
                     </p>
-                  </EditorialCard>
+                  </article>
                 </li>
               );
             })}

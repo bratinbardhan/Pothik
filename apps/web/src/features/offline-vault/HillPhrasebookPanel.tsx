@@ -33,6 +33,7 @@ interface PhraseFeedback {
 
 export function HillPhrasebookPanel() {
   const trailMode = usePreferencesStore((state) => state.trailMode);
+  const highContrast = usePreferencesStore((state) => state.highContrast);
 
   const [activeCategory, setActiveCategory] = useState<"all" | PhraseCategoryId>(
     "all"
@@ -210,7 +211,7 @@ export function HillPhrasebookPanel() {
             </ActionButton>
           </div>
 
-          <p className="mt-4 font-serif text-2xl font-semibold leading-snug text-[#132625] sm:text-3xl">
+          <p className="mt-4 font-display text-2xl font-semibold leading-snug text-[#132625] sm:text-3xl">
             {showCardPhrase.translations[activeLanguage].script}
           </p>
 
@@ -228,8 +229,8 @@ export function HillPhrasebookPanel() {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative min-w-0 flex-1">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#3B5250]"
@@ -243,14 +244,24 @@ export function HillPhrasebookPanel() {
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search phrases (e.g., hospital, fare, stop, vegetarian)"
-              className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] py-2 pr-3 pl-9 text-sm text-[#132625] placeholder:text-[#3B5250]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+              className={cn(
+                "min-h-[44px] w-full rounded-xl border bg-[var(--pothik-surface)] py-2 pr-3 pl-9 text-base text-[#132625] placeholder:text-[#3B5250]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm",
+                highContrast
+                  ? "border-[#132625]"
+                  : "border-[color:var(--pothik-hairline)]"
+              )}
             />
           </div>
 
           <div
             role="group"
             aria-label="Phrasebook language focus"
-            className="flex shrink-0 flex-wrap gap-1.5"
+            className={cn(
+              "inline-flex shrink-0 flex-wrap gap-1 rounded-xl border p-1",
+              highContrast
+                ? "border-[#132625] bg-[#FFFFFF]"
+                : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]"
+            )}
           >
             {PHRASE_LANGUAGES.map((lang) => {
               const selected = activeLanguage === lang.id;
@@ -264,8 +275,10 @@ export function HillPhrasebookPanel() {
                   className={cn(
                     "inline-flex min-h-[44px] items-center justify-center rounded-lg border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
                     selected
-                      ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                      : "border-[#132625]/15 bg-[#F1ECE1] text-[#132625] hover:border-[#132625]/30"
+                      ? highContrast
+                        ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
+                        : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] text-[#132625] shadow-[var(--pothik-shadow-editorial)]"
+                      : "border-transparent bg-transparent text-[#3B5250] hover:text-[#132625]"
                   )}
                 >
                   {lang.label}
@@ -278,7 +291,7 @@ export function HillPhrasebookPanel() {
         <div
           role="group"
           aria-label="Phrasebook categories"
-          className="flex flex-wrap gap-2"
+          className="flex min-w-0 max-w-full flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
           <button
             type="button"
@@ -286,10 +299,12 @@ export function HillPhrasebookPanel() {
             aria-pressed={activeCategory === "all"}
             onClick={() => handleCategoryChange("all")}
             className={cn(
-              "inline-flex min-h-[44px] items-center justify-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+              "inline-flex min-h-[44px] shrink-0 whitespace-nowrap items-center justify-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
               activeCategory === "all"
                 ? "border-[#132625] bg-[#132625] text-[#FBF9F4]"
-                : "border-[#132625]/15 bg-[#F1ECE1] text-[#3B5250] hover:text-[#132625]"
+                : highContrast
+                  ? "border-[#132625] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                  : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] text-[#3B5250] hover:border-[color:var(--pothik-hairline-strong)] hover:text-[#132625]"
             )}
           >
             {`All (${HILL_PHRASEBOOK_ENTRIES.length})`}
@@ -305,10 +320,12 @@ export function HillPhrasebookPanel() {
                 aria-pressed={selected}
                 onClick={() => handleCategoryChange(category.id)}
                 className={cn(
-                  "inline-flex min-h-[44px] items-center justify-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                  "inline-flex min-h-[44px] shrink-0 whitespace-nowrap items-center justify-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
                   selected
                     ? "border-[#132625] bg-[#132625] text-[#FBF9F4]"
-                    : "border-[#132625]/15 bg-[#F1ECE1] text-[#3B5250] hover:text-[#132625]"
+                    : highContrast
+                      ? "border-[#132625] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                      : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] text-[#3B5250] hover:border-[color:var(--pothik-hairline-strong)] hover:text-[#132625]"
                 )}
               >
                 {category.label}
@@ -346,16 +363,22 @@ export function HillPhrasebookPanel() {
 
               return (
                 <li key={phrase.id} className="min-w-0">
-                  <EditorialCard
-                    as="article"
-                    tone={phrase.urgent ? "vermilion" : "parchment"}
-                    padding="sm"
+                  <article
                     data-testid={`phrase-card-${phrase.id}`}
-                    className="flex h-full flex-col justify-between gap-3"
+                    className={cn(
+                      "flex h-full min-w-0 flex-col justify-between gap-3 rounded-xl border p-3.5 print:border-[#132625] print:bg-[#FFFFFF]",
+                      highContrast
+                        ? "border-[#132625] bg-[#FFFFFF]"
+                        : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)]",
+                      phrase.urgent &&
+                        (highContrast
+                          ? "border-l-[3px] border-l-[#132625]"
+                          : "border-l-[3px] border-l-[#B83227]")
+                    )}
                   >
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <p className="min-w-0 flex-1 font-serif text-base font-semibold leading-snug text-[#132625]">
+                        <p className="min-w-0 flex-1 font-display text-base font-semibold leading-snug text-[#132625]">
                           {phrase.english}
                         </p>
                         <StatusBadge
@@ -366,7 +389,14 @@ export function HillPhrasebookPanel() {
                         </StatusBadge>
                       </div>
 
-                      <div className="rounded-lg border border-[#132625]/12 bg-[#FBF9F4] p-2.5 space-y-1">
+                      <div
+                        className={cn(
+                          "space-y-1 rounded-lg border p-2.5",
+                          highContrast
+                            ? "border-[#132625] bg-[#FFFFFF]"
+                            : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/65"
+                        )}
+                      >
                         <p className="font-mono text-[11px] uppercase tracking-wider text-[#1B5E3F]">
                           {activeLanguageMeta?.label ?? "Nepali"}
                         </p>
@@ -405,7 +435,12 @@ export function HillPhrasebookPanel() {
                               primary.speechLocale
                             )
                           }
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 text-xs font-medium text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                          className={cn(
+                            "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-medium text-[#132625] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                            highContrast
+                              ? "border-[#132625] bg-[#FFFFFF] hover:bg-[#F1ECE1]"
+                              : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/70 hover:bg-[var(--pothik-surface)]"
+                          )}
                         >
                           <Volume2
                             className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
@@ -419,7 +454,12 @@ export function HillPhrasebookPanel() {
                           type="button"
                           data-testid={`show-phrase-${phrase.id}`}
                           onClick={() => handleShowCard(phrase.id)}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 text-xs font-medium text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                          className={cn(
+                            "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-medium text-[#132625] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                            highContrast
+                              ? "border-[#132625] bg-[#FFFFFF] hover:bg-[#F1ECE1]"
+                              : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/70 hover:bg-[var(--pothik-surface)]"
+                          )}
                         >
                           <Maximize2
                             className="h-3.5 w-3.5 shrink-0 text-[#132625]"
@@ -439,7 +479,12 @@ export function HillPhrasebookPanel() {
                               primary.phonetic
                             );
                           }}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 text-xs font-medium text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                          className={cn(
+                            "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-medium text-[#132625] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                            highContrast
+                              ? "border-[#132625] bg-[#FFFFFF] hover:bg-[#F1ECE1]"
+                              : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/70 hover:bg-[var(--pothik-surface)]"
+                          )}
                         >
                           {isCopied ? (
                             <Check
@@ -474,7 +519,7 @@ export function HillPhrasebookPanel() {
                         </p>
                       ) : null}
                     </div>
-                  </EditorialCard>
+                  </article>
                 </li>
               );
             })}

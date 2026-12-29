@@ -18,8 +18,10 @@ import {
 import { SectionHeader } from "@/design-system/SectionHeader";
 import { StatusBadge } from "@/design-system/StatusBadge";
 import { useConnectivityStore } from "@/store/useConnectivityStore";
+import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { useRoomStore } from "@/store/useRoomStore";
 import { useTripStore } from "@/store/useTripStore";
+import { cn } from "@/utils/cn";
 import {
   clearBreadcrumbs,
   listBreadcrumbs,
@@ -53,6 +55,8 @@ export function EmergencySosPanel({
   const origin = useTripStore((state) => state.origin);
   const destination = useTripStore((state) => state.destination);
   const isOnline = useConnectivityStore((state) => state.isOnline);
+  const highContrast = usePreferencesStore((state) => state.highContrast);
+  const trailMode = usePreferencesStore((state) => state.trailMode);
   const roomCode = useRoomStore((state) => state.roomCode);
   const guestName = useRoomStore((state) => state.guestName);
 
@@ -199,12 +203,27 @@ export function EmergencySosPanel({
     }
   };
 
+  const plateClass = highContrast
+    ? "rounded-xl border border-[#132625] bg-[#FFFFFF]"
+    : "rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/65";
+
+  const dividerClass = highContrast
+    ? "border-[#132625]"
+    : "border-[color:var(--pothik-hairline)]";
+
   return (
     <EditorialCard
-      tone="vermilion"
+      tone="canvas"
       padding="md"
       data-testid="emergency-sos-panel"
-      className="space-y-5"
+      className={cn(
+        "space-y-5",
+        highContrast
+          ? "border-2 border-[#132625] bg-[#FFFFFF] shadow-none"
+          : trailMode
+            ? "border border-[color:var(--pothik-hairline)] border-l-[3px] border-l-[#B83227] bg-[var(--pothik-surface)] shadow-none"
+            : "border-l-[3px] border-l-[#B83227]"
+      )}
     >
       <SectionHeader
         as="h2"
@@ -221,7 +240,7 @@ export function EmergencySosPanel({
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div
           data-testid="latest-gps-position"
-          className="space-y-2 rounded-lg border border-[#132625]/12 bg-[#FBF9F4] p-3.5"
+          className={cn("min-w-0 space-y-2 p-3.5", plateClass)}
         >
           <div className="flex items-center gap-2">
             <MapPin
@@ -229,7 +248,7 @@ export function EmergencySosPanel({
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            <h3 className="font-serif text-sm font-semibold text-[#132625]">
+            <h3 className="font-display text-sm font-semibold text-[#132625]">
               Latest Saved Position
             </h3>
           </div>
@@ -251,7 +270,7 @@ export function EmergencySosPanel({
                   .filter(Boolean)
                   .join(" · ")}
               </p>
-              <p className="font-mono text-xs text-[#3B5250]">
+              <p className="font-mono-num text-xs text-[#3B5250]">
                 {latestBreadcrumb.recordedAt}
               </p>
             </div>
@@ -265,7 +284,7 @@ export function EmergencySosPanel({
 
         <div
           data-testid="nearest-hospital-card"
-          className="space-y-2 rounded-lg border border-[#132625]/12 bg-[#FBF9F4] p-3.5"
+          className={cn("min-w-0 space-y-2 p-3.5", plateClass)}
         >
           <div className="flex items-center gap-2">
             <Hospital
@@ -273,7 +292,7 @@ export function EmergencySosPanel({
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            <h3 className="font-serif text-sm font-semibold text-[#132625]">
+            <h3 className="font-display text-sm font-semibold text-[#132625]">
               Nearest Verified Hospital
             </h3>
           </div>
@@ -318,7 +337,12 @@ export function EmergencySosPanel({
           onClick={() => {
             void handlePinOriginHub();
           }}
-          className="border border-[#132625]/15 bg-[#FBF9F4]"
+          className={cn(
+            "border bg-[var(--pothik-surface)]",
+            highContrast
+              ? "border-[#132625]"
+              : "border-[color:var(--pothik-hairline)]"
+          )}
         >
           Pin Active Origin Hub
         </ActionButton>
@@ -343,7 +367,7 @@ export function EmergencySosPanel({
       ) : null}
 
       {recentTrail.length > 0 ? (
-        <div className="space-y-1.5 rounded-lg border border-[#132625]/10 bg-[#FBF9F4] p-3">
+        <div className={cn("space-y-1.5 p-3", plateClass)}>
           <p className="font-mono text-[11px] uppercase tracking-wider text-[#3B5250]">
             Recent Location Trail (Last 3 of 50 Max)
           </p>
@@ -361,7 +385,7 @@ export function EmergencySosPanel({
         </div>
       ) : null}
 
-      <div className="space-y-2 border-t border-[#B83227]/20 pt-4">
+      <div className={cn("space-y-2 border-t pt-4", dividerClass)}>
         <label
           htmlFor="sos-custom-note"
           className="block text-xs font-medium text-[#132625]"
@@ -375,10 +399,22 @@ export function EmergencySosPanel({
           onChange={(event) => setSosNote(event.target.value)}
           placeholder="e.g., Landslide wait near Kalijhora, 4 travelers safe"
           maxLength={140}
-          className="min-h-[44px] w-full rounded-lg border border-[#132625]/18 bg-[#FFFFFF] px-3 py-2 text-sm text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#B83227]"
+          className={cn(
+            "min-h-[44px] w-full rounded-xl border bg-[var(--pothik-surface)] px-3 py-2 text-base text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#B83227] sm:text-sm",
+            highContrast
+              ? "border-[#132625]"
+              : "border-[color:var(--pothik-hairline)]"
+          )}
         />
 
-        <p className="break-words rounded-lg border border-[#132625]/12 bg-[#FFFFFF] p-2.5 font-mono text-xs leading-relaxed text-[#3B5250]">
+        <p
+          className={cn(
+            "break-words rounded-xl border p-3 font-mono text-xs leading-relaxed text-[#3B5250]",
+            highContrast
+              ? "border-[#132625] bg-[#FFFFFF]"
+              : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/55"
+          )}
+        >
           {sosMessageText}
         </p>
 
@@ -389,7 +425,7 @@ export function EmergencySosPanel({
             onClick={() => {
               void triggerWarningPulse();
             }}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#B83227] px-4 py-2 text-sm font-medium text-[#FBF9F4] transition-colors hover:bg-[#99271E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B83227]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#B83227] px-4 py-2 text-sm font-medium text-[#FBF9F4] transition-colors hover:bg-[#99271E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B83227]"
           >
             <PhoneCall className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>Call 112 Emergency</span>
@@ -401,7 +437,12 @@ export function EmergencySosPanel({
             onClick={() => {
               void triggerWarningPulse();
             }}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#132625]/20 bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#132625] transition-colors hover:bg-[#F1ECE1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+            className={cn(
+              "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border bg-[var(--pothik-surface)] px-4 py-2 text-sm font-medium text-[#132625] transition-colors hover:bg-[var(--pothik-paper)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+              highContrast
+                ? "border-[#132625]"
+                : "border-[color:var(--pothik-hairline-strong)]"
+            )}
           >
             <MessageSquare className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>Compose Offline SOS SMS</span>
@@ -415,7 +456,12 @@ export function EmergencySosPanel({
             onClick={() => {
               void triggerWarningPulse();
             }}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#1B5E3F]/35 bg-[#1B5E3F]/10 px-4 py-2 text-sm font-medium text-[#1B5E3F] transition-colors hover:bg-[#1B5E3F]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+            className={cn(
+              "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium text-[#1B5E3F] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+              highContrast
+                ? "border-[#1B5E3F] bg-[#FFFFFF]"
+                : "border-[#1B5E3F]/30 bg-[#1B5E3F]/[0.08] hover:bg-[#1B5E3F]/[0.14]"
+            )}
           >
             <MessageSquare className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>Share SOS on WhatsApp</span>
@@ -460,16 +506,19 @@ export function EmergencySosPanel({
         ) : null}
       </div>
 
-      <div className="space-y-3 border-t border-[#B83227]/20 pt-4">
-        <h3 className="font-serif text-base font-semibold text-[#132625]">
+      <div className={cn("space-y-3 border-t pt-4", dividerClass)}>
+        <h3 className="font-display text-base font-semibold text-[#132625]">
           Verified Regional Helplines
         </h3>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {EMERGENCY_HELPLINES.map((line) => (
             <a
               key={line.id}
               href={`tel:${line.number}`}
-              className="flex min-h-[44px] flex-col justify-between gap-1 rounded-lg border border-[#132625]/12 bg-[#FBF9F4] p-3 transition-colors hover:border-[#B83227]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B83227]"
+              className={cn(
+                plateClass,
+                "flex min-h-[44px] flex-col justify-between gap-1 p-3 transition-colors hover:border-[#B83227]/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B83227]"
+              )}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono-num text-base font-semibold text-[#B83227]">
@@ -488,22 +537,22 @@ export function EmergencySosPanel({
         </div>
       </div>
 
-      <div className="space-y-2 border-t border-[#B83227]/20 pt-4">
-        <h3 className="font-serif text-base font-semibold text-[#132625]">
+      <div className={cn("space-y-2.5 border-t pt-4", dividerClass)}>
+        <h3 className="font-display text-base font-semibold text-[#132625]">
           Regional Trauma & Stabilization Hospitals
         </h3>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
           {TRAUMA_HOSPITAL_HUBS.map((hospital) => (
             <div
               key={hospital.id}
-              className="rounded-lg border border-[#132625]/12 bg-[#FBF9F4] p-3"
+              className={cn(plateClass, "p-3")}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="text-xs font-semibold text-[#132625]">
                   {hospital.name}
                 </p>
                 <span className="font-mono-num text-[11px] text-[#3B5250]">
-                  {`${hospital.elevationM}m`}
+                  {`${hospital.elevationM.toLocaleString("en-IN")} m`}
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-[#3B5250]">

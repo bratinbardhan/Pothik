@@ -29,8 +29,10 @@ import { EmergencySosPanel } from "./EmergencySosPanel";
 import { FieldDossierCard } from "./FieldDossierCard";
 import { HillPhrasebookPanel } from "./HillPhrasebookPanel";
 import { HillUtilitiesPanel } from "./HillUtilitiesPanel";
+import { resolveDestinationElevationM } from "./hillUtilitiesMath";
 import { MicroWaypointsPanel } from "./MicroWaypointsPanel";
 import { SurvivalModePanel } from "./SurvivalModePanel";
+import { WellnessCareSection } from "./WellnessCareSection";
 
 const LazyFieldDossierSheet = lazy(() => import("./FieldDossierSheet"));
 
@@ -322,11 +324,20 @@ export function OfflineVaultPage() {
     toggleElderlyMode();
   };
 
+  const maxAltitudeM = useMemo(
+    () => resolveDestinationElevationM(destination),
+    [destination]
+  );
+
+  const controlsInsetClass = highContrast
+    ? "rounded-xl border border-[#132625] bg-[#FFFFFF]"
+    : "rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/65";
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 overflow-x-clip">
+    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-6 overflow-x-clip">
       <SectionHeader
         as="h1"
-        eyebrow="05 · Offline Vault"
+        eyebrow="Offline Vault"
         title="Dead-Zone Capsule & Hill Utilities"
         subtitle="Prepare offline trip data, track rolling GPS coordinates, and access regional emergency contacts without mobile signal."
         action={
@@ -357,16 +368,20 @@ export function OfflineVaultPage() {
       />
 
       <EditorialCard
-        tone={trailMode || highContrast || elderlyMode ? "muga" : "parchment"}
+        tone={trailMode || highContrast || elderlyMode ? "muga" : "canvas"}
         padding="md"
         aria-label="Field display and battery controls"
-        className="space-y-4"
+        className={
+          highContrast
+            ? "space-y-4 border-[#132625] bg-[#FFFFFF] shadow-none print-hidden"
+            : "space-y-4 print-hidden"
+        }
       >
         <div className="space-y-1">
           <p className="font-mono text-xs uppercase tracking-wider text-[#3B5250]">
             Display & Power
           </p>
-          <h2 className="font-serif text-lg font-semibold text-[#132625]">
+          <h2 className="font-display text-lg font-semibold text-[#132625]">
             Field Display & Battery Controls
           </h2>
           <p className="text-xs leading-relaxed text-[#3B5250]">
@@ -376,10 +391,12 @@ export function OfflineVaultPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#132625]/12 bg-[#FBF9F4] p-3.5">
+          <div
+            className={`flex min-w-0 flex-col justify-between gap-3 p-3.5 ${controlsInsetClass}`}
+          >
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-serif text-base font-semibold text-[#132625]">
+                <h3 className="font-display text-base font-semibold text-[#132625]">
                   Battery-Saver Trail Mode
                 </h3>
                 <StatusBadge
@@ -413,10 +430,12 @@ export function OfflineVaultPage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#132625]/12 bg-[#FBF9F4] p-3.5">
+          <div
+            className={`flex min-w-0 flex-col justify-between gap-3 p-3.5 ${controlsInsetClass}`}
+          >
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-serif text-base font-semibold text-[#132625]">
+                <h3 className="font-display text-base font-semibold text-[#132625]">
                   High-Contrast Sunlight Mode
                 </h3>
                 <StatusBadge
@@ -446,10 +465,12 @@ export function OfflineVaultPage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#132625]/12 bg-[#FBF9F4] p-3.5">
+          <div
+            className={`flex min-w-0 flex-col justify-between gap-3 p-3.5 ${controlsInsetClass}`}
+          >
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-serif text-base font-semibold text-[#132625]">
+                <h3 className="font-display text-base font-semibold text-[#132625]">
                   Elderly / Large-Text Mode
                 </h3>
                 <StatusBadge
@@ -489,6 +510,12 @@ export function OfflineVaultPage() {
       <HillPhrasebookPanel />
 
       <HillUtilitiesPanel />
+
+      <WellnessCareSection
+        destination={destination}
+        maxAltitudeM={maxAltitudeM}
+        travelerProfile={profile}
+      />
 
       <MicroWaypointsPanel />
 

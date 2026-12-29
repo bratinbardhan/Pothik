@@ -15,6 +15,7 @@ import {
 } from "@/design-system/motion";
 import { SectionHeader } from "@/design-system/SectionHeader";
 import { StatusBadge } from "@/design-system/StatusBadge";
+import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { cn } from "@/utils/cn";
 import type { DeadZoneCapsuleState } from "./capsuleManager";
 
@@ -30,6 +31,7 @@ export function DeadZoneCapsuleCard({
   onPrepareCapsule,
 }: DeadZoneCapsuleCardProps) {
   const disableMotion = useShouldDisableMotion();
+  const highContrast = usePreferencesStore((s) => s.highContrast);
   const isComplete = state.readyCount >= state.totalSteps;
   const progressRatio = Math.max(
     0,
@@ -50,7 +52,10 @@ export function DeadZoneCapsuleCard({
       padding="md"
       data-testid="dead-zone-capsule-card"
       data-ready-steps={state.readyCount}
-      className="space-y-4"
+      className={cn(
+        "space-y-4",
+        highContrast && "border-[#132625] bg-[#FFFFFF] shadow-none"
+      )}
     >
       <SectionHeader
         as="h2"
@@ -72,7 +77,7 @@ export function DeadZoneCapsuleCard({
                   cy="32"
                   r={radialRadius}
                   fill="none"
-                  stroke="#E5DEC9"
+                  stroke={highContrast ? "#132625" : "#E2DACB"}
                   strokeWidth="5"
                 />
                 {disableMotion ? (
@@ -136,7 +141,14 @@ export function DeadZoneCapsuleCard({
         aria-valuemax={state.totalSteps}
         aria-valuenow={state.readyCount}
       >
-        <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#132625]/10">
+        <div
+          className={cn(
+            "h-2.5 w-full overflow-hidden rounded-full",
+            highContrast
+              ? "border border-[#132625] bg-[#FFFFFF]"
+              : "bg-[var(--pothik-paper)]"
+          )}
+        >
           {disableMotion ? (
             <div
               data-testid="capsule-progress-bar"
@@ -182,10 +194,14 @@ export function DeadZoneCapsuleCard({
             data-testid={`capsule-step-${step.id}`}
             data-step-ready={step.ready ? "true" : "false"}
             className={cn(
-              "flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between",
+              "flex min-w-0 flex-col gap-2 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between",
               step.ready
-                ? "border-[#1B5E3F]/25 bg-[#1B5E3F]/[0.06]"
-                : "border-[#132625]/12 bg-[#FBF9F4]"
+                ? highContrast
+                  ? "border-[#1B5E3F] bg-[#FFFFFF]"
+                  : "border-[#1B5E3F]/25 bg-[#1B5E3F]/[0.06]"
+                : highContrast
+                  ? "border-[#132625] bg-[#FFFFFF]"
+                  : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/65"
             )}
           >
             <div className="flex min-w-0 flex-1 items-start gap-2.5">
@@ -205,7 +221,7 @@ export function DeadZoneCapsuleCard({
               <div className="min-w-0 space-y-0.5">
                 <p className="text-sm font-medium text-[#132625]">
                   <span className="font-mono-num mr-1.5 text-xs text-[#3B5250]">
-                    {`0${step.stepNumber}`}
+                    {`${step.stepNumber}.`}
                   </span>
                   {step.title}
                 </p>
@@ -218,7 +234,12 @@ export function DeadZoneCapsuleCard({
             {!step.ready && step.actionRoute && step.actionLabel ? (
               <Link
                 to={step.actionRoute}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#132625]/15 bg-[#F1ECE1] px-3 py-2 text-xs font-medium text-[#132625] transition-colors hover:border-[#132625]/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                className={cn(
+                  "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium text-[#132625] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                  highContrast
+                    ? "border-[#132625] bg-[#FFFFFF] hover:bg-[#F1ECE1]"
+                    : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] hover:border-[color:var(--pothik-hairline-strong)]"
+                )}
               >
                 <span>{step.actionLabel}</span>
                 <ArrowRight
@@ -232,7 +253,14 @@ export function DeadZoneCapsuleCard({
         ))}
       </ul>
 
-      <div className="flex flex-col gap-2 border-t border-[#132625]/10 pt-3 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        className={cn(
+          "flex flex-col gap-2.5 border-t pt-3 sm:flex-row sm:items-center sm:justify-between",
+          highContrast
+            ? "border-[#132625]"
+            : "border-[color:var(--pothik-hairline)]"
+        )}
+      >
         <p className="text-xs text-[#3B5250]">
           Saves your active itinerary, room snapshot, and starting coordinate
           anchor directly on this device.
