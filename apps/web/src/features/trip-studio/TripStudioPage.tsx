@@ -37,7 +37,7 @@ import { EditorialCard } from "@/design-system/EditorialCard";
 import { ErrorNotice } from "@/design-system/ErrorNotice";
 import { triggerLightTick, triggerSuccessPulse } from "@/design-system/haptics";
 import { MonoMetric } from "@/design-system/MonoMetric";
-import { AnimatedNumber } from "@/design-system/motion";
+import { AnimatedNumber, useShouldDisableMotion } from "@/design-system/motion";
 import { SectionHeader } from "@/design-system/SectionHeader";
 import { ShimmerSkeleton } from "@/design-system/ShimmerSkeleton";
 import { StatusBadge } from "@/design-system/StatusBadge";
@@ -307,7 +307,8 @@ export function TripStudioPage() {
   const trailMode = usePreferencesStore((state) => state.trailMode);
   const reduceMotion = usePreferencesStore((state) => state.reduceMotion);
   const highContrast = usePreferencesStore((state) => state.highContrast);
-  const staticHero = trailMode || reduceMotion || highContrast;
+  const disableMotion = useShouldDisableMotion();
+  const staticHero = disableMotion || trailMode || reduceMotion || highContrast;
 
   const [budgetResponse, setBudgetResponse] =
     useState<BudgetOptionsResponse | null>(null);

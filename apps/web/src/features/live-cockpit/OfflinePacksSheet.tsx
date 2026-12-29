@@ -11,6 +11,7 @@ import { ActionButton } from "@/design-system/ActionButton";
 import { ErrorNotice } from "@/design-system/ErrorNotice";
 import { triggerLightTick, triggerSuccessPulse } from "@/design-system/haptics";
 import { MonoMetric } from "@/design-system/MonoMetric";
+import { useShouldDisableMotion } from "@/design-system/motion";
 import { StatusBadge } from "@/design-system/StatusBadge";
 import { TactileBottomSheet } from "@/design-system/TactileBottomSheet";
 import { useConnectivityStore } from "@/store/useConnectivityStore";
@@ -73,8 +74,9 @@ export default function OfflinePacksSheet({
 }: OfflinePacksSheetProps) {
   const highContrast = usePreferencesStore((state) => state.highContrast);
   const trailMode = usePreferencesStore((state) => state.trailMode);
+  const disableMotion = useShouldDisableMotion();
   const useFlatSurface = highContrast || trailMode;
-  const hoverTransition = !trailMode ? "transition-colors duration-150" : "";
+  const hoverTransition = !disableMotion ? "transition-colors duration-150" : "";
 
   const setCapsuleReadySteps = useConnectivityStore(
     (state) => state.setCapsuleReadySteps
@@ -428,7 +430,7 @@ export default function OfflinePacksSheet({
                           <div
                             className={cn(
                               "h-full w-full origin-left bg-[#1B5E3F]",
-                              !trailMode && "transition-transform duration-150"
+                              !disableMotion && "transition-transform duration-150"
                             )}
                             style={{
                               transform: `scaleX(${Math.max(

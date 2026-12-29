@@ -160,7 +160,8 @@
   will-change: transform;
 }
 
-[data-trail-mode="true"] .pothik-shimmer::after {
+[data-trail-mode="true"] .pothik-shimmer::after,
+[data-high-contrast="true"] .pothik-shimmer::after {
   animation: none;
   display: none;
 }

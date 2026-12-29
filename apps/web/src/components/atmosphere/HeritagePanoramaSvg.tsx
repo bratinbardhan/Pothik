@@ -88,7 +88,7 @@ export function HeritagePanoramaSvg({ className }: HeritagePanoramaSvgProps) {
       opacity,
       transition: staticMode
         ? "none"
-        : "stroke 240ms ease, opacity 240ms ease, filter 240ms ease",
+        : "stroke 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)",
       filter:
         isActive && !highContrast
           ? "drop-shadow(0 0 8px rgba(201, 122, 27, 0.45))"

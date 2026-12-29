@@ -316,13 +316,14 @@ export function AltitudeAmsChart({
                     fill={nodeColor}
                     stroke="#FBF9F4"
                     strokeWidth={2}
-                    initial={{ opacity: 0, scale: 0.6 }}
+                    initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{
                       duration: 0.28,
                       delay: Math.min(index * 0.08, 0.32),
                       ease: EDITORIAL_EASE,
                     }}
+                    style={{ transformBox: "fill-box", transformOrigin: "center" }}
                   />
                 )}
                 <text

@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, CloudRain, X } from "lucide-react";
 import type { DisplayCurrency } from "@/api/types";
 import { triggerLightTick } from "@/design-system/haptics";
+import { useShouldDisableMotion } from "@/design-system/motion";
 import { StatusBadge } from "@/design-system/StatusBadge";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { cn } from "@/utils/cn";
@@ -24,8 +25,9 @@ export function ProactiveBanner({
 }: ProactiveBannerProps) {
   const highContrast = usePreferencesStore((state) => state.highContrast);
   const trailMode = usePreferencesStore((state) => state.trailMode);
+  const disableMotion = useShouldDisableMotion();
   const useFlatSurface = highContrast || trailMode;
-  const hoverTransition = !trailMode ? "transition-colors duration-150" : "";
+  const hoverTransition = !disableMotion ? "transition-colors duration-150" : "";
 
   const handleReview = () => {
     void triggerLightTick();

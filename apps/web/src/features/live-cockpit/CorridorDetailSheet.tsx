@@ -11,6 +11,7 @@ import {
   SignalZero,
 } from "lucide-react";
 import { MonoMetric } from "@/design-system/MonoMetric";
+import { useShouldDisableMotion } from "@/design-system/motion";
 import { StatusBadge } from "@/design-system/StatusBadge";
 import { TactileBottomSheet } from "@/design-system/TactileBottomSheet";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
@@ -133,8 +134,9 @@ export default function CorridorDetailSheet({
 }: CorridorDetailSheetProps) {
   const highContrast = usePreferencesStore((state) => state.highContrast);
   const trailMode = usePreferencesStore((state) => state.trailMode);
+  const disableMotion = useShouldDisableMotion();
   const useFlatSurface = highContrast || trailMode;
-  const hoverTransition = !trailMode ? "transition-colors duration-150" : "";
+  const hoverTransition = !disableMotion ? "transition-colors duration-150" : "";
 
   const riskConfig = getRiskBadgeConfig(corridor?.riskLevel ?? "low");
   const maxElevationM =

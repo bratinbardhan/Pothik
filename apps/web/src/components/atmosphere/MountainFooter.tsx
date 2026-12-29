@@ -8,6 +8,7 @@ import {
   Phone,
 } from "lucide-react";
 import { PothikLogoMark } from "@/components/brand/PothikLogoMark";
+import { useShouldDisableMotion } from "@/design-system/motion";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { HeritagePanoramaSvg } from "./HeritagePanoramaSvg";
 
@@ -148,8 +149,9 @@ export function MountainFooter() {
   const reduceMotion = usePreferencesStore((state) => state.reduceMotion);
   const trailMode = usePreferencesStore((state) => state.trailMode);
   const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
+  const disableMotion = useShouldDisableMotion();
 
-  const staticRibbon = reduceMotion || highContrast || trailMode;
+  const staticRibbon = disableMotion || reduceMotion || highContrast || trailMode;
   const ribbonLoop = staticRibbon
     ? HERITAGE_RIBBON_ITEMS
     : [...HERITAGE_RIBBON_ITEMS, ...HERITAGE_RIBBON_ITEMS];
@@ -157,7 +159,7 @@ export function MountainFooter() {
   function handleScrollTop(): void {
     window.scrollTo({
       top: 0,
-      behavior: reduceMotion || trailMode ? "auto" : "smooth",
+      behavior: staticRibbon ? "auto" : "smooth",
     });
   }
 

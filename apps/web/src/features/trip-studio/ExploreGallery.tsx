@@ -7,6 +7,7 @@ import {
   type PlacePhotoTheme,
 } from "@/data/placePhotos";
 import { triggerLightTick } from "@/design-system/haptics";
+import { useShouldDisableMotion } from "@/design-system/motion";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { useTripStore } from "@/store/useTripStore";
 import { cn } from "@/utils/cn";
@@ -181,6 +182,7 @@ export function ExploreGallery({
   const trailMode = usePreferencesStore((state) => state.trailMode);
   const reduceMotion = usePreferencesStore((state) => state.reduceMotion);
   const highContrast = usePreferencesStore((state) => state.highContrast);
+  const disableMotion = useShouldDisableMotion();
 
   const [selectedTheme, setSelectedTheme] = useState<FilterTheme>("all");
 
@@ -207,7 +209,10 @@ export function ExploreGallery({
     const target = document.getElementById("corridor-planner-controls");
     if (target && typeof target.scrollIntoView === "function") {
       target.scrollIntoView({
-        behavior: trailMode || reduceMotion || highContrast ? "auto" : "smooth",
+        behavior:
+          disableMotion || trailMode || reduceMotion || highContrast
+            ? "auto"
+            : "smooth",
         block: "start",
       });
     }

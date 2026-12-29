@@ -74,7 +74,7 @@ export function TeaLeafCorner({
         viewBox="0 0 92 74"
         fill="none"
         className={cn(
-          "absolute opacity-[0.14] transition-[opacity,transform] duration-500 ease-out group-hover:translate-x-0.5 group-hover:opacity-[0.28]",
+          "absolute opacity-[0.14] transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:opacity-[0.28]",
           posClass,
           className
         )}
@@ -140,7 +140,7 @@ export function TopoContourCorner({
         viewBox="0 0 128 86"
         fill="none"
         className={cn(
-          "absolute right-0 bottom-0 opacity-[0.1] transition-opacity duration-500 ease-out group-hover:opacity-[0.22]",
+          "absolute right-0 bottom-0 opacity-[0.1] transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-[0.22]",
           className
         )}
       >
@@ -387,7 +387,7 @@ export function ElevationAscentStrip({
                     cy={endCy}
                     r="3"
                     fill="#C97A1B"
-                    initial={{ scale: 0.5, opacity: 0 }}
+                    initial={{ scale: 0.95, opacity: 0 }}
                     whileInView={{ scale: 1, opacity: 1 }}
                     viewport={{ once: true, amount: "some" }}
                     transition={{
