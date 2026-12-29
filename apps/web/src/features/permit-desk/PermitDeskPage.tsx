@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  ArrowLeftRight,
+  Calendar,
   Check,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
   MapPin,
   Minus,
+  Mountain,
   Plus,
   Repeat,
   ShieldAlert,
@@ -20,8 +24,11 @@ import type {
   PermitStatusLevel,
   WeekdayName,
 } from "@/api/types";
+import {
+  EditorialSpotlightCard,
+  type EditorialSpotlightTone,
+} from "@/components/crafted/EditorialSpotlightCard";
 import { ActionButton } from "@/design-system/ActionButton";
-import { EditorialCard } from "@/design-system/EditorialCard";
 import { triggerLightTick, triggerSuccessPulse } from "@/design-system/haptics";
 import { MonoMetric } from "@/design-system/MonoMetric";
 import { SectionHeader } from "@/design-system/SectionHeader";
@@ -51,6 +58,168 @@ const STATUS_META: Record<
   closed_season: { label: "Closed Season", tone: "alert" },
 };
 
+const WEEKDAY_FULL_MAP: Record<WeekdayName, string> = {
+  Mon: "Monday",
+  Tue: "Tuesday",
+  Wed: "Wednesday",
+  Thu: "Thursday",
+  Fri: "Friday",
+  Sat: "Saturday",
+  Sun: "Sunday",
+};
+
+interface ZoneReferenceMeta {
+  readonly elevationLabel: string;
+  readonly cutoffIst: string;
+  readonly checkpointHub: string;
+  readonly monsoonWindow: string | null;
+  readonly monsoonClosedMonths: readonly number[];
+  readonly highAltitudeSnowMonths: readonly number[];
+  readonly handoffGates: readonly ("rangpo" | "melli")[];
+}
+
+const ZONE_REFERENCE_META: Readonly<Record<string, ZoneReferenceMeta>> = {
+  nathula_pass: {
+    elevationLabel: "4,310m",
+    cutoffIst: "15:00 IST",
+    checkpointHub: "Rangpo Checkpost",
+    monsoonWindow: null,
+    monsoonClosedMonths: [],
+    highAltitudeSnowMonths: [12, 1, 2, 3],
+    handoffGates: ["rangpo"],
+  },
+  tsomgo_lake: {
+    elevationLabel: "3,753m",
+    cutoffIst: "15:00 IST",
+    checkpointHub: "Rangpo Checkpost",
+    monsoonWindow: null,
+    monsoonClosedMonths: [],
+    highAltitudeSnowMonths: [12, 1, 2, 3],
+    handoffGates: ["rangpo"],
+  },
+  lachen_gurudongmar: {
+    elevationLabel: "5,430m",
+    cutoffIst: "15:00 IST",
+    checkpointHub: "Chungthang Checkpost",
+    monsoonWindow: null,
+    monsoonClosedMonths: [],
+    highAltitudeSnowMonths: [12, 1, 2, 3],
+    handoffGates: ["rangpo"],
+  },
+  lachung_yumthang: {
+    elevationLabel: "3,564m",
+    cutoffIst: "15:00 IST",
+    checkpointHub: "Chungthang Checkpost",
+    monsoonWindow: null,
+    monsoonClosedMonths: [],
+    highAltitudeSnowMonths: [12, 1, 2, 3],
+    handoffGates: ["rangpo"],
+  },
+  sandakphu_singalila: {
+    elevationLabel: "3,636m",
+    cutoffIst: "16:00 IST",
+    checkpointHub: "Manebhanjan Forest Gate",
+    monsoonWindow: "Jun 16 - Sep 15",
+    monsoonClosedMonths: [6, 7, 8, 9],
+    highAltitudeSnowMonths: [12, 1, 2],
+    handoffGates: [],
+  },
+  gorumara_dooars: {
+    elevationLabel: "105m",
+    cutoffIst: "15:30 IST",
+    checkpointHub: "Lataguri Forest Counter",
+    monsoonWindow: "Jun 16 - Sep 15",
+    monsoonClosedMonths: [6, 7, 8, 9],
+    highAltitudeSnowMonths: [],
+    handoffGates: [],
+  },
+  jaldapara_dooars: {
+    elevationLabel: "100m",
+    cutoffIst: "15:30 IST",
+    checkpointHub: "Madarihat Range Counter",
+    monsoonWindow: "Jun 16 - Sep 15",
+    monsoonClosedMonths: [6, 7, 8, 9],
+    highAltitudeSnowMonths: [],
+    handoffGates: [],
+  },
+  gangtok_pelling_general: {
+    elevationLabel: "1,650m",
+    cutoffIst: "19:00 IST",
+    checkpointHub: "Rangpo / Melli Checkpost",
+    monsoonWindow: null,
+    monsoonClosedMonths: [],
+    highAltitudeSnowMonths: [],
+    handoffGates: ["rangpo", "melli"],
+  },
+};
+
+const WB_TOWN_ELEVATIONS: ReadonlyArray<{
+  readonly match: string;
+  readonly elevation: string;
+}> = [
+  { match: "rishyap", elevation: "2,591m" },
+  { match: "lava", elevation: "2,190m" },
+  { match: "darjeeling", elevation: "2,042m" },
+  { match: "ghoom", elevation: "2,258m" },
+  { match: "mirik", elevation: "1,495m" },
+  { match: "kurseong", elevation: "1,482m" },
+  { match: "kalimpong", elevation: "1,250m" },
+  { match: "bagdogra", elevation: "126m" },
+  { match: "siliguri", elevation: "122m" },
+  { match: "njp", elevation: "122m" },
+];
+
+interface BorderGateInfo {
+  readonly id: "rangpo" | "melli";
+  readonly title: string;
+  readonly subtitle: string;
+  readonly windowIst: string;
+  readonly bufferLabel: string;
+  readonly plateRule: string;
+  readonly serves: string;
+  readonly guidance: string;
+  readonly ilpNote: string;
+}
+
+const BORDER_HANDOFF_GATES: readonly BorderGateInfo[] = [
+  {
+    id: "rangpo",
+    title: "Rangpo Checkpost",
+    subtitle: "NH10 · East & North Sikkim",
+    windowIst: "06:00-19:00 IST",
+    bufferLabel: "45 min",
+    plateRule: "WB -> SK Plate",
+    serves: "Gangtok, Tsomgo Lake, Nathula Pass, Mangan, Lachung, and Lachen.",
+    guidance:
+      "West Bengal commercial cabs terminate local Sikkim sightseeing here. Transfer to an SK-registered vehicle at the stand, or book an SK cab directly from Siliguri SNT Stand.",
+    ilpNote:
+      "Foreign and OCI nationals stamp their free 30-day Inner Line Permit here with original Passport, valid Indian visa, and 2 color photos.",
+  },
+  {
+    id: "melli",
+    title: "Melli Checkpost",
+    subtitle: "Teesta Valley · West & South Sikkim",
+    windowIst: "06:00-19:00 IST",
+    bufferLabel: "45 min",
+    plateRule: "WB -> SK Plate",
+    serves: "Pelling, Namchi, Ravangla, Jorethang, and West/South Sikkim towns.",
+    guidance:
+      "Primary state entry gate for Darjeeling-to-Pelling and Kalimpong-to-Namchi crossings. Leave daylight buffer for the WB-to-SK vehicle handoff before starting the uphill climb.",
+    ilpNote:
+      "Free 30-day Inner Line Permit counter operates for foreign and OCI travelers arriving via the Teesta-Jorethang highway.",
+  },
+];
+
+type SeasonalStatus = "open" | "advisory" | "closed";
+
+interface SeasonalMonthCell {
+  readonly value: number;
+  readonly shortLabel: string;
+  readonly label: string;
+  readonly status: SeasonalStatus;
+  readonly tag: string;
+}
+
 function normalizeToken(value: string): string {
   return value
     .toLowerCase()
@@ -75,12 +244,114 @@ function buildCrewChecklistKey(docId: string): string {
   return `permit-${docId}`.slice(0, 64);
 }
 
+function resolveSpotlightTone(
+  result: PermitEvaluationResponse,
+  isChecking: boolean
+): EditorialSpotlightTone {
+  const hasHardAlert = result.alerts.some((alert) => alert.severity === "alert");
+  if (
+    result.status === "restricted_entry" ||
+    result.status === "closed_season" ||
+    hasHardAlert
+  ) {
+    return "vermilion";
+  }
+  if (
+    result.status === "permit_required" ||
+    result.alerts.length > 0 ||
+    result.is_estimated_fallback
+  ) {
+    return "muga";
+  }
+  if (isChecking && !result.destination.trim()) {
+    return "surface";
+  }
+  return "emerald";
+}
+
+function resolveElevationDisplay(result: PermitEvaluationResponse): string {
+  if (result.matched_zone_id) {
+    const meta = ZONE_REFERENCE_META[result.matched_zone_id];
+    if (meta) {
+      return meta.elevationLabel;
+    }
+  }
+  const haystack = normalizeToken(`${result.zone_name} ${result.destination}`);
+  for (const town of WB_TOWN_ELEVATIONS) {
+    if (haystack.includes(town.match)) {
+      return town.elevation;
+    }
+  }
+  return "Verify locally";
+}
+
+function resolveCheckpointHub(result: PermitEvaluationResponse): string {
+  if (result.matched_zone_id) {
+    const meta = ZONE_REFERENCE_META[result.matched_zone_id];
+    if (meta) {
+      return meta.checkpointHub;
+    }
+  }
+  const firstStep = result.checkpost_steps[0];
+  if (firstStep) {
+    return firstStep.checkpoint_name.replace(/\s*\(.*?\)\s*/g, "").trim();
+  }
+  return "Local checkpost";
+}
+
+function buildSeasonalStrip(
+  zoneMeta: ZoneReferenceMeta | null
+): SeasonalMonthCell[] {
+  const monsoonClosed = zoneMeta?.monsoonClosedMonths ?? [];
+  const snowMonths = zoneMeta?.highAltitudeSnowMonths ?? [];
+
+  return MONTH_OPTIONS.map((month) => {
+    if (monsoonClosed.includes(month.value)) {
+      const isPartial = month.value === 6 || month.value === 9;
+      return {
+        value: month.value,
+        shortLabel: month.shortLabel,
+        label: month.label,
+        status: isPartial ? "advisory" : "closed",
+        tag: isPartial ? "Partial" : "Closed",
+      };
+    }
+    if (snowMonths.includes(month.value)) {
+      return {
+        value: month.value,
+        shortLabel: month.shortLabel,
+        label: month.label,
+        status: "advisory",
+        tag: "Snow",
+      };
+    }
+    if (month.value === 7 || month.value === 8) {
+      return {
+        value: month.value,
+        shortLabel: month.shortLabel,
+        label: month.label,
+        status: "advisory",
+        tag: "Monsoon",
+      };
+    }
+    return {
+      value: month.value,
+      shortLabel: month.shortLabel,
+      label: month.label,
+      status: "open",
+      tag: "Open",
+    };
+  });
+}
+
 export function PermitDeskPage() {
   const tripDestination = useTripStore((state) => state.destination);
   const tripTravelers = useTripStore((state) => state.travelers);
   const tripMonth = useTripStore((state) => state.travelMonth);
   const isOnline = useConnectivityStore((state) => state.isOnline);
   const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
+  const trailMode = usePreferencesStore((state) => state.trailMode);
+  const highContrast = usePreferencesStore((state) => state.highContrast);
   const roomCode = useRoomStore((state) => state.roomCode);
 
   const [destination, setDestination] = useState<string>(tripDestination);
@@ -197,6 +468,30 @@ export function PermitDeskPage() {
   const statusMeta = STATUS_META[result.status];
   const showOfflineBadge = usingOfflineFallback || !isOnline;
 
+  const zoneMeta = result.matched_zone_id
+    ? (ZONE_REFERENCE_META[result.matched_zone_id] ?? null)
+    : null;
+
+  const spotlightTone = useMemo(
+    () => resolveSpotlightTone(result, isChecking),
+    [result, isChecking]
+  );
+
+  const elevationLabel = useMemo(
+    () => resolveElevationDisplay(result),
+    [result]
+  );
+
+  const checkpointHub = useMemo(
+    () => resolveCheckpointHub(result),
+    [result]
+  );
+
+  const seasonalMonths = useMemo(
+    () => buildSeasonalStrip(zoneMeta),
+    [zoneMeta]
+  );
+
   const readyCount = useMemo(
     () => result.documents.filter((doc) => Boolean(checkedDocs[doc.id])).length,
     [result.documents, checkedDocs]
@@ -210,6 +505,24 @@ export function PermitDeskPage() {
   const selectedMonthLabel =
     MONTH_OPTIONS.find((item) => item.value === travelMonth)?.label ??
     "November";
+
+  const surfaceCardClass = highContrast
+    ? "rounded-2xl border border-[#132625] bg-[#FFFFFF] shadow-none"
+    : trailMode
+      ? "rounded-2xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] shadow-none"
+      : "pothik-card rounded-2xl";
+
+  const paperCardClass = highContrast
+    ? "rounded-2xl border border-[#132625] bg-[#FFFFFF] shadow-none"
+    : "pothik-card-paper rounded-2xl";
+
+  const insetStripClass = highContrast
+    ? "rounded-xl border border-[#132625] bg-[#FFFFFF]"
+    : "rounded-xl border border-[color:var(--pothik-hairline)] bg-[#F1ECE1]/75";
+
+  const hairlineDividerClass = highContrast
+    ? "border-[#132625]"
+    : "border-[color:var(--pothik-hairline)]";
 
   const handleToggleDoc = (docId: string): void => {
     void triggerLightTick();
@@ -234,7 +547,11 @@ export function PermitDeskPage() {
     try {
       const currentChecklist = useRoomStore.getState().checklist;
       const missingDocs = result.documents.filter(
-        (doc) => !Object.prototype.hasOwnProperty.call(currentChecklist, buildCrewChecklistKey(doc.id))
+        (doc) =>
+          !Object.prototype.hasOwnProperty.call(
+            currentChecklist,
+            buildCrewChecklistKey(doc.id)
+          )
       );
 
       if (missingDocs.length === 0) {
@@ -287,13 +604,20 @@ export function PermitDeskPage() {
         ? "No permit fee"
         : `${formatDisplayMoney(result.estimated_fee_per_person_inr, displayCurrency)} / person`;
 
+  const leadTimeHint =
+    result.closed_weekdays.length > 0
+      ? `Closed: ${result.closed_weekdays.join(", ")}`
+      : zoneMeta && result.minimum_lead_time_hours > 0
+        ? `Cutoff ${zoneMeta.cutoffIst}`
+        : "Minimum before departure";
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 overflow-x-clip">
+    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-6 overflow-x-clip">
       <SectionHeader
         as="h1"
-        eyebrow="04 · Permit & Checkpost Desk"
+        eyebrow="Permit & Checkpost Desk"
         title="Sikkim & Dooars Compliance"
-        subtitle="Check PAP, RAP, forest entry rules, non-Aadhaar ID requirements, and checkpost procedures before departure."
+        subtitle="Verify PAP, RAP, forest entry rules, non-Aadhaar ID requirements, closure schedules, and border handoff steps before departure."
         action={
           <div className="flex flex-wrap items-center gap-2">
             {showOfflineBadge ? (
@@ -313,16 +637,17 @@ export function PermitDeskPage() {
         }
       />
 
-      <EditorialCard
-        tone="canvas"
-        padding="md"
+      <section
         aria-label="Permit screening controls"
-        className="space-y-5"
+        className={cn(
+          surfaceCardClass,
+          "min-w-0 space-y-5 p-4 sm:p-5 print-hidden"
+        )}
       >
-        <div className="space-y-2.5">
+        <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-mono text-xs font-medium uppercase tracking-wider text-[#3B5250]">
-              Select Corridor or Protected Zone
+              Corridor or Protected Zone
             </p>
             {isChecking ? (
               <span className="font-mono text-xs text-[#3B5250]">
@@ -332,7 +657,7 @@ export function PermitDeskPage() {
           </div>
 
           <div
-            className="flex flex-wrap gap-2"
+            className="flex min-w-0 max-w-full flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
             role="group"
             aria-label="Quick permit zone selector"
           >
@@ -348,19 +673,24 @@ export function PermitDeskPage() {
                     setDestination(zone.destination);
                   }}
                   className={cn(
-                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm",
+                    "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm",
+                    !trailMode && "transition-colors duration-150",
                     active
                       ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                      : "border-[#132625]/15 bg-[#F1ECE1] text-[#132625] hover:border-[#132625]/30"
+                      : highContrast
+                        ? "border-[#132625] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                        : "border-[color:var(--pothik-hairline)] bg-[#F1ECE1] text-[#132625] hover:border-[color:var(--pothik-hairline-strong)]"
                   )}
                 >
                   <span>{zone.label}</span>
                   <span
                     className={cn(
-                      "rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide",
+                      "rounded-full px-1.5 py-0.5 font-mono-num text-[10px] font-medium uppercase tracking-wide",
                       active
-                        ? "bg-[#FBF9F4]/18 text-[#FBF9F4]"
-                        : "bg-[#FBF9F4] text-[#3B5250]"
+                        ? "bg-[#FBF9F4]/20 text-[#FBF9F4]"
+                        : highContrast
+                          ? "border border-[#132625] bg-[#FFFFFF] text-[#132625]"
+                          : "bg-[#FFFFFF] text-[#3B5250]"
                     )}
                   >
                     {zone.tag}
@@ -370,7 +700,7 @@ export function PermitDeskPage() {
             })}
           </div>
 
-          <div className="pt-1">
+          <div className="pt-0.5">
             <label
               htmlFor="permit-destination-input"
               className="mb-1.5 block text-xs font-medium text-[#3B5250]"
@@ -384,12 +714,22 @@ export function PermitDeskPage() {
               onChange={(event) => setDestination(event.target.value)}
               placeholder="e.g., Tsomgo Lake, Yumthang, Tinchuley"
               maxLength={80}
-              className="min-h-[44px] w-full rounded-lg border border-[#132625]/18 bg-[#FFFFFF] px-3 py-2 text-sm text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1B5E3F]"
+              className={cn(
+                "min-h-[44px] w-full rounded-xl border bg-[#FFFFFF] px-3.5 py-2 text-base text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1B5E3F] sm:text-sm",
+                highContrast
+                  ? "border-[#132625]"
+                  : "border-[color:var(--pothik-hairline)]"
+              )}
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 border-t border-[#132625]/10 pt-4 md:grid-cols-2">
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-4 border-t pt-4 md:grid-cols-2",
+            hairlineDividerClass
+          )}
+        >
           <div className="space-y-2">
             <span className="block text-xs font-medium text-[#3B5250]">
               Traveler Nationality
@@ -397,7 +737,10 @@ export function PermitDeskPage() {
             <div
               role="radiogroup"
               aria-label="Traveler nationality"
-              className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+              className={cn(
+                "grid grid-cols-1 gap-1 p-1 sm:grid-cols-3",
+                insetStripClass
+              )}
             >
               {NATIONALITY_OPTIONS.map((option) => {
                 const active = nationality === option.value;
@@ -412,10 +755,11 @@ export function PermitDeskPage() {
                       setNationality(option.value);
                     }}
                     className={cn(
-                      "min-h-[44px] rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                      "min-h-[44px] rounded-lg px-2.5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                      !trailMode && "transition-colors duration-150",
                       active
-                        ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                        : "border-[#132625]/15 bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                        ? "bg-[#1B5E3F] text-[#FBF9F4]"
+                        : "bg-transparent text-[#132625] hover:bg-[#FFFFFF]"
                     )}
                   >
                     {option.label}
@@ -432,7 +776,7 @@ export function PermitDeskPage() {
             <div
               role="radiogroup"
               aria-label="Submission lead time"
-              className="grid grid-cols-4 gap-2"
+              className={cn("grid grid-cols-4 gap-1 p-1", insetStripClass)}
             >
               {LEAD_TIME_OPTIONS.map((option) => {
                 const active = leadTimeHours === option.value;
@@ -447,10 +791,11 @@ export function PermitDeskPage() {
                       setLeadTimeHours(option.value);
                     }}
                     className={cn(
-                      "min-h-[44px] rounded-lg border px-2 py-2 font-mono-num text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                      "min-h-[44px] rounded-lg px-2 py-2 font-mono-num text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                      !trailMode && "transition-colors duration-150",
                       active
-                        ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                        : "border-[#132625]/15 bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                        ? "bg-[#1B5E3F] text-[#FBF9F4]"
+                        : "bg-transparent text-[#132625] hover:bg-[#FFFFFF]"
                     )}
                   >
                     {option.label}
@@ -461,7 +806,12 @@ export function PermitDeskPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 border-t border-[#132625]/10 pt-4 md:grid-cols-2">
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-4 border-t pt-4 md:grid-cols-2",
+            hairlineDividerClass
+          )}
+        >
           <div className="space-y-2">
             <span className="block text-xs font-medium text-[#3B5250]">
               Planned Pass Weekday
@@ -469,7 +819,10 @@ export function PermitDeskPage() {
             <div
               role="radiogroup"
               aria-label="Planned weekday"
-              className="grid grid-cols-4 gap-1.5 sm:grid-cols-7"
+              className={cn(
+                "grid grid-cols-4 gap-1 p-1 sm:grid-cols-7",
+                insetStripClass
+              )}
             >
               {WEEKDAY_OPTIONS.map((day) => {
                 const active = travelWeekday === day;
@@ -484,10 +837,11 @@ export function PermitDeskPage() {
                       setTravelWeekday(day);
                     }}
                     className={cn(
-                      "min-h-[44px] rounded-lg border px-2 py-2 font-mono text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                      "min-h-[44px] rounded-lg px-1.5 py-2 font-mono-num text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                      !trailMode && "transition-colors duration-150",
                       active
-                        ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                        : "border-[#132625]/15 bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                        ? "bg-[#1B5E3F] text-[#FBF9F4]"
+                        : "bg-transparent text-[#132625] hover:bg-[#FFFFFF]"
                     )}
                   >
                     {day}
@@ -502,13 +856,21 @@ export function PermitDeskPage() {
               <span className="block text-xs font-medium text-[#3B5250]">
                 Travelers
               </span>
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-[#132625]/15 bg-[#FFFFFF] p-1">
+              <div
+                className={cn(
+                  "flex min-h-[52px] items-center justify-between gap-2 p-1",
+                  insetStripClass
+                )}
+              >
                 <button
                   type="button"
                   aria-label="Decrease travelers"
                   onClick={() => handleStepTravelers(-1)}
                   disabled={travelers <= 1}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#1B5E3F]"
+                  className={cn(
+                    "inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] hover:bg-[#FFFFFF] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#1B5E3F]",
+                    !trailMode && "transition-colors duration-150"
+                  )}
                 >
                   <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -525,7 +887,10 @@ export function PermitDeskPage() {
                   aria-label="Increase travelers"
                   onClick={() => handleStepTravelers(1)}
                   disabled={travelers >= 20}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#1B5E3F]"
+                  className={cn(
+                    "inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] hover:bg-[#FFFFFF] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#1B5E3F]",
+                    !trailMode && "transition-colors duration-150"
+                  )}
                 >
                   <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -545,14 +910,19 @@ export function PermitDeskPage() {
                   setIncludesChildUnder5((prev) => !prev);
                 }}
                 className={cn(
-                  "flex min-h-[54px] w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                  "flex min-h-[52px] w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                  !trailMode && "transition-colors duration-150",
                   includesChildUnder5
-                    ? "border-[#B83227]/45 bg-[#B83227]/[0.08] text-[#B83227]"
-                    : "border-[#132625]/15 bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                    ? highContrast
+                      ? "border-2 border-[#B83227] bg-[#FFFFFF] text-[#B83227]"
+                      : "border-[#B83227]/45 bg-[#B83227]/[0.08] text-[#B83227]"
+                    : highContrast
+                      ? "border-[#132625] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                      : "border-[color:var(--pothik-hairline)] bg-[#F1ECE1]/75 text-[#132625] hover:bg-[#F1ECE1]"
                 )}
               >
                 <span>Child Under 5</span>
-                <span className="font-mono text-[11px] uppercase">
+                <span className="font-mono-num text-[11px] font-semibold uppercase">
                   {includesChildUnder5 ? "Yes" : "No"}
                 </span>
               </button>
@@ -560,7 +930,7 @@ export function PermitDeskPage() {
           </div>
         </div>
 
-        <div className="space-y-2 border-t border-[#132625]/10 pt-4">
+        <div className={cn("space-y-2 border-t pt-4", hairlineDividerClass)}>
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[#3B5250]">
               Travel Month
@@ -572,7 +942,10 @@ export function PermitDeskPage() {
           <div
             role="radiogroup"
             aria-label="Travel month"
-            className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-12"
+            className={cn(
+              "grid grid-cols-4 gap-1 p-1 sm:grid-cols-6 md:grid-cols-12",
+              insetStripClass
+            )}
           >
             {MONTH_OPTIONS.map((month) => {
               const active = travelMonth === month.value;
@@ -588,10 +961,11 @@ export function PermitDeskPage() {
                     setTravelMonth(month.value);
                   }}
                   className={cn(
-                    "min-h-[44px] rounded-lg border px-1.5 py-2 font-mono text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                    "min-h-[44px] rounded-lg px-1.5 py-2 font-mono-num text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                    !trailMode && "transition-colors duration-150",
                     active
-                      ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                      : "border-[#132625]/15 bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                      ? "bg-[#1B5E3F] text-[#FBF9F4]"
+                      : "bg-transparent text-[#132625] hover:bg-[#FFFFFF]"
                   )}
                 >
                   {month.shortLabel}
@@ -600,24 +974,26 @@ export function PermitDeskPage() {
             })}
           </div>
         </div>
-      </EditorialCard>
+      </section>
 
-      <EditorialCard
-        tone="canvas"
-        padding="md"
-        data-testid="permit-verdict-card"
+      <EditorialSpotlightCard
+        as="section"
+        tone={spotlightTone}
+        dataTestId="permit-verdict-card"
         data-permit-status={result.status}
-        className="space-y-4"
+        ariaLabel="Active permit compliance verdict"
+        paddingClassName="p-5 sm:p-6"
+        className="space-y-5 print:border-[#132625]"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-mono text-xs uppercase tracking-wider text-[#3B5250]">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <p className="font-mono text-xs font-medium uppercase tracking-wider text-[#3B5250]">
               Compliance Verdict
             </p>
-            <h2 className="font-serif text-xl font-semibold text-[#132625] sm:text-2xl">
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-[#132625] sm:text-[1.75rem]">
               {result.zone_name}
             </h2>
-            <p className="text-sm leading-relaxed text-[#3B5250]">
+            <p className="max-w-3xl text-sm leading-relaxed text-[#3B5250]">
               {result.summary_note}
             </p>
           </div>
@@ -645,49 +1021,119 @@ export function PermitDeskPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 border-t border-[#132625]/10 pt-4 sm:grid-cols-3">
-          <MonoMetric
-            label="Permit Type"
-            value={result.permit_code}
-            hint={result.permit_label}
-            tone={
-              result.status === "no_permit"
-                ? "verified"
-                : result.status === "permit_required"
-                  ? "advisory"
-                  : "alert"
-            }
-            size="md"
-          />
-          <MonoMetric
-            label="Lead Time"
-            value={`${result.minimum_lead_time_hours}h`}
-            hint={
-              result.closed_weekdays.length > 0
-                ? `Closed: ${result.closed_weekdays.join(", ")}`
-                : "Minimum before departure"
-            }
-            size="md"
-          />
-          <MonoMetric
-            label="Est. Fees"
-            value={formatDisplayMoney(
-              result.estimated_total_fee_inr,
-              displayCurrency
+        <div
+          className={cn(
+            "space-y-4 p-4 print:border-[#132625] print:bg-[#FFFFFF]",
+            highContrast
+              ? "rounded-xl border border-[#132625] bg-[#FFFFFF]"
+              : "rounded-xl border border-[color:var(--pothik-hairline)] bg-[#F1ECE1]/85"
+          )}
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <MonoMetric
+              label="Permit Type"
+              value={result.permit_code}
+              hint={result.permit_label}
+              tone={
+                result.status === "no_permit"
+                  ? "verified"
+                  : result.status === "permit_required"
+                    ? "advisory"
+                    : "alert"
+              }
+              size="md"
+            />
+            <MonoMetric
+              label="Processing Lead Time"
+              value={`${result.minimum_lead_time_hours}h`}
+              hint={leadTimeHint}
+              size="md"
+            />
+            <MonoMetric
+              label="Est. Fees"
+              value={formatDisplayMoney(
+                result.estimated_total_fee_inr,
+                displayCurrency
+              )}
+              hint={feeHint}
+              size="md"
+            />
+          </div>
+
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-3 border-t pt-3.5 sm:grid-cols-3",
+              hairlineDividerClass
             )}
-            hint={feeHint}
-            size="md"
-          />
+          >
+            <div className="flex items-start gap-2.5">
+              <Mountain
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#3B5250]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <span className="block text-[11px] font-medium uppercase tracking-wide text-[#3B5250]">
+                  Max Elevation
+                </span>
+                <span className="font-mono-num text-sm font-semibold text-[#132625]">
+                  {elevationLabel}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2.5">
+              <MapPin
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#3B5250]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <span className="block text-[11px] font-medium uppercase tracking-wide text-[#3B5250]">
+                  Primary Checkpoint
+                </span>
+                <span className="text-sm font-semibold text-[#132625]">
+                  {checkpointHub}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2.5">
+              <ClipboardCheck
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#3B5250]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <span className="block text-[11px] font-medium uppercase tracking-wide text-[#3B5250]">
+                  Document Progress
+                </span>
+                <span className="font-mono-num text-sm font-semibold text-[#132625]">
+                  {`${readyCount}/${result.documents.length} checked`}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#132625]/10 pt-3 text-xs text-[#3B5250]">
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2 border-t pt-3 text-xs text-[#3B5250]",
+            hairlineDividerClass
+          )}
+        >
           <span className="font-medium text-[#132625]">Filing Channel:</span>
           <span>{result.issuing_authority}</span>
         </div>
 
         {!hasAadhaarTrapAlert &&
         (result.accepted_ids.length > 0 || result.rejected_ids.length > 0) ? (
-          <div className="flex flex-wrap items-center gap-2 border-t border-[#132625]/10 pt-3">
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-2 border-t pt-3",
+              hairlineDividerClass
+            )}
+          >
             <span className="text-xs font-medium text-[#3B5250]">
               Accepted IDs:
             </span>
@@ -705,15 +1151,22 @@ export function PermitDeskPage() {
         ) : null}
 
         {result.wb_sk_handoff_note ? (
-          <EditorialCard tone="muga" padding="sm">
+          <div
+            className={cn(
+              "rounded-r-xl border bg-[#FFFFFF] p-3.5 print:border-[#132625]",
+              highContrast
+                ? "border-[#132625] border-l-[4px] border-l-[#C97A1B]"
+                : "border-[color:var(--pothik-hairline)] border-l-[3px] border-l-[#C97A1B]"
+            )}
+          >
             <div className="flex items-start gap-2.5">
               <Repeat
                 className="mt-0.5 h-4 w-4 shrink-0 text-[#9A5B10]"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <div className="space-y-0.5">
-                <p className="font-serif text-sm font-semibold text-[#132625]">
+              <div className="min-w-0 space-y-0.5">
+                <p className="font-display text-sm font-semibold text-[#132625]">
                   WB-to-SK Border Cab Handoff
                 </p>
                 <p className="text-xs leading-relaxed text-[#3B5250]">
@@ -721,9 +1174,9 @@ export function PermitDeskPage() {
                 </p>
               </div>
             </div>
-          </EditorialCard>
+          </div>
         ) : null}
-      </EditorialCard>
+      </EditorialSpotlightCard>
 
       {result.alerts.length > 0 ? (
         <section
@@ -737,7 +1190,7 @@ export function PermitDeskPage() {
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            <h2 className="font-serif text-lg font-semibold text-[#132625]">
+            <h2 className="font-display text-lg font-semibold text-[#132625]">
               Compliance Traps & Closure Alerts
             </h2>
           </div>
@@ -745,19 +1198,50 @@ export function PermitDeskPage() {
           <div className="space-y-3">
             {result.alerts.map((alert) => {
               const isHardAlert = alert.severity === "alert";
+              const isAadhaarTrap = alert.code === "aadhaar_rejected";
+              const useVermilionRail = isHardAlert || isAadhaarTrap;
+
               return (
-                <EditorialCard
+                <article
                   key={alert.code}
-                  as="article"
-                  tone={isHardAlert ? "vermilion" : "muga"}
-                  padding="sm"
                   data-alert-code={alert.code}
+                  role={useVermilionRail ? "alert" : undefined}
+                  className={cn(
+                    "rounded-r-2xl border p-4 sm:p-5 print:break-inside-avoid print:border-[#132625] print:bg-[#FFFFFF]",
+                    highContrast
+                      ? "border-2 border-[#132625] bg-[#FFFFFF]"
+                      : useVermilionRail
+                        ? "border-[color:var(--pothik-hairline)] bg-[#FFFFFF]"
+                        : "border-[color:var(--pothik-hairline)] bg-[#F1ECE1]/70",
+                    useVermilionRail
+                      ? highContrast
+                        ? "border-l-[4px] border-l-[#B83227]"
+                        : "border-l-[3px] border-l-[#B83227]"
+                      : highContrast
+                        ? "border-l-[4px] border-l-[#C97A1B]"
+                        : "border-l-[3px] border-l-[#C97A1B]"
+                  )}
                 >
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <h3 className="font-serif text-base font-semibold text-[#132625]">
-                        {alert.title}
-                      </h3>
+                      <div className="flex min-w-0 items-center gap-2">
+                        {useVermilionRail ? (
+                          <ShieldAlert
+                            className="h-4 w-4 shrink-0 text-[#B83227]"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <AlertTriangle
+                            className="h-4 w-4 shrink-0 text-[#9A5B10]"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <h3 className="font-display text-base font-semibold text-[#132625]">
+                          {alert.title}
+                        </h3>
+                      </div>
                       <StatusBadge
                         tone={isHardAlert ? "alert" : "advisory"}
                         size="sm"
@@ -765,6 +1249,7 @@ export function PermitDeskPage() {
                         {isHardAlert ? "Action Required" : "ID Trap"}
                       </StatusBadge>
                     </div>
+
                     <p className="text-sm leading-relaxed text-[#132625]">
                       {alert.message}
                     </p>
@@ -772,10 +1257,17 @@ export function PermitDeskPage() {
                       {alert.action_tip}
                     </p>
 
-                    {alert.code === "aadhaar_rejected" ? (
-                      <div className="grid grid-cols-1 gap-3 border-t border-[#132625]/12 pt-2.5 sm:grid-cols-2">
+                    {isAadhaarTrap ? (
+                      <div
+                        className={cn(
+                          "grid grid-cols-1 gap-3 border-t p-3 sm:grid-cols-2",
+                          highContrast
+                            ? "mt-1 rounded-xl border border-[#132625] bg-[#FFFFFF]"
+                            : "mt-1 rounded-xl border border-[color:var(--pothik-hairline)] bg-[#F1ECE1]/70"
+                        )}
+                      >
                         <div className="space-y-1.5">
-                          <p className="flex items-center gap-1.5 text-xs font-medium text-[#1B5E3F]">
+                          <p className="flex items-center gap-1.5 text-xs font-semibold text-[#1B5E3F]">
                             <CheckCircle2
                               className="h-3.5 w-3.5 shrink-0"
                               strokeWidth={1.75}
@@ -797,7 +1289,7 @@ export function PermitDeskPage() {
                         </div>
 
                         <div className="space-y-1.5">
-                          <p className="flex items-center gap-1.5 text-xs font-medium text-[#B83227]">
+                          <p className="flex items-center gap-1.5 text-xs font-semibold text-[#B83227]">
                             <XCircle
                               className="h-3.5 w-3.5 shrink-0"
                               strokeWidth={1.75}
@@ -820,7 +1312,7 @@ export function PermitDeskPage() {
                       </div>
                     ) : null}
                   </div>
-                </EditorialCard>
+                </article>
               );
             })}
           </div>
@@ -828,15 +1320,17 @@ export function PermitDeskPage() {
       ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <EditorialCard
-          tone="parchment"
-          padding="md"
+        <section
           data-testid="permit-documents-checklist"
-          className="space-y-4 lg:col-span-6"
+          aria-label="Document readiness checklist"
+          className={cn(
+            paperCardClass,
+            "space-y-4 p-4 sm:p-5 lg:col-span-6 print:border-[#132625] print:bg-[#FFFFFF]"
+          )}
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="font-serif text-lg font-semibold text-[#132625]">
+            <div className="min-w-0">
+              <h2 className="font-display text-lg font-semibold text-[#132625]">
                 Document Readiness Checklist
               </h2>
               <p className="text-xs text-[#3B5250]">
@@ -858,12 +1352,17 @@ export function PermitDeskPage() {
           </div>
 
           {result.documents.length === 0 ? (
-            <p className="rounded-lg border border-[#132625]/12 bg-[#FBF9F4] p-3 text-xs leading-relaxed text-[#3B5250]">
+            <p
+              className={cn(
+                "rounded-xl border bg-[#FFFFFF] p-3.5 text-xs leading-relaxed text-[#3B5250]",
+                hairlineDividerClass
+              )}
+            >
               No permit filing checklist is available because entry is restricted
               for the selected traveler category. Review the alert guidance above.
             </p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-2.5">
               {result.documents.map((doc) => {
                 const isChecked = Boolean(checkedDocs[doc.id]);
                 const copyText = `${doc.copies_per_person} ${doc.copies_per_person === 1 ? "copy" : "copies"} / person`;
@@ -875,19 +1374,27 @@ export function PermitDeskPage() {
                       aria-checked={isChecked}
                       onClick={() => handleToggleDoc(doc.id)}
                       className={cn(
-                        "flex min-h-[44px] w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                        "flex min-h-[48px] w-full items-start gap-3 rounded-xl border p-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                        !trailMode && "transition-colors duration-150",
                         isChecked
-                          ? "border-[#1B5E3F]/35 bg-[#1B5E3F]/[0.07]"
-                          : "border-[#132625]/12 bg-[#FBF9F4] hover:border-[#132625]/25"
+                          ? highContrast
+                            ? "border-2 border-[#1B5E3F] bg-[#FFFFFF]"
+                            : "border-[#1B5E3F]/40 bg-[#1B5E3F]/[0.06]"
+                          : highContrast
+                            ? "border-[#132625] bg-[#FFFFFF] hover:bg-[#F1ECE1]"
+                            : "border-[color:var(--pothik-hairline)] bg-[#FFFFFF] hover:border-[color:var(--pothik-hairline-strong)]"
                       )}
                     >
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors",
+                          "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border",
+                          !trailMode && "transition-colors duration-150",
                           isChecked
                             ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                            : "border-[#132625]/30 bg-[#FFFFFF]"
+                            : highContrast
+                              ? "border-[#132625] bg-[#FFFFFF]"
+                              : "border-[#132625]/30 bg-[#FFFFFF]"
                         )}
                       >
                         {isChecked ? (
@@ -895,7 +1402,7 @@ export function PermitDeskPage() {
                         ) : null}
                       </span>
 
-                      <span className="min-w-0 flex-1 space-y-1">
+                      <span className="min-w-0 flex-1 space-y-1.5">
                         <span className="flex flex-wrap items-center gap-2">
                           <span
                             className={cn(
@@ -913,8 +1420,17 @@ export function PermitDeskPage() {
                             </StatusBadge>
                           ) : null}
                         </span>
-                        <span className="block font-mono-num text-xs text-[#3B5250]">
-                          {copyText}
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={cn(
+                              "inline-flex items-center rounded-full border px-2 py-0.5 font-mono-num text-[11px] font-medium text-[#3B5250]",
+                              highContrast
+                                ? "border-[#132625] bg-[#FFFFFF] text-[#132625]"
+                                : "border-[color:var(--pothik-hairline)] bg-[#F1ECE1]"
+                            )}
+                          >
+                            {copyText}
+                          </span>
                         </span>
                         <span className="block text-xs leading-relaxed text-[#3B5250]">
                           {doc.note}
@@ -928,9 +1444,14 @@ export function PermitDeskPage() {
           )}
 
           {roomCode && result.documents.length > 0 ? (
-            <div className="flex flex-col gap-2 border-t border-[#132625]/12 pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <div
+              className={cn(
+                "flex flex-col gap-3 border-t pt-3.5 sm:flex-row sm:items-center sm:justify-between print-hidden",
+                hairlineDividerClass
+              )}
+            >
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#132625]">
+                <p className="font-mono text-xs font-medium text-[#132625]">
                   {`Active Crew Room: ${roomCode}`}
                 </p>
                 {crewPushStatus ? (
@@ -960,22 +1481,24 @@ export function PermitDeskPage() {
               </ActionButton>
             </div>
           ) : null}
-        </EditorialCard>
+        </section>
 
-        <EditorialCard
-          tone="canvas"
-          padding="md"
+        <section
           data-testid="checkpost-steps-list"
-          className="space-y-4 lg:col-span-6"
+          aria-label="Checkpost and border steps"
+          className={cn(
+            surfaceCardClass,
+            "space-y-4 p-4 sm:p-5 lg:col-span-6 print:border-[#132625] print:shadow-none"
+          )}
         >
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2.5">
             <MapPin
               className="mt-0.5 h-4 w-4 shrink-0 text-[#1B5E3F]"
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            <div>
-              <h2 className="font-serif text-lg font-semibold text-[#132625]">
+            <div className="min-w-0">
+              <h2 className="font-display text-lg font-semibold text-[#132625]">
                 Checkpost & Border Steps
               </h2>
               <p className="text-xs text-[#3B5250]">
@@ -991,18 +1514,23 @@ export function PermitDeskPage() {
                 <li
                   key={`${step.order}-${step.checkpoint_name}`}
                   className={cn(
-                    "flex gap-3 py-3",
-                    !isLast && "border-b border-[#132625]/10"
+                    "flex gap-3 py-3.5",
+                    !isLast && cn("border-b", hairlineDividerClass)
                   )}
                 >
                   <span
                     aria-hidden="true"
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#1B5E3F]/30 bg-[#1B5E3F]/10 font-mono-num text-xs font-semibold text-[#1B5E3F]"
+                    className={cn(
+                      "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono-num text-xs font-semibold text-[#1B5E3F]",
+                      highContrast
+                        ? "border-[#1B5E3F] bg-[#FFFFFF]"
+                        : "border-[#1B5E3F]/30 bg-[#1B5E3F]/[0.08]"
+                    )}
                   >
                     {step.order}
                   </span>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="font-serif text-sm font-semibold text-[#132625] sm:text-base">
+                    <h3 className="font-display text-sm font-semibold text-[#132625] sm:text-base">
                       {step.checkpoint_name}
                     </h3>
                     <p className="font-mono text-xs text-[#3B5250]">
@@ -1016,8 +1544,322 @@ export function PermitDeskPage() {
               );
             })}
           </ol>
-        </EditorialCard>
+        </section>
       </div>
+
+      <section
+        data-testid="permit-closure-calendar"
+        aria-label="Weekly and seasonal closure calendar"
+        className={cn(
+          surfaceCardClass,
+          "space-y-5 p-4 sm:p-5 print:border-[#132625] print:shadow-none"
+        )}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <Calendar
+              className="mt-0.5 h-4 w-4 shrink-0 text-[#1B5E3F]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <h2 className="font-display text-lg font-semibold text-[#132625]">
+                Weekly & Seasonal Closure Calendar
+              </h2>
+              <p className="text-xs text-[#3B5250]">
+                {`Operating rhythm for ${result.zone_name}. Highlighted borders mark your selected day and month.`}
+              </p>
+            </div>
+          </div>
+
+          <div
+            className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-[#3B5250]"
+            aria-label="Calendar legend"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-[#1B5E3F]"
+              />
+              Open
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-[#9A5B10]"
+              />
+              Weather / Partial
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-[#B83227]"
+              />
+              Closed
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#3B5250]">
+            Weekly Checkpost Schedule
+          </p>
+          <ul
+            aria-label="Weekly operating schedule"
+            className="grid grid-cols-4 gap-1.5 sm:grid-cols-7 sm:gap-2"
+          >
+            {WEEKDAY_OPTIONS.map((day) => {
+              const fullName = WEEKDAY_FULL_MAP[day];
+              const isClosed = result.closed_weekdays.includes(fullName);
+              const isSelected = travelWeekday === day;
+              return (
+                <li
+                  key={day}
+                  aria-label={`${fullName}: ${isClosed ? "Closed" : "Open"}${isSelected ? ", selected day" : ""}`}
+                  className={cn(
+                    "rounded-xl border px-2 py-2.5 text-center",
+                    isClosed
+                      ? highContrast
+                        ? "border-2 border-[#B83227] bg-[#FFFFFF]"
+                        : "border-[#B83227]/30 bg-[#B83227]/[0.07]"
+                      : highContrast
+                        ? "border-[#132625] bg-[#FFFFFF]"
+                        : "border-[color:var(--pothik-hairline)] bg-[#F1ECE1]/50",
+                    isSelected && "ring-1 ring-[#132625] border-[#132625]"
+                  )}
+                >
+                  <span className="block font-mono-num text-xs font-semibold text-[#132625]">
+                    {day}
+                  </span>
+                  <span
+                    className={cn(
+                      "mt-0.5 block text-[11px] font-medium",
+                      isClosed ? "text-[#B83227]" : "text-[#1B5E3F]"
+                    )}
+                  >
+                    {isClosed ? "Closed" : "Open"}
+                  </span>
+                  {isSelected ? (
+                    <span
+                      aria-hidden="true"
+                      className="mx-auto mt-1 block h-0.5 w-6 rounded-full bg-[#132625]"
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div className={cn("space-y-2.5 border-t pt-4", hairlineDividerClass)}>
+          <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#3B5250]">
+            Annual Seasonal Access
+          </p>
+          <ul
+            aria-label="Annual seasonal access calendar"
+            className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 lg:grid-cols-12"
+          >
+            {seasonalMonths.map((month) => {
+              const isSelected = travelMonth === month.value;
+              return (
+                <li
+                  key={month.value}
+                  aria-label={`${month.label}: ${month.tag}${isSelected ? ", selected month" : ""}`}
+                  className={cn(
+                    "rounded-xl border px-1.5 py-2 text-center",
+                    month.status === "closed"
+                      ? highContrast
+                        ? "border-2 border-[#B83227] bg-[#FFFFFF]"
+                        : "border-[#B83227]/30 bg-[#B83227]/[0.07]"
+                      : month.status === "advisory"
+                        ? highContrast
+                          ? "border-2 border-[#9A5B10] bg-[#FFFFFF]"
+                          : "border-[#C97A1B]/30 bg-[#C97A1B]/[0.09]"
+                        : highContrast
+                          ? "border-[#132625] bg-[#FFFFFF]"
+                          : "border-[#1B5E3F]/20 bg-[#1B5E3F]/[0.06]",
+                    isSelected && "ring-1 ring-[#132625] border-[#132625]"
+                  )}
+                >
+                  <span className="block font-mono-num text-xs font-semibold text-[#132625]">
+                    {month.shortLabel}
+                  </span>
+                  <span
+                    className={cn(
+                      "mt-0.5 block text-[10px] font-medium",
+                      month.status === "closed"
+                        ? "text-[#B83227]"
+                        : month.status === "advisory"
+                          ? "text-[#9A5B10]"
+                          : "text-[#1B5E3F]"
+                    )}
+                  >
+                    {month.tag}
+                  </span>
+                  {isSelected ? (
+                    <span
+                      aria-hidden="true"
+                      className="mx-auto mt-1 block h-0.5 w-5 rounded-full bg-[#132625]"
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-[#3B5250]",
+            hairlineDividerClass
+          )}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Clock
+              className="h-3.5 w-3.5 shrink-0 text-[#3B5250]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            {zoneMeta && result.minimum_lead_time_hours > 0 ? (
+              <span className="font-mono-num text-[#132625]">
+                {`Daily filing cutoff: ${zoneMeta.cutoffIst}`}
+              </span>
+            ) : (
+              <span>No advance filing cutoff for this corridor.</span>
+            )}
+          </span>
+          <span>
+            {zoneMeta?.monsoonWindow
+              ? `Monsoon closure window: ${zoneMeta.monsoonWindow}`
+              : "High-altitude passes stay subject to morning police and weather clearance."}
+          </span>
+        </div>
+      </section>
+
+      <section
+        data-testid="border-handoff-cards"
+        aria-label="Rangpo and Melli border handoff cards"
+        className="space-y-3"
+      >
+        <div className="flex items-start gap-2.5">
+          <ArrowLeftRight
+            className="mt-0.5 h-4 w-4 shrink-0 text-[#1B5E3F]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <h2 className="font-display text-lg font-semibold text-[#132625]">
+              Rangpo & Melli State Taxi Handoff
+            </h2>
+            <p className="text-xs text-[#3B5250]">
+              Border gate timing, commercial vehicle rules, and foreign-national
+              ILP counters between West Bengal and Sikkim.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {BORDER_HANDOFF_GATES.map((gate) => {
+            const isActiveGate = Boolean(
+              zoneMeta && zoneMeta.handoffGates.includes(gate.id)
+            );
+            const isPrimaryOnly =
+              isActiveGate && zoneMeta?.handoffGates.length === 1;
+
+            return (
+              <article
+                key={gate.id}
+                className={cn(
+                  surfaceCardClass,
+                  "space-y-4 p-4 sm:p-5 print:break-inside-avoid print:border-[#132625] print:shadow-none",
+                  isActiveGate &&
+                    (isPrimaryOnly
+                      ? "border-l-[3px] border-l-[#1B5E3F]"
+                      : "border-l-[3px] border-l-[#C97A1B]")
+                )}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-display text-lg font-semibold text-[#132625]">
+                      {gate.title}
+                    </h3>
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-[#3B5250]">
+                      {gate.subtitle}
+                    </p>
+                  </div>
+                  <StatusBadge
+                    tone={
+                      isPrimaryOnly
+                        ? "verified"
+                        : isActiveGate
+                          ? "advisory"
+                          : "neutral"
+                    }
+                    size="sm"
+                  >
+                    {isPrimaryOnly
+                      ? "Primary Gate"
+                      : isActiveGate
+                        ? "Active Option"
+                        : "Alternate Gate"}
+                  </StatusBadge>
+                </div>
+
+                <div
+                  className={cn(
+                    "grid grid-cols-2 gap-3 p-3 sm:grid-cols-3",
+                    insetStripClass
+                  )}
+                >
+                  <div className="col-span-2 sm:col-span-1">
+                    <span className="block text-[10px] font-medium uppercase tracking-wide text-[#3B5250]">
+                      Gate Window
+                    </span>
+                    <span className="font-mono-num text-xs font-semibold text-[#132625]">
+                      {gate.windowIst}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-medium uppercase tracking-wide text-[#3B5250]">
+                      Handoff Buffer
+                    </span>
+                    <span className="font-mono-num text-xs font-semibold text-[#132625]">
+                      {gate.bufferLabel}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-medium uppercase tracking-wide text-[#3B5250]">
+                      Vehicle Rule
+                    </span>
+                    <span className="font-mono-num text-xs font-semibold text-[#132625]">
+                      {gate.plateRule}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-2 text-xs leading-relaxed">
+                  <p className="text-[#132625]">
+                    <span className="font-semibold">Serves: </span>
+                    {gate.serves}
+                  </p>
+                  <p className="text-[#3B5250]">{gate.guidance}</p>
+                  <p
+                    className={cn(
+                      "border-t pt-2 text-[#3B5250]",
+                      hairlineDividerClass
+                    )}
+                  >
+                    <span className="font-semibold text-[#132625]">
+                      Foreign / OCI ILP:{" "}
+                    </span>
+                    {gate.ilpNote}
+                  </p>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
