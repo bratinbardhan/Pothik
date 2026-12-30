@@ -20,11 +20,45 @@ interface WindowWithCapacitor extends Window {
 
 type VantaFogFactory = (options: VantaFogOptions) => VantaEffect;
 
+interface VantaRendererLike {
+  forceContextLoss?: () => void;
+  dispose?: () => void;
+  domElement?: HTMLCanvasElement;
+}
+
+interface VantaEffectWithRenderer extends VantaEffect {
+  renderer?: VantaRendererLike | null;
+}
+
 interface WindowWithVantaAndThree extends Window {
   THREE?: unknown;
   VANTA?: {
     FOG?: VantaFogFactory;
   };
+}
+
+type MistState =
+  | "checking"
+  | "ineligible"
+  | "low-battery"
+  | "no-webgl"
+  | "loading"
+  | "no-factory"
+  | "no-canvas"
+  | "mounted"
+  | "error";
+
+function setMistDebugState(
+  el: HTMLDivElement,
+  state: MistState,
+  detail?: string
+): void {
+  el.dataset.mistState = state;
+  if (detail) {
+    el.dataset.mistError = detail.slice(0, 120);
+  } else {
+    delete el.dataset.mistError;
+  }
 }
 
 /**
@@ -47,6 +81,10 @@ function resolveVantaFogFactory(
   vantaMod: unknown,
   win: WindowWithVantaAndThree
 ): VantaFogFactory | null {
+  if (isVantaFogFactory(vantaMod)) {
+    return vantaMod;
+  }
+
   if (vantaMod && typeof vantaMod === "object") {
     const primaryDefault = (vantaMod as { default?: unknown }).default;
     if (isVantaFogFactory(primaryDefault)) {
@@ -97,10 +135,11 @@ function isMediaEligibleForMist(): boolean {
   return window.matchMedia(DESKTOP_FINE_POINTER_QUERY).matches;
 }
 
-function hasWebGlSupport(): boolean {
+function hasWebGl2Support(): boolean {
   try {
     const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    // Three.js 0.188 WebGLRenderer strictly requires WebGL 2 (dropped WebGL 1 in r163).
+    const gl = canvas.getContext("webgl2");
     if (!gl) {
       return false;
     }
@@ -124,7 +163,12 @@ async function isBatteryTooLow(): Promise<boolean> {
   }
   try {
     const battery = await nav.getBattery();
-    return !battery.charging && battery.level < 0.1;
+    return (
+      !battery.charging &&
+      typeof battery.level === "number" &&
+      Number.isFinite(battery.level) &&
+      battery.level < 0.1
+    );
   } catch {
     return false;
   }
@@ -132,8 +176,8 @@ async function isBatteryTooLow(): Promise<boolean> {
 
 /**
  * Lazy desktop-only Vanta.js FOG mist layer for the /plan Himalayan hero.
- * Dynamically imports three and vanta strictly after all safety, viewport,
- * battery, and WebGL guards pass, and destroys the WebGL effect on unmount.
+ * Dynamically imports three first, attaches window.THREE before evaluating vanta,
+ * keeps it attached until unmount teardown, and destroys + releases WebGL context.
  */
 export function HimalayanMistBg() {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -188,50 +232,86 @@ export function HimalayanMistBg() {
     !motionOrTrailDisabled;
 
   useEffect(() => {
-    if (!isEligible || !containerRef.current) {
+    const container = containerRef.current;
+    if (!isEligible || !container) {
       return;
     }
 
     let cancelled = false;
-    let effect: VantaEffect | null = null;
+    let effect: VantaEffectWithRenderer | null = null;
+    let restoreWindowThree: (() => void) | null = null;
+
+    const cleanupEffect = (): void => {
+      const activeEffect = effect;
+      effect = null;
+      const renderer = activeEffect?.renderer ?? null;
+
+      if (activeEffect) {
+        try {
+          activeEffect.destroy();
+        } catch {
+          // Ignore teardown errors if the browser already reclaimed the context.
+        }
+      }
+
+      if (renderer) {
+        try {
+          renderer.forceContextLoss?.();
+          renderer.dispose?.();
+        } catch {
+          // Ignore disposal errors if the context was already lost.
+        }
+      }
+
+      const restore = restoreWindowThree;
+      restoreWindowThree = null;
+      restore?.();
+    };
 
     const mountMist = async (): Promise<void> => {
       try {
+        setMistDebugState(container, "checking");
+
         if (!isMediaEligibleForMist()) {
+          setMistDebugState(container, "ineligible");
           return;
         }
+
         const lowBattery = await isBatteryTooLow();
-        if (cancelled || lowBattery || !containerRef.current) {
+        if (cancelled || containerRef.current !== container) {
           return;
         }
-        if (!hasWebGlSupport()) {
+        if (lowBattery) {
+          setMistDebugState(container, "low-battery");
           return;
         }
-
-        const [threeMod, vantaMod] = await Promise.all([
-          import("three"),
-          import("vanta/dist/vanta.fog.min"),
-        ]);
-
-        if (cancelled || !containerRef.current || !isMediaEligibleForMist()) {
+        if (!hasWebGl2Support()) {
+          setMistDebugState(container, "no-webgl");
           return;
         }
 
-        const win = window as WindowWithVantaAndThree;
-        const createFogEffect = resolveVantaFogFactory(vantaMod, win);
-        if (!createFogEffect) {
+        setMistDebugState(container, "loading");
+
+        // Load Three.js before Vanta so window.THREE is populated both during
+        // Vanta's top-level module evaluation and throughout the mounted lifecycle.
+        const threeMod = await import("three");
+        if (
+          cancelled ||
+          containerRef.current !== container ||
+          !isMediaEligibleForMist()
+        ) {
           return;
         }
 
         const compatThree = createCompatThree(threeMod);
+        const win = window as WindowWithVantaAndThree;
         const hadWindowThree = Object.prototype.hasOwnProperty.call(
           win,
           "THREE"
         );
         const prevWindowThree = win.THREE;
         win.THREE = compatThree;
-
-        const restoreWindowThree = (): void => {
+        restoreWindowThree = () => {
           if (win.THREE !== compatThree) {
             return;
           }
@@ -242,28 +322,64 @@ export function HimalayanMistBg() {
           }
         };
 
-        try {
-          effect = createFogEffect({
-            el: containerRef.current,
-            THREE: compatThree,
-            mouseControls: false,
-            touchControls: false,
-            gyroControls: false,
-            minHeight: 200,
-            minWidth: 200,
-            highlightColor: 0xfbf9f4,
-            midtoneColor: 0xf1ece1,
-            lowlightColor: 0x1b5e3f,
-            baseColor: 0x132625,
-            blurFactor: 0.65,
-            speed: 0.45,
-            zoom: 1.0,
-          });
-        } finally {
-          restoreWindowThree();
+        const vantaMod = await import("vanta/dist/vanta.fog.min");
+        if (
+          cancelled ||
+          containerRef.current !== container ||
+          !isMediaEligibleForMist()
+        ) {
+          cleanupEffect();
+          return;
         }
-      } catch {
-        // Abort silently so hero photo and readability scrim remain intact.
+
+        const createFogEffect = resolveVantaFogFactory(vantaMod, win);
+        if (!createFogEffect) {
+          cleanupEffect();
+          setMistDebugState(container, "no-factory");
+          return;
+        }
+
+        const created = createFogEffect({
+          el: container,
+          THREE: compatThree,
+          mouseControls: false,
+          touchControls: false,
+          gyroControls: false,
+          minHeight: 200,
+          minWidth: 200,
+          highlightColor: 0xfbf9f4,
+          midtoneColor: 0xf1ece1,
+          lowlightColor: 0x1b5e3f,
+          baseColor: 0x132625,
+          blurFactor: 0.65,
+          speed: 0.45,
+          zoom: 1.0,
+        }) as VantaEffectWithRenderer;
+
+        if (cancelled || containerRef.current !== container) {
+          effect = created;
+          cleanupEffect();
+          return;
+        }
+
+        effect = created;
+        if (container.querySelector("canvas") !== null) {
+          setMistDebugState(container, "mounted");
+        } else {
+          cleanupEffect();
+          setMistDebugState(container, "no-canvas");
+        }
+      } catch (err: unknown) {
+        cleanupEffect();
+        if (!cancelled && containerRef.current === container) {
+          const detail =
+            err instanceof Error
+              ? `${err.name}: ${err.message}`
+              : typeof err === "string"
+                ? err
+                : "unknown-error";
+          setMistDebugState(container, "error", detail);
+        }
       }
     };
 
@@ -271,12 +387,7 @@ export function HimalayanMistBg() {
 
     return () => {
       cancelled = true;
-      try {
-        effect?.destroy();
-      } catch {
-        // Ignore teardown errors if the browser already reclaimed the context.
-      }
-      effect = null;
+      cleanupEffect();
     };
   }, [isEligible]);
 
@@ -289,7 +400,7 @@ export function HimalayanMistBg() {
       ref={containerRef}
       aria-hidden="true"
       data-testid="himalayan-mist-bg"
-      className="pointer-events-none absolute inset-0 opacity-[0.28] mix-blend-screen print-hidden"
+      className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden opacity-[0.28] mix-blend-screen print-hidden"
     />
   );
 }

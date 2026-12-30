@@ -175,3 +175,4 @@
 | 152 | 01:25 | V3.1 Subphase 6B: motion audit via design-motion-principles | Fixed motion hook, CSS layers, SVG/JS transitions across 12 files | Preserves frozen maps, SurvivalMode, tests, Gate 4, 120KB budget |
 | 153 | 01:35 | V3.1 Subphase 6C: WCAG, responsive, Sunlight & Elderly craft audit | Fixed CSS modes, placeholders, targets, focus, FareBenchmark grid in 23 files | Zero frozen/entry/test edits; preserves Gate 1/4, 293 tests, AA contrast |
 | 154 | 02:41 | V3.1 Pre-7C polish: Vanta interop, ScrollTrigger refresh, /live h1 | Patched HimalayanMistBg adapter, LiveCockpitPage sr-only separator, useEditorialScroll refresh | Fixes Vite 8 UMD factory, parallax bounds, screen-reader route; Gate 1 unchanged |
+| 155 | 03:02 | V3.1 final pre-7C fix: HimalayanMistBg Vanta mount and cleanup | Ordered three->window.THREE->vanta load, unmount restore, forceContextLoss, mist diagnostics | Fixes premature global restore and leak; zero Gate 1/test/frozen edits |
