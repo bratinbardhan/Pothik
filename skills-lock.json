@@ -1,0 +1,47 @@
+{
+  "skills": {
+    "3d-website-builder": {
+      "commit": "325d8ba22464cd21de405968d17f7bf1e4ab22ac",
+      "computedHash": "72fd12a4b78964b74f17dfa8969b93750392f1c19c6335b5004df3090bfafc81",
+      "skillPath": "plugins/motionsites-web-builder/skills/3d-website-builder/SKILL.md",
+      "source": "Motionsites-AI/claude-skill",
+      "sourceType": "github"
+    },
+    "cinematic-scroll-websites": {
+      "commit": "325d8ba22464cd21de405968d17f7bf1e4ab22ac",
+      "computedHash": "bc0684e55cb8837117fddf4e4de8b590b6debaa0f0771672c5d729d063f896fa",
+      "skillPath": "plugins/motionsites-web-builder/skills/cinematic-scroll-websites/SKILL.md",
+      "source": "Motionsites-AI/claude-skill",
+      "sourceType": "github"
+    },
+    "design-motion-principles": {
+      "commit": "4a9ca879f24a361f4dca4174fe2da0f67b5ddee3",
+      "computedHash": "afbcdb7fd0afa5cd5aaa43e4766e7326067f2ee45901e35aef912243259d0735",
+      "skillPath": "skills/design-motion-principles/SKILL.md",
+      "source": "kylezantos/design-motion-principles",
+      "sourceType": "github"
+    },
+    "design-taste-frontend": {
+      "commit": "033b4aa63209158a6a8dd90c8a20bc2e782efbca",
+      "computedHash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "motionsites-web-builder": {
+      "commit": "325d8ba22464cd21de405968d17f7bf1e4ab22ac",
+      "computedHash": "62f9e38fa52147d2540de21f201addeac1b4f1bbd41879f0e60c1436de5448c7",
+      "skillPath": "plugins/motionsites-web-builder/skills/motionsites-web-builder/SKILL.md",
+      "source": "Motionsites-AI/claude-skill",
+      "sourceType": "github"
+    },
+    "unslop-ui": {
+      "commit": "073666a5afcfdf64d9ad890cbc4ed2d7681a3594",
+      "computedHash": "ec2ce148c8cc7a3c789e9e7974fab2e4461ccb44cb6134916cbaaaaa485f6b19",
+      "skillPath": "skills/unslop-ui/SKILL.md",
+      "source": "felipebasurto/unslop-ui",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

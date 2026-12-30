@@ -12,6 +12,7 @@ import { triggerLightTick, triggerSuccessPulse } from "@/design-system/haptics";
 import { MonoMetric } from "@/design-system/MonoMetric";
 import { SectionHeader } from "@/design-system/SectionHeader";
 import { StatusBadge } from "@/design-system/StatusBadge";
+import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { useRoomStore } from "@/store/useRoomStore";
 import { useTripStore } from "@/store/useTripStore";
 import {
@@ -66,6 +67,19 @@ export function HillUtilitiesPanel() {
   const travelMonth = useTripStore((state) => state.travelMonth);
   const profile = useTripStore((state) => state.profile);
   const roomCode = useRoomStore((state) => state.roomCode);
+  const highContrast = usePreferencesStore((state) => state.highContrast);
+
+  const plateClass = highContrast
+    ? "rounded-xl border border-[#132625] bg-[#FFFFFF]"
+    : "rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/65";
+
+  const dividerClass = highContrast
+    ? "border-[#132625]"
+    : "border-[color:var(--pothik-hairline)]";
+
+  const fieldClass = highContrast
+    ? "min-h-[44px] w-full rounded-xl border border-[#132625] bg-[#FFFFFF] px-3 text-base text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
+    : "min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] px-3 text-base text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm";
 
   const layeringPlan = useMemo(
     () =>
@@ -287,7 +301,7 @@ export function HillUtilitiesPanel() {
           }
         />
 
-        <div className="grid grid-cols-1 gap-3 rounded-lg border border-[#132625]/12 bg-[#F1ECE1]/70 p-3.5 sm:grid-cols-3">
+        <div className={cn("grid grid-cols-1 gap-3 p-3.5 sm:grid-cols-3", plateClass)}>
           <MonoMetric
             label="Approx. Elevation"
             value={layeringPlan.elevationM.toLocaleString("en-IN")}
@@ -326,7 +340,12 @@ export function HillUtilitiesPanel() {
           {layeringPlan.essentials.map((item) => (
             <li
               key={item}
-              className="flex items-start gap-2 rounded-lg border border-[#132625]/12 bg-[#FBF9F4] px-3 py-2 text-xs leading-relaxed text-[#132625]"
+              className={cn(
+                "flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs leading-relaxed text-[#132625]",
+                highContrast
+                  ? "border-[#132625] bg-[#FFFFFF]"
+                  : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/55"
+              )}
             >
               <CheckCircle2
                 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
@@ -339,7 +358,12 @@ export function HillUtilitiesPanel() {
         </ul>
 
         {normalizedRoomCode ? (
-          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[#132625]/10 pt-3">
+          <div
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-2.5 border-t pt-3",
+              dividerClass
+            )}
+          >
             <ActionButton
               variant="secondary"
               data-testid="push-gear-to-crew-btn"
@@ -408,11 +432,11 @@ export function HillUtilitiesPanel() {
           }
         />
 
-        <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
           <div
             role="group"
             aria-label="Sunrise viewpoint"
-            className="flex flex-wrap gap-2"
+            className="flex min-w-0 max-w-full flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
           >
             {REGIONAL_SOLAR_VIEWPOINTS.map((vp) => {
               const selected = vp.id === activeSolarViewpoint.id;
@@ -424,10 +448,12 @@ export function HillUtilitiesPanel() {
                   aria-pressed={selected}
                   onClick={() => handleSelectSolarViewpoint(vp.id)}
                   className={cn(
-                    "inline-flex min-h-[44px] items-center justify-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                    "inline-flex min-h-[44px] shrink-0 whitespace-nowrap items-center justify-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
                     selected
                       ? "border-[#132625] bg-[#132625] text-[#FBF9F4]"
-                      : "border-[#132625]/15 bg-[#F1ECE1] text-[#3B5250] hover:text-[#132625]"
+                      : highContrast
+                        ? "border-[#132625] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                        : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] text-[#3B5250] hover:border-[color:var(--pothik-hairline-strong)] hover:text-[#132625]"
                   )}
                 >
                   {vp.name}
@@ -436,7 +462,7 @@ export function HillUtilitiesPanel() {
             })}
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:max-w-md">
+          <div className="grid grid-cols-1 gap-2.5 sm:max-w-md sm:grid-cols-2">
             <div className="space-y-1">
               <label
                 htmlFor="solar-month-select"
@@ -449,7 +475,7 @@ export function HillUtilitiesPanel() {
                 data-testid="solar-month-select"
                 value={solarWindow.month}
                 onChange={(event) => handleSolarMonthChange(event.target.value)}
-                className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                className={fieldClass}
               >
                 {MONTH_LABELS.map((label, index) => (
                   <option key={label} value={index + 1}>
@@ -475,13 +501,13 @@ export function HillUtilitiesPanel() {
                 inputMode="numeric"
                 value={solarWindow.day}
                 onChange={(event) => handleSolarDayChange(event.target.value)}
-                className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 font-mono-num text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                className={cn(fieldClass, "font-mono-num")}
               />
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#132625]/12 bg-[#F1ECE1]/70 p-3.5 sm:grid-cols-3">
+        <div className={cn("grid grid-cols-2 gap-3 p-3.5 sm:grid-cols-3", plateClass)}>
           <MonoMetric
             label="First Light Dawn"
             value={solarWindow.dawnIst}
@@ -524,7 +550,28 @@ export function HillUtilitiesPanel() {
           />
         </div>
 
-        <div className="flex flex-col gap-1 border-t border-[#132625]/10 pt-3 text-xs text-[#3B5250]">
+        {solarWindow.isWinterEarlyDusk ? (
+          <div
+            className={cn(
+              plateClass,
+              "border-l-[3px] px-3.5 py-2.5 text-xs leading-relaxed text-[#9A5B10]",
+              highContrast ? "border-l-[#132625]" : "border-l-[#C97A1B]"
+            )}
+          >
+            Short winter daylight window: plan ridge returns well before{" "}
+            <span className="font-mono-num font-semibold">
+              {`${solarWindow.sunsetIst} IST`}
+            </span>{" "}
+            to avoid fog and unlit hairpin descents after civil dusk.
+          </div>
+        ) : null}
+
+        <div
+          className={cn(
+            "flex flex-col gap-1 border-t pt-3 text-xs text-[#3B5250]",
+            dividerClass
+          )}
+        >
           <p className="leading-relaxed text-[#132625]">
             {activeSolarViewpoint.bestViewingNote}
           </p>
@@ -536,7 +583,7 @@ export function HillUtilitiesPanel() {
 
       <EditorialCard
         as="section"
-        tone="parchment"
+        tone="canvas"
         padding="md"
         aria-label="Offline INR and hill unit quick calculator"
         className="space-y-4"
@@ -574,7 +621,7 @@ export function HillUtilitiesPanel() {
               inputMode="decimal"
               value={inrInput}
               onChange={(event) => setInrInput(event.target.value)}
-              className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 font-mono-num text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+              className={cn(fieldClass, "font-mono-num")}
             />
           </div>
 
@@ -583,7 +630,7 @@ export function HillUtilitiesPanel() {
               <div
                 key={currency}
                 data-testid={`inr-converted-${currency}`}
-                className="rounded-lg border border-[#132625]/12 bg-[#FBF9F4] px-3 py-2"
+                className={cn(plateClass, "px-3 py-2.5")}
               >
                 <p className="font-mono text-[11px] uppercase tracking-wider text-[#3B5250]">
                   {currency}
@@ -600,7 +647,12 @@ export function HillUtilitiesPanel() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 border-t border-[#132625]/12 pt-4 md:grid-cols-2">
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-4 border-t pt-4 md:grid-cols-2",
+            dividerClass
+          )}
+        >
           <div className="space-y-2">
             <p className="font-mono text-xs uppercase tracking-wider text-[#3B5250]">
               Elevation (Meters and Feet)
@@ -620,7 +672,7 @@ export function HillUtilitiesPanel() {
                   inputMode="decimal"
                   value={metersInput}
                   onChange={(event) => handleMetersChange(event.target.value)}
-                  className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 font-mono-num text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                  className={cn(fieldClass, "font-mono-num")}
                 />
               </div>
               <div className="space-y-1">
@@ -637,7 +689,7 @@ export function HillUtilitiesPanel() {
                   inputMode="decimal"
                   value={feetInput}
                   onChange={(event) => handleFeetChange(event.target.value)}
-                  className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 font-mono-num text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                  className={cn(fieldClass, "font-mono-num")}
                 />
               </div>
             </div>
@@ -662,7 +714,7 @@ export function HillUtilitiesPanel() {
                   inputMode="decimal"
                   value={celsiusInput}
                   onChange={(event) => handleCelsiusChange(event.target.value)}
-                  className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 font-mono-num text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                  className={cn(fieldClass, "font-mono-num")}
                 />
               </div>
               <div className="space-y-1">
@@ -679,7 +731,7 @@ export function HillUtilitiesPanel() {
                   inputMode="decimal"
                   value={fahrenheitInput}
                   onChange={(event) => handleFahrenheitChange(event.target.value)}
-                  className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FBF9F4] px-3 font-mono-num text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                  className={cn(fieldClass, "font-mono-num")}
                 />
               </div>
             </div>

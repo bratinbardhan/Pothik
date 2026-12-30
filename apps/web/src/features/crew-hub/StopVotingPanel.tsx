@@ -7,6 +7,7 @@ import { EditorialCard } from "@/design-system/EditorialCard";
 import { triggerLightTick } from "@/design-system/haptics";
 import { EDITORIAL_EASE, useShouldDisableMotion } from "@/design-system/motion";
 import { StatusBadge } from "@/design-system/StatusBadge";
+import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { cn } from "@/utils/cn";
 
 export interface CandidateStopItem {
@@ -93,7 +94,12 @@ export function StopVotingPanel({
   onCastVote,
   onProposeStop,
 }: StopVotingPanelProps) {
-  const disableMotion = useShouldDisableMotion();
+  const shouldDisableMotion = useShouldDisableMotion();
+  const trailMode = usePreferencesStore((state) => state.trailMode);
+  const reduceMotion = usePreferencesStore((state) => state.reduceMotion);
+  const highContrast = usePreferencesStore((state) => state.highContrast);
+  const disableMotion =
+    shouldDisableMotion || trailMode || reduceMotion || highContrast;
   const [stopDraft, setStopDraft] = useState("");
   const [draftError, setDraftError] = useState<string | null>(null);
 
@@ -116,26 +122,27 @@ export function StopVotingPanel({
       tone="canvas"
       padding="md"
       aria-label={`Stop voting for room ${roomCode}`}
+      className="min-w-0"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#132625]/12 pb-3">
-        <div>
-          <h2 className="font-serif text-lg font-semibold text-[#132625]">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[color:var(--pothik-hairline)] pb-3.5">
+        <div className="min-w-0">
+          <h2 className="font-display text-lg font-semibold text-[#132625]">
             Stop Voting
           </h2>
-          <p className="mt-0.5 text-xs text-[#3B5250]">
+          <p className="mt-0.5 text-xs leading-relaxed text-[#3B5250]">
             Vote In or Skip on viewpoints, cafes, and detours. Changes save offline and merge automatically.
           </p>
         </div>
         <StatusBadge tone="neutral" mono size="sm">
-          {stops.length} stops
+          {`${stops.length} stops`}
         </StatusBadge>
       </div>
 
-      <form onSubmit={handlePropose} className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <div className="flex-1">
+      <form onSubmit={handlePropose} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+        <div className="min-w-0 flex-1">
           <label
             htmlFor="propose-stop-input"
-            className="mb-1 block text-xs font-medium text-[#3B5250]"
+            className="mb-1.5 block text-xs font-medium text-[#3B5250]"
           >
             Suggest a stop or detour
           </label>
@@ -151,7 +158,7 @@ export function StopVotingPanel({
             }}
             placeholder="e.g., Glenary's Breakfast"
             maxLength={80}
-            className="min-h-[44px] w-full rounded-lg border border-[#132625]/20 bg-[#FBF9F4] px-3 text-sm text-[#132625] placeholder:text-[#3B5250]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+            className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] px-3.5 text-base text-[#132625] placeholder:text-[#3B5250]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
           />
         </div>
         <div className="sm:self-end">
@@ -159,7 +166,7 @@ export function StopVotingPanel({
             type="submit"
             variant="secondary"
             leftIcon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
-            className="w-full sm:w-auto"
+            className="w-full rounded-xl border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] sm:w-auto"
           >
             Add Stop
           </ActionButton>
@@ -180,11 +187,11 @@ export function StopVotingPanel({
             <li
               key={stop.id}
               data-testid={`stop-vote-card-${stop.id}`}
-              className="rounded-xl border border-[#132625]/12 bg-[#F1ECE1]/45 p-3.5 sm:p-4"
+              className="min-w-0 rounded-2xl border border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] p-4 shadow-[var(--pothik-shadow-editorial)]"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-serif text-base font-semibold text-[#132625]">
+                  <h3 className="font-display text-base font-semibold text-[#132625]">
                     {stop.label}
                   </h3>
                   {stop.subtitle ? (
@@ -207,7 +214,7 @@ export function StopVotingPanel({
               </div>
 
               <div
-                className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#F1ECE1]"
+                className="mt-3 h-2 w-full overflow-hidden rounded-full border border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]"
                 aria-hidden="true"
               >
                 {disableMotion ? (
@@ -242,10 +249,10 @@ export function StopVotingPanel({
                     onCastVote(stop.id, stop.label, "in");
                   }}
                   className={cn(
-                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
                     tally.myVote === "in"
                       ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                      : "border-[#132625]/15 bg-[#FBF9F4] text-[#132625] hover:bg-[#1B5E3F]/10"
+                      : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] text-[#132625] hover:border-[#1B5E3F]/45 hover:bg-[#1B5E3F]/[0.08]"
                   )}
                 >
                   <ThumbsUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -260,10 +267,10 @@ export function StopVotingPanel({
                     onCastVote(stop.id, stop.label, "skip");
                   }}
                   className={cn(
-                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B83227]",
+                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B83227]",
                     tally.myVote === "skip"
                       ? "border-[#B83227] bg-[#B83227] text-[#FBF9F4]"
-                      : "border-[#132625]/15 bg-[#FBF9F4] text-[#132625] hover:bg-[#B83227]/10"
+                      : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)] text-[#132625] hover:border-[#B83227]/45 hover:bg-[#B83227]/[0.08]"
                   )}
                 >
                   <ThumbsDown className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -271,12 +278,12 @@ export function StopVotingPanel({
                 </button>
 
                 {tally.inVoters.length > 0 ? (
-                  <span className="text-xs text-[#1B5E3F]">
+                  <span className="text-xs font-medium text-[#1B5E3F]">
                     {`In: ${tally.inVoters.join(", ")}`}
                   </span>
                 ) : null}
                 {tally.skipVoters.length > 0 ? (
-                  <span className="text-xs text-[#B83227]">
+                  <span className="text-xs font-medium text-[#B83227]">
                     {`Skip: ${tally.skipVoters.join(", ")}`}
                   </span>
                 ) : null}

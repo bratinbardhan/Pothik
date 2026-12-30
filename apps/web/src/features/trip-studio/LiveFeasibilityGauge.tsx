@@ -8,7 +8,10 @@ import {
 } from "lucide-react";
 import type { ConstraintReport } from "@/api/types";
 import { ActionButton } from "@/design-system/ActionButton";
-import { EditorialCard, type EditorialCardTone } from "@/design-system/EditorialCard";
+import {
+  EditorialSpotlightCard,
+  type EditorialSpotlightTone,
+} from "@/components/crafted/EditorialSpotlightCard";
 import { triggerLightTick } from "@/design-system/haptics";
 import { MonoMetric } from "@/design-system/MonoMetric";
 import {
@@ -43,14 +46,14 @@ const STATUS_META: Record<
   FeasibilityStatus,
   {
     badgeTone: StatusBadgeTone;
-    cardTone: EditorialCardTone;
+    cardTone: EditorialSpotlightTone;
     strokeColor: string;
     label: string;
   }
 > = {
   unverified: {
     badgeTone: "neutral",
-    cardTone: "canvas",
+    cardTone: "surface",
     strokeColor: "#3B5250",
     label: "Checking...",
   },
@@ -122,11 +125,11 @@ export function LiveFeasibilityGauge({
   };
 
   return (
-    <EditorialCard
+    <EditorialSpotlightCard
       tone={meta.cardTone}
-      padding="md"
-      aria-label="Live feasibility gauge"
-      data-testid="live-feasibility-gauge"
+      paddingClassName="p-4 sm:p-5"
+      ariaLabel="Live feasibility gauge"
+      dataTestId="live-feasibility-gauge"
       data-feasibility-status={metrics.status}
     >
       <div className="flex flex-col gap-4">
@@ -234,7 +237,7 @@ export function LiveFeasibilityGauge({
         </div>
 
         {topHighlights.length > 0 ? (
-          <div className="space-y-2 border-t border-[#132625]/12 pt-3">
+          <div className="space-y-2 border-t border-[color:var(--pothik-hairline)] pt-3">
             {topHighlights.map((item) => {
               const fix = resolveFixForConstraintItem(
                 {
@@ -248,7 +251,7 @@ export function LiveFeasibilityGauge({
               return (
                 <div
                   key={item.id}
-                  className="flex flex-col gap-2 rounded-lg border border-[#132625]/12 bg-[#FBF9F4] p-3"
+                  className="flex flex-col gap-2 rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1 space-y-0.5">
@@ -295,6 +298,6 @@ export function LiveFeasibilityGauge({
           </ActionButton>
         </div>
       </div>
-    </EditorialCard>
+    </EditorialSpotlightCard>
   );
 }

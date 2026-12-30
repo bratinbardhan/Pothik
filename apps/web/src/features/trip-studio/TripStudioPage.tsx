@@ -3,16 +3,25 @@ import {
   Suspense,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  ArrowDown,
   ArrowLeftRight,
+  ArrowRight,
   MapPin,
   Minus,
   Plus,
   Search,
+  Share2,
 } from "lucide-react";
+import heroPhoto from "@/assets/hero.png";
+import { HeritagePanoramaSvg } from "@/components/atmosphere/HeritagePanoramaSvg";
+import { NerWaveDivider } from "@/components/atmosphere/NerWaveDivider";
+import { EditorialSplitText } from "@/components/crafted/EditorialSplitText";
+import { FloatingPlannerBar } from "@/components/crafted/FloatingPlannerBar";
 import { isApiClientError, pothikApi } from "@/api/client";
 import type {
   AmsAssessmentResponse,
@@ -28,7 +37,7 @@ import { EditorialCard } from "@/design-system/EditorialCard";
 import { ErrorNotice } from "@/design-system/ErrorNotice";
 import { triggerLightTick, triggerSuccessPulse } from "@/design-system/haptics";
 import { MonoMetric } from "@/design-system/MonoMetric";
-import { AnimatedNumber } from "@/design-system/motion";
+import { AnimatedNumber, useShouldDisableMotion } from "@/design-system/motion";
 import { SectionHeader } from "@/design-system/SectionHeader";
 import { ShimmerSkeleton } from "@/design-system/ShimmerSkeleton";
 import { StatusBadge } from "@/design-system/StatusBadge";
@@ -36,6 +45,7 @@ import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { useTripStore } from "@/store/useTripStore";
 import { cn } from "@/utils/cn";
 import { formatDisplayMoney } from "@/utils/money";
+import { buildPlanSearchParams } from "@/utils/urlSync";
 import { AltitudeAmsChart } from "./AltitudeAmsChart";
 import { FareBenchmarkCard } from "./FareBenchmarkCard";
 import {
@@ -44,6 +54,7 @@ import {
   type SuggestedFixAction,
   type TripFixContext,
 } from "./fixMapper";
+import { ExploreGallery } from "./ExploreGallery";
 import { HotPicksStrip } from "./HotPicksStrip";
 import {
   computeCostBreakdown,
@@ -63,10 +74,17 @@ import {
   REGIONAL_CORRIDOR_PRESETS,
   type RegionalCorridorPreset,
 } from "./regionalPresets";
+import { useEditorialScroll } from "./useEditorialScroll";
 import { VibePromptCard } from "./VibePromptCard";
 
 const LazyExplainableRuleSheet = lazy(() => import("./ExplainableRuleSheet"));
 const LazyCostBreakdownSheet = lazy(() => import("./CostBreakdownSheet"));
+const LazyHimalayanMistBg = lazy(
+  () => import("@/components/atmosphere/HimalayanMistBg")
+);
+const LazySharePreviewModal = lazy(
+  () => import("@/components/sharing/SharePreviewModal")
+);
 
 const PROFILE_OPTIONS: readonly TravelerProfile[] = [
   "Youth",
@@ -184,7 +202,7 @@ function PlaceSearchField({
               setIsOpen(false);
             }
           }}
-          className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FFFFFF] py-2 pr-3 pl-9 text-sm text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+          className="min-h-[44px] w-full rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] py-2 pr-3 pl-9 text-base text-[#132625] placeholder:text-[#3B5250]/85 transition-colors focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
         />
       </div>
 
@@ -193,7 +211,7 @@ function PlaceSearchField({
           id={`${id}-suggestions`}
           role="listbox"
           aria-label={`${label} suggestions`}
-          className="absolute right-0 left-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border border-[#132625]/15 bg-[#FFFFFF] p-1"
+          className="absolute right-0 left-0 z-40 mt-1 max-h-60 overflow-y-auto rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FFFFFF] p-1 shadow-[var(--pothik-shadow-floating)]"
         >
           {suggestions.map((suggestion, index) => (
             <li key={`${suggestion.name}-${suggestion.lat}-${index}`} role="option" aria-selected={false}>
@@ -259,6 +277,8 @@ function resolveOptionTotals(
 
 export function TripStudioPage() {
   const navigate = useNavigate();
+  const pageScopeRef = useRef<HTMLDivElement | null>(null);
+  useEditorialScroll(pageScopeRef);
 
   const origin = useTripStore((state) => state.origin);
   const destination = useTripStore((state) => state.destination);
@@ -284,6 +304,11 @@ export function TripStudioPage() {
   const setPlanningStatus = useTripStore((state) => state.setPlanningStatus);
 
   const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
+  const trailMode = usePreferencesStore((state) => state.trailMode);
+  const reduceMotion = usePreferencesStore((state) => state.reduceMotion);
+  const highContrast = usePreferencesStore((state) => state.highContrast);
+  const disableMotion = useShouldDisableMotion();
+  const staticHero = disableMotion || trailMode || reduceMotion || highContrast;
 
   const [budgetResponse, setBudgetResponse] =
     useState<BudgetOptionsResponse | null>(null);
@@ -309,6 +334,7 @@ export function TripStudioPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [costSheetMounted, setCostSheetMounted] = useState(false);
   const [costSheetOpen, setCostSheetOpen] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
 
   const departureOptions = useMemo(() => {
     if (DEPARTURE_HOUR_OPTIONS.some((opt) => opt.value === departureHour)) {
@@ -587,6 +613,61 @@ export function TripStudioPage() {
   );
   const perPersonBudget = Math.round(budgetInr / Math.max(1, travelers));
 
+  const shareOrigin = origin.trim() || "Siliguri";
+  const shareDestination = destination.trim() || "Darjeeling";
+  const activeMonthLabel = useMemo(
+    () =>
+      MONTH_OPTIONS.find((option) => option.value === travelMonth)?.label ??
+      "November",
+    [travelMonth]
+  );
+  const formattedShareBudget = formatDisplayMoney(budgetInr, displayCurrency);
+  const formattedSharePerPerson = formatDisplayMoney(
+    perPersonBudget,
+    displayCurrency
+  );
+  const planShareUrl = useMemo(() => {
+    const query = buildPlanSearchParams({
+      origin: shareOrigin,
+      destination: shareDestination,
+      days,
+      travelers,
+      budgetInr,
+      profile,
+      travelMonth,
+      departureHour,
+    });
+    const path = query.length > 0 ? `/plan?${query}` : "/plan";
+    if (typeof window !== "undefined" && window.location.origin) {
+      return `${window.location.origin}${path}`;
+    }
+    return `https://pothik-planner.vercel.app${path}`;
+  }, [
+    shareOrigin,
+    shareDestination,
+    days,
+    travelers,
+    budgetInr,
+    profile,
+    travelMonth,
+    departureHour,
+  ]);
+  const planShareMetaItems = useMemo(
+    () =>
+      [
+        { label: "Days", value: String(days) },
+        { label: "Travelers", value: String(travelers) },
+        { label: "Budget", value: formattedShareBudget },
+        { label: "Month", value: activeMonthLabel },
+      ] as const,
+    [days, travelers, formattedShareBudget, activeMonthLabel]
+  );
+  const planShareText = [
+    `Pothik Corridor Plan: ${shareOrigin} to ${shareDestination}`,
+    `${days} ${days === 1 ? "Day" : "Days"} | ${travelers} ${travelers === 1 ? "Traveler" : "Travelers"} | ${profile} | ${activeMonthLabel}`,
+    `Group Budget: ${formattedShareBudget} (${formattedSharePerPerson} per person)`,
+  ].join("\n");
+
   const displayedOptions: BudgetTierOption[] = useMemo(() => {
     if (!budgetResponse) {
       return [];
@@ -749,116 +830,327 @@ export function TripStudioPage() {
     setTripParams({ days: Math.min(14, days + 1) });
   };
 
+  const handleJumpToPlanner = () => {
+    void triggerLightTick();
+    const target = document.getElementById("corridor-planner-controls");
+    if (target) {
+      target.scrollIntoView({
+        behavior: staticHero ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+  };
+
+  const handleSelectGalleryDestination = (destinationName: string) => {
+    void triggerLightTick();
+    setTripParams({ destination: destinationName });
+    const target = document.getElementById("corridor-planner-controls");
+    if (target && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({
+        behavior: staticHero ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+  };
+
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 overflow-x-clip">
-      <SectionHeader
-        as="h1"
-        eyebrow="01 · Trip Studio"
-        title="Plan Your Hill Corridor"
-        subtitle="Calibrate regional presets, budget ceilings, departure timing, and traveler pacing with live hill safety checks."
-      />
-
-      {noticeError ? (
-        <ErrorNotice
-          tone="advisory"
-          title={
-            noticeError.isOffline
-              ? "Offline mode active"
-              : "Live check temporarily paused"
-          }
-          message={noticeError.message}
-          onRetry={handleRetry}
-        />
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="min-w-0 space-y-5 lg:col-span-7">
-          <EditorialCard
-            tone="parchment"
-            padding="md"
-            aria-label="Regional corridor presets"
+    <div
+      ref={pageScopeRef}
+      className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 overflow-x-clip"
+    >
+      <div className="relative w-full min-w-0 max-w-full">
+        <section
+          data-testid="pothik-hero-landing"
+          aria-label="Himalayan corridor planner overview"
+          className={cn(
+            "relative flex min-h-[280px] flex-col justify-between overflow-hidden rounded-[28px] border bg-[#132625] px-5 pt-8 pb-12 text-[#FBF9F4] sm:min-h-[340px] sm:px-8 sm:pt-10 sm:pb-16 lg:min-h-[400px] lg:px-12 lg:pt-12 lg:pb-20 print-hidden",
+            highContrast
+              ? "border-[#FFFFFF] shadow-none"
+              : "border-[color:var(--pothik-hairline)] shadow-[var(--pothik-shadow-editorial)]"
+          )}
+        >
+        {trailMode ? (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1200 420"
+            fill="none"
+            preserveAspectRatio="xMidYMid slice"
+            data-testid="pothik-hero-topo-fallback"
+            className="pointer-events-none absolute inset-0 h-full w-full"
           >
-            <div className="space-y-3">
-              <p className="font-mono text-xs font-medium uppercase tracking-wider text-[#3B5250]">
-                Quick Hill Presets
-              </p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {REGIONAL_CORRIDOR_PRESETS.map((preset) => {
-                  const isActive =
-                    origin.trim().toLowerCase() === preset.origin.toLowerCase() &&
-                    destination.trim().toLowerCase() ===
-                      preset.destination.toLowerCase();
+            <g stroke="#FBF9F4" strokeOpacity="0.14" strokeWidth="1.25">
+              <path d="M-40 330 C160 250 320 340 520 265 C710 190 900 280 1240 195" />
+              <path d="M-40 280 C150 195 340 290 560 205 C760 130 930 220 1240 140" />
+              <path d="M-40 225 C170 135 370 235 595 145 C800 65 980 165 1240 85" />
+              <path d="M-40 165 C190 80 410 175 630 88 C840 12 1030 105 1240 38" />
+              <path d="M-40 380 C190 315 390 385 620 325 C830 270 1020 340 1240 265" />
+              <path d="M520 420 C650 345 770 305 900 325 C1015 342 1125 300 1240 315" />
+              <ellipse cx="930" cy="155" rx="145" ry="52" strokeOpacity="0.1" />
+              <ellipse cx="930" cy="155" rx="88" ry="30" strokeOpacity="0.12" />
+              <ellipse cx="260" cy="295" rx="115" ry="38" strokeOpacity="0.09" />
+            </g>
+          </svg>
+        ) : highContrast ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[#132625]"
+          />
+        ) : (
+          <>
+            <img
+              src={heroPhoto}
+              alt="Kanchenjunga ridge and Himalayan stupa overlooking Darjeeling and Sikkim hills"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              data-editorial-parallax="true"
+              className="pointer-events-none absolute -top-[6%] left-0 h-[112%] w-full object-cover object-center"
+            />
+            {!staticHero ? (
+              <Suspense fallback={null}>
+                <LazyHimalayanMistBg />
+              </Suspense>
+            ) : null}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(105deg, rgba(19, 38, 37, 0.84) 0%, rgba(19, 38, 37, 0.62) 48%, rgba(19, 38, 37, 0.28) 100%)",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-28"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(19, 38, 37, 0) 0%, rgba(19, 38, 37, 0.58) 100%)",
+              }}
+            />
+          </>
+        )}
 
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => handleApplyPreset(preset)}
-                      className={cn(
-                        "flex min-h-[44px] flex-col items-start justify-center rounded-lg border px-3 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
-                        isActive
-                          ? "border-[#1B5E3F]/35 bg-[#1B5E3F]/[0.09] text-[#132625]"
-                          : "border-[#132625]/12 bg-[#FBF9F4] text-[#132625] hover:border-[#132625]/25"
-                      )}
-                    >
-                      <span className="text-xs font-semibold leading-tight">
-                        {preset.label}
-                      </span>
-                      <span className="mt-0.5 text-[11px] text-[#3B5250]">
-                        {preset.tag}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+        <div className="relative z-10 flex max-w-2xl flex-col gap-3.5 sm:gap-4">
+          <EditorialSplitText
+            as="h2"
+            text="The hills are calling. Let's plan your escape."
+            disableMotion={staticHero}
+            className={cn(
+              "font-display max-w-2xl text-3xl font-semibold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl",
+              highContrast ? "text-[#FFFFFF]" : "text-[#FBF9F4]"
+            )}
+          />
+          <p
+            className={cn(
+              "max-w-xl font-sans text-sm leading-relaxed sm:text-base",
+              highContrast ? "text-[#FFFFFF]" : "text-[#FBF9F4]/[0.88]"
+            )}
+          >
+            Verified hill corridors, monsoon bypasses, permit rules, and offline-ready budgets across North Bengal, Dooars, and Sikkim.
+          </p>
+        </div>
+
+        <div
+          className={cn(
+            "relative z-10 mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4 sm:mt-8",
+            highContrast ? "border-[#FFFFFF]/40" : "border-[#FBF9F4]/20"
+          )}
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm">
+            <span
+              className={cn(
+                "inline-flex min-w-0 items-center gap-1.5 font-mono-num",
+                highContrast ? "text-[#FFFFFF]" : "text-[#FBF9F4]"
+              )}
+            >
+              <MapPin
+                className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span className="truncate">{origin.trim() || "Siliguri"}</span>
+              <ArrowRight
+                className="h-3.5 w-3.5 shrink-0 text-[#C97A1B]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span className="truncate">
+                {destination.trim() || "Darjeeling"}
+              </span>
+            </span>
+            <span
+              className={cn(
+                "font-mono-num text-xs",
+                highContrast ? "text-[#FFFFFF]" : "text-[#FBF9F4]/80"
+              )}
+            >
+              {days}d · {travelers} pax ·{" "}
+              {formatDisplayMoney(budgetInr, displayCurrency)}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleJumpToPlanner}
+            className={cn(
+              "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C97A1B]",
+              highContrast
+                ? "border-[#FFFFFF] bg-[#FFFFFF] text-[#132625] hover:bg-[#F1ECE1]"
+                : "border-[#FBF9F4]/30 bg-[#132625]/70 text-[#FBF9F4] hover:border-[#C97A1B] hover:bg-[#132625]"
+            )}
+          >
+            <span>Jump to Corridor Planner</span>
+            <ArrowDown
+              className={cn(
+                "h-3.5 w-3.5",
+                highContrast ? "text-[#9A5B10]" : "text-[#C97A1B]"
+              )}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+        </section>
+
+        <FloatingPlannerBar
+          id="corridor-planner-controls"
+          header={
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <SectionHeader
+                as="h1"
+                eyebrow="Trip Studio"
+                title="Plan Your Hill Corridor"
+                subtitle="Set your route, budget ceiling, departure time, and traveler pace with live hill safety checks."
+                className="min-w-0 flex-1"
+              />
+              <button
+                type="button"
+                data-testid="open-plan-share-preview-btn"
+                onClick={() => {
+                  void triggerLightTick();
+                  setShareModalOpen(true);
+                }}
+                className="print-hidden inline-flex min-h-[44px] shrink-0 self-start items-center justify-center gap-1.5 rounded-full border border-[color:var(--pothik-hairline-strong)] bg-[var(--pothik-surface)] px-4 py-2 text-xs font-semibold text-[#132625] transition-colors duration-150 hover:border-[#1B5E3F] hover:bg-[#FBF9F4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] cursor-pointer"
+              >
+                <Share2
+                  className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>Share Plan</span>
+              </button>
             </div>
-          </EditorialCard>
+          }
+          vibeSlot={<VibePromptCard embedded onBudgetOptions={setBudgetResponse} />}
+        >
+          <div className="space-y-4 sm:space-y-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <PlaceSearchField
+                id="trip-origin-input"
+                label="Origin"
+                value={origin}
+                placeholder="Search hill towns or stations"
+                onChange={(nextOrigin) =>
+                  setTripParams({ origin: nextOrigin })
+                }
+              />
 
-          <VibePromptCard onBudgetOptions={setBudgetResponse} />
-
-          <EditorialCard
-            tone="canvas"
-            padding="md"
-            aria-label="Corridor and trip parameters"
-          >
-            <div className="space-y-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <PlaceSearchField
-                  id="trip-origin-input"
-                  label="Origin"
-                  value={origin}
-                  placeholder="Search hill towns or stations"
-                  onChange={(nextOrigin) =>
-                    setTripParams({ origin: nextOrigin })
-                  }
+              <button
+                type="button"
+                aria-label="Swap origin and destination"
+                onClick={handleSwapEndpoints}
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center self-center rounded-full border border-[color:var(--pothik-hairline)] bg-[#F1ECE1] text-[#132625] transition-colors duration-150 hover:border-[#1B5E3F] hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:self-end"
+              >
+                <ArrowLeftRight
+                  className="h-4 w-4"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
                 />
+              </button>
 
-                <button
-                  type="button"
-                  aria-label="Swap origin and destination"
-                  onClick={handleSwapEndpoints}
-                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center self-center rounded-lg border border-[#132625]/15 bg-[#F1ECE1] text-[#132625] transition-colors hover:border-[#132625]/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:self-end"
-                >
-                  <ArrowLeftRight
-                    className="h-4 w-4"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                </button>
+              <PlaceSearchField
+                id="trip-destination-input"
+                label="Destination"
+                value={destination}
+                placeholder="Search hill towns or passes"
+                onChange={(nextDestination) =>
+                  setTripParams({ destination: nextDestination })
+                }
+              />
+            </div>
 
-                <PlaceSearchField
-                  id="trip-destination-input"
-                  label="Destination"
-                  value={destination}
-                  placeholder="Search hill towns or passes"
-                  onChange={(nextDestination) =>
-                    setTripParams({ destination: nextDestination })
-                  }
-                />
+            <div className="grid grid-cols-1 gap-4 border-t border-[color:var(--pothik-hairline)] pt-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-start">
+              <div className="space-y-1.5 lg:col-span-3">
+                <span className="block text-xs font-medium text-[#3B5250]">
+                  Duration (Days)
+                </span>
+                <div className="flex items-center justify-between rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] p-1">
+                  <button
+                    type="button"
+                    aria-label="Decrease days"
+                    disabled={days <= 1}
+                    onClick={() => {
+                      void triggerLightTick();
+                      setTripParams({ days: days - 1 });
+                    }}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] disabled:opacity-40"
+                  >
+                    <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                  <span className="font-mono-num text-sm font-semibold text-[#132625]">
+                    {days} {days === 1 ? "day" : "days"}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase days"
+                    disabled={days >= 14}
+                    onClick={() => {
+                      void triggerLightTick();
+                      setTripParams({ days: days + 1 });
+                    }}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] disabled:opacity-40"
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
 
-              <div className="space-y-2 border-t border-[#132625]/12 pt-4">
+              <div className="space-y-1.5 lg:col-span-3">
+                <span className="block text-xs font-medium text-[#3B5250]">
+                  Travelers
+                </span>
+                <div className="flex items-center justify-between rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] p-1">
+                  <button
+                    type="button"
+                    aria-label="Decrease travelers"
+                    disabled={travelers <= 1}
+                    onClick={() => {
+                      void triggerLightTick();
+                      setTripParams({ travelers: travelers - 1 });
+                    }}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] disabled:opacity-40"
+                  >
+                    <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                  <span className="font-mono-num text-sm font-semibold text-[#132625]">
+                    {travelers} pax
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase travelers"
+                    disabled={travelers >= 20}
+                    onClick={() => {
+                      void triggerLightTick();
+                      setTripParams({ travelers: travelers + 1 });
+                    }}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#132625] transition-colors hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] disabled:opacity-40"
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2 lg:col-span-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <label
                     htmlFor="budget-slider"
@@ -900,115 +1192,50 @@ export function TripStudioPage() {
                   <span>{formatDisplayMoney(BUDGET_SLIDER_MAX_INR, displayCurrency)}</span>
                 </div>
               </div>
+            </div>
 
-              <div className="grid grid-cols-1 gap-4 border-t border-[#132625]/12 pt-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
+            <div
+              className={cn(
+                "space-y-3 rounded-2xl border border-[color:var(--pothik-hairline)] p-3 sm:p-4",
+                highContrast ? "bg-[#FFFFFF]" : "bg-[#F1ECE1]/55"
+              )}
+            >
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-end">
+                <div className="space-y-1.5 lg:col-span-6">
                   <span className="block text-xs font-medium text-[#3B5250]">
-                    Duration (Days)
+                    Traveler Profile
                   </span>
-                  <div className="flex items-center justify-between rounded-lg border border-[#132625]/15 bg-[#FFFFFF] p-1">
-                    <button
-                      type="button"
-                      aria-label="Decrease days"
-                      disabled={days <= 1}
-                      onClick={() => {
-                        void triggerLightTick();
-                        setTripParams({ days: days - 1 });
-                      }}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40"
-                    >
-                      <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                    <span className="font-mono-num text-base font-semibold text-[#132625]">
-                      {days} {days === 1 ? "day" : "days"}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Increase days"
-                      disabled={days >= 14}
-                      onClick={() => {
-                        void triggerLightTick();
-                        setTripParams({ days: days + 1 });
-                      }}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40"
-                    >
-                      <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    </button>
+                  <div
+                    role="group"
+                    aria-label="Traveler profile"
+                    className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
+                  >
+                    {PROFILE_OPTIONS.map((option) => {
+                      const active = profile === option;
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            void triggerLightTick();
+                            setTripParams({ profile: option });
+                          }}
+                          className={cn(
+                            "min-h-[44px] rounded-lg border px-2.5 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                            active
+                              ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
+                              : "border-[color:var(--pothik-hairline)] bg-[#FFFFFF] text-[#132625] hover:bg-[#FBF9F4]"
+                          )}
+                        >
+                          {option}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <span className="block text-xs font-medium text-[#3B5250]">
-                    Travelers
-                  </span>
-                  <div className="flex items-center justify-between rounded-lg border border-[#132625]/15 bg-[#FFFFFF] p-1">
-                    <button
-                      type="button"
-                      aria-label="Decrease travelers"
-                      disabled={travelers <= 1}
-                      onClick={() => {
-                        void triggerLightTick();
-                        setTripParams({ travelers: travelers - 1 });
-                      }}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40"
-                    >
-                      <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                    <span className="font-mono-num text-base font-semibold text-[#132625]">
-                      {travelers} pax
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Increase travelers"
-                      disabled={travelers >= 20}
-                      onClick={() => {
-                        void triggerLightTick();
-                        setTripParams({ travelers: travelers + 1 });
-                      }}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#132625] transition-colors hover:bg-[#F1ECE1] disabled:opacity-40"
-                    >
-                      <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-1.5 border-t border-[#132625]/12 pt-4">
-                <span className="block text-xs font-medium text-[#3B5250]">
-                  Traveler Profile
-                </span>
-                <div
-                  role="group"
-                  aria-label="Traveler profile"
-                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-                >
-                  {PROFILE_OPTIONS.map((option) => {
-                    const active = profile === option;
-                    return (
-                      <button
-                        key={option}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => {
-                          void triggerLightTick();
-                          setTripParams({ profile: option });
-                        }}
-                        className={cn(
-                          "min-h-[44px] rounded-lg border px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
-                          active
-                            ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                            : "border-[#132625]/15 bg-[#FBF9F4] text-[#132625] hover:bg-[#F1ECE1]"
-                        )}
-                      >
-                        {option}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 border-t border-[#132625]/12 pt-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 lg:col-span-3">
                   <label
                     htmlFor="travel-month-select"
                     className="block text-xs font-medium text-[#3B5250]"
@@ -1025,7 +1252,7 @@ export function TripStudioPage() {
                         setTripParams({ travelMonth: nextMonth });
                       }
                     }}
-                    className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FFFFFF] px-3 py-2 text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                    className="min-h-[44px] w-full rounded-lg border border-[color:var(--pothik-hairline)] bg-[#FFFFFF] px-3 py-2 text-base text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                   >
                     {MONTH_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -1035,7 +1262,7 @@ export function TripStudioPage() {
                   </select>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 lg:col-span-3">
                   <label
                     htmlFor="departure-hour-select"
                     className="block text-xs font-medium text-[#3B5250]"
@@ -1049,7 +1276,7 @@ export function TripStudioPage() {
                       void triggerLightTick();
                       setTripParams({ departureHour: event.target.value });
                     }}
-                    className="min-h-[44px] w-full rounded-lg border border-[#132625]/15 bg-[#FFFFFF] px-3 py-2 font-mono-num text-sm text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
+                    className="min-h-[44px] w-full rounded-lg border border-[color:var(--pothik-hairline)] bg-[#FFFFFF] px-3 py-2 font-mono-num text-base text-[#132625] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
                   >
                     {departureOptions.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -1060,14 +1287,14 @@ export function TripStudioPage() {
                 </div>
               </div>
 
-              <div className="space-y-1.5 border-t border-[#132625]/12 pt-4">
-                <span className="block text-xs font-medium text-[#3B5250]">
+              <div className="flex flex-col gap-2 border-t border-[color:var(--pothik-hairline)] pt-3 sm:flex-row sm:items-center sm:justify-between">
+                <span className="shrink-0 text-xs font-medium text-[#3B5250]">
                   Food Preference
                 </span>
                 <div
                   role="group"
                   aria-label="Food preference"
-                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                  className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap"
                 >
                   {DIET_OPTIONS.map((option) => {
                     const active = diet === option;
@@ -1084,7 +1311,7 @@ export function TripStudioPage() {
                           "min-h-[44px] rounded-lg border px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
                           active
                             ? "border-[#1B5E3F]/40 bg-[#1B5E3F]/10 text-[#1B5E3F]"
-                            : "border-[#132625]/15 bg-[#FBF9F4] text-[#132625] hover:bg-[#F1ECE1]"
+                            : "border-[color:var(--pothik-hairline)] bg-[#FFFFFF] text-[#132625] hover:bg-[#FBF9F4]"
                         )}
                       >
                         {option}
@@ -1094,10 +1321,67 @@ export function TripStudioPage() {
                 </div>
               </div>
             </div>
-          </EditorialCard>
-        </div>
+          </div>
+        </FloatingPlannerBar>
 
-        <div className="min-w-0 space-y-5 lg:sticky lg:top-24 lg:col-span-5">
+        <section
+          aria-label="Regional corridor presets"
+          className="mt-4 w-full min-w-0 max-w-full sm:mt-5 print-hidden"
+        >
+          <div className="flex w-full min-w-0 max-w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+            <span className="shrink-0 font-mono text-[11px] font-medium uppercase tracking-wider text-[#3B5250]">
+              Quick corridors
+            </span>
+            <div className="flex w-full min-w-0 max-w-full items-center gap-2 overflow-x-auto pb-1.5 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin] sm:flex-1">
+              {REGIONAL_CORRIDOR_PRESETS.map((preset) => {
+                const isActive =
+                  origin.trim().toLowerCase() === preset.origin.toLowerCase() &&
+                  destination.trim().toLowerCase() ===
+                    preset.destination.toLowerCase();
+
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    title={preset.tag}
+                    onClick={() => handleApplyPreset(preset)}
+                    className={cn(
+                      "inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                      isActive
+                        ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
+                        : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] text-[#132625] hover:border-[#1B5E3F] hover:bg-[#F1ECE1]"
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {noticeError ? (
+        <ErrorNotice
+          tone="advisory"
+          title={
+            noticeError.isOffline
+              ? "Offline mode active"
+              : "Live check temporarily paused"
+          }
+          message={noticeError.message}
+          onRetry={handleRetry}
+        />
+      ) : null}
+
+      <NerWaveDivider className="print-hidden my-1" />
+
+      <div
+        data-editorial-reveal="true"
+        className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
+      >
+        <div className="min-w-0 lg:sticky lg:top-24 lg:col-span-5">
           <LiveFeasibilityGauge
             report={constraintReport}
             isPlanning={isPlanning}
@@ -1105,7 +1389,9 @@ export function TripStudioPage() {
             onInspectRules={handleOpenRuleSheet}
             onApplyFix={handleApplyFix}
           />
+        </div>
 
+        <div className="min-w-0 lg:col-span-7">
           <section aria-label="Budget tier options" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-serif text-lg font-semibold text-[#132625]">
@@ -1261,10 +1547,11 @@ export function TripStudioPage() {
         </div>
       </div>
 
-      <HotPicksStrip />
+      <NerWaveDivider className="print-hidden my-1" />
 
       <section
         aria-label="Regional Corridor Intelligence"
+        data-editorial-reveal="true"
         className="space-y-4"
       >
         <SectionHeader
@@ -1273,39 +1560,62 @@ export function TripStudioPage() {
           title="Syndicate Fares & Altitude Safety"
           subtitle="Transparent INR cab benchmarks and acclimatization guards checked directly against regional ground rules."
         />
-        <div className="flex flex-col gap-5">
-          <FareBenchmarkCard
-            data={fareBenchmark}
-            loading={fareLoading}
-            displayCurrency={displayCurrency}
-            onSelectFareBudget={
-              recommendedFareMaxInr !== null && recommendedFareMaxInr > budgetInr
-                ? (suggestedInr) => {
-                    void triggerLightTick();
-                    setTripParams({ budgetInr: suggestedInr });
-                  }
-                : undefined
-            }
-          />
-          <AltitudeAmsChart
-            data={amsAssessment}
-            loading={amsLoading}
-            onAddAcclimatizationNight={handleAddAcclimatizationNight}
-          />
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <div className="min-w-0">
+            <FareBenchmarkCard
+              data={fareBenchmark}
+              loading={fareLoading}
+              displayCurrency={displayCurrency}
+              onSelectFareBudget={
+                recommendedFareMaxInr !== null && recommendedFareMaxInr > budgetInr
+                  ? (suggestedInr) => {
+                      void triggerLightTick();
+                      setTripParams({ budgetInr: suggestedInr });
+                    }
+                  : undefined
+              }
+            />
+          </div>
+          <div className="min-w-0">
+            <AltitudeAmsChart
+              data={amsAssessment}
+              loading={amsLoading}
+              onAddAcclimatizationNight={handleAddAcclimatizationNight}
+            />
+          </div>
         </div>
       </section>
 
-      <ItineraryTimeline
-        days={activeItineraryDays}
-        lockedDays={lockedDays}
-        onToggleLockDay={toggleLockedDay}
-        onTriggerReplan={(reason) => void handleTriggerReplan(reason)}
-        isReplanning={isReplanning}
-        replanNotice={replanNotice}
-        totalInr={costBreakdown.totalInr}
-        displayCurrency={displayCurrency}
-        onOpenCostBreakdown={handleOpenCostSheet}
-      />
+      <NerWaveDivider className="print-hidden my-1" />
+
+      <div data-editorial-reveal="true" className="space-y-5">
+        <ItineraryTimeline
+          days={activeItineraryDays}
+          lockedDays={lockedDays}
+          onToggleLockDay={toggleLockedDay}
+          onTriggerReplan={(reason) => void handleTriggerReplan(reason)}
+          isReplanning={isReplanning}
+          replanNotice={replanNotice}
+          totalInr={costBreakdown.totalInr}
+          displayCurrency={displayCurrency}
+          onOpenCostBreakdown={handleOpenCostSheet}
+        />
+
+        <div className="print-hidden overflow-hidden rounded-2xl border border-[#132625] bg-[#132625] pt-3">
+          <HeritagePanoramaSvg className="mt-0" />
+        </div>
+      </div>
+
+      <NerWaveDivider className="print-hidden my-1" />
+
+      <div data-editorial-reveal="true" className="flex flex-col gap-6">
+        <HotPicksStrip />
+
+        <ExploreGallery
+          activeDestination={destination}
+          onSelectDestination={handleSelectGalleryDestination}
+        />
+      </div>
 
       {sheetMounted ? (
         <Suspense fallback={null}>
@@ -1326,6 +1636,23 @@ export function TripStudioPage() {
             onOpenChange={setCostSheetOpen}
             breakdown={costBreakdown}
             displayCurrency={displayCurrency}
+          />
+        </Suspense>
+      ) : null}
+
+      {shareModalOpen ? (
+        <Suspense fallback={null}>
+          <LazySharePreviewModal
+            open={shareModalOpen}
+            onClose={() => setShareModalOpen(false)}
+            mode="trip"
+            title={`${shareOrigin} to ${shareDestination} · ${days} ${days === 1 ? "Day" : "Days"}`}
+            subtitle={`${travelers} ${travelers === 1 ? "traveler" : "travelers"} · ${profile} pace · ${formattedShareBudget} (${formattedSharePerPerson}/pax) · ${activeMonthLabel}`}
+            destination={shareDestination}
+            shareUrl={planShareUrl}
+            shareText={planShareText}
+            badgeLabel="Corridor Plan"
+            metaItems={planShareMetaItems}
           />
         </Suspense>
       ) : null}

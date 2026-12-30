@@ -8,6 +8,7 @@ import { ErrorNotice } from "@/design-system/ErrorNotice";
 import { triggerLightTick, triggerSuccessPulse } from "@/design-system/haptics";
 import { StatusBadge } from "@/design-system/StatusBadge";
 import { TactileBottomSheet } from "@/design-system/TactileBottomSheet";
+import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { cn } from "@/utils/cn";
 import { formatDisplayMoney } from "@/utils/money";
 import {
@@ -83,6 +84,8 @@ export default function FieldDossierSheet({
   onDossierExported,
   onTriggerPrintFallback,
 }: FieldDossierSheetProps) {
+  const highContrast = usePreferencesStore((state) => state.highContrast);
+
   const [options, setOptions] = useState<DossierSectionOptions>(
     () => ({ ...DEFAULT_DOSSIER_OPTIONS })
   );
@@ -227,14 +230,23 @@ export default function FieldDossierSheet({
         </div>
       }
     >
-      <div className="flex flex-col gap-4">
-        <EditorialCard as="section" tone="parchment" padding="sm">
+      <div className="flex flex-col gap-4 print:bg-[#FFFFFF] print:shadow-none">
+        <EditorialCard
+          as="section"
+          tone="parchment"
+          padding="sm"
+          className={cn(
+            highContrast
+              ? "border-[#132625] bg-[#FFFFFF]"
+              : "bg-[var(--pothik-paper)]/75"
+          )}
+        >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 space-y-1">
               <p className="font-mono text-xs uppercase tracking-wider text-[#3B5250]">
                 Dossier Snapshot
               </p>
-              <p className="font-serif text-base font-semibold text-[#132625]">
+              <p className="font-display text-base font-semibold text-[#132625]">
                 {`${buildInput.origin} to ${buildInput.destination}`}
               </p>
               <p className="font-mono-num text-xs text-[#3B5250]">
@@ -262,7 +274,14 @@ export default function FieldDossierSheet({
           ) : null}
         </EditorialCard>
 
-        <EditorialCard as="section" tone="emerald" padding="sm">
+        <EditorialCard
+          as="section"
+          tone="emerald"
+          padding="sm"
+          className={cn(
+            highContrast && "border-[#132625] bg-[#FFFFFF] shadow-none"
+          )}
+        >
           <div className="flex items-start gap-2.5">
             <ShieldCheck
               className="mt-0.5 h-4 w-4 shrink-0 text-[#1B5E3F]"
@@ -294,12 +313,18 @@ export default function FieldDossierSheet({
                   data-testid={`dossier-section-${item.key}`}
                   onClick={() => handleToggleOption(item.key)}
                   className={cn(
-                    "flex min-h-[44px] w-full items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
+                    "flex min-h-[44px] w-full items-start gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]",
                     isCrewDisabled
-                      ? "cursor-not-allowed border-[#132625]/10 bg-[#F1ECE1]/60 opacity-70"
+                      ? highContrast
+                        ? "cursor-not-allowed border-[#132625]/40 bg-[#FFFFFF] opacity-70"
+                        : "cursor-not-allowed border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/60 opacity-70"
                       : isChecked
-                        ? "border-[#1B5E3F]/30 bg-[#1B5E3F]/[0.06] hover:border-[#1B5E3F]/45"
-                        : "border-[#132625]/12 bg-[#FBF9F4] hover:border-[#132625]/25"
+                        ? highContrast
+                          ? "border-[#1B5E3F] bg-[#FFFFFF]"
+                          : "border-[#1B5E3F]/30 bg-[#1B5E3F]/[0.06] hover:border-[#1B5E3F]/45"
+                        : highContrast
+                          ? "border-[#132625] bg-[#FFFFFF] hover:bg-[#F1ECE1]"
+                          : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-surface)] hover:border-[color:var(--pothik-hairline-strong)]"
                   )}
                 >
                   <span
@@ -308,7 +333,9 @@ export default function FieldDossierSheet({
                       "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors",
                       isChecked
                         ? "border-[#1B5E3F] bg-[#1B5E3F] text-[#FBF9F4]"
-                        : "border-[#132625]/30 bg-[#FFFFFF] text-transparent"
+                        : highContrast
+                          ? "border-[#132625] bg-[#FFFFFF] text-transparent"
+                          : "border-[color:var(--pothik-hairline-strong)] bg-[#FFFFFF] text-transparent"
                     )}
                   >
                     <Check className="h-3.5 w-3.5" strokeWidth={2.25} />

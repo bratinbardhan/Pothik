@@ -1,4 +1,3 @@
-import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import * as m from "motion/react-m";
 import {
@@ -11,13 +10,11 @@ import {
   HardDriveDownload,
   Shield,
   ShieldCheck,
-  SlidersHorizontal,
   Type,
   Users,
   WifiOff,
   type LucideIcon,
 } from "lucide-react";
-import { triggerLightTick } from "@/design-system/haptics";
 import type { ConstraintReport } from "@/api/types";
 import { EDITORIAL_EASE, useShouldDisableMotion } from "@/design-system/motion";
 import { StatusBadge, type StatusBadgeTone } from "@/design-system/StatusBadge";
@@ -28,10 +25,13 @@ import {
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 import { useRoomStore } from "@/store/useRoomStore";
 import { useTripStore } from "@/store/useTripStore";
+import { cn } from "@/utils/cn";
 import { formatDisplayMoney } from "@/utils/money";
 import { buildCrewRoutePath } from "@/utils/urlSync";
 
-const LazyDisplaySettingsSheet = lazy(() => import("./DisplaySettingsSheet"));
+export interface TripContextBarProps {
+  compact?: boolean;
+}
 
 interface SealMeta {
   tone: StatusBadgeTone;
@@ -130,7 +130,7 @@ function deriveReadinessPill(
   };
 }
 
-export function TripContextBar() {
+export function TripContextBar({ compact = false }: TripContextBarProps) {
   const origin = useTripStore((state) => state.origin);
   const destination = useTripStore((state) => state.destination);
   const days = useTripStore((state) => state.days);
@@ -149,18 +149,10 @@ export function TripContextBar() {
 
   const displayCurrency = usePreferencesStore((state) => state.displayCurrency);
   const trailMode = usePreferencesStore((state) => state.trailMode);
+  const highContrast = usePreferencesStore((state) => state.highContrast);
   const elderlyMode = usePreferencesStore((state) => state.elderlyMode);
 
-  const [settingsMounted, setSettingsMounted] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-
   const disableMotion = useShouldDisableMotion();
-
-  const handleOpenDisplaySettings = (): void => {
-    void triggerLightTick();
-    setSettingsMounted(true);
-    setSettingsOpen(true);
-  };
 
   const seal = deriveVerificationSeal(constraintReport);
   const SealIcon = seal.icon;
@@ -186,19 +178,49 @@ export function TripContextBar() {
     </StatusBadge>
   );
 
+  const ribbonSurfaceClass = highContrast
+    ? "bg-[#FFFFFF]"
+    : trailMode
+      ? "bg-[#F1ECE1]"
+      : "bg-[#F1ECE1]/75";
+
   return (
-    <header className="sticky top-0 z-20 w-full border-b border-[#132625]/12 bg-[#FBF9F4]/95 backdrop-blur-xs safe-pt print-hidden lg:pt-0">
-      <div className="flex flex-col gap-2 px-4 py-2.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:px-8">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex min-w-0 items-center gap-1.5 font-serif text-base font-semibold leading-tight text-[#132625] sm:text-lg">
+    <div
+      className={cn(
+        "w-full border-t border-[color:var(--pothik-hairline)]",
+        ribbonSurfaceClass
+      )}
+    >
+      <div
+        className={cn(
+          "mx-auto flex w-full flex-wrap items-center justify-between gap-x-3",
+          compact
+            ? "max-w-full gap-y-1 px-3 py-1.5 sm:px-5 lg:px-6"
+            : "max-w-6xl gap-y-1.5 px-4 py-2 sm:px-6"
+        )}
+      >
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+          <div
+            className={cn(
+              "flex min-w-0 items-center gap-1.5 font-display font-semibold leading-tight text-[#132625]",
+              compact ? "text-xs sm:text-sm" : "text-sm sm:text-base"
+            )}
+          >
             <span className="truncate">{origin}</span>
             <ArrowRight
-              className="h-4 w-4 shrink-0 text-[#3B5250]"
+              className="h-3.5 w-3.5 shrink-0 text-[#3B5250]"
               strokeWidth={1.75}
               aria-hidden="true"
             />
             <span className="truncate">{destination}</span>
           </div>
+
+          <span
+            aria-hidden="true"
+            className="hidden text-[#132625]/25 sm:inline"
+          >
+            ·
+          </span>
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#3B5250]">
             <span className="font-mono-num">{days}d</span>
@@ -231,7 +253,7 @@ export function TripContextBar() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {disableMotion ? (
             <div data-testid="field-verification-seal">{sealBadge}</div>
           ) : (
@@ -250,12 +272,12 @@ export function TripContextBar() {
             to="/vault"
             data-testid="offline-readiness-pill"
             aria-label={readiness.ariaLabel}
-            className="inline-flex min-h-[44px] items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:min-h-[36px]"
+            className="inline-flex min-h-[44px] items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:min-h-[30px]"
           >
             <StatusBadge
               tone={readiness.tone}
               size="sm"
-              className="transition-colors duration-150 hover:border-[#132625]/30"
+              className="transition-colors duration-150 hover:border-[color:var(--pothik-hairline-strong)]"
               icon={<ReadinessIcon className="h-3.5 w-3.5" strokeWidth={1.75} />}
             >
               {readiness.label}
@@ -281,32 +303,8 @@ export function TripContextBar() {
               Large Text
             </StatusBadge>
           ) : null}
-
-          <button
-            type="button"
-            data-testid="open-display-settings-btn"
-            aria-label="Field Display and Accessibility Settings"
-            onClick={handleOpenDisplaySettings}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#132625]/15 bg-[#F1ECE1] px-3 text-xs font-medium text-[#132625] transition-colors duration-150 hover:border-[#132625]/30 hover:bg-[#FBF9F4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
-          >
-            <SlidersHorizontal
-              className="h-3.5 w-3.5 shrink-0 text-[#1B5E3F]"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline">Display</span>
-          </button>
         </div>
       </div>
-
-      {settingsMounted ? (
-        <Suspense fallback={null}>
-          <LazyDisplaySettingsSheet
-            open={settingsOpen}
-            onOpenChange={setSettingsOpen}
-          />
-        </Suspense>
-      ) : null}
-    </header>
+    </div>
   );
 }

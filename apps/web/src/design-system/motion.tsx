@@ -43,34 +43,48 @@ export function isTrailModeActive(): boolean {
   return document.documentElement.dataset.trailMode === "true";
 }
 
+function isMotionSuppressed(): boolean {
+  if (isTrailModeActive()) {
+    return true;
+  }
+  if (typeof document === "undefined") {
+    return false;
+  }
+  const { reduceMotion, highContrast } = document.documentElement.dataset;
+  return reduceMotion === "true" || highContrast === "true";
+}
+
 export function useShouldDisableMotion(): boolean {
   const prefersReduced = useReducedMotion();
-  const [trailMode, setTrailMode] = useState<boolean>(() =>
-    isTrailModeActive()
+  const [domDisabled, setDomDisabled] = useState<boolean>(() =>
+    isMotionSuppressed()
   );
 
   useEffect(() => {
     if (typeof document === "undefined") {
       return;
     }
-    const root = document.documentElement;
-    const syncTrailMode = () => {
-      setTrailMode(root.dataset.trailMode === "true");
+    const sync = () => {
+      setDomDisabled(isMotionSuppressed());
     };
-    syncTrailMode();
+    sync();
 
     if (typeof MutationObserver === "undefined") {
       return;
     }
-    const observer = new MutationObserver(syncTrailMode);
-    observer.observe(root, {
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-trail-mode"],
+      attributeFilter: [
+        "data-trail-mode",
+        "data-reduce-motion",
+        "data-high-contrast",
+      ],
     });
     return () => observer.disconnect();
   }, []);
 
-  return Boolean(prefersReduced || trailMode);
+  return Boolean(prefersReduced || domDisabled);
 }
 
 export interface PothikMotionProviderProps {

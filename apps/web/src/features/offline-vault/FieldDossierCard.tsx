@@ -5,6 +5,8 @@ import { EditorialCard } from "@/design-system/EditorialCard";
 import { triggerLightTick } from "@/design-system/haptics";
 import { SectionHeader } from "@/design-system/SectionHeader";
 import { StatusBadge } from "@/design-system/StatusBadge";
+import { usePreferencesStore } from "@/store/usePreferencesStore";
+import { cn } from "@/utils/cn";
 import {
   buildPrintableDossierModel,
   DEFAULT_DOSSIER_OPTIONS,
@@ -24,6 +26,8 @@ export function FieldDossierCard({
   onOpenSheet,
   onPrintOffline,
 }: FieldDossierCardProps) {
+  const highContrast = usePreferencesStore((state) => state.highContrast);
+
   const printableModel = useMemo(
     () =>
       buildPrintableDossierModel({
@@ -53,10 +57,13 @@ export function FieldDossierCard({
     <>
       <EditorialCard
         as="article"
-        tone={lastExportedFilename ? "emerald" : "parchment"}
+        tone={lastExportedFilename ? "emerald" : "canvas"}
         padding="md"
         data-testid="field-dossier-card"
-        className="space-y-4 print:hidden"
+        className={cn(
+          "space-y-4 print:hidden",
+          highContrast && "border-[#132625] bg-[#FFFFFF] shadow-none"
+        )}
       >
         <SectionHeader
           as="h2"
@@ -73,9 +80,16 @@ export function FieldDossierCard({
           }
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#132625]/12 bg-[#FBF9F4] px-3.5 py-2.5">
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-3",
+            highContrast
+              ? "border-[#132625] bg-[#FFFFFF]"
+              : "border-[color:var(--pothik-hairline)] bg-[var(--pothik-paper)]/65"
+          )}
+        >
           <div className="min-w-0 space-y-0.5">
-            <p className="text-sm font-medium text-[#132625]">
+            <p className="font-display text-base font-semibold text-[#132625]">
               {`${buildInput.origin} to ${buildInput.destination}`}
             </p>
             <p className="font-mono-num text-xs text-[#3B5250]">
@@ -121,13 +135,13 @@ export function FieldDossierCard({
       <section
         data-testid="printable-dossier-summary"
         aria-label="Printable offline field dossier"
-        className="hidden print:block mt-6 border border-[#132625] bg-[#FFFFFF] p-6 text-[#132625]"
+        className="hidden print:block mt-6 rounded-none border border-[#132625] bg-[#FFFFFF] p-6 text-[#132625] print:bg-[#FFFFFF] print:shadow-none print:border-[#132625]"
       >
         <div className="border-b border-[#132625] pb-3">
           <p className="font-mono text-xs uppercase tracking-wider text-[#3B5250]">
             Pothik Field Backup · Zero Payment Handles Included
           </p>
-          <h2 className="mt-1 font-serif text-2xl font-semibold text-[#132625]">
+          <h2 className="mt-1 font-display text-2xl font-semibold text-[#132625]">
             {printableModel.title}
           </h2>
           <p className="mt-1 text-base font-medium text-[#132625]">
@@ -145,7 +159,7 @@ export function FieldDossierCard({
 
         {printableModel.safetyBullets.length > 0 ? (
           <div className="mt-4">
-            <h3 className="font-serif text-base font-semibold text-[#132625]">
+            <h3 className="font-display text-base font-semibold text-[#132625]">
               Safety Checks & Corridor Advisories
             </h3>
             <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs leading-relaxed text-[#132625]">
@@ -158,7 +172,7 @@ export function FieldDossierCard({
 
         {printableModel.permitBullets.length > 0 ? (
           <div className="mt-4">
-            <h3 className="font-serif text-base font-semibold text-[#132625]">
+            <h3 className="font-display text-base font-semibold text-[#132625]">
               Sikkim Permit & Checkpost Reminder
             </h3>
             <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs leading-relaxed text-[#132625]">
@@ -171,7 +185,7 @@ export function FieldDossierCard({
 
         {printableModel.helplines.length > 0 ? (
           <div className="mt-4">
-            <h3 className="font-serif text-base font-semibold text-[#132625]">
+            <h3 className="font-display text-base font-semibold text-[#132625]">
               Emergency Helplines (North Bengal, Dooars & Sikkim)
             </h3>
             <ul className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-[#132625]">

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /status/
+Disallow: /offline
+
+Sitemap: https://pothik-planner.vercel.app/sitemap.xml

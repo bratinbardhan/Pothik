@@ -158,8 +158,8 @@ export function AltitudeAmsChart({
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-[#132625]/10 bg-[#FFFFFF] p-3">
+      <div className="grid grid-cols-2 rounded-xl bg-[#F1ECE1]/70 sm:grid-cols-3">
+        <div className="p-3">
           <MonoMetric
             label="Peak Altitude"
             value={data.max_elevation_m.toLocaleString("en-IN")}
@@ -174,7 +174,7 @@ export function AltitudeAmsChart({
             size="sm"
           />
         </div>
-        <div className="rounded-lg border border-[#132625]/10 bg-[#FFFFFF] p-3">
+        <div className="border-l border-[#132625]/10 p-3">
           <MonoMetric
             label="Max Night Gain"
             value={`+${data.max_single_night_gain_m.toLocaleString("en-IN")}`}
@@ -183,7 +183,7 @@ export function AltitudeAmsChart({
             size="sm"
           />
         </div>
-        <div className="col-span-2 rounded-lg border border-[#132625]/10 bg-[#FFFFFF] p-3 sm:col-span-1">
+        <div className="col-span-2 border-t border-[#132625]/10 p-3 sm:col-span-1 sm:border-t-0 sm:border-l">
           <MonoMetric
             label="Highest Sleep"
             value={data.max_sleep_elevation_m.toLocaleString("en-IN")}
@@ -316,13 +316,14 @@ export function AltitudeAmsChart({
                     fill={nodeColor}
                     stroke="#FBF9F4"
                     strokeWidth={2}
-                    initial={{ opacity: 0, scale: 0.6 }}
+                    initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{
                       duration: 0.28,
                       delay: Math.min(index * 0.08, 0.32),
                       ease: EDITORIAL_EASE,
                     }}
+                    style={{ transformBox: "fill-box", transformOrigin: "center" }}
                   />
                 )}
                 <text

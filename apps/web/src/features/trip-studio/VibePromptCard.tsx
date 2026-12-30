@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { Sparkles } from "lucide-react";
 import { pothikApi } from "@/api/client";
 import type { BudgetOptionsResponse } from "@/api/types";
 import { ActionButton } from "@/design-system/ActionButton";
@@ -19,6 +18,7 @@ import { parseVibePromptLocally, type ParsedLocalVibe } from "./vibeFallback";
 
 export interface VibePromptCardProps {
   onBudgetOptions?: (next: BudgetOptionsResponse) => void;
+  embedded?: boolean;
 }
 
 function hasParsedFields(parsed: ParsedLocalVibe): boolean {
@@ -51,7 +51,10 @@ function buildOfflineSummary(parsed: ParsedLocalVibe): string {
     : "Include a hill town, days, travelers, or budget to autofill.";
 }
 
-export function VibePromptCard({ onBudgetOptions }: VibePromptCardProps) {
+export function VibePromptCard({
+  onBudgetOptions,
+  embedded = false,
+}: VibePromptCardProps) {
   const origin = useTripStore((state) => state.origin);
   const destination = useTripStore((state) => state.destination);
   const days = useTripStore((state) => state.days);
@@ -188,6 +191,94 @@ export function VibePromptCard({ onBudgetOptions }: VibePromptCardProps) {
     }
   };
 
+  const formContent = (
+    <form
+      onSubmit={(event) => {
+        void handleSubmit(event);
+      }}
+      className={embedded ? "space-y-2.5" : "space-y-3"}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label
+          htmlFor="vibe-prompt-input"
+          className="font-mono text-xs font-medium uppercase tracking-wider text-[#3B5250]"
+        >
+          Describe Your Trip
+        </label>
+        {feedback?.badge ? (
+          <StatusBadge
+            tone={feedback.tone === "emerald" ? "verified" : "advisory"}
+            size="sm"
+          >
+            {feedback.badge}
+          </StatusBadge>
+        ) : null}
+      </div>
+      <p className="text-xs text-[#3B5250]">
+        Describe your hill trip in plain words to autofill destination, days,
+        travelers, budget, and month.
+      </p>
+      <div
+        className={cn(
+          "flex flex-col gap-2 sm:flex-row",
+          embedded && "sm:items-center"
+        )}
+      >
+        <input
+          id="vibe-prompt-input"
+          data-testid="vibe-prompt-input"
+          type="text"
+          value={prompt}
+          onChange={(event) => setPrompt(event.target.value)}
+          placeholder="e.g., 4 days in Gangtok for 4 friends under 32k in December"
+          className={
+            embedded
+              ? "min-h-[44px] min-w-0 flex-1 rounded-xl border border-[color:var(--pothik-hairline)] bg-[#FBF9F4] px-3.5 py-2 text-base text-[#132625] placeholder:text-[#3B5250]/85 transition-colors focus:border-[#1B5E3F] focus:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
+              : "min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#132625]/15 bg-[#FFFFFF] px-3 py-2 text-base text-[#132625] placeholder:text-[#3B5250]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F] sm:text-sm"
+          }
+        />
+        <ActionButton
+          type="submit"
+          data-testid="apply-vibe-btn"
+          variant="secondary"
+          loading={isParsing}
+          loadingLabel="Reading..."
+          disabled={prompt.trim().length === 0}
+          className={
+            embedded ? "min-h-[44px] w-full shrink-0 sm:w-auto" : "shrink-0"
+          }
+        >
+          Parse Vibe
+        </ActionButton>
+      </div>
+      {feedback ? (
+        <p
+          role="status"
+          className={cn(
+            "text-xs leading-relaxed",
+            feedback.tone === "emerald"
+              ? "text-[#1B5E3F]"
+              : "text-[#9A5B10]"
+          )}
+        >
+          {feedback.message}
+        </p>
+      ) : null}
+    </form>
+  );
+
+  if (embedded) {
+    return (
+      <section
+        aria-label="Plain-language trip intake"
+        data-testid="vibe-prompt-card"
+        className="border-t border-[color:var(--pothik-hairline)] pt-4"
+      >
+        {formContent}
+      </section>
+    );
+  }
+
   return (
     <EditorialCard
       tone="canvas"
@@ -195,73 +286,7 @@ export function VibePromptCard({ onBudgetOptions }: VibePromptCardProps) {
       aria-label="Plain-language trip intake"
       data-testid="vibe-prompt-card"
     >
-      <form
-        onSubmit={(event) => {
-          void handleSubmit(event);
-        }}
-        className="space-y-3"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label
-            htmlFor="vibe-prompt-input"
-            className="flex items-center gap-1.5 font-mono text-xs font-medium uppercase tracking-wider text-[#3B5250]"
-          >
-            <Sparkles
-              className="h-3.5 w-3.5 text-[#9A5B10]"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            Describe Your Trip
-          </label>
-          {feedback?.badge ? (
-            <StatusBadge
-              tone={feedback.tone === "emerald" ? "verified" : "advisory"}
-              size="sm"
-            >
-              {feedback.badge}
-            </StatusBadge>
-          ) : null}
-        </div>
-        <p className="text-xs text-[#3B5250]">
-          Describe your hill trip in plain words to autofill destination, days,
-          travelers, budget, and month.
-        </p>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            id="vibe-prompt-input"
-            data-testid="vibe-prompt-input"
-            type="text"
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            placeholder="e.g., 4 days in Gangtok for 4 friends under 32k in December"
-            className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#132625]/15 bg-[#FFFFFF] px-3 py-2 text-sm text-[#132625] placeholder:text-[#3B5250]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B5E3F]"
-          />
-          <ActionButton
-            type="submit"
-            data-testid="apply-vibe-btn"
-            variant="secondary"
-            loading={isParsing}
-            loadingLabel="Reading..."
-            disabled={prompt.trim().length === 0}
-            className="shrink-0"
-          >
-            Parse Vibe
-          </ActionButton>
-        </div>
-        {feedback ? (
-          <p
-            role="status"
-            className={cn(
-              "text-xs leading-relaxed",
-              feedback.tone === "emerald"
-                ? "text-[#1B5E3F]"
-                : "text-[#9A5B10]"
-            )}
-          >
-            {feedback.message}
-          </p>
-        ) : null}
-      </form>
+      {formContent}
     </EditorialCard>
   );
 }
